@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<title>圖文系網版參數計算</title>
+<meta name="claude:search" content="網版印刷參數計算工具：由網目數、線徑與版膜厚度推算濕墨膜、乾墨膜與用墨量，建議網布與網點線數的搭配，並檢查可印階調、錯網與塞網風險。可由目標墨膜反推網布，輸出網版參數單 PDF。藍色版膜與黃色網線的顯微視圖、斷面圖與錯網地圖。Screen printing mesh, ink deposit, halftone line count and moiré calculator.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<script>/* 共用檔載入：字形與大型資料放在 tools/lib/，各工具共用，看過一次就留在瀏覽器裡 */
+window.GCA = (() => {
+const base = new URL('../../lib/', document.currentScript ? document.baseURI : location.href).href, NAME = 'gca-lib', R = {}, P = {}, F = {};
+let bar, busy = 0;
+const tip = (t, bad) => { if (!document.body) return; if (!bar) { bar = document.createElement('div'); bar.id = 'gca-load'; bar.setAttribute('role', 'status'); document.body.append(bar); } bar.className = bad ? 'bad' : ''; bar.textContent = t; if (bad) { const b = document.createElement('button'); b.type = 'button'; b.textContent = '重新載入'; b.onclick = () => location.reload(); bar.append(b); } };
+const get = f => F[f] ||= (async () => {
+let c = null; try { c = await caches.open(NAME); const h = await c.match(base + f); if (h) return await h.blob(); } catch (e) { /* 無法使用快取時直接下載 */ }
+const timer = setTimeout(() => tip('第一次開啟，正在下載字型與資料…'), 700); busy++;
+try {
+for (let k = 0; ; k++) try { const r = await fetch(base + f); if (!r.ok) throw Error(r.status); const t = await r.blob(); if (c) c.put(base + f, new Response(t)).then(async () => { const n = f.replace(/-\w+\.\w+$/, '-'); for (const q of await c.keys()) if (q.url.startsWith(base + n) && q.url !== base + f && !/-/.test(q.url.slice((base + n).length))) c.delete(q); }).catch(() => {}); return t; }
+catch (e) { if (k > 1) throw e; await new Promise(z => setTimeout(z, 600 * (k + 1))); }
+} catch (e) { tip('字型或資料沒有下載完整，請確認網路後再試一次。', 1); throw e; }
+finally { clearTimeout(timer); if (!--busy && bar && !bar.className) { bar.remove(); bar = null; } }
+})();
+/* 字形檔：字、字寬、指令、橫向與縱向座標分開壓縮，解開後還原成 { 字: [字寬, 路徑] } */
+const glyphs = async f => {
+const u = new Uint8Array(await new Response((await get(f)).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+const n = u.indexOf(10), h = JSON.parse(new TextDecoder().decode(u.subarray(0, n))), K = Array.from(h.k), D = {}; let o = n + 1, x = o + h.o, y = x + h.x;
+const X = () => { let v = 0, b; do v += b = u[x++]; while (b === 255); return v & 1 ? -(v + 1) / 2 : v / 2; }, Y = () => { let v = 0, b; do v += b = u[y++]; while (b === 255); return v & 1 ? -(v + 1) / 2 : v / 2; };
+for (let i = 0; i < K.length; i++) {
+let p = '', c; while ((c = u[o++]) !== 32) { const s = String.fromCharCode(c), l = s.toLowerCase(); p += s; if (l === 'q' || l === 's') p += X() + ',' + Y() + ' ' + X() + ',' + Y(); else if (l === 'c') p += X() + ',' + Y() + ' ' + X() + ',' + Y() + ' ' + X() + ',' + Y(); else if (l === 'h') p += X(); else if (l === 'v') p += Y(); else if (l !== 'z') p += X() + ',' + Y(); }
+D[K[i]] = [h.w[i], p];
+if (i % 1500 === 1499) await new Promise(z => setTimeout(z)); /* 讓手機畫面保持可以操作 */
+}
+return D;
+};
+return {
+/* lazy：用到時才下載 */
+set(o, lazy) { Object.assign(R, o); if (!lazy) for (const k in o) for (const f of R[k].t ? R[k].t.flatMap(q => q[1]) : [R[k]]) get(f).catch(() => {}); },
+text: async id => (await get(R[id])).text(),
+/* 字表：t 的每一列是 [位置, 共用字形檔, 直接寫在頁面的字]，j 是其餘設定 */
+font: id => P[id] ||= (async () => {
+let J = R[id].j; for (const [at, F, more] of R[id].t) { const d = Object.assign({}, ...await Promise.all(F.map(glyphs)), more); if (!at.length) return d; let o = J; for (const k of at.slice(0, -1)) o = o[k]; o[at[at.length - 1]] = d; }
+return J;
+})(),
+has: id => !!(R[id] && R[id].t),
+url: f => base + f
+};
+})();
+GCA.set({"glyphs":{"t":[[[],["glyph1a-230c50c3.bin"],{}]],"j":0}});</script>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1531);--ink:light-dark(#0c1436,#f2f4ff);--mut:light-dark(#525a7c,#adb6dc);--line:light-dark(#ccd3ea,#343d6b);--fld:light-dark(#eef1fb,#1c2550);--b:#1b45c8;--b2:light-dark(#1b45c8,#8fa9ff);--dk:#0a1a52;--y:#ffd21f;--r:#d9291a;--r2:light-dark(#c62113,#ff8d80);--sub:light-dark(#b9bfd4,#5a648f);--can:light-dark(#e3e6f0,#2a3462)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Barlow Semi Condensed","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+h1,h2,h3,p,ul,ol{margin:0;padding:0}ul,ol{list-style:none}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--r);outline-offset:2px}
+header{background:var(--b);color:#fff;display:flex;align-items:center;gap:6px 14px;padding:12px 20px;flex-wrap:wrap}h1{font-size:26px;font-weight:900;line-height:1.15}header p{font-size:14px;flex:1 1 200px}
+header button{background:none;color:#fff;border:1px solid #fff9;min-height:44px;padding:0 14px;border-radius:3px;font-size:15px}
+#tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--dk);color:#fff}#tabs button{border:0;background:none;min-height:52px;font-size:18px;font-weight:600;padding:4px}#tabs [aria-selected=true]{background:var(--bg);color:var(--ink);font-weight:700}
+#demo{display:flex;align-items:center;gap:4px 16px;flex-wrap:wrap;padding:6px 20px;font-size:15px;border-bottom:1px solid var(--line)}#demo span{flex:1 1 260px}
+#bar{background:var(--y);color:#0c1436;display:flex;gap:8px;padding:12px 20px;flex-wrap:wrap;align-items:center}#sets{display:flex;gap:4px;flex-wrap:wrap}
+#sets button{border:0;background:#fff8;min-height:52px;padding:5px 14px 5px 10px;border-radius:3px;display:grid;grid-template-columns:20px auto;gap:0 9px;align-items:center;text-align:left;line-height:1.2;font-weight:600;font-size:17px}#sets i{width:20px;height:34px;grid-row:1/3;border:1px solid #0c143688}#sets small{font-size:13px;font-weight:500}#sets [aria-pressed=true]{background:#0c1436;color:#fff}#sets [aria-pressed=true] i{border-color:#fff}
+.sp{flex:1}.b{border:1px solid currentColor;background:none;min-height:44px;border-radius:3px;padding:0 14px;font-size:15px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;white-space:nowrap}.bk{background:#0c1436;color:#fff;border-color:#0c1436}.go{background:var(--b);color:#fff;border-color:var(--b)}
+label{display:grid;gap:3px;font-size:14px;font-weight:500;align-content:start}
+input:not([type=checkbox]):not([type=file]):not([type=range]):not([type=color]),select{width:100%;min-height:44px;background:var(--fld);border:0;border-bottom:2px solid var(--b2);border-radius:3px 3px 0 0;padding:6px 9px;font-size:17px;font-weight:600}select option{background:var(--bg);color:var(--ink)}
+input[type=color]{width:100%;height:44px;border:0;background:var(--fld);padding:4px;border-radius:3px}input[type=range]{width:100%;accent-color:var(--b);height:44px}input[aria-invalid=true]{border-color:var(--r)!important;background:light-dark(#ffe5e1,#4d1c1c)!important}
+.seg{display:flex;background:var(--fld);border-radius:3px;padding:3px}.seg button{flex:1;border:0;background:none;min-height:44px;border-radius:2px;font-size:15px;font-weight:600;padding:0 9px;white-space:nowrap}.seg [aria-pressed=true]{background:var(--b);color:#fff}
+.hint{font-size:14px;color:var(--mut)}.scroll{overflow-x:auto}.acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}h2{font-size:22px;font-weight:900;line-height:1.2}
+#top{display:grid;grid-template-columns:minmax(0,1fr)}
+#in{padding:18px 20px 24px;display:grid;gap:16px;align-content:start}#in fieldset,.fs{border:0;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px;align-content:start}#in legend{font-weight:900;font-size:18px;padding:0;margin-bottom:6px}.w2{grid-column:1/-1}
+#see{background:var(--dk);color:#fff;display:grid;align-content:start}#see canvas{display:block;width:100%}#cap{padding:10px 18px 12px;display:grid;gap:2px;font-size:15px}#cap label{grid-template-columns:auto minmax(0,1fr);align-items:center;gap:14px;font-size:15px}#cap input{accent-color:var(--y)!important}#cap b{font-size:18px}
+#adv{padding:20px;display:grid;align-content:start;gap:2px}#adv h2{font-size:32px;line-height:1.1;margin-bottom:8px}#adv li{border-top:1px solid var(--line);padding:9px 0;display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:2px 8px;align-items:baseline;font-size:16px}#adv li>b{text-align:right;font-size:18px;white-space:nowrap}#adv li p{grid-column:2/-1;font-size:14px;color:var(--mut)}#adv li .b{grid-column:2/-1;justify-self:start;margin-top:5px;background:var(--b);color:#fff;border-color:var(--b)}
+.mk{width:20px;height:20px;align-self:center}.s2>b{color:var(--r2)}
+#num{background:var(--b);color:#fff;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));padding:16px 20px 18px;gap:12px 20px}#num div{display:grid;font-size:15px;align-content:start}#num b{font-size:40px;line-height:1.05;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}#num b small{font-size:18px;font-weight:600;margin-left:5px}#num span{font-size:14px;color:#dbe4ff}
+.band{padding:26px 20px 30px;display:grid;gap:14px;grid-template-columns:minmax(0,1fr);border-bottom:1px solid var(--line)}.hd{display:flex;gap:8px 18px;flex-wrap:wrap;align-items:center}.hd h2{margin-right:auto}
+svg text{font-size:14px;fill:var(--mut);font-family:inherit}svg .big{font-size:19px;font-weight:700;fill:var(--ink)}#sec svg{display:block;width:100%}
+.two{display:grid;gap:26px;grid-template-columns:minmax(0,1fr)}.two>div{display:grid;gap:10px;align-content:start}#map{width:100%;cursor:crosshair;display:block;touch-action:manipulation}#moi{width:100%;display:block}.lg{display:flex;gap:4px 16px;flex-wrap:wrap;font-size:14px}.lg i{display:inline-block;width:16px;height:12px;margin-right:6px}
+#sop{counter-reset:s;display:grid;gap:0 34px;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr))}#sop li{align-content:start;counter-increment:s;display:grid;grid-template-columns:40px minmax(0,1fr);border-top:1px solid var(--line);padding:11px 0}#sop li::before{content:counter(s);font-size:28px;font-weight:700;line-height:1.1;color:var(--b2);grid-row:1/3}#sop h3{font-size:17px}#sop p{font-size:15px}
+table{border-collapse:collapse;width:100%;font-size:16px}th{text-align:left;font-size:14px;font-weight:500;color:var(--mut);padding:6px 12px 6px 0;white-space:nowrap;vertical-align:bottom}td{border-top:1px solid var(--line);padding:7px 12px 7px 0;vertical-align:middle}.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.nm{font-weight:700;white-space:nowrap}.nm i{display:inline-block;width:14px;height:20px;margin-right:8px;vertical-align:-4px;border:1px solid var(--line)}td input:not([type=color]){min-width:78px;text-align:right}tr.no td{color:var(--mut)}tr.cur td{background:var(--fld)}
+.pg{padding:24px 20px 44px;display:grid;gap:26px;grid-template-columns:minmax(0,1fr);max-width:1360px;margin:auto}.pg section{display:grid;gap:14px;grid-template-columns:minmax(0,1fr);align-content:start}.row{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:12px;align-items:end}#sc{display:block;width:100%;overflow:visible}#sc circle{cursor:pointer}
+#cans{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:18px;background:var(--y);color:#0c1436;padding:20px;--ink:#0c1436;--can:#fff8}#cans div{display:grid;grid-template-columns:58px minmax(0,1fr);gap:0 12px;align-content:center;font-size:15px}#cans svg{grid-row:1/4}#cans b{font-size:30px;line-height:1.05;white-space:nowrap}
+footer{padding:12px 20px 60px;font-size:14px;color:var(--mut)}footer a{color:inherit}footer summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700;color:var(--ink)}footer li{padding:3px 0;max-width:88ch}
+#say{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#0c1436;color:#fff;border:1px solid #fff8;padding:11px 18px;border-radius:3px;z-index:50;font-size:15px;max-width:92vw;width:max-content}#say:empty{display:none}
+@media(min-width:700px){#top{grid-template-columns:320px minmax(0,1fr)}#in{grid-row:1/3}.two{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:1180px){#top{grid-template-columns:320px minmax(0,1fr) 360px}#in{grid-row:auto}}
+@media(max-width:699px){#see{order:-2}#adv{order:-1}h1{font-size:22px}header p{order:9;flex-basis:100%}#tabs button{font-size:15px}#num b{font-size:32px}#num{grid-template-columns:repeat(2,minmax(0,1fr))}#bar .sp{display:none}#sets button{font-size:15px;padding-right:9px}.sc .o{display:none}td,th{padding-right:9px}table{font-size:15px}}
+</style>
+<style id="gca-mobile">#gca-load{position:fixed;z-index:99999;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));margin:auto;max-width:460px;padding:12px 16px;border-radius:10px;background:#17191c;color:#fff;font:15px/1.6 system-ui,"Noto Sans TC",sans-serif;box-shadow:0 6px 24px #0005;text-align:center}#gca-load button{margin-left:12px;min-height:40px;padding:0 14px;border:0;border-radius:7px;background:#fff;color:#17191c;font:inherit;font-weight:700}@media print{#gca-load{display:none}}
+@media (max-width:820px),(pointer:coarse){
+button.lk,button.lnk,.seg>button,.tg>button,ul.pl button.b,.pick>button{min-height:44px!important}
+button.lk,button.lnk{min-width:40px!important}
+label.chk{min-height:44px!important}
+input[type=range]{min-height:44px!important;touch-action:pan-y}
+td>input[type=checkbox],li>input[type=checkbox],.rw>input[type=checkbox]{width:28px!important;height:28px!important;margin:7px!important;flex:none}
+details>summary{padding-block:10px!important}
+ul.src>li>a,ul.ck>li>a,.chk>a{display:inline-block!important;padding-block:10px!important}
+}</style>
+</head>
+<body>
+<header><h1>圖文系網版參數計算</h1><p>國立臺灣藝術大學 圖文傳播藝術學系</p><button id="undo" type="button" disabled>復原</button></header>
+<nav id="tabs" role="tablist" aria-label="功能"></nav>
+<div id="bar"></div>
+<div id="demo" hidden><span>目前是示範工單，網布為公開規格表資料，油墨數值為可修改的假設值。</span><button class="b" type="button" data-a="clear">建立自己的工單</button></div>
+<section id="plate"><div id="top"><div id="in"></div><div id="see"><canvas id="mic" role="img" aria-label="網版顯微視圖：黃色網線、藍色版膜與開口"></canvas><div id="cap"></div></div><aside id="adv" aria-label="判讀與建議"></aside></div><div id="num"></div>
+<div class="band"><h2>網版與墨膜斷面</h2><div id="sec"></div><p class="hint" id="sect"></p></div>
+<div class="band" id="moB"><div class="two"><div><h2>錯網地圖</h2><canvas id="map" role="img" aria-label="網點角度與線數的錯網風險地圖"></canvas><div class="lg"><span><i style="background:#1b45c8"></i>低</span><span><i style="background:#ffb000"></i>中</span><span><i style="background:#d43a28"></i>高</span><span>縱軸為線/cm，點選即可套用該線數與角度</span></div></div><div><h2 id="moT">錯網模擬</h2><canvas id="moi" role="img" aria-label="50% 網點與網布疊合的模擬"></canvas><p class="hint">實寬 10 mm、50% 網點，已放大並加強對比，方便比較花紋。</p></div></div></div>
+<div class="band"><h2>製版 SOP</h2><ol id="sop"></ol></div></section>
+<section id="pick" hidden></section><section id="ink" hidden></section><section id="set" hidden></section>
+<footer><details><summary>計算方法與資料來源</summary><ul>
+<li>網布幾何：理論墨量（cm³/m²）＝開口率 × 網布厚度（µm）。開孔、厚度與開口率採規格表實測值，因為高目數網線會壓扁，實際開孔小於「1/目數 − 線徑」。資料來自 <a href="https://www.slideshare.net/slideshow/polyester-screen-printing-mesh-specification-table/40801991" target="_blank" rel="noopener">Share Group 聚酯網布規格表</a>與 <a href="https://docshare04.docshare.tips/files/8576/85761303.pdf" target="_blank" rel="noopener">Sefar 網印手冊</a>所附規格。</li>
+<li>濕墨膜＝理論墨量 × 轉移率＋版膜貢獻。轉移率預設 70%，取自 <a href="https://www.stevenabbott.co.uk/_downloads/How%20To%20Be%20A%20Great%20Screen%20Printer.pdf" target="_blank" rel="noopener">Steven Abbott 的網印著作</a>：約三成油墨留在網布上，窄圖紋每 1 µm 版膜約增加 1 µm 墨膜。<a href="https://coates.de/images/AScharrer0524/Calculation_of_Screen_Inks_Consumption24.pdf" target="_blank" rel="noopener">Coates 用墨計算說明</a>指出版膜主要影響 2 mm 以下的線條。0.3 至 2 mm 之間以對數漸減，屬本工具的簡化。</li>
+<li>最小網點＝2 倍線徑＋1 個開孔；網目與線數比以 2.5 為極限、3.75 為一般、5 為寬裕，取自 <a href="https://www.drukkerijsk.eu/assets/Screenprint_halftoneprint.pdf" target="_blank" rel="noopener">網印網點手冊</a>。階調以圓形網點換算。穩定線寬 2 ×（線徑＋開孔）取自 <a href="https://www.printing.org/docs/default-source/default-document-library/journal/98-2-understanding-mesh-stencil-measuring.pdf" target="_blank" rel="noopener">網布幾何與版膜解析度報告</a>。</li>
+<li>版膜建議：一般 10–20% 網布厚度、網點 5–10%、UV 油墨 5 µm 以內，下限取 3 µm，整理自前述兩份手冊。開孔至少為顏料粒徑 3 倍。</li>
+<li>錯網以網布與網點格線的差頻估算，並計入繃網後網目減少（預設 4%）與 ±2% 變動；週期大於 2 個網點起計入，4 個網點以上視為完全可見。強度分級為本工具設定，用來比較方案，正式生產以打樣網版為準。</li>
+<li>用墨量＝印刷面積 × 覆蓋率 × 濕墨膜 × 材質吸收＋留網與換罐損耗；備料上限以轉移率 100% 計算。油墨固含量、密度、粒徑、吸收率與單價為假設值，請填入油墨商資料。</li></ul></details></footer>
+<p id="say" role="status"></p>
+<script type="application/octet-stream" id="glyphs"></script>
+<script src="../../lib/pdf-lib-45ad811f.js"></script>
+<script>{
+/* ===== 計算核心：網布幾何、墨膜、線數、錯網、用墨量 ===== */
+/* 網布資料：目數/cm, 標稱線徑, 開孔, 網布厚度, 開口率%, 理論墨量 cm³/m²，來源 A＝Share Group 規格表、B＝Sefar 手冊所附 Pecap LE 規格表 */
+const MESH0 = `30-120,211,212,40.2,82.4,A|32-70,240,117,58.7,68.7,A|32-100,209,166,44.5,72.1,A|36-90,183,147,43.3,64.9,A|36-100,174,162,39.1,62.6,A|40-80,166,133,44.1,58.6,A|43-80,149,130,40.8,53.0,A|45-80,138,130,38.7,50.3,A|48-55,151,90,52.8,47.5,A|48-80,122,130,34.5,44.8,A|51-70,121,114,38.1,43.5,A|54-64,115,103,38.7,39.8,A|61-64,90,101,30.1,30.4,A|68-55,85,87,33.5,28.4,A|68-64,78,98,28.2,27.6,A|71-55,79,90,31.5,28.4,A|77-48,77,80,35.0,28.0,A|77-55,67,87,26.5,23.3,A|82-48,68,79,30.8,24.3,A|90-40,68,65,37.6,24.4,A|90-48,55,78,24.6,19.2,A|100-40,57,64,32.5,21.1,A|110-34,54,55,35.2,19.3,A|110-40,47,65,26.6,17.3,A|120-31,49,49,35.0,17.2,B|120-34,45,55,29.6,16.3,A|120-40,37,64,20.1,13.0,A|130-34,40,55,26.9,14.3,A|140-34,31,55,19.4,10.6,A|150-27,36,41,28.6,11.7,B|150-31,32,47,23.3,10.9,B|150-34,23,55,12.1,6.6,A|165-34,23,62,13.9,8.6,A`.split('|').map(r => { const [k, w, D, ao, v, src] = r.split(','), [n, d] = k.split('-').map(Number); return { k, n, d, w: +w, D: +D, ao: +ao, v: +v, src }; });
+const inch = n => Math.round(n * 2.54), clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+/* 自訂網布：開孔與厚度可留空，以平織幾何估算 */
+function meshOf(m) {
+  const pitch = 1e4 / m.n, est = {}; let w = m.w, D = m.D; if (!(w > 0)) { w = pitch - m.d; est.w = 1; } if (!(D > 0)) { D = 1.63 * m.d; est.D = 1; }
+  const ao = m.ao || 100 * (w / pitch) ** 2; return { ...m, k: m.k || `${m.n}-${m.d}`, w, D, ao, v: m.v || ao * D / 100, pitch, est };
+}
+const INKT = {
+  uv: { n: 'UV 油墨', solid: 100, rho: 1.15, part: 5 }, sol: { n: '溶劑型油墨', solid: 35, rho: 1.05, part: 5 }, wat: { n: '水性油墨', solid: 30, rho: 1.1, part: 5 }, pla: { n: '熱固塑膠油墨', solid: 100, rho: 1.2, part: 10 }, met: { n: '金屬或特殊顏料油墨', solid: 40, rho: 1.2, part: 25 },
+};
+const SUBS = { film: { n: '塑膠、金屬、玻璃', abs: 0 }, coat: { n: '塗佈紙', abs: 5 }, paper: { n: '非塗佈紙', abs: 20 }, tex: { n: '織品', abs: 40 } };
+const KIND = { half: '網點', line: '線條文字', solid: '滿版' };
+const DEFAULT_CFG = () => ({ transfer: 70, w1: .3, w2: 2, ratio: { max: 2.5, std: 3.75, safe: 5 }, stretch: 4, mesh: [] });
+/* 版膜貢獻：窄圖紋 1 µm 版膜增加 1 µm 墨膜，超過 w2 時只影響邊緣 */
+const eomShare = (W, c) => W <= c.w1 ? 1 : W >= c.w2 ? 0 : 1 - Math.log(W / c.w1) / Math.log(c.w2 / c.w1);
+/* 圓形網點直徑 µm；L 為線/cm，t 為網點 %（超過 50 時為反白點） */
+const dotD = (L, t) => Math.sqrt(4 * Math.min(t, 100 - t) / 100 / Math.PI) * 1e4 / L, dotT = (L, um) => Math.PI / 4 * (um * L / 1e4) ** 2 * 100;
+const dMin = m => 2 * m.d + m.w;
+const featW = (s) => s.kind === 'solid' ? Infinity : s.kind === 'line' ? s.lw : dotD(s.L, 50) / 1000; /* 網點以 50% 中間調計 */
+function film(m, s, c, W = featW(s)) {
+  const base = m.v * s.transfer / 100, add = s.eom * eomShare(W, c), wet = base + add, sol = s.solid / 100 / (1 + s.thin / 100); return { base, add, wet, sol, dry: wet * sol, max: m.v + add };
+}
+/* 建議版膜厚度範圍 µm */
+function eomRange(m, s) { if (s.ink === 'uv') return [3, 5, 'UV 油墨以 5 µm 為上限']; const [a, b] = s.kind === 'half' ? [.05, .1] : [.1, .2]; return [Math.max(3, m.D * a), Math.max(5, m.D * b), `網布厚度的 ${a * 100}–${b * 100}%`]; }
+
+/* ---------- 錯網：網布經緯與網點格線的差頻 ---------- */
+function J1(x) { let s = 0; const N = 24; for (let k = 0; k < N; k++) { const t = Math.PI * (k + .5) / N; s += Math.cos(t - x * Math.sin(t)); } return s / N; }
+const R50 = Math.sqrt(.5 / Math.PI), HA = {}; const hAmp = (p, q) => { const k = Math.hypot(p, q); return k ? HA[k] ??= Math.abs(R50 * J1(2 * Math.PI * R50 * k) / k) : .5; };
+/* 回傳相對強度 idx、最明顯的一組週期 P（mm）；rel 為網點角度減網布角度 */
+let STRETCH = 4; /* 繃網後網目減少的百分比，由設定帶入 */
+function moire(m, L, rel) { let s = 0, P = 0, top = -1; for (const e of [-2, -1, 0, 1, 2]) { const r = moire1({ ...m, n: m.n * (1 - (STRETCH + e) / 100) }, L, rel); s += r.idx ** 2; const t = r.idx * (e ? 1 : 3); if (t > top) { top = t; P = r.P; } } return { idx: Math.sqrt(s / 5), P }; }
+function moire1(m, L, rel) {
+  const a = rel * Math.PI / 180, co = Math.cos(a), si = Math.sin(a), r = Math.min(.95, m.w / m.pitch), A = i => i ? Math.abs(Math.sin(Math.PI * i * r) / (Math.PI * i)) : r; let sum = 0, top = 0, P = 0;
+  for (const [i, j] of [[1, 0], [0, 1], [1, 1], [1, -1]]) {
+    const mx = i * m.n, my = j * m.n, X = (mx * co + my * si) / L, Y = (-mx * si + my * co) / L, am = A(i) * A(j) / (r * r);
+    for (let p = Math.floor(X) - 1; p <= Math.ceil(X) + 1; p++) for (let q = Math.floor(Y) - 1; q <= Math.ceil(Y) + 1; q++) { if (!p && !q) continue; const f = Math.hypot(X - p, Y - q); if (f > .5) continue; const see = clamp((.5 - f) / .25, 0, 1), v = 2 * am * hAmp(p, q) / .5 * see; sum += v * v; if (v > top) { top = v; P = 10 / (Math.max(f, 1e-4) * L); } }
+  } return { idx: Math.sqrt(sum) * 100, P };
+}
+const M_LO = 4, M_HI = 8; const mGrade = i => i < M_LO ? 0 : i < M_HI ? 1 : 2, MG = ['低', '中', '高'];
+/* 在上限內找出錯網最低的線數；角度搜尋以目前角度附近優先 */
+function bestL(m, rel, ratio, lo) { const mx = Math.min(m.n / ratio, Math.sqrt(lo / 100 * 4 / Math.PI) * 1e4 / dMin(m)); let b = null; for (let L = Math.floor(mx * 2) / 2; L >= Math.max(4, mx * .8); L -= .5) { const s = moire(m, L, rel).idx + (mx - L) / mx * 14; if (!b || s < b.s) b = { L, s }; } return { L: b ? b.L : Math.max(4, Math.floor(mx * 2) / 2), mx }; }
+function bestRel(m, L, rel) { let b = null; for (let a = 0; a < 90; a += .5) { const g = Math.abs(((a - rel) % 90 + 135) % 90 - 45), i = moire(m, L, a).idx, s = Math.max(i, M_LO * .7) + g * .12; if (!b || s < b.s) b = { a, s, i }; } return b; }
+/* ---------- 單一網版的完整結果 ---------- */
+function solve(s, c) {
+  STRETCH = c.stretch;
+  const all = [...MESH0, ...c.mesh], m = meshOf(all.find(q => (q.id || q.k) === s.mesh) || MESH0.find(q => q.k === '120-34')), F = film(m, s, c), S = film(m, s, c, Infinity), dm = dMin(m), er = eomRange(m, s), rat = m.n / s.L, lo = dotT(s.L, dm), rel = ((s.ang - s.mang) % 90 + 90) % 90, mo = moire(m, s.L, rel), ck = [];
+  const add = (k, st, t, v, why, fix) => ck.push({ k, st, t, v, why, fix });
+  if (s.kind === 'half') {
+    add('ratio', rat < c.ratio.max ? 2 : rat < c.ratio.std ? 1 : 0, '網目與線數比', `${rat.toFixed(2)}：1`, rat < c.ratio.max ? `低於極限 ${c.ratio.max}，網點缺少足夠的網線支撐` : rat < c.ratio.std ? `介於極限 ${c.ratio.max} 與一般 ${c.ratio.std} 之間，條件需嚴格控管` : rat < c.ratio.safe ? '達到一般生產的比例' : '比例寬裕，網點支撐穩定', 'L');
+    const need = Math.min(s.lo, 100 - s.hi); add('tone', lo > need + 1e-9 ? (lo > need * 2 ? 2 : 1) : 0, '可印階調', lo >= 50 ? '無法印出網點' : `${Math.ceil(lo)}–${Math.floor(100 - lo)}%`, `最小網點約 ${Math.round(dm)} µm（2 線徑＋1 開孔）；稿件需要 ${s.lo}–${s.hi}%`, 'L');
+    add('moire', mGrade(mo.idx), '錯網風險', MG[mGrade(mo.idx)], mGrade(mo.idx) ? `推估會出現週期約 ${mo.P >= 100 ? '100 mm 以上' : mo.P.toFixed(1) + ' mm'} 的花紋，先出打樣網版確認` : '網布與網點的差頻強度低', 'ang');
+  }
+  if (s.kind === 'line') { const g = 2 * (m.d + m.w), um = s.lw * 1000; add('line', um < dm ? 2 : um < g ? 1 : 0, '穩定線寬', `${(g / 1000).toFixed(2)} mm`, um < dm ? `稿件 ${s.lw} mm 小於極限 ${(dm / 1000).toFixed(2)} mm，邊緣會斷線` : `穩定印出約需 ${(g / 1000).toFixed(2)} mm，極限約 ${(dm / 1000).toFixed(2)} mm`, 'mesh'); }
+  add('eom', s.eom > er[1] * 1.5 || s.eom < er[0] * .5 ? 2 : s.eom > er[1] + .05 || s.eom < er[0] - .05 ? 1 : 0, '版膜厚度', `${s.eom} µm`, `建議 ${er[0].toFixed(0)}–${er[1].toFixed(0)} µm（${er[2]}）`, 'eom');
+  add('rz', s.rz > Math.max(s.eom, 5) * 1.5 ? 2 : s.rz > Math.max(s.eom, 5) ? 1 : 0, '版膜粗糙度 Rz', `${s.rz} µm`, `Rz 控制在版膜厚度以內，目前上限 ${Math.max(s.eom, 5)} µm`, 'rz');
+  const pr = m.w / s.part; add('part', pr < 3 ? 2 : 0, '開孔與顏料粒徑', `${pr.toFixed(1)} 倍`, pr < 3 ? `開孔需達粒徑的 3 倍，即 ${3 * s.part} µm 以上，才能避免塞網` : `開孔 ${Math.round(m.w)} µm，粒徑 ${s.part} µm`, 'mesh');
+  return { m, F, S, dm, er, rat, lo, rel, mo, ck, bad: ck.filter(q => q.st === 2).length, warn: ck.filter(q => q.st === 1).length };
+}
+/* ---------- 用墨量 ---------- */
+function usage(s, r, job) {
+  const area = job.w * job.h / 1e6 * s.cov / 100, n = Math.ceil(job.qty * (1 + job.waste / 100)), A = area * n, k = 1 + job.abs / 100, ml = A * r.F.wet * k, tot = ml + s.loss, thin = s.thin / 100, pure = tot / (1 + thin), kg = pure * s.rho / 1000, up = (A * r.F.max * k + s.loss) / (1 + thin) * s.rho / 1000;
+  return { area, n, A, ml, tot, pure, thinner: tot - pure, kg, up, cost: kg * s.price, per: job.qty ? pure * s.rho / job.qty : 0, m2kg: kg > 0 ? A / kg : 0, gsm: r.F.wet * k / (1 + thin) * s.rho };
+}
+/* 由實際用墨反推轉移率 */
+function backTransfer(s, r, job, usedKg, sheets) { const A = job.w * job.h / 1e6 * s.cov / 100 * sheets, ml = usedKg * 1000 / s.rho * (1 + s.thin / 100); return (ml / A / (1 + job.abs / 100) - r.F.add) / r.m.v * 100; }
+/* ---------- 反推選網 ---------- */
+function pickMesh(t, s, c) {
+  return [...MESH0, ...c.mesh].map(meshOf).map(m => {
+    const q = { ...s, kind: t.kind, L: t.L, lw: t.lw, tone: 50, lo: t.lo, hi: 100 - t.lo }, er = eomRange(m, q); q.eom = Math.round((er[0] + er[1]) / 2); const F = film(m, q, c), v = t.dry ? F.dry : F.wet, dev = (v - t.film) / t.film, no = [];
+    if (Math.abs(dev) > t.tol / 100 + 1e-9) no.push(dev > 0 ? '墨膜偏厚' : '墨膜偏薄'); if (t.kind === 'half') { if (m.n / t.L < t.ratio - 1e-9) no.push('網目不足'); if (dotT(t.L, dMin(m)) > t.lo + 1e-9) no.push('亮部網點過小'); } if (t.kind === 'line' && t.lw * 1000 < 2 * (m.d + m.w) - 1e-9) no.push('線條過細'); if (m.w < 3 * s.part) no.push('開孔小於粒徑 3 倍');
+    return { m, eom: q.eom, F, v, dev, no, ok: !no.length, lines: Math.min(m.n / t.ratio, Math.sqrt(t.lo / 100 * 4 / Math.PI) * 1e4 / dMin(m)) };
+  }).sort((a, b) => b.ok - a.ok || a.no.length - b.no.length || Math.abs(a.dev) - Math.abs(b.dev));
+}
+/* ---------- 版次之間的網角 ---------- */
+const lum = h => { const v = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255); return .3 * v[0] + .59 * v[1] + .11 * v[2]; }, angGap = (a, b) => Math.abs(((a - b) % 90 + 135) % 90 - 45);
+function pairs(L) { const h = L.filter(s => s.kind === 'half'), o = []; for (let i = 0; i < h.length; i++) for (let j = i + 1; j < h.length; j++) { const g = angGap(h[i].ang, h[j].ang), light = Math.max(lum(h[i].color), lum(h[j].color)) > .72; o.push({ a: h[i], b: h[j], g, light, ok: g >= (light ? 14.9 : 29.9) }); } return o; }
+
+/* ===== 輸出：分析報告 PDF、CSV。字形內嵌（Type 3），免裝字型且可搜尋、複製 ===== */
+const MM = 72 / 25.4, F3 = v => String(+(+v).toFixed(3)), esc = v => String(v ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+let FONT = null; const GC = new Map();
+/* 內嵌字形補上數學符號 */
+const EXTRA = { 'µ': [146, 'm20,-48l0,174l20,0l0,-78q0,-17 8,-8q8,-8 15,0q16,0 9,9q8,10 0,18l0,74l21,0l0,-97q0,-7 2,-3q2,-3 4,0q1,0 2,0q2,1 3,1l0,-16q-5,-3 -4,-1q-4,-1 -4,0q-8,0 -4,4q-5,5 -2,8q-5,-8 -8,-5q-9,-4 -11,0q-11,0 -8,4q-8,5 -5,8l0,-62z'], '²': [92, 'm30,88l48,0l0,-13l-67,0l0,12q3,4 7,6q39,34 0,11q0,7 -6,5q-6,4 -9,0q-6,0 -7,-2q-7,-1 -8,-4l0,13q9,4 7,1q8,2 6,0q17,0 9,-8q10,-7 0,-12q0,-16 -37,-32q-6,-5 -4,-3z'], '³': [92, 'm59,126q10,-2 6,-6q6,-6 0,-10q0,-14 -11,-7q-11,-8 -20,0q-6,0 -7,2q-7,1 -8,2l0,14q6,-4 7,-1q6,-1 8,0q12,0 7,4q6,4 0,8q0,9 -6,4q-6,4 -12,0l-10,0l0,12l11,0q10,0 6,4q5,3 0,7q0,7 -5,3q-6,3 -11,0q-4,0 -6,-1q-6,-1 -9,-2l0,13q8,2 8,1q7,1 6,0q16,0 10,-7q9,-7 0,-11q0,-7 -5,-6q-5,-5 -9,-2z'], '÷': [193, 'm83,127l27,0l0,-27l-27,0zm0,-56l27,0l0,-27l-27,0zm-59,65l144,0l0,-19l-144,0z'], 'Δ': [160, 'm10,0l62,184l16,0l62,-184zm-112,20l84,0l-42,130z'], '≤': [142, 'm126,176l0,-22l-88,-38l88,-38l0,-22l-110,50l0,20zm0,-84l110,0l0,-20l-110,0z'], '−': [142, 'm16,102l110,0l0,-21l-110,0z'], '≥': [142, 'm16,176l110,-50l0,-20l-110,-50l0,22l88,38l-88,38zm0,-112l110,0l0,-20l-110,0z'], '✓': [220, 'm30,92l18,18l44,-46l96,108l18,-16l-112,-130z'] };
+const glyphs = s => [...String(s)].map(c => /\s/.test(c) ? [c === '\u3000' ? 250 : 56, ''] : (FONT && (FONT[c] || FONT['□'])) || [140, '']), textW = (s, z) => glyphs(s).reduce((a, g) => a + g[0], 0) * z / 250;
+function parseGlyph(d) {
+  if (GC.has(d)) return GC.get(d); const out = []; let x = 0, y = 0;
+  for (const m of d.matchAll(/([mlqcz])([^mlqcz]*)/g)) {
+    const v = m[2] ? m[2].trim().split(/[ ,]+/).map(Number) : [], q = [], a = x, b = y; for (let i = 0; i < v.length; i += 2) { x += v[i]; y += v[i + 1]; q.push(x, y); }
+    if (m[1] === 'z') out.push(['Z']); else if (m[1] === 'q') out.push(['C', a + (q[0] - a) * 2 / 3, b + (q[1] - b) * 2 / 3, q[2] + (q[0] - q[2]) * 2 / 3, q[3] + (q[1] - q[3]) * 2 / 3, q[2], q[3]]); else out.push([m[1].toUpperCase(), ...q]);
+  } GC.set(d, out); return out;
+}
+const ZH_INK = { k: '0 0 0 1', g: '0 0 0 0.6', w: '0 0 0 0', m: '0 1 0 0', l: '0 0 0 0.22' };
+async function sheetDoc(title, PW, PH) {
+  const { PDFDocument, PDFName } = PDFLib, doc = await PDFDocument.create(), cx = doc.context, N = s => PDFName.of(s); doc.setTitle(title); doc.setCreator('圖文系網版參數計算');
+  const code = new Map(), pages = []; let ops = []; const n = (...v) => v.map(a => F3(a * MM)).join(' '), codeOf = c => { if (!code.has(c)) code.set(c, code.size); const i = code.get(c); return [Math.floor(i / 220), i % 220 + 32]; };
+  const D = {
+    y: 0, PW, PH, T(s, x, z, a = 0, c = 'k', yy = D.y) { s = String(s ?? ''); if (!s) return; const x0 = x - textW(s, z) * a; let o = '', f = -1; for (const ch of s) { const [k, q] = codeOf(ch); if (k !== f) { o += `${f < 0 ? '' : '> Tj '}/T${k} ${F3(z * MM)} Tf <`; f = k; } o += q.toString(16).padStart(2, '0'); } ops.push(`${ZH_INK[c]} k BT ${n(x0, yy)} Td ${o}> Tj ET`); },
+    fit(s, x, z, w, a = 0, c = 'k', yy = D.y) { s = String(s ?? ''); let q = z; while (q > z * .68 && textW(s, q) > w) q -= .1; if (textW(s, q) > w) { while (s && textW(s + '…', q) > w) s = [...s].slice(0, -1).join(''); s += '…'; } D.T(s, x, q, a, c, yy); },
+    wrap(s, z, w) { const o = []; for (const l of String(s).split('\n')) { let b = ''; for (const c of l) { if (textW(b + c, z) > w && b && !'，。、；：）」'.includes(c)) { o.push(b); b = ''; } b += c; } o.push(b); } return o; },
+    line(x, y, X, Y, w = .2, c = 'k') { ops.push(`${ZH_INK[c]} K ${F3(w * MM)} w ${n(x, y)} m ${n(X, Y)} l S`); }, box(x, y, w, h, t = .2) { ops.push(`0 0 0 1 K ${F3(t * MM)} w ${n(x, y, w, h)} re S`); }, rect(x, y, w, h, c) { ops.push(`${c} k ${n(x, y, w, h)} re f`); },
+    lab(v, x, y, w, h) { ops.push(`/CL cs ${v.map(F3).join(' ')} sc ${n(x, y, w, h)} re f`); }, poly(P, w, k, dash) { ops.push(`q ${k} K ${F3(w * MM)} w 1 j ${dash ? '[4 3] 0 d ' : ''}${P.map((p, i) => n(...p) + (i ? ' l' : ' m')).join(' ')} S Q`); }, fill(P, k) { ops.push(`${k} k ${P.map((p, i) => n(...p) + (i ? ' l' : ' m')).join(' ')} h f`); },
+    flush() { pages.push(ops); ops = []; }, get n() { return pages.length; },
+    async save(foot) {
+      for (const c of '0123456789 /') codeOf(c); const tail = pages.map((_, i) => { ops = []; D.T(foot, 12, 2.9, 0, 'g', 7); D.T(`${i + 1} / ${pages.length}`, PW - 12, 2.9, 1, 'g', 7); return ops; });
+      const all = [...code.keys()], F = {}, h2 = v => v.toString(16).padStart(2, '0'), u16 = c => [...Array(c.length).keys()].map(i => c.charCodeAt(i).toString(16).padStart(4, '0')).join('');
+      for (let f = 0; f * 220 < all.length; f++) {
+        const set = all.slice(f * 220, f * 220 + 220), pr = {}, wid = []; set.forEach((c, i) => { const g = glyphs(c)[0], d = parseGlyph(g[1]).map(o => o[0] === 'Z' ? 'h' : o.slice(1).map(v => +v.toFixed(2)).join(' ') + ' ' + { M: 'm', L: 'l', C: 'c' }[o[0]]).join(' '); wid.push(g[0]); pr['g' + i] = cx.register(cx.flateStream(`${g[0]} 0 -60 -80 320 260 d1 ${d}${d ? ' f' : ''}`)); });
+        const cm = `/CIDInit /ProcSet findresource begin 12 dict begin begincmap /CMapName /U def /CMapType 2 def 1 begincodespacerange <00> <FF> endcodespacerange\n` + Array.from({ length: Math.ceil(set.length / 100) }, (_, k) => { const p = set.slice(k * 100, k * 100 + 100); return `${p.length} beginbfchar\n${p.map((c, i) => `<${h2(k * 100 + i + 32)}> <${u16(c)}>`).join('\n')}\nendbfchar\n`; }).join('') + 'endcmap CMapName currentdict /CMap defineresource pop end end';
+        F['T' + f] = cx.register(cx.obj({ Type: 'Font', Subtype: 'Type3', FontBBox: [-60, -80, 320, 260], FontMatrix: [.004, 0, 0, .004, 0, 0], CharProcs: pr, Encoding: { Type: 'Encoding', Differences: [32, ...set.map((_, i) => N('g' + i))] }, FirstChar: 32, LastChar: 31 + set.length, Widths: wid, Resources: {}, ToUnicode: cx.register(cx.flateStream(cm)) }));
+      }
+      pages.forEach((o, i) => { const p = doc.addPage([PW * MM, PH * MM]); p.node.set(N('Resources'), cx.obj({ Font: F, ColorSpace: { CL: ['Lab', { WhitePoint: [.9642, 1, .8249], Range: [-128, 127, -128, 127] }] } })); p.node.set(N('Contents'), cx.register(cx.flateStream([...o, ...tail[i]].join('\n')))); }); return doc.save();
+    },
+  }; return D;
+}
+
+const Z2 = v => String(v).padStart(2, '0'), ymd = d => `${d.getFullYear()}-${Z2(d.getMonth() + 1)}-${Z2(d.getDate())}`;
+const csvOf = rows => '\ufeff' + rows.map(r => r.map(v => { v = String(v ?? ''); if (/^[=+@\t]/.test(v) || /^-(?!\d)/.test(v)) v = "'" + v; return /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; }).join(',')).join('\r\n');
+const n1 = (v, d = 1) => Number.isFinite(v) ? v.toFixed(d).replace('-', '−') : '—', meshName = m => `${m.k}（${inch(m.n)} 目）`;
+/* 依計算結果產生製版 SOP */
+function sopOf(s, r) {
+  const { m, F } = r, half = s.kind === 'half', er = r.er;
+  return [
+    ['繃網', `使用 ${meshName(m)} 網布，網布角度 ${s.mang}°。依網布廠建議張力分段拉網，靜置後以張力計量測五點，各點差異控制在 2 N/cm 以內，並記錄數值。`],
+    ['前處理', '脫脂、沖洗後完全乾燥，在低塵環境進行塗佈。'],
+    ['塗佈感光乳劑', `先量繃網後的網布厚度（資料值 ${Math.round(m.D)} µm），塗佈乾燥後總厚度目標 ${Math.round(m.D + s.eom)} µm，也就是版膜 ${s.eom} µm；印刷面 Rz 控制在 ${Math.max(5, s.eom)} µm 以內。`],
+    ['曝光', half ? `底片 ${n1(s.L)} 線/cm（${Math.round(s.L * 2.54)} lpi）、網角 ${s.ang}°。以階段曝光找出 ${Math.ceil(Math.max(s.lo, r.lo))}% 亮部與 ${Math.floor(Math.min(s.hi, 100 - r.lo))}% 暗部都完整的時間。` : '以階段曝光找出邊緣銳利、版膜完全硬化的時間，染色網布需相應延長。'],
+    ['顯影與檢查', half ? '低壓沖洗後，以 50–60 倍放大鏡確認最小網點的邊緣完整、開孔通透。' : `低壓沖洗後，以放大鏡確認${s.kind === 'line' ? `${s.lw} mm 線條` : '圖紋'}邊緣平直、開孔通透。`],
+    ['上機試印', `首件濕墨膜目標 ${n1(F.wet)} µm，乾燥後約 ${n1(F.dry)} µm。以濕膜規或印前後秤重核對，再調整刮刀硬度、角度、壓力與速度。`],
+    ['回校', '記錄實際用墨與印刷張數，在「用墨量」頁反推轉移率，存為這台機器與油墨的常用值。'],
+  ];
+}
+const HEX = h => { const v = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255), k = 1 - Math.max(...v); return (k >= 1 ? [0, 0, 0, 1] : [...v.map(q => (1 - q - k) / (1 - k)), k]).map(F3).join(' '); };
+const artOf = s => s.kind === 'half' ? `${n1(s.L)} 線/cm　${s.ang}°` : s.kind === 'line' ? `線條 ${s.lw} mm` : '滿版';
+async function sheetPDF(S, RS, US) {
+  const D = await sheetDoc(`網版參數單 ${S.job.name}`, 210, 297), X0 = 12, X1 = 198, BL = '1 0.82 0 0.05';
+  const head = t => { D.rect(0, 277, 210, 20, BL); D.T(t, X0, 8, 0, 'w', 283.6); D.T(ymd(new Date()), X1, 3.6, 1, 'w', 284); D.y = 267; }, sec = s => { D.T(s, X0, 4.8); D.y -= 2.8; D.line(X0, D.y, X1, D.y, .45); D.y -= 6; }, room = h => { if (D.y - h < 15) { D.flush(); head('網版參數單'); } };
+  const j = S.job; head('網版參數單'); D.fit(j.name || '未命名工單', X0, 6.6, X1 - X0); D.y -= 7.5; D.T(`印刷尺寸 ${j.w}×${j.h} mm　數量 ${j.qty.toLocaleString('en')} 張　損耗 ${j.waste}%　材質 ${SUBS[j.sub].n}`, X0, 3.6, 0, 'g'); D.y -= 10;
+  const table = (C, H, rows) => { const th = () => { D.rect(X0, D.y - 2.6, X1 - X0, 7.4, '0 0 0 1'); H.forEach((h, i) => D.T(h, C[i][0], 3, C[i][1], 'w')); D.y -= 8.2; }; th(); rows.forEach((r, k) => { const n = D.n; room(9); if (D.n > n) th(); D.rect(X0 + .8, D.y - 1.4, 4.6, 4.6, HEX(S.screens[k].color)); D.box(X0 + .8, D.y - 1.4, 4.6, 4.6, .12); r.forEach((v, i) => D.fit(v, C[i][0], 3.6, C[i][2], C[i][1])); D.line(X0, D.y - 3.2, X1, D.y - 3.2, .1, 'l'); D.y -= 8; }); D.y -= 5; };
+  sec('網版規格'); table([[19, 0, 27], [48, 0, 34], [84, 0, 36], [136, 1, 14], [154, 1, 14], [175, 1, 17], [197, 1, 17]], ['版次', '網布', '圖紋', '版膜 µm', 'Rz µm', '濕墨膜 µm', '乾墨膜 µm'], S.screens.map((s, i) => [s.name, meshName(RS[i].m), artOf(s), s.eom, s.rz, n1(RS[i].F.wet), n1(RS[i].F.dry)]));
+  room(30 + S.screens.length * 8); sec('備墨量'); table([[19, 0, 27], [48, 0, 34], [104, 1, 18], [126, 1, 18], [150, 1, 20], [173, 1, 20], [197, 1, 21]], ['版次', '油墨', '覆蓋率 %', '固含量 %', '預估 kg', '備料上限 kg', '稀釋劑 mL'], S.screens.map((s, i) => [s.name, INKT[s.ink].n, s.cov, s.solid, US[i].kg.toFixed(2), US[i].up.toFixed(2), Math.round(US[i].thinner)]));
+  const note = S.screens.flatMap((s, i) => RS[i].ck.filter(q => q.st).map(q => [s, q])); room(18 + Math.min(4, note.length) * 7); sec('需要處理的項目'); if (!note.length) { D.T('各版參數都在建議範圍內。', X0, 3.8); D.y -= 8; }
+  for (const [s, q] of note) { const w = D.wrap(`${q.t} ${q.v}：${q.why}`, 3.5, X1 - X0 - 34); room(w.length * 5 + 3); D.fit(s.name, X0, 3.7, 26, 0, q.st > 1 ? 'm' : 'k'); w.forEach(l => { D.T(l, X0 + 32, 3.5); D.y -= 5; }); D.y -= 2; }
+  /* 檢核頁 */
+  D.flush(); head('製版與上機檢核表'); const s0 = S.screens.find(s => s.id === S.sel) || S.screens[0], r0 = RS[S.screens.indexOf(s0)]; D.fit(`${s0.name}版 SOP`, X0, 6, X1 - X0); D.y -= 9;
+  sopOf(s0, r0).forEach(([t, d], k) => { const w = D.wrap(d, 3.6, X1 - X0 - 46); room(w.length * 5.2 + 5); D.box(X0, D.y - 1, 4.4, 4.4, .3); D.T(`${k + 1}. ${t}`, X0 + 7.5, 4); w.forEach(l => { D.T(l, X0 + 46, 3.6); D.y -= 5.2; }); D.y -= 3; });
+  D.y -= 4; room(30 + S.screens.length * 10); sec('各版實測紀錄'); const C = [54, 78, 102, 126, 150, 174]; D.rect(X0, D.y - 2.6, X1 - X0, 7.4, '0 0 0 1'); D.T('版次', 19, 3, 0, 'w'); ['張力 N/cm', '總厚 µm', '版膜 µm', 'Rz µm', '濕墨膜 µm', '用墨 kg'].forEach((h, i) => D.T(h, C[i] + 12, 3, .5, 'w')); D.y -= 2.6;
+  const y0 = D.y; S.screens.forEach((s, i) => { D.y -= 10; D.rect(X0 + .8, D.y + 2.4, 4.6, 4.6, HEX(s.color)); D.box(X0 + .8, D.y + 2.4, 4.6, 4.6, .12); D.fit(s.name, 19, 3.8, 33, 0, 'k', D.y + 3.5);[null, RS[i].m.D + s.eom, s.eom, s.rz, RS[i].F.wet, US[i].kg].forEach((v, k) => { if (v !== null) D.T(`目標 ${k === 5 ? v.toFixed(2) : k === 4 ? n1(v) : Math.round(v)}`, C[k] + 23, 2.6, 1, 'g', D.y + 1.2); }); D.line(X0, D.y, X1, D.y, .15); }); for (const x of C) D.line(x, y0, x, D.y, .15); D.line(X0, y0, X0, D.y, .15); D.line(X1, y0, X1, D.y, .15); D.y -= 10; room(20);
+  D.T('轉移率、固含量與用墨量為推估值，請以首件濕膜量測與實際秤重回校。', X0, 3.3, 0, 'g'); D.flush(); return D.save('圖文系網版參數計算');
+}
+function sheetCSV(S, RS, US) { return csvOf([['版次', '網布', '目數/cm', '目數/inch', '線徑um', '開孔um', '開口率%', '網布厚度um', '理論墨量cm3/m2', '圖紋', '線數/cm', 'lpi', '網角', '網布角度', '線寬mm', '版膜um', 'Rz um', '轉移率%', '濕墨膜um', '乾墨膜um', '可印亮部%', '可印暗部%', '錯網風險', '覆蓋率%', '預估用墨kg', '備料上限kg', '稀釋劑mL', '油墨金額'], ...S.screens.map((s, i) => { const r = RS[i], u = US[i], m = r.m, h = s.kind === 'half', f = (v, d = 2) => +v.toFixed(d); return [s.name, m.k, m.n, inch(m.n), m.d, f(m.w, 0), f(m.ao, 1), f(m.D, 0), f(m.v, 1), KIND[s.kind], h ? s.L : '', h ? Math.round(s.L * 2.54) : '', h ? s.ang : '', s.mang, s.kind === 'line' ? s.lw : '', s.eom, s.rz, s.transfer, f(r.F.wet), f(r.F.dry), h ? Math.ceil(r.lo) : '', h ? Math.floor(100 - r.lo) : '', h ? MG[mGrade(r.mo.idx)] : '', s.cov, f(u.kg, 3), f(u.up, 3), Math.round(u.thinner), Math.round(u.cost)]; })]); }
+
+/* ===== 圖示：顯微視圖、斷面、錯網 ===== */
+const BLU = '#1b45c8', THR = '#ffd21f', RED = '#e5301f';
+function fit(cv, h) { const r = Math.min(2, window.devicePixelRatio || 1), w = cv.clientWidth || 600; cv.width = w * r; cv.height = h * r; cv.style.height = h + 'px'; const c = cv.getContext('2d'); c.setTransform(r, 0, 0, r, 0, 0); return [c, w, h, r]; }
+/* 顯微視圖：由印刷面看網版，黃色網線、藍色版膜、開口透出油墨 */
+function drawMicro(cv, s, r, H) {
+  const [c, W] = fit(cv, H), m = r.m, p = m.pitch, half = s.kind === 'half', cell = 1e4 / s.L; let fov = half ? cell * 3 : s.kind === 'line' ? s.lw * 1000 * 2.4 : p * 12; fov = clamp(fov, p * 7, p * Math.max(22, W / 9)); const k = W / fov, th = (p - m.w) * k, P = p * k, a = s.mang * Math.PI / 180, R = Math.hypot(W, H) / 2 + P, N = Math.ceil(R / P);
+  c.fillStyle = s.color; c.fillRect(0, 0, W, H); c.save(); c.translate(W / 2, H / 2); c.rotate(-a);
+  const seg = (x, y, l, v) => { c.fillStyle = THR; v ? c.fillRect(x - th / 2, y, th, l) : c.fillRect(x, y - th / 2, l, th); if (th < 4) return; for (const [o, q, f] of [[-.5, .16, '#c98d00'], [.3, .2, '#c98d00'], [-.2, .16, '#fff1a6']]) { c.fillStyle = f; v ? c.fillRect(x + o * th, y, q * th, l) : c.fillRect(x, y + o * th, l, q * th); } };
+  for (let i = -N; i <= N; i++) seg(i * P + P / 2, -R, 2 * R, true); for (let i = -N; i <= N; i++) seg(-R, i * P + P / 2, 2 * R, false);
+  if (th >= 4) for (let i = -N; i <= N; i++) for (let j = -N; j <= N; j++) if ((i + j) & 1) { const x = i * P + P / 2, y = j * P + P / 2; c.fillStyle = '#7a5200'; c.fillRect(x - th / 2, y - th * .62, th, th * 1.24); seg(x, y - th * .55, th * 1.1, true); } else { const x = i * P + P / 2, y = j * P + P / 2; c.fillStyle = '#7a5200'; c.fillRect(x - th * .62, y - th / 2, th * 1.24, th); seg(x - th * .55, y, th * 1.1, false); }
+  c.restore();
+  /* 版膜 */
+  const film = new Path2D(), edge = new Path2D(); if (half) { const g = s.ang * Math.PI / 180, C = cell * k, rr = dotD(s.L, s.tone) / 2000 * 1000 * k, n = Math.ceil(R / C) + 1, inv = s.tone > 50; if (!inv) film.rect(-9, -9, W + 18, H + 18); for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) { const x = W / 2 + (i * Math.cos(g) + j * Math.sin(g)) * C, y = H / 2 + (-i * Math.sin(g) + j * Math.cos(g)) * C; for (const q of [film, edge]) { q.moveTo(x + rr, y); q.arc(x, y, rr, 0, 7); } } }
+  else { const w = s.kind === 'line' ? s.lw * 1000 * k : W * .62, x = s.kind === 'line' ? W / 2 - w / 2 : W * .38; film.rect(-9, -9, x + 9, H + 18); if (s.kind === 'line') film.rect(x + w, -9, W, H + 18); edge.moveTo(x, 0); edge.lineTo(x, H); if (s.kind === 'line') { edge.moveTo(x + w, 0); edge.lineTo(x + w, H); } }
+  c.globalAlpha = .9; c.fillStyle = BLU; c.fill(film, 'evenodd'); c.globalAlpha = 1; c.strokeStyle = '#0d2470'; c.lineWidth = 3; c.stroke(edge); c.strokeStyle = '#7fa0ff'; c.lineWidth = 1; c.stroke(edge);
+  /* 比例尺 */
+  const nice = [20, 50, 100, 200, 500, 1000, 2000].filter(v => v * k < W * .34).pop() || 20, bw = nice * k; c.fillStyle = '#0a1a52'; c.fillRect(W - bw - 34, H - 46, bw + 34, 46); c.fillStyle = '#fff'; c.fillRect(W - bw - 17, H - 14, bw, 4); c.font = '600 15px "Barlow Semi Condensed","Noto Sans TC",sans-serif'; c.textAlign = 'center'; c.fillText(nice >= 1000 ? nice / 1000 + ' mm' : nice + ' µm', W - bw / 2 - 17, H - 22);
+}
+/* 斷面圖：上半為網版，下半為承印物上的濕、乾墨膜，縱橫同比例 */
+function sectionSVG(W, s, r) {
+  const { m, F } = r, sm = W < 620, tall = m.D + s.eom + Math.max(F.wet, 8), k = Math.min((sm ? 105 : 150) / tall, 2.6), D = m.D * k, d = Math.min(m.d * k, D * .62), P = m.pitch * k, e = s.eom * k, y0 = 34, ym = y0 + D / 2, yb = y0 + D, x0 = 0, x1 = sm ? W : W * .64, oA = x1 * .27, oB = x1 * .8, am = (D - d) / 2, sub = yb + e + 34 + F.wet * k; let o = '';
+  const T = (x, y, t, a = 'start', c = '') => `<text x="${x}" y="${y}" text-anchor="${a}" class="${c}">${t}</text>`;
+  o += `<clipPath id="cs"><rect x="0" y="0" width="${x1}" height="${yb + e + 2}"/></clipPath><g clip-path="url(#cs)"><rect x="${oA}" y="${y0}" width="${oB - oA}" height="${D}" fill="${s.color}"/>`;
+  let w = ''; for (let x = -P; x <= x1 + P; x += Math.max(2, P / 16)) w += `${w ? 'L' : 'M'}${x.toFixed(1)} ${(ym - am * Math.cos(Math.PI * x / P)).toFixed(1)}`; const wp = `<path d="${w}" fill="none" stroke="#c98d00" stroke-width="${d}"/><path d="${w}" fill="none" stroke="${THR}" stroke-width="${d * .72}"/>`;
+  const wc = []; for (let i = -1; i * P < x1 + P; i++) { const x = i * P, y = ym + am * (i & 1 ? -1 : 1); wc.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${d / 2}" fill="${THR}" stroke="#7a5200"/><circle cx="${(x - d * .1).toFixed(1)}" cy="${(y - d * .13).toFixed(1)}" r="${d * .24}" fill="#fff1a6"/>`); }
+  o += wp + wc.join('') + `<path d="M-9 ${y0 - 3}H${oA}V${yb + e}H-9ZM${oB} ${y0 - 3}H${x1 + 9}V${yb + e}H${oB}Z" fill="${BLU}" fill-opacity=".86"/></g>`;
+  const wh = F.wet * k, dh = F.dry * k, bx = sm ? [oA, x1 * .5, x1 * .56, oB] : [W * .68, W * .82, W * .86, W], sy = sm ? sub : yb + e, H = sy + 62;
+  o += `<rect x="${sm ? 0 : W * .67}" y="${sy}" width="${sm ? W : W * .33}" height="14" fill="var(--sub)"/><rect x="${bx[0]}" y="${sy - wh}" width="${bx[1] - bx[0]}" height="${wh}" fill="${s.color}" stroke="var(--ink)"/><rect x="${bx[2]}" y="${sy - dh}" width="${bx[3] - bx[2]}" height="${dh}" fill="${s.color}" stroke="var(--ink)"/>`;
+  o += T((bx[0] + bx[1]) / 2, sy + 34, '濕墨膜', 'middle') + T((bx[0] + bx[1]) / 2, sy + 56, n1(F.wet) + ' µm', 'middle', 'big') + T((bx[2] + bx[3]) / 2, sy + 34, '乾墨膜', 'middle') + T((bx[2] + bx[3]) / 2, sy + 56, n1(F.dry) + ' µm', 'middle', 'big');
+  o += T(4, 20, '版膜與網布') + T((oA + oB) / 2, 20, '開口區，網布裝滿油墨', 'middle'); const ty = sm ? yb + e + 20 : sy + 34; o += sm ? T(4, ty, `網布 ${Math.round(m.D)}＋版膜 ${s.eom} µm`) : T(4, ty, '網布厚度') + T(4, ty + 22, Math.round(m.D) + ' µm', 'start', 'big') + T(x1 * .16, ty, '版膜厚度') + T(x1 * .16, ty + 22, s.eom + ' µm', 'start', 'big') + T(x1 * .42, ty, '線徑') + T(x1 * .42, ty + 22, m.d + ' µm', 'start', 'big') + T(x1 * .56, ty, '開孔') + T(x1 * .56, ty + 22, Math.round(m.w) + ' µm', 'start', 'big') + T(x1 * .7, ty, '理論墨量') + T(x1 * .7, ty + 22, n1(m.v) + ' cm³/m²', 'start', 'big');
+  return [o, H];
+}
+/* 錯網模擬：10 mm 寬，50% 網點 × 網布，低通後加強對比 */
+function drawMoire(cv, s, r, H, L = s.L, ang = s.ang) {
+  const [c, W, , rt] = fit(cv, H), w = Math.max(680, Math.round(W * Math.min(rt, 1.5))), h = Math.round(H * w / W), m = r.m, SS = 2, f = m.n * (1 - STRETCH / 100) / 10, l = L / 10, a = s.mang * Math.PI / 180, g = ang * Math.PI / 180, u = 10 / (w - 4 * Math.max(1, Math.round(.042 * w / l))), op = m.w / m.pitch, B = new Float32Array(w * h), ca = Math.cos(a), sa = Math.sin(a), cg = Math.cos(g), sg = Math.sin(g), fr = v => v - Math.floor(v);
+  /* 邊緣以取樣間距漸變，避免取樣本身產生假花紋 */
+  const sp = u / SS, em = .5 / (sp * f) * 2, ed = 1 / (sp * l), bar = v => clamp((op / 2 - Math.abs(fr(v) - .5)) * em + .5, 0, 1);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let n = 0; for (let q = 0; q < SS * SS; q++) { const X = (x + (q % SS + .5) / SS) * u, Y = (y + ((q / SS | 0) + .5) / SS) * u, o = bar((X * ca - Y * sa) * f); if (!o) continue; const o2 = bar((X * sa + Y * ca) * f); if (!o2) continue; const p = fr((X * cg - Y * sg) * l) - .5, t = fr((X * sg + Y * cg) * l) - .5; n += o * o2 * clamp((R50 - Math.sqrt(p * p + t * t)) * ed + .5, 0, 1); } B[y * w + x] = n / (SS * SS); }
+  let A = B; const rad = Math.max(1, Math.round(.042 * w / l)); for (let z = 0; z < 2; z++) { A = blur(A, w, h, rad, 1); A = blur(A, h, w, rad, 0); }
+  let mean = 0; for (const v of A) mean += v; mean /= A.length; const im = c.createImageData(w, h), ink = [1, 3, 5].map(i => parseInt(s.color.slice(i, i + 2), 16)), pale = lum(s.color) > .72, base = pale ? [20, 30, 90] : [255, 255, 255];
+  for (let i = 0; i < A.length; i++) { const t = clamp(.5 + (A[i] / mean - 1) * 2.2, 0, 1); for (let z = 0; z < 3; z++) im.data[i * 4 + z] = base[z] + (ink[z] - base[z]) * t; im.data[i * 4 + 3] = 255; }
+  const o = document.createElement('canvas'); o.width = w; o.height = h; o.getContext('2d').putImageData(im, 0, 0); const e = rad * 2; c.drawImage(o, e, e, w - 2 * e, h - 2 * e, 0, 0, W, H); /* 裁去平滑後的邊緣 */
+}
+/* 一維方框平滑並轉置 */
+function blur(A, w, h, r) { const o = new Float32Array(A.length); for (let y = 0; y < h; y++) { let s = 0, n = 0; for (let x = 0; x < Math.min(r, w); x++) { s += A[y * w + x]; n++; } for (let x = 0; x < w; x++) { if (x + r < w) { s += A[y * w + x + r]; n++; } if (x - r - 1 >= 0) { s -= A[y * w + x - r - 1]; n--; } o[x * h + y] = s / n; } } return o; }
+/* 錯網地圖：橫軸網角、縱軸線數 */
+let MAP = {};
+function mapData(r, s) { const m = r.m, k = [m.k, m.w, m.n, s.mang, STRETCH].join(); if (MAP.k === k) return MAP; const nx = 46, ny = 34, a = m.n / 6, b = m.n / 2.5, v = []; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) v.push(moire(m, a + (b - a) * j / (ny - 1), i * 2 - s.mang).idx); return MAP = { k, nx, ny, a, b, v }; }
+function drawMap(cv, s, r, H) {
+  const [c, W] = fit(cv, H), M = mapData(r, s), l = 46, t = 10, b = 44, x = a => l + a / 90 * (W - l - 12), y = L => H - b - (L - M.a) / (M.b - M.a) * (H - t - b), st = getComputedStyle(cv), o = document.createElement('canvas'); o.width = M.nx; o.height = M.ny; const q = o.getContext('2d'), im = q.createImageData(M.nx, M.ny), S0 = [[0, [27, 69, 200]], [M_LO, [120, 150, 235]], [M_LO + .01, [255, 222, 90]], [M_HI, [255, 176, 0]], [M_HI + .01, [236, 88, 60]], [22, [165, 20, 20]]];
+  M.v.forEach((v, i) => { let z = 1; while (z < S0.length - 1 && v > S0[z][0]) z++; const f = clamp((v - S0[z - 1][0]) / (S0[z][0] - S0[z - 1][0]), 0, 1), p = ((M.ny - 1 - (i / M.nx | 0)) * M.nx + i % M.nx) * 4; for (let e = 0; e < 3; e++) im.data[p + e] = S0[z - 1][1][e] + (S0[z][1][e] - S0[z - 1][1][e]) * f; im.data[p + 3] = 255; }); q.putImageData(im, 0, 0); c.imageSmoothingEnabled = true; c.drawImage(o, .5, .5, M.nx - 1, M.ny - 1, x(0), y(M.b), x(90) - x(0), y(M.a) - y(M.b));
+  c.fillStyle = st.color; c.font = '500 14px "Barlow Semi Condensed","Noto Sans TC",sans-serif'; c.textAlign = 'center'; for (let a = 0; a <= 90; a += 15) c.fillText(a + '°', x(a), H - b + 18); c.fillText('網點角度', (x(0) + x(90)) / 2, H - 6); c.textAlign = 'right'; const sp = (M.b - M.a) > 24 ? 10 : 5; for (let v = Math.ceil(M.a / sp) * sp; v <= M.b; v += sp) c.fillText(v, l - 7, y(v) + 5);
+  for (const f of [3.75, 5]) { const Y = y(r.m.n / f); c.strokeStyle = '#fff'; c.setLineDash([5, 5]); c.beginPath(); c.moveTo(x(0), Y); c.lineTo(x(90), Y); c.stroke(); c.setLineDash([]); c.textAlign = 'left'; c.fillStyle = '#0a1a52'; c.fillRect(x(0), Y - 21, 58, 20); c.fillStyle = '#fff'; c.fillText(`${f}：1`, x(0) + 8, Y - 6); }
+  const X = x(((s.ang % 90) + 90) % 90), Y = clamp(y(s.L), t, H - b), inn = s.L >= M.a && s.L <= M.b; c.strokeStyle = '#fff'; c.lineWidth = 6; c.beginPath(); c.arc(X, Y, 10, 0, 7); c.stroke(); c.strokeStyle = '#111'; c.lineWidth = 3; c.stroke(); if (!inn) { c.fillStyle = '#111'; c.fillRect(X - 5, Y - 1.5, 10, 3); }
+  return { at: (px, py) => ({ ang: clamp(Math.round((px - l) / (W - l - 12) * 90 * 2) / 2, 0, 90), L: clamp(Math.round((M.a + (H - b - py) / (H - t - b) * (M.b - M.a)) * 2) / 2, Math.ceil(M.a * 2) / 2, M.b), in: px >= l - 6 && py <= H - b + 6 }) };
+}
+/* 油墨罐 */
+const canSVG = (col, fill) => { const h = 74 * clamp(fill, 0, 1); return `<svg viewBox="0 0 70 100" width="58" height="83" aria-hidden="true"><path d="M5 14V88C5 98 65 98 65 88V14" fill="var(--can)"/><path d="M5 ${90 - h}V88C5 98 65 98 65 88V${90 - h}C65 ${98 - h} 5 ${98 - h} 5 ${90 - h}Z" fill="${col}"/><ellipse cx="35" cy="${90 - h}" rx="30" ry="6" fill="${col}"/><ellipse cx="35" cy="${90 - h}" rx="30" ry="6" fill="#fff" opacity=".28"/><path d="M12 24V86" stroke="#fff" stroke-width="5" opacity=".3"/><ellipse cx="35" cy="14" rx="30" ry="7" fill="none" stroke="var(--ink)" stroke-width="2"/><path d="M5 14V88C5 98 65 98 65 88V14" fill="none" stroke="var(--ink)" stroke-width="2"/></svg>`; };
+
+/* ===== 介面 ===== */
+const $ = i => document.getElementById(i), KEY = 'gca-screen-v1', clone = o => JSON.parse(JSON.stringify(o)), uid = () => 'x' + Math.random().toString(36).slice(2, 9);
+const VIEWS = [['plate', '網版'], ['pick', '選網'], ['ink', '用墨量'], ['set', '網布與設定']];
+let S = null, RS = [], US = [], hist = [], view = 'plate', mapAt = null;
+const cur = () => S.screens.find(s => s.id === S.sel) || S.screens[0], ci = () => S.screens.indexOf(cur()), allMesh = () => [...MESH0, ...S.cfg.mesh], f1 = n1, big = v => Math.round(v).toLocaleString('en');
+const inkOf = k => ({ ink: k, solid: INKT[k].solid, rho: INKT[k].rho, part: INKT[k].part });
+const mk = o => ({ id: uid(), name: '新版', color: '#1b45c8', mesh: '120-34', mang: 0, kind: 'half', L: 24, ang: 45, tone: 50, lo: 10, hi: 85, lw: .5, eom: 4, rz: 4, ...inkOf('uv'), thin: 0, transfer: S ? S.cfg.transfer : 70, cov: 30, loss: 150, price: 900, ...o });
+const blank = () => { const s = mk({ name: '第 1 色' }); return { screens: [s], sel: s.id, job: { name: '', w: 500, h: 700, qty: 1000, waste: 5, sub: 'film', abs: 0, tin: 1 }, cfg: DEFAULT_CFG(), tgt: null, lpi: false, demo: false }; };
+const demoState = () => { const L = [mk({ name: '白墨', color: '#f4f5f8', mesh: '77-48', kind: 'solid', eom: 5, rz: 5, cov: 82, price: 1100 }), mk({ name: '黃', color: '#ffe000', mesh: '150-31', L: 32, ang: 90, cov: 38 }), mk({ name: '洋紅', color: '#e5007e', mesh: '150-31', L: 32, ang: 75, cov: 34 }), mk({ name: '青', color: '#009ee0', mesh: '150-31', L: 32, ang: 15, cov: 29 }), mk({ name: '黑', color: '#1a1a1a', mesh: '120-34', L: 34, ang: 45, eom: 9, rz: 7, cov: 16 })]; return { ...blank(), screens: L, sel: L[4].id, job: { name: '校園藝術季 透明貼紙', w: 480, h: 680, qty: 1200, waste: 5, sub: 'film', abs: 0, tin: 1 }, demo: true }; };
+const say = t => { $('say').textContent = t; clearTimeout(say.t); say.t = setTimeout(() => { $('say').textContent = ''; }, 4500); };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { say('瀏覽器的儲存空間已滿，請到「網布與設定」下載備份'); } };
+const snap = () => { const j = JSON.stringify(S); if (hist[hist.length - 1] !== j) hist.push(j); if (hist.length > 50) hist.shift(); $('undo').disabled = false; };
+function calc() {
+  if (!S.screens.some(s => s.id === S.sel)) S.sel = S.screens[0].id; RS = S.screens.map(s => solve(s, S.cfg)); US = S.screens.map((s, i) => usage(s, RS[i], S.job));
+  for (const p of pairs(S.screens)) if (!p.ok) for (const [s, o] of [[p.a, p.b], [p.b, p.a]]) { const r = RS[S.screens.indexOf(s)], st = p.g < 14.9 ? 2 : 1; r.ck.push({ k: 'pair', st, t: '版間網角', v: `${f1(p.g, p.g % 1 ? 1 : 0)}°`, why: `與「${o.name}」相差 ${f1(p.g, 0)}°，建議 ${p.light ? '15' : '30'}° 以上` }); r[st > 1 ? 'bad' : 'warn']++; }
+}
+function refresh() { calc(); const a = document.activeElement, id = a && a.id, sc = [...document.querySelectorAll('.scroll')].map(e => e.scrollLeft); draw(); [...document.querySelectorAll('.scroll')].forEach((e, i) => { if (sc[i]) e.scrollLeft = sc[i]; }); if (id && a !== document.activeElement && $(id)) { $(id).focus({ preventScroll: true }); try { $(id).select(); } catch (e) {} } save(); }
+const go = v => { view = v; if (location.hash.slice(1) !== v) history.replaceState(null, '', '#' + v); draw(); };
+/* 欄位：[最小, 最大, 名稱]；wh 為 s 版、j 工單、t 目標、c 設定 */
+const RG = { mang: [0, 90, '網布角度 °'], L: [4, 80, '線數'], ang: [0, 180, '網點角度 °'], lo: [1, 49, '亮部網點 %'], hi: [51, 99, '暗部網點 %'], lw: [.02, 50, '最細線寬 mm'], eom: [0, 400, '版膜厚度 µm'], rz: [0, 100, 'Rz µm'], solid: [1, 100, '固含量 vol%'], thin: [0, 60, '稀釋劑 vol%'], rho: [.5, 5, '密度 g/mL'], part: [.1, 300, '顏料粒徑 µm'], transfer: [20, 100, '轉移率 %'], cov: [0, 100, '覆蓋率 %'], loss: [0, 20000, '留網損耗 mL'], price: [0, 1e6, '單價 元/kg'] };
+const RJ = { w: [5, 10000, '印刷寬 mm'], h: [5, 10000, '印刷高 mm'], qty: [1, 1e8, '數量 張'], waste: [0, 200, '損耗 %'], abs: [0, 200, '材質吸收增量 %'], tin: [.05, 200, '每罐 kg'] }, RT = { film: [.5, 500, '目標墨膜 µm'], tol: [1, 60, '容許 ±%'], L: [4, 80, '線數'], lo: [1, 40, '最小網點 %'], lw: [.02, 50, '最細線寬 mm'] }, RC = { transfer: [20, 100, '新版預設轉移率 %'], stretch: [0, 12, '繃網後網目減少 %'], w1: [.05, 5, '版膜全效線寬 mm'], w2: [.1, 10, '版膜影響終止線寬 mm'] };
+const perCm = () => S.lpi ? 2.54 : 1, fmt = v => String(+(+v).toFixed(3));
+function inp(wh, k, o) { const [a, b, n] = { s: RG, j: RJ, t: RT, c: RC }[wh][k], u = k === 'L' ? perCm() : 1; return `<label for="${wh}-${k}">${k === 'L' ? `線數 ${S.lpi ? 'lpi' : '線/cm'}` : n}<input id="${wh}-${k}" data-w="${wh}" data-f="${k}" inputmode="decimal" autocomplete="off" value="${k === 'L' ? +(o[k] * u).toFixed(1) : fmt(o[k])}"></label>`; }
+const opt = (L, v) => L.map(([k, n]) => `<option value="${esc(k)}" ${k === v ? 'selected' : ''}>${esc(n)}</option>`).join(''), seg = (id, L, v) => `<span class="seg" role="group" aria-label="${id}">${L.map(([k, n]) => `<button type="button" id="${id}-${k}" data-g="${id}" data-k="${k}" aria-pressed="${k === String(v)}">${n}</button>`).join('')}</span>`;
+const meshLabel = q => { const m = meshOf(q); return `${q.n}-${q.d}　${inch(q.n)} 目　開孔 ${Math.round(m.w)}${q.id ? '　自訂' : ''}`; };
+
+function draw() {
+  $('tabs').innerHTML = VIEWS.map(([k, n]) => `<button type="button" role="tab" id="t-${k}" data-v="${k}" aria-selected="${k === view}">${n}</button>`).join(''); for (const [k] of VIEWS) $(k).hidden = k !== view; $('demo').hidden = !S.demo; $('bar').hidden = view === 'set';
+  $('bar').innerHTML = `<div id="sets" role="group" aria-label="選擇版次">${S.screens.map((s, i) => { const r = RS[i]; return `<button type="button" id="s-${s.id}" data-s="${s.id}" aria-pressed="${s === cur()}"><i style="background:${s.color}"></i>${esc(s.name)}<small>${r.bad ? r.bad + ' 項需調整' : r.warn ? r.warn + ' 項留意' : '可製版'}</small></button>`; }).join('')}</div><button class="b" type="button" data-a="add" id="b-add">加一版</button><span class="sp"></span><button class="b bk" type="button" data-a="pdf" id="b-pdf">下載參數單 PDF</button><button class="b" type="button" data-a="csv" id="b-csv">CSV</button>`;
+  ({ plate: drawPlate, pick: drawPick, ink: drawInk, set: drawSet })[view]();
+}
+/* ---------- 網版 ---------- */
+const mark = st => `<svg class="mk" viewBox="0 0 20 20" role="img" aria-label="${['符合', '留意', '需調整'][st]}">${st === 0 ? '<circle cx="10" cy="10" r="10" fill="var(--b)"/><path d="M5 10.5l3.5 3.5L15 7" fill="none" stroke="#fff" stroke-width="2.4"/>' : st === 1 ? '<path d="M10 0L20 19H0Z" fill="#ffb000"/><path d="M10 7v6M10 15v2" stroke="#0c1436" stroke-width="2.2"/>' : '<rect width="20" height="20" fill="var(--r)"/><path d="M5 5l10 10M15 5L5 15" stroke="#fff" stroke-width="2.6"/>'}</svg>`;
+/* 可一鍵套用的調整 */
+function fixOf(q, s, r) {
+  if (!q.st) return null; const need = Math.min(s.lo, 100 - s.hi), rel = s.ang - s.mang;
+  if (q.k === 'ratio' || q.k === 'tone') { const b = bestL(r.m, rel, S.cfg.ratio.std, need); return b.L < s.L - .04 ? { n: `線數改為 ${b.L} 線/cm（${Math.round(b.L * 2.54)} lpi）`, f: { L: b.L } } : null; }
+  if (q.k === 'moire') { const b = bestRel(r.m, s.L, ((rel % 90) + 90) % 90), a = ((b.a + s.mang) % 90 + 90) % 90; return mGrade(b.i) < mGrade(r.mo.idx) ? { n: `網點角度改為 ${a}°`, f: { ang: a } } : { n: '換一款網布', go: 1 }; }
+  if (q.k === 'eom') { const v = Math.round((r.er[0] + r.er[1]) / 2); return { n: `版膜改為 ${v} µm`, f: { eom: v } }; } if (q.k === 'rz') { const v = Math.max(3, Math.min(5, s.eom)); return { n: `Rz 目標改為 ${v} µm`, f: { rz: v } }; } if (q.k === 'line' || q.k === 'part') return { n: '換一款網布', go: 1 }; return null;
+}
+let FX = [];
+function drawPlate() {
+  const s = cur(), r = RS[ci()], u = US[ci()], { m, F } = r, half = s.kind === 'half', need = Math.min(s.lo, 100 - s.hi);
+  $('in').innerHTML = `<fieldset><legend>圖紋</legend><label for="s-name">版次名稱<input id="s-name" data-w="s" data-f="name" maxlength="20" value="${esc(s.name)}"></label><label for="s-color">油墨顏色<input type="color" id="s-color" data-w="s" data-f="color" value="${s.color}"></label><div class="w2">${seg('kind', Object.entries(KIND), s.kind)}</div>${half ? inp('s', 'L', s) + inp('s', 'ang', s) + inp('s', 'lo', s) + inp('s', 'hi', s) + `<div class="w2">${seg('lpi', [['false', '線/cm'], ['true', 'lpi']], S.lpi)}</div>` : s.kind === 'line' ? `<div class="w2">${inp('s', 'lw', s)}</div>` : ''}</fieldset>
+<fieldset><legend>網布</legend><label for="s-mesh" class="w2">目數/cm-線徑<select id="s-mesh" data-w="s" data-f="mesh">${opt(allMesh().sort((a, b) => a.n - b.n || a.d - b.d).map(q => [q.id || q.k, meshLabel(q)]), s.mesh)}</select></label><p class="hint w2">厚度 ${Math.round(m.D)} µm，開口率 ${f1(m.ao)}%${m.est.w || m.est.D ? `，${[m.est.w && '開孔', m.est.D && '厚度'].filter(Boolean).join('與')}為估算值` : ''}</p>${inp('s', 'mang', s)}</fieldset>
+<fieldset><legend>版膜</legend>${inp('s', 'eom', s) + inp('s', 'rz', s)}</fieldset>
+<fieldset><legend>油墨</legend><label for="s-ink" class="w2">種類<select id="s-ink" data-w="s" data-f="ink">${opt(Object.entries(INKT).map(([k, v]) => [k, v.n]), s.ink)}</select></label>${['solid', 'thin', 'part', 'transfer'].map(k => inp('s', k, s)).join('')}</fieldset><div class="acts"><button class="b" type="button" data-a="dup">複製此版</button><button class="b" type="button" data-a="del" id="b-del" ${S.screens.length < 2 ? 'disabled' : ''}>刪除此版</button></div>`;
+  FX = r.ck.map(q => fixOf(q, s, r)); const seen = new Set(); FX = FX.map(f => { if (!f || seen.has(f.n)) return null; seen.add(f.n); return f; });
+  $('adv').innerHTML = `<h2>${r.bad ? `${r.bad} 項需調整` : r.warn ? `${r.warn} 項留意` : '可以製版'}</h2><ul>${r.ck.map((q, i) => [q, i]).sort((a, b) => b[0].st - a[0].st).map(([q, i]) => `<li class="s${q.st}">${mark(q.st)}<span>${q.t}</span><b>${esc(q.v)}</b><p>${esc(q.why)}</p>${FX[i] ? `<button class="b" type="button" data-fx="${i}" id="fx-${q.k}">${esc(FX[i].n)}</button>` : ''}</li>`).join('')}</ul>`;
+  const lim = Math.min(m.n / S.cfg.ratio.std, Math.sqrt(need / 100 * 4 / Math.PI) * 1e4 / r.dm), g = 2 * (m.d + m.w) / 1000, cell = (t, v, un, sub) => `<div>${t}<b>${v}<small>${un}</small></b><span>${sub}</span></div>`;
+  $('num').innerHTML = cell('濕墨膜', f1(F.wet), 'µm', `滿版 ${f1(r.S.wet)}，版膜增加 ${f1(F.add)}`) + cell('乾墨膜', f1(F.dry), 'µm', `固含量 ${s.solid}%${s.thin ? `，稀釋 ${s.thin}%` : ''}`) + (half ? cell('建議線數上限', f1(lim), '線/cm', `${Math.round(lim * 2.54)} lpi，依 ${S.cfg.ratio.std}：1 與 ${need}% 網點`) + cell('可印階調', r.lo >= 50 ? '—' : `${Math.ceil(r.lo)}–${Math.floor(100 - r.lo)}`, '%', `最小網點 ${Math.round(r.dm)} µm`) : cell('穩定線寬', f1(g, 2), 'mm', `極限 ${f1(r.dm / 1000, 2)} mm`) + cell('理論墨量', f1(m.v), 'cm³/m²', `1 L 最多印 ${Math.round(1000 / m.v)} m²`)) + cell('此版用墨', u.kg < 10 ? u.kg.toFixed(2) : f1(u.kg), 'kg', `${S.job.qty.toLocaleString('en')} 張，覆蓋率 ${s.cov}%`);
+  $('cap').innerHTML = (half ? `<label for="tone">預覽網點 <input type="range" id="tone" min="3" max="97" value="${s.tone}"></label>` : '') + `<p id="capt"></p>`; capt(); $('moB').hidden = !half; pics();
+  $('sop').innerHTML = sopOf(s, r).map(([t, d]) => `<li><h3>${t}</h3><p>${esc(d)}</p></li>`).join('');
+}
+function capt() { const s = cur(), r = RS[ci()], d = dotD(s.L, s.tone); $('capt').innerHTML = s.kind === 'half' ? `<b>${s.tone}%</b>　${s.tone > 50 ? '版膜小島' : '網點開口'}直徑 <b>${Math.round(d)} µm</b>，${d < r.dm - .5 ? `小於最小網點 ${Math.round(r.dm)} µm，${s.tone > 50 ? '版膜附著不足，暗部容易糊死' : '容易被網線遮住而遺失'}` : `大於最小網點 ${Math.round(r.dm)} µm，支撐足夠`}` : `藍色為版膜，黃色為 ${esc(r.m.k)} 網線，開口透出油墨`; }
+const micH = () => innerWidth < 700 ? 300 : innerWidth < 1180 ? 420 : clamp($('in').offsetHeight - $('cap').offsetHeight, 480, 1040);
+function pics() { if (view !== 'plate') return; const s = cur(), r = RS[ci()]; drawMicro($('mic'), s, r, micH()); const W = $('sec').clientWidth || 800, [o, H] = sectionSVG(W, s, r); $('sec').innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="網版斷面與濕乾墨膜">${o}</svg>`; $('sect').textContent = s.kind === 'solid' ? '縱橫同比例。滿版的墨膜主要由網布決定，版膜只影響邊緣。' : `縱橫同比例，開口寬度為示意。此圖紋寬 ${f1(featW(s), 2)} mm，版膜貢獻 ${f1(r.F.add)} µm。`; if (s.kind === 'half') { mapAt = drawMap($('map'), s, r, 380); drawMoire($('moi'), s, r, Math.min(380, Math.round($('moi').clientWidth * .8))); $('moT').textContent = `錯網模擬：${f1(s.L)} 線/cm、${s.ang}°`; } }
+/* ---------- 選網 ---------- */
+const tgt = () => { if (S.tgt) return S.tgt; const s = cur(), r = RS[ci()]; return { kind: s.kind, dry: false, film: Math.round(film(r.m, { ...s, eom: clamp(s.eom, r.er[0], r.er[1]) }, S.cfg).wet * 2) / 2, tol: 15, L: s.L, lo: s.kind === 'half' ? Math.min(s.lo, 100 - s.hi) : 10, lw: s.lw, ratio: S.cfg.ratio.std }; };
+let PK = [];
+function drawPick() {
+  const t = tgt(), s = cur(), half = t.kind === 'half'; PK = pickMesh(t, s, S.cfg); const ok = PK.filter(p => p.ok);
+  $('pick').innerHTML = `<div class="pg"><section><div class="hd"><h2>${ok.length ? `${ok.length} 款網布符合「${esc(s.name)}」的條件` : '目前條件沒有完全符合的網布'}</h2><button class="b" type="button" data-a="tnow">帶入此版數值</button></div>
+<div class="acts">${seg('tk', Object.entries(KIND), t.kind)}${seg('dry', [['false', '濕墨膜'], ['true', '乾墨膜']], t.dry)}</div><div class="row">${inp('t', 'film', t) + inp('t', 'tol', t)}${half ? inp('t', 'L', t) + inp('t', 'lo', t) + `<label for="t-ratio">網目線數比<select id="t-ratio" data-w="t" data-f="ratio">${opt([[S.cfg.ratio.max, '極限'], [S.cfg.ratio.std, '一般'], [S.cfg.ratio.safe, '寬裕']].map(([v, n]) => [String(v), `${v}：1 ${n}`]), String(t.ratio))}</select></label>` : t.kind === 'line' ? inp('t', 'lw', t) : ''}</div>
+<svg id="sc" role="img" aria-label="各網布的目數與墨膜"></svg><p class="hint">黃色帶為目標範圍，藍點符合全部條件，空心點有條件未達。點選可套用到「${esc(s.name)}」。油墨、稀釋與轉移率沿用此版。</p></section>
+<section><h2>${ok.length ? '候選網布' : '最接近的網布'}</h2><div class="scroll"><table class="sc"><tr><th>網布</th><th class="n o">目/inch</th><th class="n o">開孔 µm</th><th class="n">版膜 µm</th><th class="n">${t.dry ? '乾' : '濕'}墨膜 µm</th><th class="n o">與目標差</th>${half ? '<th class="n o">線數上限</th>' : ''}<th>判定</th><th></th></tr>${PK.slice(0, Math.max(8, ok.length)).map((p, i) => `<tr class="${p.ok ? '' : 'no'} ${(p.m.id || p.m.k) === s.mesh ? 'cur' : ''}"><td class="nm">${esc(p.m.k)}</td><td class="n o">${inch(p.m.n)}</td><td class="n o">${Math.round(p.m.w)}</td><td class="n">${p.eom}</td><td class="n">${f1(p.v)}</td><td class="n o">${p.dev >= 0 ? '+' : ''}${f1(p.dev * 100, 0)}%</td>${half ? `<td class="n o">${f1(p.lines)}</td>` : ''}<td>${p.ok ? '符合' : p.no.join('、')}</td><td><button class="b" type="button" data-pk="${i}" id="pk-${i}">套用</button></td></tr>`).join('')}</table></div></section></div>`; drawSC();
+}
+function drawSC() {
+  if (view !== 'pick' || !$('sc')) return; const t = tgt(), sv = $('sc'), W = sv.clientWidth || 700, H = W < 600 ? 330 : 420, l = 44, b = 46, tp = 14, a = 4, z = 100, vs = PK.map(p => p.v), lo = Math.min(...vs, t.film * (1 - t.tol / 100)) * .85, hi = Math.max(...vs, t.film * (1 + t.tol / 100)) * 1.12, ns = PK.map(p => p.m.n), n0 = Math.min(...ns) - 5, n9 = Math.max(...ns) + 8, x = n => l + (n - n0) / (n9 - n0) * (W - l - 10), y = v => tp + Math.log(hi / v) / Math.log(hi / lo) * (H - tp - b); sv.setAttribute('viewBox', `0 0 ${W} ${H}`); sv.setAttribute('height', H);
+  const Y = [.5, 1, 2, 5, 10, 20, 30, 50, 80, 150, 300].filter(v => v > lo && v < hi); let o = `<rect x="${l}" y="${y(t.film * (1 + t.tol / 100))}" width="${W - l - 10}" height="${y(t.film * (1 - t.tol / 100)) - y(t.film * (1 + t.tol / 100))}" fill="#ffd21f"/>` + Y.map(v => `<path d="M${l} ${y(v)}H${W - 10}" stroke="var(--line)"/><text x="${l - 8}" y="${y(v) + 5}" text-anchor="end">${v}</text>`).join(''); for (let n = Math.ceil(n0 / 20) * 20; n <= n9; n += W < 600 ? 40 : 20) o += `<text x="${x(n)}" y="${H - b + 22}" text-anchor="middle">${n}</text>`; o += `<text x="${(l + W) / 2}" y="${H - 5}" text-anchor="middle">網目數（線/cm）　縱軸：${t.dry ? '乾' : '濕'}墨膜 µm</text>`;
+  if (t.kind === 'half') { const X = x(t.L * t.ratio); if (X < W - 10 && X > l) o += `<path d="M${X} ${tp}V${H - b}" stroke="var(--r)" stroke-width="2" stroke-dasharray="6 4"/><text x="${X + (X > W - 140 ? -7 : 7)}" y="${tp + 12}" text-anchor="${X > W - 140 ? 'end' : 'start'}" style="fill:var(--r2);font-weight:700">${t.ratio}：1 所需網目</text>`; }
+  const P = [...PK].reverse(), box = []; o += P.map(p => { const i = PK.indexOf(p), c = (p.m.id || p.m.k) === cur().mesh; return `<circle data-pk="${i}" cx="${x(p.m.n)}" cy="${y(p.v)}" r="${p.ok ? 9 : 6}" fill="${p.ok ? '#1b45c8' : 'var(--bg)'}" stroke="${c ? 'var(--r)' : p.ok ? '#fff' : 'var(--mut)'}" stroke-width="${c ? 4 : 1.5}"><title>${esc(p.m.k)}　${f1(p.v)} µm　${p.ok ? '符合' : p.no.join('、')}</title></circle>`; }).join('');
+  for (const p of PK) { const c = (p.m.id || p.m.k) === cur().mesh; if (!p.ok && !c) continue; const inB = Math.abs(p.dev) <= t.tol / 100, X = x(p.m.n), wd = p.m.k.length * 7.5 + 6; for (const [dx, dy, an] of [[13, 5, 'start'], [-13, 5, 'end'], [0, -14, 'middle'], [0, 25, 'middle']]) { const x0 = X + dx - (an === 'end' ? wd : an === 'middle' ? wd / 2 : 0), y0 = y(p.v) + dy, B = [x0, y0 - 13, x0 + wd, y0 + 3]; if (B[2] > W || B[0] < l || box.some(q => q[0] < B[2] && q[2] > B[0] && q[1] < B[3] && q[3] > B[1]) || PK.some(q => q !== p && x(q.m.n) > B[0] - 11 && x(q.m.n) < B[2] + 11 && y(q.v) > B[1] - 5 && y(q.v) < B[3] + 5)) continue; box.push(B); o += `<text x="${X + dx}" y="${y0}" text-anchor="${an}" style="font-weight:700;fill:${inB ? '#0c1436' : 'var(--ink)'}">${esc(p.m.k)}</text>`; break; } }
+  sv.innerHTML = o;
+}
+/* ---------- 用墨量 ---------- */
+function drawInk() {
+  const j = S.job, s = cur(), T = US.reduce((a, u) => ({ kg: a.kg + u.kg, up: a.up + u.up, cost: a.cost + u.cost, th: a.th + u.thinner }), { kg: 0, up: 0, cost: 0, th: 0 }), cell = (i, k) => { const q = S.screens[i]; return `<td><input id="c-${k}-${q.id}" data-w="s" data-id="${q.id}" data-f="${k}" inputmode="decimal" autocomplete="off" aria-label="${esc(q.name)} ${RG[k][2]}" value="${fmt(q[k])}"></td>`; };
+  $('ink').innerHTML = `<div id="cans">${S.screens.map((q, i) => { const u = US[i], n = Math.max(u.kg > 0 ? 1 : 0, Math.ceil(u.kg / j.tin - 1e-9)); return `<div>${canSVG(q.color, u.kg / j.tin > 1 ? 1 : u.kg / j.tin)}<span>${esc(q.name)}</span><b>${u.kg.toFixed(2)} kg</b><span>${fmt(j.tin)} kg 裝 ${n} 罐</span></div>`; }).join('')}</div><div class="pg"><section><h2>工單</h2><div class="row"><label for="j-name">工單名稱<input id="j-name" data-w="j" data-f="name" maxlength="60" value="${esc(j.name)}"></label>${['w', 'h', 'qty', 'waste'].map(k => inp('j', k, j)).join('')}<label for="j-sub">承印材質<select id="j-sub" data-w="j" data-f="sub">${opt(Object.entries(SUBS).map(([k, v]) => [k, v.n]), j.sub)}</select></label>${inp('j', 'abs', j) + inp('j', 'tin', j)}</div></section>
+<section><div class="hd"><h2>合計 ${T.kg.toFixed(2)} kg，備料上限 ${T.up.toFixed(2)} kg，油墨約 ${big(T.cost)} 元</h2></div><div class="scroll"><table><tr><th>版次</th><th>網布</th><th class="n">濕墨膜 µm</th><th>覆蓋率 %</th><th>留網損耗 mL</th><th>密度 g/mL</th><th>單價 元/kg</th><th class="n">預估 kg</th><th class="n">上限 kg</th><th class="n">稀釋劑 mL</th><th class="n">每張 g</th><th class="n">m²/kg</th><th class="n">金額 元</th></tr>${S.screens.map((q, i) => { const u = US[i]; return `<tr><td class="nm"><i style="background:${q.color}"></i>${esc(q.name)}</td><td style="white-space:nowrap">${esc(RS[i].m.k)}</td><td class="n">${f1(RS[i].F.wet)}</td>${cell(i, 'cov') + cell(i, 'loss') + cell(i, 'rho') + cell(i, 'price')}<td class="n"><b>${u.kg.toFixed(2)}</b></td><td class="n">${u.up.toFixed(2)}</td><td class="n">${big(u.thinner)}</td><td class="n">${u.per.toFixed(2)}</td><td class="n">${f1(u.m2kg)}</td><td class="n">${big(u.cost)}</td></tr>`; }).join('')}</table></div><p class="hint">預估採各版轉移率；上限假設網孔油墨全部轉移。含試印損耗共印 ${US[0].n.toLocaleString('en')} 張。</p></section>
+<section><h2>用實際用墨回校「${esc(s.name)}」的轉移率</h2><div class="row"><label for="k-kg">實際用墨 kg<input id="k-kg" inputmode="decimal" autocomplete="off" placeholder="扣除回收與留網"></label><label for="k-n">實際印刷張數<input id="k-n" inputmode="numeric" autocomplete="off" placeholder="含試印"></label><button class="b go" type="button" data-a="back">計算並套用</button></div><p class="hint">印前與印後各秤一次油墨含容器重量，相減後扣除刮回的餘墨，單位為未加稀釋劑的原墨。目前轉移率 ${fmt(s.transfer)}%。</p></section></div>`;
+}
+/* ---------- 網布與設定 ---------- */
+function drawSet() {
+  const c = S.cfg;
+  $('set').innerHTML = `<div class="pg"><section><h2>加入自己的網布</h2><div class="row"><label for="m-n">網目數 線/cm<input id="m-n" inputmode="decimal" autocomplete="off"></label><label for="m-d">線徑 µm<input id="m-d" inputmode="decimal" autocomplete="off"></label><label for="m-w">開孔 µm（選填）<input id="m-w" inputmode="decimal" autocomplete="off"></label><label for="m-D">網布厚度 µm（選填）<input id="m-D" inputmode="decimal" autocomplete="off"></label><button class="b go" type="button" data-a="madd">加入網布</button></div><p class="hint">填入網布廠規格最準確。開孔與厚度留空時，以平織幾何與 1.63 倍線徑估算；高目數網布的估算開孔會偏大。</p></section>
+<section><h2>計算設定</h2><div class="row">${['transfer', 'stretch', 'w1', 'w2'].map(k => inp('c', k, c)).join('')}${[['max', '極限'], ['std', '一般'], ['safe', '寬裕']].map(([k, n]) => `<label for="r-${k}">網目線數比 ${n}<input id="r-${k}" data-w="r" data-f="${k}" inputmode="decimal" autocomplete="off" value="${c.ratio[k]}"></label>`).join('')}</div><div class="acts"><button class="b" type="button" data-a="bak" id="b-bak">下載備份</button><label class="b" for="res">還原備份<input type="file" id="res" accept=".json,application/json" style="position:absolute;opacity:0;width:1px;height:1px"></label><button class="b" type="button" data-a="cdef" id="b-cdef">恢復預設設定</button></div></section>
+<section><h2>網布規格表</h2><div class="scroll"><table><tr><th>網布</th><th class="n">目/inch</th><th class="n">線徑 µm</th><th class="n">開孔 µm</th><th class="n">開口率 %</th><th class="n">厚度 µm</th><th class="n">理論墨量 cm³/m²</th><th class="n">最小網點 µm</th><th class="n">3.75：1 線數</th><th style="padding-left:14px">來源</th><th></th></tr>${allMesh().sort((a, b) => a.n - b.n || a.d - b.d).map(q => { const m = meshOf(q); return `<tr><td class="nm">${esc(m.k)}</td><td class="n">${inch(m.n)}</td><td class="n">${m.d}</td><td class="n">${Math.round(m.w)}</td><td class="n">${f1(m.ao)}</td><td class="n">${Math.round(m.D)}</td><td class="n">${f1(m.v)}</td><td class="n">${Math.round(dMin(m))}</td><td class="n">${f1(m.n / 3.75)}</td><td style="white-space:nowrap;padding-left:14px">${q.id ? '自訂' : q.src === 'A' ? 'Share Group' : 'Sefar 手冊'}</td><td>${q.id ? `<button class="b" type="button" data-a="mdel" data-id="${q.id}">刪除</button>` : ''}</td></tr>`; }).join('')}</table></div></section></div>`;
+}
+/* ---------- 下載 ---------- */
+let FONT_READY, dl; const inHost = !!(window.claude && window.claude.use); if (inHost) window.claude.use('downloads').then(v => { dl = v; }, () => { dl = null; });
+async function give(filename, data, type) {
+  const blob = new Blob([data], { type }); if (inHost) { if (!dl) return say(dl === null ? '目前檢視方式無法存檔，請改用離線版 HTML' : '存檔功能載入中，請再按一次'); try { await dl.save({ filename, data: blob }); say(`已存檔 ${filename}`); } catch (e) { say('這次沒有存檔，再按一次即可重新下載'); } }
+  else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 8000); say(`已下載 ${filename}`); }
+}
+const fn = s => String(s).replace(/[\\/:*?"<>|\s,]+/g, '_').replace(/^_|_$/g, ''), fileOf = (a, e) => `${[a, fn(S.job.name)].filter(Boolean).join('_')}.${e}`;
+let armed = ''; const sure = (b, k, t) => { if (armed === k) { armed = ''; return true; } armed = k; const o = b.textContent; b.textContent = t; setTimeout(() => { if (armed === k) armed = ''; if (b.isConnected) b.textContent = o; }, 3500); return false; };
+const toNum = s => { s = String(s).normalize('NFKC').replace(/[,\s]/g, '').replace('−', '-'); return s === '' ? NaN : Number(s); };
+const read = (t, a, b, opt0) => { if (opt0 && !t.value.trim()) return null; const v = toNum(t.value); if (!Number.isFinite(v) || v < a || v > b) { t.setAttribute('aria-invalid', 'true'); say(`請輸入 ${+a.toFixed(2)} 到 ${+b.toFixed(2)} 之間的數值`); return undefined; } t.removeAttribute('aria-invalid'); return v; };
+const ACT = {
+  clear() { snap(); const c = S.cfg; S = blank(); S.cfg = c; view = 'plate'; refresh(); say('已建立新工單，可按復原取回示範'); },
+  add() { snap(); const s = mk({ ...clone(cur()), id: uid(), name: `第 ${S.screens.length + 1} 色` }); S.screens.push(s); S.sel = s.id; refresh(); }, dup() { snap(); const s = { ...clone(cur()), id: uid(), name: (cur().name + ' 複本').slice(0, 20) }; S.screens.splice(ci() + 1, 0, s); S.sel = s.id; refresh(); }, del(b) { if (S.screens.length < 2 || !sure(b, 'd' + S.sel, '再按一次刪除')) return; snap(); const n = cur().name; S.screens = S.screens.filter(s => s !== cur()); refresh(); say(`已刪除「${n}」，可按復原取回`); },
+  async pdf() { await FONT_READY; await give(fileOf('網版參數單', 'pdf'), await sheetPDF(S, RS, US), 'application/pdf'); }, csv() { return give(fileOf('網版參數', 'csv'), sheetCSV(S, RS, US), 'text/csv'); },
+  tnow() { snap(); S.tgt = null; refresh(); },
+  back() { const kg = read($('k-kg'), .001, 1e5), n = kg === undefined ? undefined : read($('k-n'), 1, 1e8); if (n === undefined) return; const s = cur(); if (!(s.cov > 0)) return say('請先填入此版的覆蓋率'); const v = backTransfer(s, RS[ci()], S.job, kg, n); if (!(v >= 20 && v <= 100)) return say(`推算轉移率為 ${f1(v, 0)}%，超出 20–100% 的合理範圍，請核對用墨、張數與覆蓋率`); snap(); s.transfer = +v.toFixed(1); refresh(); say(`「${s.name}」轉移率已更新為 ${s.transfer}%`); },
+  madd() { const n = read($('m-n'), 5, 250), d = n === undefined ? n : read($('m-d'), 10, 500); if (d === undefined) return; const p = 1e4 / n, w = read($('m-w'), 3, p, true); if (w === undefined) return; const D = read($('m-D'), d, d * 3, true); if (D === undefined) return; if (!w && p - d < 5) { $('m-w').setAttribute('aria-invalid', 'true'); return say('這組目數與線徑無法估算開孔，請填入規格表的開孔'); } snap(); const k = `${+n.toFixed(1)}-${+d.toFixed(1)}`; S.cfg.mesh.push({ id: uid(), k, n, d, w: w || 0, D: D || 0 }); refresh(); say(`已加入網布 ${k}`); },
+  mdel(b) { const id = b.dataset.id; if (S.screens.some(s => s.mesh === id)) return say('有版次正在使用這款網布，請先改用其他網布'); snap(); S.cfg.mesh = S.cfg.mesh.filter(m => m.id !== id); refresh(); say('已刪除網布，可按復原取回'); },
+  bak() { return give(`網版參數備份_${ymd(new Date())}.json`, JSON.stringify({ app: 'gca-screen', v: 1, S }), 'application/json'); }, cdef(b) { if (!sure(b, 'cdef', '再按一次恢復')) return; snap(); S.cfg = { ...DEFAULT_CFG(), mesh: S.cfg.mesh }; refresh(); say('已恢復預設設定，自訂網布保留'); },
+};
+/* ---------- 事件 ---------- */
+document.addEventListener('click', e => {
+  const q = s => e.target.closest(s); let b;
+  if (b = q('[data-v]')) return go(b.dataset.v); if (b = q('[data-s]')) { S.sel = b.dataset.s; S.tgt = null; return refresh(); }
+  if (b = q('[data-fx]')) { const f = FX[+b.dataset.fx]; if (!f) return; if (f.go) { S.tgt = null; go('pick'); return scrollTo(0, 0); } snap(); Object.assign(cur(), f.f); refresh(); return say(`已套用：${f.n}`); }
+  if (b = q('[data-pk]')) { const p = PK[+b.dataset.pk], s = cur(), t = tgt(); snap(); if (!S.tgt) S.tgt = clone(t); s.mesh = p.m.id || p.m.k; s.eom = p.eom; s.rz = Math.min(s.rz, Math.max(3, p.eom)); s.kind = t.kind; if (t.kind === 'half') { s.L = t.L; } if (t.kind === 'line') s.lw = t.lw; refresh(); return say(`「${s.name}」已改用 ${p.m.k}，版膜 ${p.eom} µm`); }
+  if (b = q('[data-g]')) { const k = b.dataset.k, g = b.dataset.g; snap(); if (g === 'kind') { cur().kind = k; S.tgt = null; } if (g === 'lpi') S.lpi = k === 'true'; if (g === 'tk') S.tgt = { ...tgt(), kind: k }; if (g === 'dry') { const t = tgt(), d = k === 'true'; if (d !== t.dry) { const f = RS[ci()].F.sol; S.tgt = { ...t, dry: d, film: +(d ? t.film * f : t.film / f).toFixed(1) }; } } return refresh(); }
+  b = q('[data-a]'); if (!b || b.disabled) return; const r = ACT[b.dataset.a](b); if (r && r.catch) { b.disabled = true; r.catch(err => { console.error(err); say('產生檔案時發生問題，請再試一次'); }).finally(() => { if (b.isConnected) b.disabled = false; }); }
+});
+const soon = () => setTimeout(refresh, 0);
+document.addEventListener('change', e => {
+  const t = e.target, { w, f, id } = t.dataset; if (t.id === 'tone') { save(); return; }
+  if (t.id === 'res' && t.files[0]) return void t.files[0].text().then(s => { const j = JSON.parse(s); if (j.app !== 'gca-screen') throw 0; const n = tidy(j.S); snap(); S = n; refresh(); say(`已還原 ${S.screens.length} 個版次`); }).catch(() => say('這個檔案不是本工具的備份'));
+  if (!w) return; const s = id ? S.screens.find(q => q.id === id) : cur(), o = { s, j: S.job, t: clone(tgt()), c: S.cfg, r: S.cfg.ratio }[w];
+  if (['name', 'color', 'mesh', 'ink', 'sub'].includes(f)) { snap(); if (f === 'ink') Object.assign(s, inkOf(t.value)); else o[f] = f === 'name' ? t.value.trim() || (w === 's' ? '未命名' : '') : t.value; if (f === 'sub') S.job.abs = SUBS[t.value].abs; if (f === 'mesh' || f === 'ink') S.tgt = null; return soon(); }
+  if (w === 't' && f === 'ratio') { snap(); S.tgt = { ...o, ratio: +t.value }; return soon(); }
+  const g = w === 'r' ? [1.5, 12] : { s: RG, j: RJ, t: RT, c: RC }[w][f], u = f === 'L' ? perCm() : 1; let v = read(t, g[0] * u, g[1] * u); if (v === undefined) return; if (f === 'qty') v = Math.round(v);
+  if (w === 'r') { const n = { ...o, [f]: v }; if (!(n.max <= n.std && n.std <= n.safe)) { t.setAttribute('aria-invalid', 'true'); return say('比例需依 極限 ≤ 一般 ≤ 寬裕 排列'); } } if (w === 'c' && (f === 'w1' ? v >= o.w2 : f === 'w2' && v <= o.w1)) { t.setAttribute('aria-invalid', 'true'); return say('終止線寬需大於全效線寬'); }
+  snap(); o[f] = v / u; if (w === 't') S.tgt = o; else if (w === 's' && !id) S.tgt = null; soon();
+});
+document.addEventListener('input', e => { if (e.target.id === 'tone') { cur().tone = +e.target.value; capt(); const s = cur(), r = RS[ci()]; drawMicro($('mic'), s, r, micH()); } });
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches && e.target.matches('input[data-w]')) e.target.blur(); });
+$('map').addEventListener('click', e => { const b = $('map').getBoundingClientRect(), p = mapAt && mapAt.at(e.clientX - b.left, e.clientY - b.top); if (!p || !p.in) return; snap(); cur().L = clamp(p.L, 4, 80); cur().ang = p.ang; S.tgt = null; refresh(); say(`已套用 ${f1(p.L)} 線/cm、${p.ang}°`); });
+$('undo').addEventListener('click', () => { const now = JSON.stringify(S); let j; while ((j = hist.pop()) === now); if (j) S = JSON.parse(j); $('undo').disabled = !hist.length; refresh(); });
+addEventListener('hashchange', () => { const v = location.hash.slice(1); if (VIEWS.some(q => q[0] === v) && v !== view) { view = v; draw(); } });
+/* ---------- 啟動 ---------- */
+const pickN = (o, d, R) => { const r = { ...d }; for (const k in R) if (Number.isFinite(o && o[k]) && o[k] >= R[k][0] && o[k] <= R[k][1]) r[k] = o[k]; return r; }, sid = v => String(v).replace(/\W/g, '') || uid();
+const tidy = s => {
+  const b = blank(), c0 = s.cfg || {}, cfg = { ...pickN(c0, b.cfg, RC), ratio: pickN(c0.ratio, b.cfg.ratio, { max: [1.5, 12], std: [1.5, 12], safe: [1.5, 12] }), mesh: (Array.isArray(c0.mesh) ? c0.mesh : []).filter(m => m && m.n > 0 && m.d > 0).map(m => ({ id: sid(m.id), k: String(m.k), n: +m.n, d: +m.d, w: +m.w || 0, D: +m.D || 0 })) }, keys = new Set([...MESH0.map(m => m.k), ...cfg.mesh.map(m => m.id)]);
+  const L = (Array.isArray(s.screens) ? s.screens : []).filter(Boolean).map(q => { const d = mk({}), r = pickN(q, d, { ...RG, tone: [3, 97] }); r.id = sid(q.id); r.name = String(q.name || '未命名').slice(0, 20); r.color = /^#[0-9a-f]{6}$/i.test(q.color) ? q.color : d.color; r.mesh = keys.has(q.mesh) ? q.mesh : d.mesh; r.kind = KIND[q.kind] ? q.kind : 'half'; r.ink = INKT[q.ink] ? q.ink : 'uv'; return r; }); const j = s.job || {}, t = s.tgt;
+  return { screens: L.length ? L : b.screens, sel: sid(s.sel), job: { ...pickN(j, b.job, RJ), name: String(j.name || '').slice(0, 60), sub: SUBS[j.sub] ? j.sub : 'film' }, cfg, tgt: t && KIND[t.kind] ? { ...pickN(t, { film: 10, tol: 15, L: 24, lo: 10, lw: .5 }, RT), kind: t.kind, dry: !!t.dry, ratio: +t.ratio || 3.75 } : null, lpi: !!s.lpi, demo: !!s.demo };
+};
+function start(d) {
+  let s = d && d.S; if (!s) try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) {} const v = location.hash.slice(1); if (VIEWS.some(q => q[0] === v)) view = v;
+  S = s && Array.isArray(s.screens) ? tidy(s) : demoState(); refresh(); let w = 0; const ro = new ResizeObserver(() => { const k = document.body.clientWidth; if (k !== w) { w = k; pics(); drawSC(); } }); ro.observe(document.body); if (document.fonts) document.fonts.ready.then(() => pics());
+  FONT_READY = (async () => {  FONT = { ...await GCA.font('glyphs'), ...EXTRA }; })();
+}
+const hot = window.claude && window.claude.hot; if (hot && hot.snapshot) hot.snapshot(() => ({ S })); hot && hot.ready ? hot.ready(start) : start(hot && hot.data);
+window.__t = { get S() { return S; }, get RS() { return RS; }, get US() { return US; }, get PK() { return PK; } };
+}</script>
+</body>
+</html>

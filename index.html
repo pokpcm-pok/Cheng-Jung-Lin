@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<title>波客老師 林政榮</title>
+<meta name="claude:search" content="印刷人兼大學教師林政榮（波客老師）的個人網站。首頁把本人照片即時分成青、洋紅、黃、黑四塊印版，可以逐版開關。另有歷程、授課、現場照片、可搜尋的印刷知識庫、紙張與詢價小工具，以及三十一篇全文文章。白底配四色油墨的大色塊版面。">
+<meta name="description" content="林政榮，國立臺灣藝術大學圖文傳播藝術學系助理教授。教印刷，也做了二十多年印刷。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#141313);--ink:light-dark(#1d1a18,#f4f1ee);--soft:light-dark(#5b5552,#b9b2ad);--line:light-dark(#d9d5d2,#3a3634);--c:#00a0e9;--m:#e4007f;--y:#fff100;--k:#1d1a18}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:68px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.8 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+h1,h2,h3,p,ul,ol,figure,dl,dd{margin:0;padding:0}ul,ol{list-style:none}
+h2{font-weight:900;font-size:clamp(30px,4.4vw,48px);line-height:1.2;word-break:keep-all;overflow-wrap:anywhere}
+h3{font-weight:700;font-size:19px;line-height:1.45}
+img{display:block;max-width:100%}a{color:inherit;text-underline-offset:4px}
+.band{padding:clamp(44px,6.5vw,92px) max(5vw,18px)}.in{max-width:1240px;margin:auto}
+.lead{max-width:36em;margin-top:14px}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:0}
+:focus-visible{outline:3px solid var(--c);outline-offset:3px}
+.pick{display:flex;flex-wrap:wrap;gap:8px}
+.pick button{border:2px solid var(--ink);background:none;padding:6px 16px;font-weight:700}
+.pick button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.more{margin-top:28px;border:0;background:var(--ink);color:var(--bg);padding:10px 26px;font-weight:700}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:2px solid var(--ink);display:flex;align-items:center;gap:22px;padding:0 max(5vw,18px)}
+header>a{font-weight:900;font-size:18px;text-decoration:none;flex:none;line-height:56px}
+header nav{display:flex;gap:20px;overflow-x:auto;scrollbar-width:none;margin-left:auto}
+header nav a{flex:none;text-decoration:none;line-height:56px;font-weight:500;font-size:15px}
+header nav a:hover{text-decoration:underline;text-decoration-thickness:3px;text-decoration-color:var(--m)}
+#top{padding:clamp(24px,3.4vw,48px) max(5vw,18px)}
+#top .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:clamp(24px,5vw,72px);align-items:center}
+#top h1{font-weight:900;font-size:clamp(46px,7.4vw,104px);line-height:1.04}
+#top .who{font-size:clamp(18px,1.7vw,22px);font-weight:700;line-height:1.55;margin-top:18px}
+#top .say{margin-top:26px;font-size:17px;max-width:27em}
+#press{position:relative;padding:22px}
+#press canvas{display:block;width:100%;aspect-ratio:1;background:#fff}
+#press i{position:absolute;width:15px;height:15px;border:0 solid var(--ink)}
+#press i:nth-of-type(1){left:0;top:0;border-width:0 1.5px 1.5px 0}#press i:nth-of-type(2){right:0;top:0;border-width:0 0 1.5px 1.5px}
+#press i:nth-of-type(3){left:0;bottom:0;border-width:1.5px 1.5px 0 0}#press i:nth-of-type(4){right:0;bottom:0;border-width:1.5px 0 0 1.5px}
+#plates{display:grid;grid-template-columns:repeat(4,1fr);margin:0 22px}
+#plates button{border:0;padding:9px 4px;font-weight:900;color:#1d1a18;background:var(--p);line-height:1.3;transition:opacity .15s}
+#plates button[data-p=m],#plates button[data-p=k]{color:#fff}
+#plates button[aria-pressed=false]{background:repeating-linear-gradient(135deg,var(--p) 0 2px,transparent 2px 9px);color:var(--ink)}
+.ruling{display:flex;align-items:center;gap:14px;margin:12px 22px 0;font-size:14px}
+.ruling input{flex:1;accent-color:var(--m);height:44px}
+@media(max-width:760px){#top .in{grid-template-columns:minmax(0,1fr)}#press{padding:16px}#plates,.ruling{margin-inline:16px}header{gap:14px}header nav{margin-left:0;gap:18px}}
+</style>
+<header><a href="#top">波客老師</a>
+<nav aria-label="主選單"><a href="#about">關於</a><a href="#path">歷程</a><a href="#teach">教學</a><a href="#work">作品</a><a href="#floor">現場</a><a href="#know">知識庫</a><a href="#tools">小工具</a><a href="#kit">印刷工具</a><a href="#read">文章</a><a href="#life">日常</a><a href="#contact">聯絡</a></nav></header>
+
+<main>
+<section id="top"><div class="in">
+<div>
+<h1>林政榮<br>波客老師</h1>
+<p class="who">國立臺灣藝術大學<br>圖文傳播藝術學系 助理教授</p>
+<p class="say">「什麼是印刷？你張開眼睛看的到的都是印刷。」我做了二十多年印刷，現在回到當年學印刷的那棟系館，陪學生把螢幕裡的想法，變成手上摸得到的東西。</p>
+</div>
+<div>
+<div id="press"><i></i><i></i><i></i><i></i><canvas id="sep" width="960" height="960" role="img" aria-label="林政榮戴著帽子、打紅色領結，騎在一台藍色老機車上的照片，以四色網點呈現"></canvas></div>
+<div id="plates" role="group" aria-label="開關印版">
+<button data-p="c" aria-pressed="true" style="--p:#00a0e9">青</button><button data-p="m" aria-pressed="true" style="--p:#e4007f">洋紅</button><button data-p="y" aria-pressed="true" style="--p:#fff100">黃</button><button data-p="k" aria-pressed="true" style="--p:#4a4542">黑</button></div>
+<div class="ruling"><label for="lpi">網點粗</label><input id="lpi" type="range" min="4" max="19" value="17" aria-label="網線數，往右網點越細"><span>細</span></div>
+<p style="margin:0 22px;font-size:14px;color:var(--soft)">這張照片正在你的裝置上即時分色。關掉一塊版，看看少了它會怎樣。</p>
+</div>
+</div></section>
+
+<style>
+#about{background:var(--c);color:#1d1a18}
+#about .in{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(28px,5vw,72px)}
+#about .txt p{margin-top:18px;font-size:17px;max-width:36em}
+#thesis{background:#fff;padding:clamp(22px,2.6vw,36px);align-self:end}
+#thesis b{display:block;font-size:clamp(52px,6vw,84px);line-height:1;font-weight:900}
+#thesis h3{margin:16px 0 10px;font-size:20px}#thesis p+p{margin-top:10px}#thesis a{font-weight:700}
+@media(max-width:760px){#about .in{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="about" class="band"><div class="in">
+<div class="txt"><h2>不小心填到印刷系，<br>然後就沒有離開過</h2>
+<p>1995 年，不想讀文法商的我，把志願填進了印刷藝術學系。那時候根本不知道這個系在做什麼。系館二樓有像長毛象一樣的製版照相機，暗房裡影像在紅燈下慢慢浮出來，網版教室下課後大家手上都是油墨。久了就習慣，習慣了就喜歡。</p>
+<p>畢業之後，我的工作一直都是印刷：當過系上助教，在博客創意從報價、業務、印務一路做到送貨。每一件印刷品都是訂製的，我把它當專案來管，先把客戶的形容詞，翻成規格、材質、印刷方式、加工方式和數量，再交給一整串協力廠商接力完成。</p>
+<p>跑工廠之外，我也一直在教書。印刷估價、印前作業、印後加工、印刷設計，一門一門教下來，很多學生畢業後成了好朋友。2026 年起，我成為圖文系的專任教師。</p>
+<p>我相信印刷有寫得出來的知識，也有寫不出來的手感。前者可以看書，後者只能捲起袖子。我現在也用 AI 整理課堂筆記、做教材，但摸紙、聽機器的聲音，還是得自己來。</p></div>
+<div id="thesis"><b>359</b><p>份印刷業者的有效問卷，是我博士論文的底稿。</p>
+<h3>《顧客導向、製造服務化與服務創新對企業營運績效之影響—臺灣印刷業者之實證研究》</h3>
+<p>國立臺灣師範大學工業教育學系博士，2019 年，指導教授蘇友珊。</p>
+<p>結果顯示，顧客導向與製造服務化都會推動服務創新與營運績效。這也是我常跟學生說「印刷是製造服務業」的原因。</p>
+<p><a href="https://etds.lib.ntnu.edu.tw/thesis/detail/b23043dbb444d0e6189d5e0713084bdb">在臺師大圖書館查看論文</a></p></div>
+</div></section>
+
+<style>
+#path ol{margin-top:34px;border-top:2px solid var(--ink)}
+#path li{display:grid;grid-template-columns:minmax(92px,1fr) minmax(0,5fr);gap:8px clamp(16px,4vw,56px);padding:18px 0;border-bottom:1px solid var(--line);align-items:baseline}
+#path time{font-weight:900;font-size:clamp(24px,3vw,38px);line-height:1.1;font-variant-numeric:tabular-nums}
+#path li p{max-width:44em;color:var(--soft)}#path li.on time{color:light-dark(#c9006f,#ff4fae)}
+</style>
+<section id="path" class="band"><div class="in"><h2>三十年，都在同一條印刷路上</h2>
+<ol>
+<li><time>1995</time><div><h3>進入臺灣藝術學院印刷藝術學系</h3><p>學校正從國立藝專轉為學院。我是印藝系第二屆畢業生，從分色、暗房、Photoshop 3.0 一路學到網版。</p></div></li>
+<li><time>1999</time><div><h3>大學畢業，投入印刷業</h3><p>之後的工作都跟印刷有關，中間也回系上當過助教。</p></div></li>
+<li><time>2007</time><div><h3>博客創意創立</h3><p>民國 96 年。做的是印刷服務：替客戶把想法變成規格，再把規格變成成品。</p></div></li>
+<li><time>2010</time><div><h3>在景文科技大學教課</h3><p>一邊看印、送貨，一邊上課，業界與教室兩頭跑。</p></div></li>
+<li><time>2015</time><div><h3>在母系兼任，教估價與製版</h3><p>印刷成本分析與估價、數位製版與印刷。同一年也教視傳系的同學，帶他們進印刷廠參訪。</p></div></li>
+<li><time>2019</time><div><h3>取得臺師大工業教育學系博士</h3><p>研究臺灣印刷業者的服務創新。在師大七年，上學路上常停下來吃一碗油飯。</p></div></li>
+<li><time>2022</time><div><h3>桃園設計庫「請支援收印」講師</h3><p>用九十分鐘，把印前、印刷、印後加工一次講給高中職的設計新銳聽。</p></div></li>
+<li><time>2023</time><div><h3>「送印後的那群人 vol.1」對談講者</h3><p>在臺藝大教研大樓十樓，談印刷產業中的新活水。</p></div></li>
+<li><time>2024</time><div><h3>協助「這局能印嗎？印刷告解室」</h3><p>視傳系主辦，邀洋蔥設計與新活水雜誌到校，談四個小時的雜誌設計與印製。活動由學生召集，我和涂坤玄老師支援資源。</p></div></li>
+<li><time>2025</time><div><h3>《靜泊、小琉球》於校慶展出</h3><p>臺藝大七十週年，我的攝影輸出作品掛進教研大樓地下二樓展場。</p></div></li>
+<li class="on"><time>2026</time><div><h3>專任助理教授</h3><p>開設網版製印實務、印刷學、印後加工。跟系上夥伴一起辦印衣服、印雜誌的活動與兩天的印刷全製程工作坊，並完成 swissQprint 直噴設備的使用管理辦法與小老師培訓。</p></div></li>
+</ol></div></section>
+
+<style>
+#teach{background:var(--y);color:#1d1a18}
+#teach ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:26px clamp(24px,3.6vw,52px);margin-top:36px}
+#teach li{border-top:4px solid #1d1a18;padding-top:14px}#teach li h3{font-size:23px;font-weight:900}#teach li p{margin-top:6px}
+#teach .say{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:28px;align-items:end;margin-top:clamp(36px,5vw,64px)}
+#teach blockquote{margin:0;font-weight:900;font-size:clamp(23px,3vw,36px);line-height:1.45;text-wrap:pretty}
+#teach .say small{display:block;font-size:15px;font-weight:400;margin-top:10px}
+#teach .say img{mix-blend-mode:multiply;width:min(100%,300px);height:auto;justify-self:end}
+@media(max-width:600px){#teach .say img{width:100%}#teach .say{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:12px}}
+</style>
+<section id="teach" class="band"><div class="in"><h2>我教的課，最後都要動手</h2>
+<ul>
+<li><h3>網版製印實務</h3><p>張網、塗感光乳劑、曝光、高壓水槍沖版、調墨、刮印。理論講得少，先做一次給大家看，再從錯誤裡練出手感。</p></li>
+<li><h3>印後加工</h3><p>上光、燙金、打凸、軋型、裝訂。先看懂一件印刷品身上有哪些加工，再談工序與預算。</p></li>
+<li><h3>印刷學</h3><p>平、凹、凸、孔與數位，各有各的脾氣。從日常生活裡找印刷，再回頭理解原理。</p></li>
+<li><h3>印刷理論與設計</h3><p>給設計系同學的印刷課：紙張、開數、完稿規範，期末做一整套文宣品規劃，並進廠參訪。</p></li>
+<li><h3>印前作業實務</h3><p>檔案檢查、落版單、工單、估價單。越早發現問題，修正的成本越低。</p></li>
+<li><h3>印刷成本分析與估價</h3><p>規格、材質、印刷方式、加工方式、數量。五件事沒確認，誰都報不出價。</p></li>
+</ul>
+<div class="say"><blockquote>說穿了，大學教育就是幫學生搭建一座橋。<small>〈什麼是知識的兩面？〉，2026 年 6 月 7 日。<a href="#p19455">讀全文</a></small></blockquote><img src="img/25.png" width="586" height="580" alt="手繪的波客漫畫像，大頭、濃眉，旁邊寫著波客兩個字" loading="lazy"></div>
+</div></section>
+
+<style>
+#work .in{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(24px,4.5vw,64px);align-items:center}
+#work img{width:100%;height:auto}#work p{margin-top:16px}#work dl{display:grid;grid-template-columns:auto 1fr;gap:4px 18px;margin-top:20px;border-top:2px solid var(--ink);padding-top:14px}#work dt{color:var(--soft)}
+@media(max-width:760px){#work .in{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="work" class="band"><div class="in">
+<img src="img/14.jpg" width="800" height="600" alt="漁港傍晚的攝影輸出作品，藍色水面停滿漁船，右側是彩色建築" loading="lazy">
+<div><h2>靜泊、小琉球</h2>
+<p>有的船停泊，有的待航，有的似乎剛剛回來。我在海邊的城市出生，從小看漁船進出；在臺藝大，我第一次學會用相機看世界。</p>
+<dl><dt>媒材</dt><dd>攝影作品、油畫、數位直噴</dd><dt>尺寸</dt><dd>41 × 60 公分</dd><dt>年份</dt><dd>2024</dd><dt>展出</dt><dd>2025 臺藝大七十週年校慶</dd></dl>
+<p><a href="#p18025">讀創作自述〈光影的港灣〉</a></p></div>
+</div></section>
+
+<style>
+#floor{background:#1d1a18;color:#fff;padding-inline:0}
+#floor .top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:18px;padding:0 max(5vw,18px);max-width:calc(1240px + 10vw);margin:auto}
+#floor .nav{display:flex;gap:8px}#floor .nav button{width:52px;height:52px;border:2px solid #fff;background:none;color:#fff;font-size:20px;line-height:1}
+#roll{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;padding:32px max(5vw,18px) 14px;scroll-padding:max(5vw,18px);scrollbar-color:#fff #3a3634}
+#roll figure{flex:none;scroll-snap-align:start}#roll img{height:clamp(330px,52vh,520px);width:auto;max-width:86vw;object-fit:cover;background:#3a3634}
+#roll figcaption{width:0;min-width:100%;margin-top:12px;font-size:15px;line-height:1.65}#roll time{display:block;color:#c9c3be;font-size:14px}
+</style>
+<section id="floor" class="band"><div class="top"><div><h2>問題都在現場</h2><p class="lead">系館、印刷廠、加工廠、鑄字行。這些照片都是我自己發過的貼文。</p></div>
+<div class="nav"><button id="prev" aria-label="上一張">←</button><button id="next" aria-label="下一張">→</button></div></div>
+<div id="roll" tabindex="0" aria-label="現場照片，可左右捲動"></div></section>
+
+<style>
+#know .bar{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin:30px 0 8px}
+#q{width:100%;border:2px solid var(--ink);background:var(--bg);padding:10px 16px;min-height:54px;font-size:18px;border-radius:0}
+#kn{color:var(--soft);font-size:15px}
+#kb{columns:3 320px;column-gap:clamp(24px,3vw,44px);margin-top:14px}
+#kb li{break-inside:avoid;padding:16px 0 20px;border-top:2px solid var(--p)}
+#kb small{display:block;color:var(--soft);font-size:14px;margin-top:8px}#kb mark{background:var(--y);color:#1d1a18}
+</style>
+<section id="know" class="band"><div class="in"><h2>89 則印刷知識，想到就查</h2>
+<p class="lead">從我 2009 到 2026 年的 10,584 則文字貼文裡整理出來的。印刷廠裡會遇到的事，多半有人問過了。</p>
+<div class="bar"><input id="q" type="search" placeholder="找找看：絲向、燙金、出血、報價…" aria-label="搜尋知識庫"><div class="pick" id="kc" role="group" aria-label="知識分類"></div><p id="kn" aria-live="polite"></p></div>
+<ul id="kb"></ul><button class="more" id="km">再看 12 則</button></div></section>
+
+<style>
+#tools{background:#d6006f;color:#fff}
+#tools .g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;margin-top:34px}
+#tools form{background:#fff;color:#1d1a18;padding:clamp(20px,2.4vw,32px);color-scheme:light}
+#tools form.w{grid-column:1/-1}#tools form h3{font-size:23px;font-weight:900}#tools form>p{font-size:15px;margin-top:4px;color:#5b5552}
+#tools .f{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:14px;margin-top:18px}#tools .w .f{grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}
+#tools label{font-weight:700;font-size:15px}#tools input,#tools textarea{display:block;width:100%;margin-top:4px;border:2px solid #1d1a18;background:#fff;color:#1d1a18;padding:8px 10px;min-height:46px;border-radius:0}
+#tools output{display:block;margin-top:20px;font-weight:900;font-size:clamp(28px,3.4vw,42px);line-height:1.25}#tools output small{display:block;font-weight:400;font-size:15px;line-height:1.6;margin-top:4px}
+#tools form button{border:0;background:#1d1a18;color:#fff;font-weight:700;padding:10px 24px;margin-top:16px}#tools textarea{min-height:360px;line-height:1.7;margin-top:18px}
+@media(max-width:760px){#tools .g{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="tools" class="band"><div class="in"><h2>桌邊小工具</h2><p class="lead">課堂上最常算的三件事，手機打開就能用。</p>
+<div class="g">
+<form id="fc"><h3>用鐵尺數紙</h3><p>量紙疊高度，反推大概有幾張。一條是 0.01 公釐。</p>
+<div class="f"><label>紙疊高度（公分）<input id="hcm" type="number" inputmode="decimal" min="0" step="0.1" value="17.5"></label><label>單張厚度（條）<input id="tk" type="number" inputmode="decimal" min="0" step="0.5" value="12"></label></div>
+<output id="oc" for="hcm tk"></output></form>
+<form id="fr"><h3>一令紙多重、多少錢</h3><p>令重以 500 張計，令價是磅價乘以令重。</p>
+<div class="f"><label>紙寬（英吋）<input id="pw" type="number" inputmode="decimal" min="0" step="0.5" value="31"></label><label>紙長（英吋）<input id="ph" type="number" inputmode="decimal" min="0" step="0.5" value="43"></label><label>基重（g/㎡）<input id="gsm" type="number" inputmode="decimal" min="0" value="100"></label><label>磅價（元）<input id="lb" type="number" inputmode="decimal" min="0" step="0.1" value="15.5"></label></div>
+<output id="or" for="pw ph gsm lb"></output></form>
+<form id="fq" class="w"><h3>詢價單產生器</h3><p>打電話給印刷廠之前，先把這五件事填完。欄位裡是範例，請換成你的印件。</p>
+<div class="f"><label>印件名稱<input id="q0" value="畢業專刊"></label><label>規格（尺寸、頁數）<input id="q1" value="A4，內頁 96 頁"></label><label>材質（用紙）<input id="q2" value="封面 250g 銅西卡，內頁 80g 道林紙"></label><label>印刷方式<input id="q3" value="封面單面彩色，內頁單色雙面"></label><label>加工方式<input id="q4" value="封面上霧膜，膠裝"></label><label>數量<input id="q5" value="300 本"></label></div>
+<textarea id="oq" readonly aria-label="產生的詢價內容"></textarea><button type="button" id="cp">複製詢價內容</button></form>
+</div></div></section>
+
+<style>
+#kit .g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;margin-top:34px}
+#kit .g>div{padding:clamp(20px,2.4vw,32px);color:#1d1a18}#kit .pc{background:var(--c)}#kit .pm{background:#d6006f}#kit .py{background:var(--y)}#kit .pk{background:light-dark(#1d1a18,#2b2827)}#kit .g>.pm,#kit .g>.pk{color:#fff}
+#kit h3{font-size:clamp(24px,2.6vw,32px);font-weight:900;line-height:1.25}#kit .g p{margin-top:4px}
+#kit ul{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 14px;margin-top:20px}
+#kit li a{display:block;font-weight:700;font-size:15px;line-height:1.45;text-decoration:none}#kit li a:hover{text-decoration:underline;text-decoration-thickness:3px}
+#kit li img{width:100%;height:auto;margin-bottom:8px;background:#fff}
+#kit .all{display:inline-block;margin-top:18px;padding:8px 0;font-weight:700}#kit .go{display:inline-block;margin-top:24px;background:var(--ink);color:var(--bg);padding:12px 28px;font-weight:700;text-decoration:none}
+@media(max-width:760px){#kit .g{grid-template-columns:minmax(0,1fr)}#kit li a{font-size:14px}#kit ul{gap:16px 10px}}
+</style>
+<section id="kit" class="band"><div class="in"><h2>70 項印刷工具，打開就能用</h2>
+<p class="lead">替圖文系做的一整套工具，從檢查客戶稿、算報價、調墨，到上課示範都有。內建的價目和機台多半是假設值，正式使用前請換成自己的。</p>
+<a class="go" href="tools/">打開全部工具</a>
+<div class="g">
+<div class="pc"><h3>印前與設計</h3><p>客戶稿件進來，到可以拼版之前。</p><ul><li><a href="tools/1_印前與設計/印前檢查/"><img src="img/tools/01.jpg" width="320" height="320" alt="" loading="lazy">印前檢查</a></li><li><a href="tools/1_印前與設計/刀模產生器/"><img src="img/tools/02.jpg" width="320" height="320" alt="" loading="lazy">刀模產生器</a></li><li><a href="tools/1_印前與設計/書背與封面展開/"><img src="img/tools/03.jpg" width="320" height="320" alt="" loading="lazy">書背與封面展開</a></li><li><a href="tools/1_印前與設計/特殊加工製稿/"><img src="img/tools/04.jpg" width="320" height="320" alt="" loading="lazy">特殊加工製稿</a></li><li><a href="tools/1_印前與設計/活版與凸版製稿/"><img src="img/tools/05.jpg" width="320" height="320" alt="" loading="lazy">活版與凸版製稿</a></li><li><a href="tools/1_印前與設計/織品印花與連續圖樣/"><img src="img/tools/06.jpg" width="320" height="320" alt="" loading="lazy">織品印花與連續圖樣</a></li></ul><a class="all" href="tools/#prep">看這一類的 18 項</a></div>
+<div class="pm"><h3>接單與生產</h3><p>算價錢、排版面、排機台、看效率。</p><ul><li><a href="tools/2_接單與生產/拼版與報價系統/"><img src="img/tools/07.jpg" width="320" height="320" alt="" loading="lazy">拼版與報價系統</a></li><li><a href="tools/2_接單與生產/工單與排程/"><img src="img/tools/08.jpg" width="320" height="320" alt="" loading="lazy">工單與排程</a></li><li><a href="tools/2_接單與生產/紙張換算與庫存/"><img src="img/tools/09.jpg" width="320" height="320" alt="" loading="lazy">紙張換算與庫存</a></li><li><a href="tools/2_接單與生產/裝箱與棧板/"><img src="img/tools/10.jpg" width="320" height="320" alt="" loading="lazy">裝箱與棧板</a></li><li><a href="tools/2_接單與生產/碳足跡估算/"><img src="img/tools/11.jpg" width="320" height="320" alt="" loading="lazy">碳足跡估算</a></li><li><a href="tools/2_接單與生產/作業指導書產生器/"><img src="img/tools/12.jpg" width="320" height="320" alt="" loading="lazy">作業指導書產生器</a></li></ul><a class="all" href="tools/#order">看這一類的 14 項</a></div>
+<div class="py"><h3>色彩與網版</h3><p>量測、調墨、製版參數、檢驗與故障排除。</p><ul><li><a href="tools/3_色彩與網版/色差與網點擴大分析/"><img src="img/tools/13.jpg" width="320" height="320" alt="" loading="lazy">色差與網點擴大分析</a></li><li><a href="tools/3_色彩與網版/油墨配色/"><img src="img/tools/14.jpg" width="320" height="320" alt="" loading="lazy">油墨配色</a></li><li><a href="tools/3_色彩與網版/網版參數計算/"><img src="img/tools/15.jpg" width="320" height="320" alt="" loading="lazy">網版參數計算</a></li><li><a href="tools/3_色彩與網版/色彩轉換與軟打樣/"><img src="img/tools/16.jpg" width="320" height="320" alt="" loading="lazy">色彩轉換與軟打樣</a></li><li><a href="tools/3_色彩與網版/專色色票庫/"><img src="img/tools/17.jpg" width="320" height="320" alt="" loading="lazy">專色色票庫</a></li><li><a href="tools/3_色彩與網版/印刷故障診斷/"><img src="img/tools/18.jpg" width="320" height="320" alt="" loading="lazy">印刷故障診斷</a></li></ul><a class="all" href="tools/#color">看這一類的 12 項</a></div>
+<div class="pk"><h3>教學</h3><p>課堂示範與學生練習。</p><ul><li><a href="tools/4_教學/印刷機3D剖面動畫/"><img src="img/tools/19.jpg" width="320" height="320" alt="" loading="lazy">印刷機 3D 剖面動畫</a></li><li><a href="tools/4_教學/網點與錯網模擬/"><img src="img/tools/20.jpg" width="320" height="320" alt="" loading="lazy">網點與錯網模擬</a></li><li><a href="tools/4_教學/校稿練習題庫/"><img src="img/tools/21.jpg" width="320" height="320" alt="" loading="lazy">校稿練習題庫</a></li><li><a href="tools/4_教學/印刷術語與測驗/"><img src="img/tools/22.jpg" width="320" height="320" alt="" loading="lazy">印刷術語與測驗</a></li><li><a href="tools/4_教學/臺灣印刷史互動時間軸/"><img src="img/tools/23.jpg" width="320" height="320" alt="" loading="lazy">臺灣印刷史互動時間軸</a></li><li><a href="tools/4_教學/技能檢定練習/"><img src="img/tools/24.jpg" width="320" height="320" alt="" loading="lazy">技能檢定練習</a></li></ul><a class="all" href="tools/#teach">看這一類的 26 項</a></div>
+</div></div></section>
+
+<style>
+#read .pick{margin:28px 0 26px}
+#al{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,350px),1fr));gap:0 clamp(24px,3.4vw,48px)}
+#al a{display:block;height:100%;padding:20px 0 24px;border-top:2px solid var(--ink);text-decoration:none}
+#al h3{font-size:22px;font-weight:900}#al a:hover h3{text-decoration:underline;text-decoration-thickness:4px;text-decoration-color:var(--c)}
+#al p{color:var(--soft);margin-top:6px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}#al time{font-size:14px;color:var(--soft)}
+dialog{border:0;padding:0;width:min(760px,100vw);max-width:none;max-height:none;height:100dvh;margin:0 0 0 auto;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:#1d1a18cc}
+#rd{height:100%;overflow-y:auto;padding:0 clamp(20px,6vw,64px) 60px}
+#rd .tb{position:sticky;top:0;background:var(--bg);display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:2px solid var(--ink);margin-bottom:30px}
+#rd .tb button{border:0;background:var(--ink);color:var(--bg);padding:8px 20px;font-weight:700}
+#rd h2{font-size:clamp(28px,4.6vw,42px)}#rt{white-space:pre-wrap;overflow-wrap:anywhere;font-size:17px;line-height:1.95;margin-top:24px}
+#rd .pn{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:44px;border-top:2px solid var(--ink);padding-top:16px}#rd .pn a:last-child{text-align:right}
+</style>
+<section id="read" class="band"><div class="in"><h2>波客寫的</h2>
+<p class="lead">從貼文裡挑出的 31 篇，全文照登，包含我的碎念和錯字。標題是整理時另外加的。</p>
+<div class="pick" id="ac" role="group" aria-label="文章分類"></div><div id="al"></div></div></section>
+<dialog id="dg" aria-labelledby="rh"><div id="rd"><div class="tb"><time id="rm"></time><button id="rx">關閉</button></div><h2 id="rh"></h2><div id="rt"></div><div class="pn"><a id="rp"></a><a id="rn"></a></div></div></dialog>
+
+<style>
+#life{background:light-dark(#e3f4fd,#0b2a3a)}
+#yr{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:20px 6px;margin-top:34px}
+#yr li{display:grid;grid-template-rows:112px auto;justify-items:center;align-items:center;font-size:14px;line-height:1.4;text-align:center;font-variant-numeric:tabular-nums}
+#yr i{display:block;border-radius:50%;background:var(--ink);width:var(--d);aspect-ratio:1}#yr b{display:block;font-size:16px}
+#says{columns:3 300px;column-gap:clamp(24px,3.6vw,52px);margin-top:clamp(36px,5vw,60px)}
+#says li{break-inside:avoid;padding:14px 0 22px;font-weight:700;font-size:20px;line-height:1.6;white-space:pre-line}#says time{display:block;font-weight:400;font-size:14px;color:var(--soft)}
+@media(max-width:760px){#yr{grid-template-columns:repeat(6,minmax(0,1fr))}#yr li{grid-template-rows:62px auto}#yr i{width:calc(var(--d)*.54)}}
+</style>
+<section id="life" class="band"><div class="in"><h2>十七年，一萬多則碎念</h2>
+<p class="lead">臉書上的我，一半在講印刷，一半在當波力的爸爸。逛書店、追日劇、打電動、陪孩子看超人力霸王，最後常常又繞回紙張和油墨。下面每個網點，是那一年寫了字的貼文數。</p>
+<ul id="yr"></ul><ul id="says"></ul></div></section>
+</main>
+
+<style>
+#contact{background:#1d1a18;color:#fff}#contact .in{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:36px clamp(28px,5vw,72px)}
+#contact p{margin-top:16px;max-width:32em}#contact dl{display:grid;gap:14px}#contact dt{color:#c9c3be;font-size:15px}#contact dd{font-size:18px;font-weight:700}
+#contact .ft{grid-column:1/-1;font-size:14px;color:#c9c3be;border-top:1px solid #5b5552;padding-top:18px;margin:0;max-width:none}
+.strip{display:grid;grid-template-columns:repeat(4,1fr);height:22px}
+@media(max-width:760px){#contact .in{grid-template-columns:minmax(0,1fr)}}
+</style>
+<footer id="contact"><div class="strip" aria-hidden="true"><span style="background:var(--c)"></span><span style="background:var(--m)"></span><span style="background:var(--y)"></span><span style="background:#4a4542"></span></div>
+<div class="band"><div class="in"><div><h2>有印刷問題，問波客</h2><p>想學印刷、想討論畢製怎麼印、想找系上合作，歡迎到圖文系找我。來之前，記得先想好規格、材質、印刷方式、加工方式和數量。</p></div>
+<dl><div><dt>研究與教學</dt><dd>國立臺灣藝術大學 圖文傳播藝術學系</dd></div><div><dt>地址</dt><dd>新北市板橋區大觀路一段 59 號</dd></div><div><dt>電話</dt><dd><a href="tel:+886222722181,2255">(02) 2272-2181 分機 2255</a></dd></div><div><dt>信箱</dt><dd><a href="mailto:pokgca@ntua.edu.tw">pokgca@ntua.edu.tw</a></dd></div><div><dt>系所網站</dt><dd><a href="https://gca.ntua.edu.tw/">gca.ntua.edu.tw</a></dd></div></dl>
+<p class="ft">© 2026 林政榮（波客）。內容整理自本人 Facebook 貼文，2009 年 8 月至 2026 年 7 月。</p></div></div></footer>
+
+<script src="data.js"></script><script src="hero.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),nf=(n,d=0)=>n.toLocaleString('zh-TW',{maximumFractionDigits:d});
+
+// 現場照片：檔號、寬、高、日期、說明
+const PH=[
+['04',843,843,'2025-11-12','RISO 孔版印刷機的彩色滾筒。換一支滾筒，就是換一個顏色。'],
+['01',1067,600,'2026-03-07','網版製印實務。天氣好，整個班就搬到系館門口繃網。'],
+['05',675,1200,'2026-03-24','高壓水槍沖版。圖案在水花裡慢慢清楚的那一刻，螢幕給不了。'],
+['02',675,1200,'2026-05-02','自己的運動服自己印。整排淺藍色戰袍等著學生來壓燙。'],
+['18',675,1200,'2026-05-05','下雨的午後，圖文 T 恤專賣店照常營業。'],
+['03',675,1200,'2026-05-30','自己的雜誌自己印，數位燙金這一站。'],
+['19',675,1200,'2026-06-01','兩個週日的「解構印刷全視角」工作坊，教室直接搬到系辦外面。'],
+['11',1067,600,'2026-06-23','swissQprint 直噴設備的每日保養，學長慷慨捐贈，要好好照顧。'],
+['24',800,600,'2026-04-16','康斯博數位切割機大保養，代理商直接到系上示範。'],
+['22',800,600,'2026-07-14','暑假替班展的展櫃刷漆，先從一片白裡挑出想要的那種白。'],
+['12',800,600,'2022-08-26','桃園設計庫「請支援收印」，講印刷基礎知識與印前技巧。'],
+['13',1066,600,'2022-08-26','把印樣舉起來講，比投影片清楚。'],
+['17',1067,600,'2025-11-12','元茂國際到視傳系帶 RISO 與數位網版實作，桌上全是印樣。'],
+['16',675,1200,'2024-12-04','數位網版的卡榫網框，像積木一樣拼起來。'],
+['06',843,1124,'2024-05-20','日星鑄字行的字架。有「波」字。'],
+['07',675,1200,'2024-05-20','整面牆的鉛字，檢字師傅靠部首就找得到。'],
+['20',675,1200,'2024-05-20','檢好的鉛字，躺在木盤裡。'],
+['21',675,1200,'2024-05-19','還在運轉的鑄字機，一台負責一種尺寸。'],
+['08',843,1124,'2026-02-06','量紙器。理論值三十條，這張量出來三十一。'],
+['09',678,1200,'2026-01-26','加工廠裡的軋型刀模，刀線旁邊塞滿海綿。'],
+['10',843,1124,'2026-01-26','在加工廠看師傅調整軋型壓力與斷點。'],
+['15',900,600,'2025-01-05','帶視傳系同學參訪健豪印刷精科廠，配頁裝訂線。'],
+['23',1067,600,'2026-02-09','台北國際書展，恆成紙業的維納斯展位。']];
+$('roll').innerHTML=PH.map(p=>`<figure><img src="img/${p[0]}.jpg" width="${p[1]}" height="${p[2]}" loading="lazy" alt="${p[4]}"><figcaption>${p[4]}<time>${p[3].replace(/-0?/g,'.')}</time></figcaption></figure>`).join('');
+const roll=$('roll'),go=d=>roll.scrollBy({left:d*roll.clientWidth*.7,behavior:'smooth'});
+$('prev').onclick=()=>go(-1);$('next').onclick=()=>go(1);
+roll.onkeydown=e=>{const d={ArrowLeft:-1,ArrowRight:1}[e.key];if(d){e.preventDefault();go(d)}};
+
+// 知識庫
+const KC=[['全部','var(--ink)'],['印刷實務/技術','var(--c)'],['業務/經營管理','var(--m)'],['行銷/品牌經營','#e6c800'],['產業觀察/科技趨勢','var(--ink)']];
+let kc=0,kshow=12;
+const chips=(el,names,cur,pick)=>{el.innerHTML=names.map((n,i)=>`<button type="button" aria-pressed="${i===cur}">${n}</button>`).join('');[...el.children].forEach((b,i)=>b.onclick=()=>{[...el.children].forEach((x,j)=>x.setAttribute('aria-pressed',j===i));pick(i)})};
+const kdraw=()=>{const q=$('q').value.trim().toLowerCase(),L=KB.filter(k=>(!kc||k.c===KC[kc][0])&&(!q||k.t.toLowerCase().includes(q)));
+$('kn').textContent=L.length?`找到 ${L.length} 則`:'沒有符合的內容。換個說法試試，例如「絲向」「打樣」「放損」。';
+$('kb').innerHTML=L.slice(0,kshow).map(k=>{let t=esc(k.t);if(q){const i=k.t.toLowerCase().indexOf(q);t=esc(k.t.slice(0,i))+'<mark>'+esc(k.t.slice(i,i+q.length))+'</mark>'+esc(k.t.slice(i+q.length))}
+return `<li style="--p:${KC.find(c=>c[0]===k.c)[1]}">${t}<small>${esc(k.c)}，整理自 ${k.m} 則貼文，最近 ${k.d.slice(0,7).replace('-0','-').replace('-','.')}</small></li>`}).join('');
+$('km').hidden=L.length<=kshow};
+chips($('kc'),KC.map(c=>c[0].replace('/','與')),0,i=>{kc=i;kshow=12;kdraw()});
+$('q').oninput=()=>{kshow=12;kdraw()};$('km').onclick=()=>{kshow+=12;kdraw()};kdraw();
+
+// 小工具
+const num=i=>Math.max(0,parseFloat($(i).value)||0);
+const calc=()=>{const n=num('tk')?num('hcm')*1000/num('tk'):0;
+$('oc').innerHTML=n?`約 ${nf(Math.floor(n))} 張<small>這是估算，紙張受潮、受壓都會有誤差，量三個位置取平均更準。</small>`:'<small>填入高度與厚度，就會算出張數。</small>';
+const kg=num('pw')*num('ph')*.00064516*num('gsm')*.5,l=kg/.45359237;
+$('or').innerHTML=kg?`${nf(l,1)} 磅，${nf(Math.round(l*num('lb')))} 元<small>約 ${nf(kg,1)} 公斤。磅價是時價，下單前請跟紙行確認。</small>`:'<small>填入紙張尺寸與基重，就會算出令重。</small>';
+const v=i=>$('q'+i).value.trim()||'（還沒決定）';
+$('oq').value=`您好，想請您協助報價：\n\n印件名稱：${v(0)}\n規格：${v(1)}\n材質：${v(2)}\n印刷方式：${v(3)}\n加工方式：${v(4)}\n數量：${v(5)}\n\n再麻煩提供單價、總價、是否含稅與運費，以及所需工作天數。謝謝！`};
+for(const f of['fc','fr','fq']){$(f).oninput=calc;$(f).onsubmit=e=>e.preventDefault()}calc();
+$('cp').onclick=async()=>{let ok=true;try{await navigator.clipboard.writeText($('oq').value)}catch{$('oq').select();try{ok=document.execCommand('copy')}catch{ok=false}}$('cp').textContent=ok?'已複製':'請長按上方文字複製';setTimeout(()=>$('cp').textContent='複製詢價內容',2200)};
+
+// 文章
+const AC=[['全部',''],['印刷這條路','路'],['課堂與學生','課'],['業界實戰','業']],zd=d=>{const[a,b,c]=d.split('-');return `${a} 年 ${+b} 月 ${+c} 日`};
+let ac=0;
+const adraw=()=>{$('al').innerHTML=ARTS.filter(a=>!ac||a.c===AC[ac][1]).map(a=>`<a href="#${a.id}"><h3>${esc(a.h)}</h3><time>${zd(a.d)}</time><p>${esc(a.t.replace(/\s+/g,' ').slice(0,110))}</p></a>`).join('')};
+chips($('ac'),AC.map(a=>a[0]),0,i=>{ac=i;adraw()});adraw();
+const dg=$('dg');let back=0;
+const route=()=>{const i=ARTS.findIndex(a=>'#'+a.id===location.hash);if(i<0){if(dg.open)dg.close();return}
+const a=ARTS[i],p=ARTS[i-1],n=ARTS[i+1];if(!dg.open)back=scrollY;
+$('rm').textContent=zd(a.d);$('rh').textContent=a.h;$('rt').textContent=a.t;
+for(const[e,x,s]of[['rp',p,'上一篇：'],['rn',n,'下一篇：']]){$(e).hidden=!x;if(x){$(e).href='#'+x.id;$(e).textContent=s+x.h}}
+if(!dg.open)dg.showModal();$('rd').scrollTop=0};
+$('rx').onclick=()=>dg.close();dg.onclick=e=>{if(e.target===dg)dg.close()};
+dg.onclose=()=>{if(/^#p\d+$/.test(location.hash)){location.hash='read';document.documentElement.style.scrollBehavior='auto';requestAnimationFrame(()=>{scrollTo(0,back);document.documentElement.style.scrollBehavior=''})}};
+addEventListener('hashchange',route);route();
+
+// 日常
+const mx=Math.max(...YEARS.map(y=>y[1]));
+$('yr').innerHTML=YEARS.map(([y,n])=>`<li><i style="--d:${(Math.sqrt(n/mx)*108).toFixed(1)}px"></i><span><b>${y}</b>${nf(n)}</span></li>`).join('');
+$('says').innerHTML=[['印刷出血是3mm\n不是3ml 望周知。','2026-01-21'],['讓喜歡的事成為生活。\n我喜歡印刷，喜歡你。','2018-11-18'],['印刷不累，累在溝通。','2023-03-31'],['這批貨不純，全退、扣款、不補印。','2021-03-16'],['我放棄讓波力接班我的印刷事業了。','2022-02-13'],['除了印刷，我已一無所有。','2026-05-08'],['我也想弄一個出版中心~~~','2026-02-03'],['老師又帥又有頭髮。','2026-03-07'],['不印最環保','2016-05-17']].map(([t,d])=>`<li>「${t}」<time>${zd(d)}</time></li>`).join('');
+
+// 即時分色
+const cv=$('sep'),cx=cv.getContext('2d'),S=960,INK={c:'#00a0e9',m:'#e4007f',y:'#fff100',k:'#1d1a18'},ANG={c:15,m:75,y:0,k:45},on={c:1,m:1,y:1,k:1},lay={},pl={};
+const show=()=>{cx.globalCompositeOperation='source-over';cx.fillStyle='#fff';cx.fillRect(0,0,S,S);cx.globalCompositeOperation='multiply';for(const p of'ymck')if(on[p]&&lay[p])cx.drawImage(lay[p],0,0)};
+let N=0;
+const screen=()=>{const cell=24-$('lpi').value;for(const p of'cmyk'){const o=lay[p]||(lay[p]=Object.assign(document.createElement('canvas'),{width:S,height:S})),g=o.getContext('2d');g.clearRect(0,0,S,S);g.fillStyle=INK[p];g.beginPath();
+const a=ANG[p]*Math.PI/180,co=Math.cos(a),si=Math.sin(a),R=Math.ceil(S*.72/cell);
+for(let i=-R;i<=R;i++)for(let j=-R;j<=R;j++){const x=S/2+(i*co-j*si)*cell,y=S/2+(i*si+j*co)*cell;if(x<-cell||y<-cell||x>S+cell||y>S+cell)continue;
+const u=Math.min(N-1,Math.max(0,x/S*N|0)),v=Math.min(N-1,Math.max(0,y/S*N|0)),d=pl[p][v*N+u];if(d<.03)continue;const r=cell*.62*Math.sqrt(d);g.moveTo(x+r,y);g.arc(x,y,r,0,6.284)}
+g.fill()}};
+const im=new Image();
+im.onload=()=>{N=S/4;const o=Object.assign(document.createElement('canvas'),{width:N*2,height:N*2}),g=o.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(im,128,48,500,500,0,0,N*2,N*2);N*=2;
+const D=g.getImageData(0,0,N,N).data;for(const p of'cmyk')pl[p]=new Float32Array(N*N);
+for(let i=0;i<N*N;i++){const f=q=>1-Math.pow(D[i*4+q]/255,.58),c=f(0),m=f(1),y=f(2),k=Math.pow(Math.min(c,m,y),1.7)*.95,u=1-k||1;pl.c[i]=Math.max(0,(c-k)/u);pl.m[i]=Math.max(0,(m-k)/u);pl.y[i]=Math.max(0,(y-k)/u);pl.k[i]=k}
+screen();
+if(matchMedia('(prefers-reduced-motion:reduce)').matches)show();
+else{const want={...on};for(const p in on)on[p]=0;show();[...'ymck'].forEach((p,i)=>setTimeout(()=>{on[p]=want[p];show()},180+i*300))}};
+im.src=HERO;
+document.querySelectorAll('#plates button').forEach(b=>b.onclick=()=>{const p=b.dataset.p;on[p]=on[p]?0:1;b.setAttribute('aria-pressed',!!on[p]);show()});
+let tm;$('lpi').oninput=()=>{clearTimeout(tm);tm=setTimeout(()=>{if(N){screen();show()}},40)};
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body></html>

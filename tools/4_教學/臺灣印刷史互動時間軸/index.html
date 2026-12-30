@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<title>圖文系臺灣印刷史互動時間軸</title>
+<meta name="claude:search" content="臺灣印刷史互動時間軸，從 1661 年的福音書、雕版、活字、彩色石版、凹版鈔票、四色平版，到電腦排版、數位印刷與 AI。同一顆鳳梨用八個時代的印法各印一次，可以動手刷印、換版、調網線。附自動導覽、排年代遊戲、測驗、學習單與海報，每則事件標明出處與查證狀況。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preload" href="../../lib/font-09ecb6ad.woff2" as="font" type="font/woff2" crossorigin>
+<script>/* 共用檔載入：字形與大型資料放在 tools/lib/，各工具共用，看過一次就留在瀏覽器裡 */
+window.GCA = (() => {
+const base = new URL('../../lib/', document.currentScript ? document.baseURI : location.href).href, NAME = 'gca-lib', R = {}, P = {}, F = {};
+let bar, busy = 0;
+const tip = (t, bad) => { if (!document.body) return; if (!bar) { bar = document.createElement('div'); bar.id = 'gca-load'; bar.setAttribute('role', 'status'); document.body.append(bar); } bar.className = bad ? 'bad' : ''; bar.textContent = t; if (bad) { const b = document.createElement('button'); b.type = 'button'; b.textContent = '重新載入'; b.onclick = () => location.reload(); bar.append(b); } };
+const get = f => F[f] ||= (async () => {
+let c = null; try { c = await caches.open(NAME); const h = await c.match(base + f); if (h) return await h.blob(); } catch (e) { /* 無法使用快取時直接下載 */ }
+const timer = setTimeout(() => tip('第一次開啟，正在下載字型與資料…'), 700); busy++;
+try {
+for (let k = 0; ; k++) try { const r = await fetch(base + f); if (!r.ok) throw Error(r.status); const t = await r.blob(); if (c) c.put(base + f, new Response(t)).then(async () => { const n = f.replace(/-\w+\.\w+$/, '-'); for (const q of await c.keys()) if (q.url.startsWith(base + n) && q.url !== base + f && !/-/.test(q.url.slice((base + n).length))) c.delete(q); }).catch(() => {}); return t; }
+catch (e) { if (k > 1) throw e; await new Promise(z => setTimeout(z, 600 * (k + 1))); }
+} catch (e) { tip('字型或資料沒有下載完整，請確認網路後再試一次。', 1); throw e; }
+finally { clearTimeout(timer); if (!--busy && bar && !bar.className) { bar.remove(); bar = null; } }
+})();
+/* 字形檔：字、字寬、指令、橫向與縱向座標分開壓縮，解開後還原成 { 字: [字寬, 路徑] } */
+const glyphs = async f => {
+const u = new Uint8Array(await new Response((await get(f)).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+const n = u.indexOf(10), h = JSON.parse(new TextDecoder().decode(u.subarray(0, n))), K = Array.from(h.k), D = {}; let o = n + 1, x = o + h.o, y = x + h.x;
+const X = () => { let v = 0, b; do v += b = u[x++]; while (b === 255); return v & 1 ? -(v + 1) / 2 : v / 2; }, Y = () => { let v = 0, b; do v += b = u[y++]; while (b === 255); return v & 1 ? -(v + 1) / 2 : v / 2; };
+for (let i = 0; i < K.length; i++) {
+let p = '', c; while ((c = u[o++]) !== 32) { const s = String.fromCharCode(c), l = s.toLowerCase(); p += s; if (l === 'q' || l === 's') p += X() + ',' + Y() + ' ' + X() + ',' + Y(); else if (l === 'c') p += X() + ',' + Y() + ' ' + X() + ',' + Y() + ' ' + X() + ',' + Y(); else if (l === 'h') p += X(); else if (l === 'v') p += Y(); else if (l !== 'z') p += X() + ',' + Y(); }
+D[K[i]] = [h.w[i], p];
+if (i % 1500 === 1499) await new Promise(z => setTimeout(z)); /* 讓手機畫面保持可以操作 */
+}
+return D;
+};
+return {
+/* lazy：用到時才下載 */
+set(o, lazy) { Object.assign(R, o); if (!lazy) for (const k in o) for (const f of R[k].t ? R[k].t.flatMap(q => q[1]) : [R[k]]) get(f).catch(() => {}); },
+text: async id => (await get(R[id])).text(),
+/* 字表：t 的每一列是 [位置, 共用字形檔, 直接寫在頁面的字]，j 是其餘設定 */
+font: id => P[id] ||= (async () => {
+let J = R[id].j; for (const [at, F, more] of R[id].t) { const d = Object.assign({}, ...await Promise.all(F.map(glyphs)), more); if (!at.length) return d; let o = J; for (const k of at.slice(0, -1)) o = o[k]; o[at[at.length - 1]] = d; }
+return J;
+})(),
+has: id => !!(R[id] && R[id].t),
+url: f => base + f
+};
+})();
+GCA.set({"glyphs":{"t":[[[],["glyph1a-230c50c3.bin","glyph1b-de043ed9.bin"],{"≤":[142,"m133,64l-123,45l0,20l123,45l0,-23l-94,-32l94,-32zm-123,-65l0,21l123,0l0,-21z"],"≥":[142,"m10,64l123,45l0,20l-123,45l0,-23l94,-32l-94,-32zm0,-65l0,21l123,0l0,-21z"]}]],"j":0}}, 1);</script>
+<style>
+@font-face{font-family:"GCA Serif";font-weight:900;font-display:swap;src:url(../../lib/font-09ecb6ad.woff2)}
+@font-face{font-family:"GCA Sans";font-weight:400;font-display:swap;src:url(../../lib/font-9d6326a9.woff2)}
+@font-face{font-family:"GCA Sans";font-weight:700;font-display:swap;src:url(../../lib/font-7f984a79.woff2)}
+
+:root{color-scheme:light;--bg:#ea5524;--ink:#160b07;--ac:#ffe9c9;--sans:"GCA Sans","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;--serif:"GCA Serif","Noto Serif TC","PMingLiU",serif}
+:root[data-dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 var(--sans);overflow-x:clip;transition:background .5s,color .5s}
+main{min-height:calc(100% - 60px)}
+h1,h2,h3{font-family:var(--serif);font-weight:900;line-height:1.2;margin:0;text-wrap:balance}
+button,select,input,textarea{font:inherit;color:inherit}
+button,select{min-height:44px;border:2px solid var(--ink);background:transparent;border-radius:0;padding:4px 14px;cursor:pointer}
+select{background:var(--bg)}
+option{color:#111;background:#fff}
+button:hover,button[aria-pressed=true],button.on{background:var(--ink);color:var(--bg)}
+button:disabled{opacity:.4;cursor:default}
+input[type=text],input[type=number],input[type=url],textarea{width:100%;min-height:44px;border:2px solid var(--ink);background:#fff;color:#111;padding:8px 10px;font-size:16px}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--ink);vertical-align:-4px;margin:0 6px 0 0}
+input[type=range]{width:100%;min-height:44px;accent-color:var(--ink)}
+:focus-visible{outline:3px solid var(--ac);outline-offset:2px;box-shadow:0 0 0 2px var(--ink)}
+a{color:inherit;text-underline-offset:3px}
+#top{display:flex;align-items:center;gap:8px 28px;flex-wrap:wrap;min-height:60px;padding:6px clamp(16px,3vw,44px)}
+#top h1{font-size:20px;flex:1 0 auto}
+#nav{display:flex;flex-wrap:wrap}
+#nav a{padding:9px 13px;text-decoration:none;font-weight:700}
+#nav a[aria-current]{background:var(--ink);color:var(--bg)}
+#timeline{display:flex;flex-direction:column;min-height:calc(100dvh - 72px)}
+#stage{flex:1;display:grid;grid-template-columns:minmax(0,46fr) minmax(0,54fr);gap:clamp(24px,4vw,72px);padding:6px clamp(16px,3vw,44px) 14px;align-items:center;max-width:1560px;width:100%;margin:auto}
+#fig{margin:0;display:grid;justify-items:center;gap:10px}
+#sheet{position:relative;width:min(100%,calc((100dvh - 330px)*.8421),600px);min-width:min(100%,300px);aspect-ratio:640/760;box-shadow:10px 12px 0 rgba(0,0,0,.28);background:#fff}
+#cv{width:100%;height:100%;display:block}
+#sheet.rub #cv,#sheet.tap #cv{cursor:crosshair}
+#sheet.rub #cv{touch-action:none}
+#marks i{position:absolute;width:13%;aspect-ratio:1;transform:translate(-50%,-50%);border:4px solid #e4007f;border-radius:50%;pointer-events:none}
+#marks i.pc{border-color:#0b6bff;border-radius:0;width:16%}
+#fig figcaption{width:min(100%,600px);display:grid;gap:6px}
+#cap{font-family:var(--serif);font-weight:900;font-size:18px}
+#ctl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-height:44px}
+#ctl label{display:flex;align-items:center;gap:10px;flex:1 1 200px;white-space:nowrap}
+#ctl input[type=text]{flex:1 1 150px;width:auto}
+#ctl button{padding:4px 11px}
+#ctl p{margin:0;flex:1 1 100%;font-size:15px}
+#ev{max-width:680px}
+#ev .y{font:900 clamp(50px,7.4vw,118px)/1 var(--serif);letter-spacing:-.02em;font-variant-numeric:lining-nums;margin:0;display:flex;gap:20px;align-items:center;justify-content:space-between}
+#ev .y.l{font-size:clamp(40px,5.2vw,80px)}
+#ev .y svg{width:clamp(64px,7vw,112px);flex:none}
+#ev .er{font-weight:700;margin:0 0 6px}
+#ev h2{font-size:clamp(25px,2.7vw,40px);margin:14px 0 10px}
+#ev p{margin:0 0 12px;font-size:clamp(16px,1.15vw,19px)}
+#ev .p{border-top:2px solid;padding-top:10px}
+#ev .p b,#ev .n b{font-family:var(--serif);font-weight:900;margin-right:.5em}
+#ev .n{background:var(--ink);color:var(--bg);padding:10px 14px}
+#ev .s{font-size:14px;margin:0}
+#bar{position:sticky;bottom:0;background:var(--ink);color:var(--bg);padding:8px clamp(16px,3vw,44px) 10px;z-index:3}
+#tour{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+#tour button,#tour select{border-color:var(--bg);min-height:44px}
+#tour select{background:var(--ink)}
+#tour button:hover,#tour button[aria-pressed=true]{background:var(--bg);color:var(--ink)}
+#prev,#next{font-size:24px;line-height:1;width:48px;padding:0}
+#pos{margin-left:auto;font-variant-numeric:tabular-nums}
+.ck{white-space:nowrap}
+.scroll{overflow-x:auto}
+#rail{display:flex;gap:3px;scrollbar-width:thin}
+#rail .e{flex:var(--n) 0 calc(var(--n)*22px);background:var(--b);color:var(--k);padding:5px 6px 0}
+#rail .e>span{display:block;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;line-height:1.35}
+#rail .t{display:flex;gap:2px;height:44px;align-items:flex-end}
+#rail .t button{flex:1 1 0;min-width:18px;min-height:0;height:100%;border:0;padding:0;background:transparent;position:relative}
+#rail .t button:hover{color:inherit;background:rgba(127,127,127,.35)}
+#rail .t button::after{content:"";position:absolute;left:50%;bottom:0;width:6px;height:22px;margin-left:-3px;background:currentColor}
+#rail .t button:hover::after{height:34px}
+#rail .t button.off::after{height:9px;opacity:.6}
+#rail .t button[aria-current]::after{width:14px;margin-left:-7px;height:42px}
+#rail .t button.my::after{border-radius:50%;height:14px;width:14px;margin-left:-7px;bottom:6px}
+.pg{padding:clamp(18px,3vw,40px) clamp(16px,5vw,80px) 70px;max-width:1320px;margin:auto}
+.pg h2{font-size:clamp(30px,4.2vw,52px);line-height:1.1;margin-bottom:14px}
+.pg h3{font-size:24px;margin:34px 0 10px}
+.pg p{max-width:44em}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:28px 48px}
+table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:9px 12px 9px 0;border-bottom:1px solid;vertical-align:top}
+#ov{width:100%;display:block;font-family:var(--sans)}
+#cards{display:grid;gap:8px;margin:16px 0;padding:0;list-style:none}
+#cards button{width:100%;text-align:left;font:900 clamp(18px,2.2vw,28px)/1.35 var(--serif);padding:12px 16px;display:flex;gap:16px;align-items:center}
+#cards button svg{width:44px;flex:none}
+#cards button em{margin-left:auto;font-style:normal;white-space:nowrap}
+#cards .ok button{background:#0d3326;color:#fff;--ac:#7cf5a5}#cards .no button{background:#8a1538;color:#fff;--ac:#ffb3c6}
+#qz .q{font:900 clamp(22px,2.8vw,38px)/1.35 var(--serif);max-width:none;margin:10px 0 16px}
+#qz .g{display:grid;grid-template-columns:auto minmax(0,1fr);gap:28px;align-items:start}
+#qz canvas{width:min(38vw,330px);display:block}
+#qz .o{display:grid;gap:8px}
+#qz .o button{text-align:left;font-size:clamp(17px,1.7vw,23px);padding:10px 16px}
+#qz .o .ok{background:#0d3326;color:#fff;opacity:1}#qz .o .no{background:#8a1538;color:#fff;opacity:1}
+.src{padding:0;list-style:none;columns:2 380px;column-gap:48px}
+.src li{break-inside:avoid;margin:0 0 14px;font-size:15px;line-height:1.55;overflow-wrap:anywhere}
+.src small{font-size:14px;display:block}
+.fld{display:grid;gap:12px;max-width:640px}.fld label{display:grid;gap:4px;font-weight:700}
+#toast{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 18px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9;max-width:90vw}#toast.on{opacity:1}
+:fullscreen{background:var(--bg);overflow:auto}
+@media(max-width:900px){#stage{grid-template-columns:minmax(0,1fr);align-items:start;padding-top:2px;gap:20px}#sheet{width:min(100%,42dvh,420px)}#ev{display:contents}#ev>*{order:2}#ev .er,#ev .y,#ev h2{order:0;margin:0}#ev .er{margin-bottom:-14px}#ev h2{margin-top:-8px}#fig{order:1}#stage{gap:18px}#ev>p{margin:0}#ev .y{font-size:clamp(46px,14vw,90px)}#ev .y.l{font-size:clamp(32px,9.5vw,64px)}#rail .e{flex:none;width:max(calc(var(--n)*26px),118px)}#top h1{flex-basis:100%;font-size:19px}#nav{flex-wrap:nowrap;overflow-x:auto;margin:0 -16px;padding:0 10px}#nav a{flex:none;padding:9px 10px}#timeline{min-height:0}}
+@media(max-width:600px){#tour label[for=route],#full{display:none}#tour select{flex:1 1 90px;padding:4px 6px}#tour{gap:6px}#qz .g{grid-template-columns:minmax(0,1fr)}#qz canvas{width:min(70vw,260px)}#cards button em{margin-left:auto;font-size:16px}#cards button svg{width:34px}table{font-size:14px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+</style>
+<style id="gca-mobile">#gca-load{position:fixed;z-index:99999;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));margin:auto;max-width:460px;padding:12px 16px;border-radius:10px;background:#17191c;color:#fff;font:15px/1.6 system-ui,"Noto Sans TC",sans-serif;box-shadow:0 6px 24px #0005;text-align:center}#gca-load button{margin-left:12px;min-height:40px;padding:0 14px;border:0;border-radius:7px;background:#fff;color:#17191c;font:inherit;font-weight:700}@media print{#gca-load{display:none}}
+@media (max-width:820px),(pointer:coarse){
+button.lk,button.lnk,.seg>button,.tg>button,ul.pl button.b,.pick>button{min-height:44px!important}
+button.lk,button.lnk{min-width:40px!important}
+label.chk{min-height:44px!important}
+input[type=range]{min-height:44px!important;touch-action:pan-y}
+td>input[type=checkbox],li>input[type=checkbox],.rw>input[type=checkbox]{width:28px!important;height:28px!important;margin:7px!important;flex:none}
+details>summary{padding-block:10px!important}
+ul.src>li>a,ul.ck>li>a,.chk>a{display:inline-block!important;padding-block:10px!important}
+}</style>
+</head>
+<body>
+<header id="top"><h1>臺灣印刷史互動時間軸</h1><nav id="nav" aria-label="分頁"><a href="#timeline">時間軸</a><a href="#overlap">技術並存</a><a href="#class">課堂</a><a href="#add">加入事件</a><a href="#sources">出處與列印</a></nav></header>
+<main>
+<section id="timeline">
+  <div id="stage">
+    <figure id="fig"><div id="sheet"><canvas id="cv" width="640" height="760"></canvas><div id="marks"></div></div><figcaption><b id="cap"></b><div id="ctl"></div></figcaption></figure>
+    <article id="ev" aria-live="polite"></article>
+  </div>
+  <div id="bar">
+    <div id="tour"><button id="prev" aria-label="上一則">‹</button><button id="play">自動導覽</button><button id="next" aria-label="下一則">›</button><label for="route">路線</label><select id="route"></select><label class="ck" id="sayl" hidden><input type="checkbox" id="say">朗讀</label><button id="full">全螢幕</button><span id="pos"></span></div>
+    <div id="rail" class="scroll" tabindex="0" role="group" aria-label="八個時期與所有事件"></div>
+  </div>
+</section>
+<section id="overlap" class="pg" hidden></section>
+<section id="class" class="pg" hidden></section>
+<section id="add" class="pg" hidden></section>
+<section id="sources" class="pg" hidden></section>
+</main>
+<div id="toast" role="status"></div>
+<noscript>請開啟瀏覽器的 JavaScript。</noscript>
+<script type="application/octet-stream" id="glyphs"></script>
+<script src="../../lib/pdf-lib-45ad811f.js"></script>
+<script>{
+/* 時間軸內容。改年代或加事件只改這一檔。
+   ERA：八個時期。EV：事件，y 顯示年份、k 排序用數值、e 時期序號、t 標題、d 內文、p 印刷看點、n 說法不一或待查的說明、c 查證等級、s 出處代號、i 圖示、r 導覽層級（3＝精華與重點路線、1＝重點路線、其他＝只在完整路線）
+   查證等級：a 兩個以上來源相符；b 目前只有一個來源；c 來源之間說法不同 */
+const ERA = [
+  { n: '木板上的字', y: '1661–1879', m: '雕版', bg: '#ea5524', ink: '#160b07', ac: '#ffe9c9', x: '在木板上刻出反字與圖樣，刷墨、覆紙、用刷子擦過紙背。印一頁就要刻一塊板。' },
+  { n: '活字上岸', y: '1880–1895', m: '活字版', bg: '#aeb9bd', ink: '#11181b', ac: '#c4161c', x: '一個字一顆鉛字，排成版、印完拆掉，下一頁再用同一批字。' },
+  { n: '報紙與彩色石版', y: '1896–1944', m: '彩色石版', bg: '#0a6f74', ink: '#fff6dc', ac: '#ffc933', x: '利用油與水相斥，在石版上描繪製版。一種顏色一塊版，疊印出整張彩色畫面。' },
+  { n: '鈔票、發票與課本', y: '1945–1959', m: '雕刻凹版', bg: '#cbb9e6', ink: '#24123f', ac: '#8a1538', x: '墨留在比版面低的刻線裡，用很大的壓力壓到紙上，摸得到凸起的線條。' },
+  { n: '彩色平版', y: '1960–1981', m: '四色平版', bg: '#ffd400', ink: '#14120a', ac: '#d3006c', x: '把照片拆成青、洋紅、黃、黑四塊網點版。網點有大有小，眼睛把它們混成連續的顏色。' },
+  { n: '鉛字變成點陣', y: '1982–1997', m: '電腦排版', bg: '#0d3326', ink: '#d8ffe3', ac: '#7cf5a5', x: '字存成點陣或外框資料，在螢幕上排版，再輸出底片。檢字架與鑄字機逐漸退場。' },
+  { n: '不用版也能印', y: '1998–2019', m: '數位印刷', bg: '#0098d4', ink: '#04141d', ac: '#ffffff', x: '電腦直接製版省掉底片，數位印刷連版都省掉，每一張都能印得不一樣。' },
+  { n: 'AI 進廠', y: '2020 至今', m: 'AI 輔助', bg: '#f7f7f7', ink: '#15151a', ac: '#e4007f', x: 'AI 開始協助設計、修復影像、累積印刷參數與檢查瑕疵。紙張、油墨與壓力依然是印刷的根本。' },
+];
+const EV = [
+  { y: '1661', k: 1661, e: 0, t: '臺灣的語言先在荷蘭印成書', d: '荷蘭傳教士倪但理（Daniel Gravius）主譯、Anthonius Hambrouck 續成的西拉雅語《馬太與約翰福音》，由阿姆斯特丹的書商 Michiel Hartogh 出版，荷蘭文與西拉雅文對照。書寫的是臺灣的語言，印刷則在歐洲完成。', p: '內容與印刷地可以分屬兩地。看史料時，先分清楚「寫臺灣」和「在臺灣印」。', c: 'b', s: ['biblia'], i: 'book', r: 2 },
+  { y: '1671', k: 1671, e: 0, t: '明鄭的《大統曆》', d: '《大明中興永曆二十五年大統曆》是雕版曆書。英國的圖書館至今存有八份，來自 1671 年初鄭經送給東印度公司商人的一批禮物。國美館的專文認為，它可能是現存最早由漢人在臺灣刊行的雕版印刷品。', p: '曆書每年更新、需求穩定，是雕版時代很典型的印件。', n: '專文用的是「可能」。本工具查閱的另外兩份曆書研究都沒有寫明印刷地點，因此「臺灣現存最早印刷品」宜視為推論。', c: 'c', s: ['chen56', 'serica'], i: 'cal', r: 1 },
+  { y: '約 1821', k: 1821, e: 0, t: '松雲軒在臺南開張', d: '盧崇玉在臺灣府城上橫街開設松雲軒刻印坊，刻印善書、經文、神像、春聯，也替文人印詩文集。多份資料稱它是臺灣第一家可考的印書坊。', p: '同一塊木板可以重複刷印，所以書坊的資產就是「書版」，可以保存、轉讓、再刷。', n: '多數資料寫「道光初年」，臺灣文學虛擬博物館的年表記為 1821 年；另有一說可能早到嘉慶年間。', c: 'c', s: ['tlvm', 'tsai', 'merit', 'chen39'], i: 'block', r: 3 },
+  { y: '1856', k: 1856, e: 0, t: '《救急良方》留到今天', d: '國立臺灣歷史博物館藏有一本松雲軒印製的《救急良方》，內頁記載咸豐丙辰年冬月印製，高 17.2 公分、寬 10.5 公分，以白繩串起裝訂，內容是常見疾病與急症的處置。', p: '開本接近手掌大小，便於隨身翻查。封面與封底都沒有印刷。', c: 'b', s: ['remedy'], i: 'book', r: 0 },
+  { y: '1880–1885', k: 1881, e: 1, t: '第一部新式印刷機抵達', d: '馬雅各醫師 1880 年 5 月購得一部印刷機，捐給臺南的教士會。機器分裝成 11 箱，1881 年 6 月在安平上岸，1884 年 4 月由巴克禮牧師組裝，5 月 24 日印出第一份成品。', p: '從買到機器到印出成品花了四年。設備到位之後，還需要會組裝、排版與印刷的人。', n: '「第一部印刷機」的年份，各家寫法有 1880、1881、1884 三種，差別在於計算的是捐贈、抵臺還是開印。引用時請寫清楚是哪一件事。', c: 'c', s: ['tcnn', 'tlvm', 'tsai', 'storm'], i: 'press', r: 3 },
+  { y: '1885', k: 1885, e: 1, t: '《臺灣府城教會報》創刊', d: '7 月 12 日，巴克禮以這部印刷機出版《臺灣府城教會報》。全文使用白話字，也就是以羅馬字母拼寫的臺語，方便一般民眾學習閱讀。它是今天《台灣教會公報》的前身。', p: '羅馬字只需要幾十種字母，比起動輒數千字的漢字鉛字，排版門檻低得多。', c: 'a', s: ['tsai', 'storm', 'tainan'], i: 'news', r: 1 },
+  { y: '1888', k: 1888, e: 1, t: '龍馬郵票改當火車票', d: '巡撫劉銘傳創辦臺灣郵政，委託英國倫敦的公司印製龍馬圖郵票。這批郵票沒有正式發行，後來改作鐵路車票使用。', p: '有價證券需要精細又難以仿製的印刷，當時選擇送到國外製作。', c: 'b', s: ['dragon'], i: 'stamp', r: 2 },
+  { y: '1888', k: 1888.5, e: 1, t: '臺南米街的版印年畫', d: '王傳瑞、王年兄弟從泉州來臺，在臺南米街開設王泉盈紙店。每到年節前，米街擺滿門神、春聯與各式年畫用品。', p: '年畫是一般家庭最常接觸的印刷品。木刻主版印墨線，色彩再以套版或手工加上。', c: 'b', s: ['chen39'], i: 'door', r: 0 },
+  { y: '1895', k: 1895, e: 1, t: '一枚一枚蓋出來的獨虎票', d: '臺灣民主國在 8 月中旬至 9 月初發行「獨虎票」，由任職安平海關的英國人麥嘉林創辦，為劉永福的黑旗軍籌措軍餉，使用到 10 月 19 日。', p: '館藏說明記載，圖案以手工逐一蓋印，面值再用另一塊印模加上，所以每一枚的位置與墨色都略有差異。', c: 'b', s: ['tiger'], i: 'stamp', r: 2 },
+  { y: '1896–1898', k: 1898, e: 2, t: '報紙帶來活版與石版機器', d: '1896 年 6 月《臺灣新報》創刊，是臺灣最早以活字大量複製、具有大眾傳播意義的報紙。1898 年 5 月 6 日，它與《臺灣日報》合併為《臺灣日日新報》，並引進活版與石版印刷機。', p: '報紙每天出刊，逼著印刷往更快、更大量的方向走。', c: 'a', s: ['ntlnews', 'tcmb', 'tdn'], i: 'news', r: 1 },
+  { y: '1915', k: 1915, e: 2, t: '民間漢文書改用活字', d: '臺灣民間的漢文出版至遲在 1915 年改用活字，此後到 1930 年之間，主流逐漸由雕版轉為活版。同一年，松雲軒經營者盧乙因噍吧哖事件被捕，死於獄中。', p: '新舊技術會重疊很久。學位論文指出，1921 年仍有人用舊書版印刷販售；松雲軒留下的書版到 1945 年才毀於轟炸。', n: '松雲軒的結束有兩種寫法：1922 年轉手停業，或 1945 年書版毀於轟炸，兩者描述的是不同階段。', c: 'c', s: ['tlvm', 'story', 'merit', 'lan'], i: 'block', r: 1 },
+  { y: '大正年間', k: 1921, e: 2, t: '歌仔冊由活版所大量印行', d: '臺北北門町的黃塗活版所印行歌仔冊，把臺語唸歌的唱詞印成薄薄的小冊子。書目研究記載，它開業於大正年間或更早。', p: '同時期廈門書局的歌仔冊有木刻、石印與鉛印三種版本，是比較印刷方式的好材料。', n: '本工具查到的資料沒有確切的開業年份。', c: 'b', s: ['sun'], i: 'song', r: 0 },
+  { y: '1920 年代', k: 1925, e: 2, t: '一張海報疊印二十色', d: '專賣局所屬的菸廠、酒廠設置平版（石版）印刷廠，印製海報、包裝與彩色傳單。研究者指出，大正年間一張石版海報套印二十色以上是很平常的事。', p: '四色網點普及之前，要多一種顏色就多做一塊版。二十色等於同一張紙過機二十次左右。', c: 'b', s: ['wang'], i: 'can', r: 3 },
+  { y: '1923–1932', k: 1927, e: 2, t: '《臺灣民報》把印刷搬回臺灣', d: '《臺灣民報》1923 年 4 月 15 日在東京創刊，1927 年 8 月 1 日起移回臺灣發行，1930 年改名《臺灣新民報》，1932 年 4 月 15 日改為日刊。', p: '日刊需要自己的印刷設備。博士論文引述的史料提到，報社向大阪每日新聞社購入印刷機器，機器三千元、附屬品兩千元。', c: 'a', s: ['chuang', 'ntlnews'], i: 'news', r: 2 },
+  { y: '1935', k: 1935, e: 2, t: '臺灣博覽會印了 77,500 張海報', d: '始政四十周年記念臺灣博覽會的宣傳海報分三波發行，總印量 77,500 張。1930 到 1938 年之間，島內日刊每日平均發行量也從將近 7 萬份成長到 16 萬份以上。', p: '海報與報紙同時擴張，印刷成為當時主要的大眾媒體。', c: 'b', s: ['wang', 'ntlnews'], i: 'poster', r: 1 },
+  { y: '1941', k: 1941, e: 2, t: '《民俗臺灣》與立石鐵臣的版畫', d: '《民俗臺灣》月刊 1941 年 7 月創刊、1945 年 1 月停刊。畫家立石鐵臣為它製作了 101 幅「臺灣民俗圖繪」版畫，記錄街頭的行業、器物與生活。', p: '木刻在這時從生產工具轉為創作語言，用來描繪正在消失的日常。', c: 'b', s: ['chen56'], i: 'block', r: 2 },
+  { y: '1945', k: 1945, e: 3, t: '報社設備移交《臺灣新生報》', d: '《臺灣新生報》10 月 25 日發行，11 月起接收《臺灣新報》的資產。清單裡有高速輪轉機、鑄字機、新聞鉛字、活版印刷機與攝影機。', p: '這份清單等於戰時報社印刷能力的盤點：鑄字、排版、照相、輪轉一應俱全。', c: 'b', s: ['ntl45'], i: 'news', r: 0 },
+  { y: '1947–1949', k: 1949, e: 3, t: '新臺幣在臺灣印製', d: '1947 年，大東書局印鈔廠廠長王兆年來臺成立第一印刷廠。1949 年 6 月 15 日發行新臺幣，第一套紙鈔正面凹版、背面凸版。中央印製廠同年遷臺，1961 年併入原本的臺灣銀行印刷所。', p: '凹版線條細、墨層厚、手感明顯，是鈔券防偽的核心。', c: 'a', s: ['lin', 'ntd', 'cepp'], i: 'note', r: 1 },
+  { y: '1949', k: 1949.3, e: 3, t: '上海的字模與機器渡海來臺', d: '1949 年前後，上海的印刷資源隨國民政府來臺，技術來源更多元。年初，許鴻璋帶著一套上海楷體銅模與手搖鑄字機到臺北，開設風行鑄字社。', p: '銅模是鉛字的母模，一套銅模就是一套字體。字體跟著人與機器一起遷移。', c: 'a', s: ['tcmb', 'digi'], i: 'type', r: 2 },
+  { y: '1949–1951', k: 1951, e: 3, t: '統一發票與省印刷廠', d: '臺灣省政府的印刷廠成立於 1949 年 3 月，就是今天的財政部印刷廠。1951 年 1 月 1 日統一發票開始對獎，發票從此成為每個人每天都會拿到的印刷品。', p: '發票需要連續編號與防偽。2023 年該廠仍印製逾 15 億張紙本統一發票。', c: 'a', s: ['dgbas', 'cnaprint', 'invoice'], i: 'bill', r: 1 },
+  { y: '1951', k: 1951.5, e: 3, t: '《豐年》送進農村', d: '《豐年》7 月 15 日創刊，由藍蔭鼎任社長、楊英風任美術編輯，第一年免費贈送，最高發行 8 萬份。圖像大量入版，讓農民看得懂新的農業知識。', p: '讀者的閱讀條件，決定了圖文比例與編排方式。這也是圖文傳播的核心課題。', c: 'b', s: ['harvest'], i: 'book', r: 0 },
+  { y: '1952–1955', k: 1952, e: 3, t: '美援帶進照相分色', d: '1952 年，美援會邀請引進照相分色技術的羅林福，規劃臺灣印刷工業的美援事項。1955 年起，印刷業納入小額貸款，印刷廠得以進口照相製版設備。在此之前，彩色印刷品多半由國外進口。', p: '分色是彩色平版的前提：先把彩色原稿拆成各色版，才能用少少幾色還原照片。', c: 'a', s: ['tfam', 'nttu'], i: 'cam', r: 2 },
+  { y: '1955', k: 1955, e: 3, t: '國立藝術學校設美術印刷科', d: '國立藝術學校創校時設國劇、影劇、美術印刷三科。美術印刷科就是今天臺藝大圖文傳播藝術學系的源頭：1994 年改為印刷藝術學系，2002 年 8 月改為現名。', p: '印刷從學徒制走進學校，美術與技術放在同一個科系裡教。', c: 'a', s: ['ntua', 'wang'], i: 'cap', r: 3 },
+  { y: '1961–1965', k: 1961, e: 4, t: '彩色平版品質大幅提升', d: '中華彩色印刷成立於 1961 年。1960 年代中期起，聯邦、華隆、中華等公司陸續引進照相分色過網設備，彩色圖片品質大幅提升，彩色平印開始普及。到 1970 年代，全臺約有 200 台平印機，一半以上在臺北。', p: '「過網」就是把連續調變成大小不同的網點。網線越細，圖像越細膩，對紙張與印刷控制的要求也越高。', c: 'a', s: ['tfam', 'nttu', 'yfy'], i: 'dots', r: 3 },
+  { y: '1965', k: 1965, e: 4, t: '中文全自動鑄排機上線', d: '聯合報研發六年，圖紙交由日本東京機械公司製造。9 月 16 日，四部中文全自動鑄排機正式上線，鑄字與排版由同一部機器連續完成。', p: '中文字數多，檢字一直是最花人力的工序。這部機器處理的正是這個瓶頸。', n: '「全世界第一部」是聯合報的自述，本工具尚未找到獨立來源佐證。', c: 'b', s: ['udncast'], i: 'type', r: 2 },
+  { y: '1968', k: 1968, e: 4, t: '全國用同一套教科書', d: '九年國民義務教育實施，中小學教科書由國立編譯館統一編審。到 1989 年，每年主編 94 科、704 種，每學期印製 4,600 萬冊。', p: '開學日不能延後。大量、準時、低單價，是教科書印刷最大的考驗。', c: 'b', s: ['naer'], i: 'book', r: 2 },
+  { y: '1969', k: 1969, e: 4, t: '日星鑄字行開業', d: '張錫齡在臺北創辦日星鑄字行，供應印刷廠鉛字。1950 到 1970 年代是活版的興盛期，業界常年加班；1970 年代自動化之後，活版才逐漸居於劣勢。', p: '活版與彩色平版在這段時間並行：文字用活版，彩色圖片用平版。', c: 'a', s: ['story', 'smile', 'tcmb'], i: 'type', r: 1 },
+  { y: '1971', k: 1971, e: 4, t: '《漢聲》讓雜誌成為作品', d: '《漢聲》英文版 ECHO 於 1971 年創刊，印製比過往的出版品更精美。到 1986 年，全臺印刷廠已有 4,700 多家。', p: '編輯、攝影、插畫與印刷一起進步，才撐得起圖像密集的版面。', c: 'b', s: ['tfam'], i: 'poster', r: 2 },
+  { y: '1982', k: 1982, e: 5, t: '報紙改用電腦檢排', d: '9 月 16 日，聯合報啟用電腦檢排系統。記者的稿子由鍵盤輸入，檢字架開始從報社消失。', p: '字從「一顆鉛」變成「一筆資料」。之後修改、換字級、換版面都不必重新檢字。', n: '聯合報自述是全世界第一家採用電腦檢排的中文報紙。該報另一頁寫「1965 年之後相距十六年」，換算是 1981 年，與 1982 年啟用相差一年，可能是研發完成與正式啟用的差別。', c: 'c', s: ['udnsys', 'udncast'], i: 'screen', r: 3 },
+  { y: '1987', k: 1987, e: 5, t: '桌上排版與數位字型', d: '麥金塔、雷射印表機與排版軟體組成桌上排版系統，臺灣也出現雅墨、新翰藝、畢昇等中文排版軟體。華康科技同年成立，1990 年與蘋果電腦簽約授權中文 PostScript 字型。', p: '外框字型用曲線描述筆畫，放大之後邊緣依然平滑，點陣字則會出現鋸齒。', c: 'a', s: ['eprint', 'dyna'], i: 'screen', r: 1 },
+  { y: '1988', k: 1988, e: 5, t: '報禁解除，報紙變厚', d: '1 月 1 日起開放報紙登記，並取消每日三大張（12 版）的上限，多數報紙擴增到 24 版。兩大報在開放前就大舉添購高速印報機，聯合報也在高雄、臺中設印刷廠。', p: '「限印」時期各報只能在特定地區印刷。解禁後改用傳真傳版，臺北編好的版面可以在外地同步開印。', c: 'a', s: ['lin95', 'review', 'udneve', 'udnprint'], i: 'news', r: 1 },
+  { y: '1980–1990 年代', k: 1990, e: 5, t: '鑄字行一間間關門', d: '印刷業數位化後，許多活版印刷行與鑄字行陸續歇業。1986 年，日星買下聯合報出清的兩部鑄字機與一套銅模。', p: '設備被淘汰的速度，往往比知識被記錄的速度快。', c: 'a', s: ['tcmb', 'story'], i: 'type', r: 2 },
+  { y: '1993', k: 1993, e: 5, t: '印刷研究中心成立', d: '經濟部工業局與印刷公會共同捐助籌設，1993 年 3 月 2 日核准成立，即今天的印刷創新科技研究發展中心，辦理技術輔導、人才培訓與技能檢定。', p: '產業開始有共同的研發與檢測單位，色彩管理、標準化逐步推展。', c: 'b', s: ['ptri'], i: 'dots', r: 0 },
+  { y: '1998', k: 1998, e: 6, t: '電腦直接製版進廠', d: '健豪印刷 1998 年導入 CTP 流程，版面資料由電腦直接輸出成印版，省去底片與曬版。2001 年開放客戶透過網路送檔，後來發展為雲端合版印刷。', p: '少了底片這一次轉印，網點更銳利，套準也更穩定。', n: '業者網站自述為「率先導入」。是否為全臺最早，目前沒有找到其他來源。', c: 'b', s: ['gding', 'moea'], i: 'plate', r: 1 },
+  { y: '2000', k: 2000, e: 6, t: '新鈔換上「中央銀行」', d: '新版新臺幣自 7 月 3 日的千元鈔開始發行，券面字樣由「臺灣銀行」改為「中央銀行」。2005 年 7 月 20 日，五百元與千元再加上全像箔膜條。', p: '一張鈔票同時用上平版、凹版、安全線、微小字與箔膜，是許多印刷技術的總和。', c: 'a', s: ['lin', 'fifth'], i: 'note', r: 2 },
+  { y: '2007', k: 2007, e: 6, t: '數位印刷機走進一般印刷廠', d: '僑倫印刷 2007 年引進 HP Indigo 數位印刷機，2011 年添購第二部。同一家公司 1992 年引入麥金塔、1998 年增設數位製版，正好走完一輪數位化。', p: '不用製版，所以一張也能印，內容還可以每張不同，適合少量、急件與個人化印件。', n: '這是單一業者的例子。臺灣第一部數位印刷機的年份，本工具尚未查到可靠來源。', c: 'b', s: ['chyau'], i: 'drop', r: 3 },
+  { y: '2007–2016', k: 2008, e: 6, t: '把銅模的字救回來', d: '日星鑄字行發起字體銅模修復計畫。國立科學工藝博物館也在 2007 至 2012 年執行正楷銅模的數位典藏，請日星重鑄鉛字後逐字保存。2016 年，修復計畫以群眾募資推進。', p: '修復時先掃描印樣、描邊修整成向量，再用 CNC 刻出新銅模。數位工具反過來延續了鉛字。', n: '起始年有 2006（故事 StoryStudio）與 2008（justfont）兩種寫法。', c: 'c', s: ['digi', 'jfrx', 'story'], i: 'type', r: 2 },
+  { y: '2015', k: 2015, e: 6, t: '「金萱」讓大家談論字體', d: '9 月 8 日，justfont 為新字型「金萱」發起群眾募資，80 分鐘就達到 150 萬元目標，一般大眾也開始關心每天看見的字。', p: '繁體中文字數龐大，開發一套字型要好幾年。預購讓設計者先取得製作經費。', c: 'b', s: ['kinsyan'], i: 'glyph', r: 0 },
+  { y: '2020', k: 2020, e: 7, t: '最後一份晚報停刊', d: '《聯合晚報》6 月 2 日起停刊，發行 32 年又 3 個多月。它是臺灣最後一份晚報。', p: '新聞移到手機上，印刷的重心轉向包裝、標籤與少量多樣的印件。', c: 'b', s: ['udneve'], i: 'news', r: 2 },
+  { y: '2025', k: 2025, e: 7, t: '鉛字變成數位字型', d: '日星鑄字行與 justfont 推出「日星宋體貳號」募資，把銅模修復過程中累積的數位檔整理成字型。這套字的造型源自十九世紀末的日本，1895 年之後傳入臺灣。', p: '同一套字走過銅模、鉛字、掃描與外框字型，正好串起整條時間軸。', c: 'b', s: ['jfrx'], i: 'glyph', r: 1 },
+  { y: '2025', k: 2025.9, e: 7, t: '印刷廠公開 AI 應用成果', d: '12 月 29 日，經濟部產業發展署發表三個案例：中國製釉以文字生成磁磚紋理，加斌以 AI 監測光柵立體印刷的瑕疵，興臺以歷史照片訓練模型修復老照片。', p: '三個案例分別落在設計、品檢與影像處理。印刷參數資料庫也讓定版前的試印張數有機會減少。', n: '「修圖時間減半」「解析度提升 4 倍」等數字為業者與主管機關發布，屬於成果發表性質。', c: 'a', s: ['udnai', 'cnaai', 'apple'], i: 'eye', r: 3 },
+  { y: '2026', k: 2026, e: 7, t: '今天的臺灣印刷業', d: '依財政部稅籍資料，2026 年 12 月 9 日全臺營業中的印刷業者有 5,838 家。', p: '下一格由你來寫。可以把學校、社區或家裡印刷廠的故事加進時間軸。', n: '這個數字以稅籍登記計算，和 1986 年的「4,700 多家印刷廠」統計方式不同，兩者不適合直接相減。', c: 'b', s: ['pass'], i: 'pin', r: 1 },
+];
+const SRC = {
+  biblia: ['Biblia Sacra 書目資料庫', 'Het heylige euangelium Matthei en Johannis, Amsterdam 1661', 'https://bibliasacra.nl/edition/1661.Gosppart.dut-fos.MHa.a'],
+  chen56: ['陳樹升，國立臺灣美術館《臺灣美術》第 56 期', '從版「話」台灣主題展看台灣版畫的發展與變遷', 'https://twfineartsarchive.ntmofa.gov.tw/QuarterlyFile/P0560400.pdf?082330069='],
+  chen39: ['陳樹升，國立臺灣美術館《臺灣美術》第 39 期', '臺灣年畫藝術探究', 'https://twfineartsarchive.ntmofa.gov.tw/QuarterlyFile/P0390600.pdf'],
+  serica: ['Serica 部落格，2012', 'Southern Ming calendars', 'https://serica.blog/2012/01/02/southern-ming-calendars/'],
+  tlvm: ['國立臺灣文學館，臺灣文學虛擬博物館', '活字印刷與出版的誕生', 'https://tlvm.nmtl.gov.tw/zh/Theme/ExhibitionArticleCont?Exbid=270'],
+  tsai: ['蔡盛琦，《國家圖書館館刊》91 年第 2 期，2002', '日治時期臺灣的中文圖書出版業', 'https://nclfile.ncl.edu.tw/files/201511/3773fb2c-abf9-446a-8244-72634b113200.pdf'],
+  merit: ['黃議震，《人間福報》，2024', '台灣第一家雕版印書坊──松雲軒', 'https://www.merit-times.com.tw/NewsPage.aspx?unid=882840'],
+  remedy: ['文化部典藏網（國立臺灣歷史博物館）', '松雲軒板印《救急良方》，2006.006.0958', 'https://collections.culture.tw/Object.aspx?SYSUID=11&RNO=MjAwNi4wMDYuMDk1OA%3D%3D'],
+  tcnn: ['台灣教會公報新聞網', '從馬雅各到巴克禮的文字宣教', 'https://tcnn.org.tw/archives/12565'],
+  storm: ['風傳媒，2017', '台灣教會公報社重現「台灣第一台印刷機」', 'https://www.storm.mg/article/220796'],
+  tainan: ['臺南市文化資產管理處，《聞芝@文資》第 29 期，2020', '臺灣府城教會報相關段落', 'https://tmach-culture.tainan.gov.tw/warehouse/B4CB5CFC-64EE-4457-91C1-2C1D38F93F8C/AF7E3828-06CA-43DF-8604-04E059929BDE.pdf'],
+  dragon: ['國立臺灣歷史博物館典藏網', '光緒年間大清臺灣郵政局綠版龍馬郵票', 'https://collections.nmth.gov.tw/CollectionContent.aspx?a=132&rno=2017.025.0088.0001'],
+  tiger: ['國立臺灣歷史博物館典藏網', '臺灣民主國郵票第三版雙連一套', 'https://collections.nmth.gov.tw/CollectionContent.aspx?a=132&rno=2004.002.0010'],
+  ntlnews: ['李承機，國立臺灣圖書館', '日治時期的報業發展', 'https://www.ntl.edu.tw/public/Attachment/512910125196.pdf'],
+  ntl45: ['何義麟，國立臺灣圖書館', '《臺灣日日新報》到《臺灣新生報》', 'https://www.ntl.edu.tw/public/Attachment/51291016542.pdf'],
+  tcmb: ['胡瑋菱，臺灣活版印刷文化保存協會，國家文化記憶庫', '台灣活版印刷興衰產業史', 'https://tcmb.culture.tw/zh-tw/detail?indexCode=Culture_Invisible&id=550702'],
+  tdn: ['維基百科（英文）', 'Taiwan Daily News', 'https://en.wikipedia.org/wiki/Taiwan_Daily_News'],
+  story: ['故事 StoryStudio', '專訪日星鑄字行老闆張介冠', 'https://storystudio.tw/article/gushi/ri-xing-type-foundry'],
+  lan: ['藍士博，國立政治大學碩士論文，2011', '日治時期台灣印刷媒體「世代」的誕生暨陳逢源個案研究', 'https://nccur.lib.nccu.edu.tw/retrieve/80517/901001.pdf'],
+  sun: ['閩台歌仔冊書目網頁', '閩台「歌仔冊」書目．曲目（增補版）', 'https://sunliong.acsite.org/lunwen2.htm'],
+  wang: ['王行恭，國立臺灣美術館《臺灣美術》第 83 期', '台灣美術設計百年發展', 'https://twfineartsarchive.ntmofa.gov.tw/QuarterlyFile/P0830400.pdf?100134867='],
+  chuang: ['莊勝全，國立政治大學博士論文', '《臺灣民報》的生命史', 'https://www.ntl.edu.tw/public/ntl/4216/%E8%8E%8A%E5%8B%9D%E5%85%A8%E5%85%A8%E6%96%87.pdf'],
+  lin: ['林滿紅，中央研究院週報第 1612 期', '貨幣圖案與國家意象：中華民國在臺灣的發展，1945–2000', 'https://newsletter.sinica.edu.tw/reviews/knowledge/1612.pdf'],
+  ntd: ['維基百科', '第一套直式新臺幣', 'https://zh.wikipedia.org/wiki/%E7%AC%AC%E4%B8%80%E5%A5%97%E7%9B%B4%E5%BC%8F%E6%96%B0%E8%87%BA%E5%B9%A3'],
+  cepp: ['維基百科（英文）', 'Central Engraving and Printing Plant', 'https://en.wikipedia.org/wiki/Central_Engraving_and_Printing_Plant'],
+  digi: ['數位典藏與學習電子報', '字無盡藏：記日星鑄字行中文正體銅模及其字體數位典藏專案', 'https://digiarch.sinica.edu.tw/content/subject/resource_content.jsp?oid=16777769&queryType=qs&queryString=%E6%B4%BB%E7%89%88%E5%8D%B0%E5%88%B7'],
+  dgbas: ['行政院主計總處預算書', '財政部印刷廠事業概況', 'https://ws.dgbas.gov.tw/001/upload/461/relfile/11334/233615/baa261018701.pdf'],
+  cnaprint: ['中央社，2024', '成立逾一甲子財部印刷廠', 'https://www.cna.com.tw/news/afe/202402120016.aspx'],
+  invoice: ['維基百科（英文）', 'Uniform Invoice', 'https://en.wikipedia.org/wiki/Uniform_Invoice'],
+  harvest: ['農傳媒', '阡陌七十年：豐年的創刊故事', 'https://www.agriharvest.tw/archives/63296/'],
+  tfam: ['臺北市立美術館', '藝術家觀點：奚淞．文化造型', 'https://map.tfam.museum/content/MA0205_02'],
+  ntua: ['國立臺灣藝術大學教務處', '各系所成立時間表', 'https://aca.ntua.edu.tw/upload/file/20231102030042ED.pdf'],
+  nttu: ['國立臺東大學網站', '紙娃娃的都市傳說（上）', 'https://bbt.nttu.edu.tw/p/405-1060-91913,c9401.php?Lang=zh-tw'],
+  yfy: ['永豐餘集團', '中華彩色印刷', 'https://www.yfy.com/m/tw/invest_company_1.html'],
+  udncast: ['聯合報系', '創辦人靈感　鑄排機問世', 'https://udn.com/UDN/UDNGROUP/a/content14.html'],
+  naer: ['國家教育研究院電子報', '過去的聲音：口述歷史在教科書研究上的應用', 'https://epaper.naer.edu.tw/edm.php?content_no=1577&edm_no=56&grp_no=2'],
+  smile: ['微笑台灣', '台北日星鑄字行：傳承活版印刷產業', 'https://smiletaiwan.cw.com.tw/article/3510'],
+  udnsys: ['部落格文章，引用黃年《聯合報四十年》，1991', '電腦在文字及編輯上的運用', 'https://acphkblog.wordpress.com/computer-usage/'],
+  eprint: ['ePrint 部落格', '雲端印刷十年修練：前傳', 'https://blog.eprint.com.tw/10-year-innovation-story-episode/'],
+  dyna: ['華康科技', '沿革', 'https://www.dynacw.com.hk/zh/about/about_milestone.aspx'],
+  lin95: ['林麗雲，《新聞學研究》第 95 期，2008', '變遷與挑戰：解禁後的台灣報業', 'https://ah.lib.nccu.edu.tw/bitstream/140.119/101627/1/95%28p.183-212%29.pdf'],
+  review: ['Taiwan Review，1988', 'Sweeping Changes in Journalism', 'https://taiwantoday.tw/AMP/economics/taiwan-review/13224/index'],
+  udneve: ['聯合報「報時光」', '台灣最後的晚報《聯合晚報》', 'https://time.udn.com/udntime/story/122833/8021850'],
+  udnprint: ['聯合報印務部', '印務大事紀', 'https://369printing.udngroup.com/udgmu/udgmu/udgmu@@1003.html'],
+  ptri: ['印刷創新科技研究發展中心', '88 年印研中心大事記', 'http://www.ptri.org.tw/index.php/service/about/chronology/45-88'],
+  gding: ['健豪印刷', '公司年表', 'https://www.gding.com.tw/about/h-years04.htm'],
+  moea: ['經濟部國家產業創新獎', '健豪印刷事業股份有限公司', 'https://service.moea.gov.tw/EE514/tw/niia/290-3972.html'],
+  fifth: ['維基百科（英文）', 'Fifth series of the new Taiwan dollar banknote', 'https://en.wikipedia.org/wiki/Fifth_series_of_the_new_Taiwan_dollar_banknote'],
+  chyau: ['僑倫印刷', '公司年表', 'https://www.chyaulun.com.tw/timeline/'],
+  jfrx: ['justfont blog', '日星宋體貳號：數位修復字型，把活字傳下去', 'https://blog.justfont.com/2025/06/rixing-song2-revivals/'],
+  kinsyan: ['數位時代，2015', '新字型「jf-金萱」募資上線打破紀錄', 'https://www.bnext.com.tw/article/37313/BN-2015-09-08-112343-77'],
+  udnai: ['聯合新聞網／中央社，2025', '產發署：印刷台廠迎 AI 浪潮升級', 'https://udn.com/news/story/7241/9232934'],
+  cnaai: ['中央社，2025', '興臺集團 AI 設計平台報導', 'https://www.cna.com.tw/news/afe/202505120035.aspx'],
+  apple: ['壹蘋新聞網，2025', '印刷業導入 AI 報導', 'https://news.nextapple.com/finance/20251230/3FA4CC3F57DC8B491B463291E30A02B0'],
+  pass: ['PassBiz，引用財政部稅籍資料', '印刷前景：全台印刷業者 5,838 家', 'https://passbiz.com.tw/learn/printing-industry-outlook-taiwan/'],
+};
+const GRADE = { a: '兩個以上來源相符', b: '目前只有一個來源', c: '各家說法不同' };
+/* 技術並存圖：a 起、b 迄（2027＝持續），fa／fb 為 1 時表示起迄是約略年代，畫成漸淡 */
+const TECH = [
+  { n: '雕版', a: 1821, b: 1945, fb: 1, e: 0, w: '約 1821 年松雲軒開業，1945 年書版毀於轟炸' },
+  { n: '活字版', a: 1884, b: 1995, fb: 1, e: 1, w: '1884 年開印，1980 至 1990 年代鑄字行陸續關門，日星營運至今' },
+  { n: '石版', a: 1898, b: 1950, fb: 1, e: 2, w: '1898 年隨報社引進，平版盛行後沒落' },
+  { n: '鈔券凹版', a: 1949, b: 2027, e: 3, w: '1949 年新臺幣採用，至今仍用於鈔券' },
+  { n: '彩色平版', a: 1955, b: 2027, fa: 1, e: 4, w: '1955 年起進口照相製版設備，1960 年代品質提升' },
+  { n: '電腦排版', a: 1982, b: 2027, e: 5, w: '1982 年報紙啟用，1987 年起桌上排版普及' },
+  { n: '數位印刷', a: 2007, b: 2027, fa: 1, e: 6, w: '以 2007 年的業者案例標示，實際引進可能更早' },
+  { n: 'AI 輔助', a: 2025, b: 2027, fa: 1, e: 7, w: '2025 年公開成果，實際導入可能更早' },
+];
+/* 測驗題：q 題目、o 選項（第一個是正解，出題時打亂）、w 解說、g 看圖題的時期序號 */
+const QZ = [
+  { g: 0, q: '這張圖最像哪一種印法？', o: ['雕版', '雕刻凹版', '四色平版', '電腦排版的點陣'], w: '粗黑的線條、實心的塊面與刀鑿的痕跡，是木刻雕版的特徵。' },
+  { g: 2, q: '這張圖用了好幾塊平塗的色版疊印，最像哪一種印法？', o: ['彩色石版', '活字版', '數位印刷', '雕版'], w: '一色一版、平塗疊印，是早期彩色石版海報與罐頭標籤常見的做法。' },
+  { g: 3, q: '明暗全靠線條的粗細表現，最像哪一種印法？', o: ['雕刻凹版', '四色平版', '活字版', '彩色石版'], w: '雕刻凹版用線條粗細與疏密表現明暗，鈔票人像就是這樣做的。' },
+  { g: 4, q: '放大後看到青、洋紅、黃、黑的小點，是哪一種印法？', o: ['四色平版', '雕版', '雕刻凹版', '活字版'], w: '四色網點疊印是彩色平版還原照片的方式。' },
+  { g: 5, q: '斜線邊緣有鋸齒，像樓梯一樣，原因是什麼？', o: ['字或圖以點陣儲存，格數不夠細', '印刷壓力太大', '紙張含水率太高', '鉛字磨損'], w: '點陣把圖形切成固定的格子，格數越少，斜線的階梯越明顯。' },
+  { q: '1661 年的西拉雅語福音書，為什麼不能算「在臺灣印刷」？', o: ['它在阿姆斯特丹印製出版', '它是手抄本', '它印的是漢字', '它在 1900 年才被印出來'], w: '內容使用臺灣的語言，出版地則是阿姆斯特丹。' },
+  { q: '臺灣第一部新式印刷機的年份有 1880、1881、1884 三種寫法，最合理的解釋是？', o: ['分別指購買捐贈、抵臺、開印', '有三部不同的機器', '曆法換算錯誤', '其中兩個是捏造的'], w: '1880 年 5 月購入捐贈、1881 年 6 月抵達安平、1884 年 5 月 24 日印出第一份成品。' },
+  { q: '《臺灣府城教會報》使用哪一種文字？', o: ['白話字（羅馬字拼寫的臺語）', '文言漢文', '日文', '荷蘭文'], w: '巴克禮選用白話字，方便一般民眾學習閱讀。' },
+  { q: '活字版和雕版最大的差別是什麼？', o: ['字可以拆下來重複排版', '只能印圖', '不需要油墨', '必須用彩色紙'], w: '活字印完可以拆版再用，雕版則是一頁刻一塊板。' },
+  { q: '1920 年代的石版海報要增加一種顏色，通常要怎麼做？', o: ['多做一塊版、多印一次', '調整電腦參數', '換一種紙', '把鉛字染色'], w: '當時多以專色疊印，二十色以上的海報就要做二十塊以上的版。' },
+  { q: '新臺幣第一套紙鈔的正面採用哪一種印刷？', o: ['凹版', '網版', '噴墨', '雕版'], w: '資料記載第一套直式新臺幣正面凹版、背面凸版。' },
+  { q: '1955 年國立藝術學校創校時，下列哪一科是三科之一？', o: ['美術印刷科', '電腦圖學科', '包裝設計科', '新聞科'], w: '創校三科是國劇、影劇、美術印刷。美術印刷科是臺藝大圖文傳播藝術學系的源頭。' },
+  { q: '1950 年代美援協助印刷業引進哪一項關鍵技術？', o: ['照相分色與照相製版', '生成式 AI', '數位噴墨', '活字印刷'], w: '分色讓彩色原稿可以拆成色版，是彩色平版的前提。' },
+  { q: '日星鑄字行在 1969 年開業，當時彩色平版已經引進，這說明了什麼？', o: ['新舊印刷技術會並行一段時間', '平版印刷失敗了', '鉛字是 1969 年發明的', '當時沒有報紙'], w: '1950 到 1970 年代活版仍然興盛，與平版各有分工。' },
+  { q: '1982 年報紙改用電腦檢排，最先受到衝擊的是哪一項工作？', o: ['檢字與鑄字', '造紙', '送報', '廣告業務'], w: '字變成資料之後，不再需要從字架上揀出一顆顆鉛字。' },
+  { q: '1988 年 1 月起，報紙版面為什麼變多？', o: ['報禁解除，取消每日張數上限', '紙價免費', '改用石版印刷', '電視停播'], w: '在此之前每日每份最多三大張，也就是 12 版。' },
+  { q: '數位印刷適合每張內容都不同的印件，主要原因是？', o: ['不需要固定的印版', '油墨比較便宜', '只能用小紙', '速度一定比較慢'], w: '沒有固定印版，每一張都可以依資料改變內容。' },
+  { q: '資料寫著「業者自述：率先導入 CTP」。寫報告時怎麼引用最合適？', o: ['註明是業者自述，並再找其他來源', '直接寫「全臺第一」', '完全不能用', '把年份改成整數'], w: '公司年表是有用的一手資料，「第一」這類說法則需要獨立來源佐證。' },
+  { q: '1986 年「4,700 多家印刷廠」與 2026 年「5,838 家印刷業者」，能直接說增加了一千多家嗎？', o: ['不宜，兩者的統計方式不同', '可以，數字相減就好', '可以，因為都是整數', '不行，因為年份相同'], w: '比較統計數字之前，先確認定義、範圍與資料來源是否相同。' },
+  { q: '日星宋體貳號的修復過程，正確的順序是？', o: ['掃描印樣、描成向量、刻新銅模', '刻新銅模、掃描印樣、熔掉', '直接用 AI 生成', '影印、裁切、裝訂'], w: '舊鉛字耗損嚴重，團隊改用掃描與向量描邊，再以 CNC 刻出銅模。' },
+];
+
+/* ===== 同一顆鳳梨，八種印法。畫布邏輯尺寸 640×760，全部由程式繪製 ===== */
+const AW = 640, AH = 760, CX = 320, CY = 488, RX = 158, RY = 200;
+const rng = s => () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
+const cvs = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
+const wAt = v => RX * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(v), 2.7)), 1 / 2.1), at = (u, v) => { const c = Math.max(-1, Math.min(1, u)), q = Math.max(-1, Math.min(1, v)); return [CX + wAt(q) * Math.sin(c * Math.PI / 2), CY + q * RY + 13 * Math.cos(c * Math.PI / 2) * (1 - q * q)]; };
+const BODY = (() => { const p = new Path2D(); for (let i = 0; i <= 60; i++) p[i ? 'lineTo' : 'moveTo'](...at(1, -1 + i / 30)); for (let i = 60; i >= 0; i--) p.lineTo(...at(-1, -1 + i / 30)); p.closePath(); return p; })();
+const DU = .4, DV = .152, EYES = []; for (let j = -7; j <= 7; j++) for (let i = -3; i <= 3; i++) { const u = i * DU + (j & 1 ? DU / 2 : 0), v = j * DV; if (Math.abs(u) > 1.15) continue; EYES.push({ u, v, c: at(u, v), q: [at(u - DU / 2, v), at(u, v - DV), at(u + DU / 2, v), at(u, v + DV)] }); }
+/* 葉片：角度、長度、寬度、彎曲；後排先畫 */
+const LEAF = [[-62, 190, 40, -46], [62, 190, 40, 46], [-40, 232, 44, -34], [40, 232, 44, 34], [-17, 262, 46, -14], [17, 262, 46, 14], [-74, 138, 40, -40], [74, 138, 40, 40], [-50, 172, 46, -30], [50, 172, 46, 30], [-26, 200, 50, -16], [26, 200, 50, 16], [0, 222, 54, 0], [-34, 118, 46, -14], [34, 118, 46, 14], [0, 138, 54, 0]].map(([d, l, w, b], i) => {
+  const t = d * Math.PI / 180, bx = CX + d * .72, by = CY - RY + 26 - Math.cos(t) * 6, ux = Math.sin(t), uy = -Math.cos(t), nx = -uy, ny = ux, tip = [bx + ux * l + nx * b, by + uy * l + ny * b], m = [bx + ux * l * .5 + nx * b * .15, by + uy * l * .5 + ny * b * .15];
+  const p = new Path2D(), half = new Path2D(), rib = new Path2D(), L = [m[0] - nx * w * .62, m[1] - ny * w * .62], R = [m[0] + nx * w * .62, m[1] + ny * w * .62], A = [bx - nx * w * .4, by - ny * w * .4], B = [bx + nx * w * .4, by + ny * w * .4];
+  p.moveTo(...A); p.quadraticCurveTo(...L, ...tip); p.quadraticCurveTo(...R, ...B); p.closePath(); half.moveTo(bx, by); half.quadraticCurveTo(...m, ...tip); half.quadraticCurveTo(...R, ...B); half.closePath(); rib.moveTo(bx, by); rib.quadraticCurveTo(...m, ...tip); return { p, half, rib, i, back: i < 6 };
+});
+const poly = (c, q, k = 1, o) => { const [x, y] = o || [(q[0][0] + q[2][0]) / 2, (q[1][1] + q[3][1]) / 2]; c.beginPath(); q.forEach((a, i) => c[i ? 'lineTo' : 'moveTo'](x + (a[0] - x) * k, y + (a[1] - y) * k)); c.closePath(); };
+const SERIF = '"GCA Serif","Noto Serif TC",serif';
+
+/* 連續調原稿：網點、凹版線條、點陣與數位印刷都由這張算出 */
+function photo(c, o = {}) {
+  const g = c.createLinearGradient(0, 0, 0, AH); g.addColorStop(0, o.sky || '#8fd3f0'); g.addColorStop(.72, o.sky2 || '#fdf0c4'); if (!o.bare) { c.fillStyle = g; c.fillRect(0, 0, AW, AH); c.fillStyle = o.tb || '#e0607a'; c.fillRect(0, 610, AW, 150); c.fillStyle = 'rgba(60,10,40,.42)'; c.beginPath(); c.ellipse(CX + 62, 684, 210, 26, 0, 0, 7); c.fill(); }
+  for (const l of LEAF) { const a = c.createLinearGradient(180, 60, 440, 330), h = o.leaf || [96, 142, 62]; a.addColorStop(0, `rgb(${h.map(v => Math.min(255, v + (l.back ? 14 : 62)))})`); a.addColorStop(1, `rgb(${h.map(v => v * (l.back ? .42 : .72) | 0)})`); c.fillStyle = a; c.fill(l.p); c.fillStyle = 'rgba(6,34,20,.34)'; c.fill(l.half); }
+  c.save(); c.clip(BODY); c.fillStyle = o.body || '#f0a01c'; c.fillRect(0, 200, AW, 520);
+  for (const e of EYES) { const [x, y] = e.c; poly(c, e.q, .9); c.fillStyle = o.eye || '#ffc83a'; c.fill(); c.fillStyle = 'rgba(150,60,0,.4)'; c.beginPath(); c.moveTo(...e.q[0]); c.lineTo(...e.q[3]); c.lineTo(...e.q[2]); c.lineTo(x, y + 5); c.closePath(); c.fill(); c.fillStyle = '#7a3a08'; c.beginPath(); c.moveTo(x - 7, y + 5); c.lineTo(x + 1, y - 13); c.lineTo(x + 7, y + 5); c.closePath(); c.fill(); }
+  const s = c.createRadialGradient(CX - 62, CY - 88, 20, CX - 20, CY - 20, 235); s.addColorStop(0, 'rgba(255,255,225,.62)'); s.addColorStop(.35, 'rgba(255,220,120,0)'); s.addColorStop(1, 'rgba(90,20,30,.78)'); c.fillStyle = s; c.fillRect(0, 200, AW, 520); c.restore();
+}
+let PH; const photoData = () => { if (!PH) { const v = cvs(AW, AH), c = v.getContext('2d', { willReadFrequently: true }); photo(c); PH = c.getImageData(0, 0, AW, AH); PH.cv = v; } return PH; };
+
+const ART = [
+  /* 0 雕版 */ (c, st = {}) => {
+    const r = rng(7), ink = cvs(AW * SC, AH * SC), k = ink.getContext('2d'); k.scale(SC, SC); c.fillStyle = '#f6e3bb'; c.fillRect(0, 0, AW, AH); c.strokeStyle = 'rgba(150,100,40,.12)'; c.lineWidth = 1; for (let y = 4; y < AH; y += 7) { c.beginPath(); c.moveTo(0, y + r() * 3); c.lineTo(AW, y + r() * 3); c.stroke(); }
+    k.strokeStyle = k.fillStyle = '#17100c'; k.lineJoin = 'round'; k.lineWidth = 9; k.strokeRect(26, 26, AW - 52, AH - 52); k.lineWidth = 2.5; k.strokeRect(38, 38, AW - 76, AH - 76);
+    k.lineCap = 'round'; for (let i = 0; i < 420; i++) { const x = 56 + r() * 528, y = 60 + r() * 640, a = Math.atan2(y - 430, x - CX), l = 8 + r() * 20, d = Math.hypot((x - CX) / 1.0, (y - 420) / 1.35); if (d < 215 || (x < 150 && y < 300)) continue; k.lineWidth = 1.2 + r() * 2.6; k.beginPath(); k.moveTo(x, y); k.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); k.stroke(); }
+    const cut = p => { k.save(); k.globalCompositeOperation = 'destination-out'; k.lineWidth = 13; k.stroke(p); k.fill(p); k.restore(); };
+    for (const l of LEAF) { cut(l.p); k.fill(l.p); k.save(); k.clip(l.p); k.globalCompositeOperation = 'destination-out'; k.lineWidth = 4; k.stroke(l.rib); k.lineWidth = 2.2; for (let i = 0; i < 3; i++) { k.translate(l.i % 2 ? 5 : -5, 3); k.stroke(l.rib); } k.restore(); }
+    cut(BODY); k.save(); k.clip(BODY); for (const e of EYES) { const [x, y] = e.c; k.lineWidth = 6.5; poly(k, e.q, 1); k.stroke(); k.lineWidth = 2.2; poly(k, e.q, .68); k.stroke(); k.beginPath(); k.moveTo(x - 8, y + 6); k.quadraticCurveTo(x, y - 20 - r() * 4, x + 8, y + 6); k.closePath(); k.fill(); if (e.u > .15) { k.lineWidth = 2.4; for (let i = 0; i < 4; i++) { k.beginPath(); k.moveTo(x + i * 6, y + 20 - i * 4); k.lineTo(x + 7 + i * 6, y + 10 - i * 4); k.stroke(); } } } k.restore(); k.lineWidth = 9; k.stroke(BODY);
+    k.save(); k.globalCompositeOperation = 'destination-out'; k.fillRect(60, 62, 74, 176); k.restore(); k.lineWidth = 4; k.strokeRect(62, 64, 70, 172); k.font = `900 54px ${SERIF}`; k.textAlign = 'center'; k.textBaseline = 'middle'; k.fillText('旺', 97, 112); k.fillText('來', 97, 184);
+    k.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 2600; i++) { k.globalAlpha = r() * .8; const s = r() * r() * 4.4; k.fillRect(r() * AW, r() * AH, s, s * (.5 + r())); } k.globalAlpha = 1;
+    if (st.mask) { k.globalCompositeOperation = 'destination-in'; k.drawImage(st.mask, 0, 0, AW, AH); } c.drawImage(ink, 0, 0, AW, AH);
+  },
+  /* 1 活字 */ (c, st = {}) => {
+    const w = [...(st.text || '鳳梨旺來').replace(/\s/g, '')], g = 25, forme = st.forme, m = c.isPointInPath ? cvs(AW, AH).getContext('2d') : c; c.fillStyle = forme ? '#4b5357' : '#f1f0ea'; c.fillRect(0, 0, AW, AH); let n = 0; const r = rng(3); c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.save(); if (forme) { c.translate(AW, 0); c.scale(-1, 1); }
+    for (let y = 18; y < AH - 24; y += g) for (let x = 20; x < AW - 20; x += g) {
+      const X = x + g / 2, Y = y + g / 2, b = m.isPointInPath(BODY, X, Y), f = !b && LEAF.some(l => m.isPointInPath(l.p, X, Y)); if (!b && !f) { if (forme) { c.fillStyle = '#646d71'; c.fillRect(x + 1, y + 1, g - 2, g - 2); } continue; }
+      const ch = b ? w[n++ % w.length] : '葉', dk = b && X > CX + 40 ? 1 : 0; if (forme) { c.fillStyle = f ? '#93a2a6' : '#b8c2c6'; c.fillRect(x + 1, y + 1, g - 2, g - 2); c.fillStyle = '#dfe6e8'; c.fillRect(x + 1, y + 1, g - 2, 2.5); c.fillStyle = '#7b868a'; c.fillRect(x + 1, y + g - 4, g - 2, 3); }
+      c.font = `${dk || f ? 900 : 500} ${21}px ${SERIF}`; c.fillStyle = forme ? '#1e2427' : f ? '#c4161c' : '#16181a'; c.globalAlpha = forme ? 1 : .8 + r() * .2; c.fillText(ch, X + (forme ? 0 : r() * 1.4 - .7), Y + (forme ? 0 : r() * 1.4 - .7)); c.globalAlpha = 1;
+    } c.restore(); if (forme) { c.strokeStyle = '#22282b'; c.lineWidth = 14; c.strokeRect(7, 7, AW - 14, AH - 14); }
+  },
+  /* 2 彩色石版 */ (c, st = {}) => {
+    const on = st.on || [1, 1, 1, 1, 1, 1], r = rng(11), grain = (n, f, s = 2.2) => { for (let i = 0; i < n; i++) { const x = r() * AW, y = r() * AH; if (r() < f(x, y)) c.fillRect(x, y, s, s); } }; c.globalCompositeOperation = 'source-over'; c.fillStyle = '#fdf6e0'; c.fillRect(0, 0, AW, AH); c.globalCompositeOperation = 'multiply'; const P = [30, 30, AW - 60, AH - 60], fr = () => { c.save(); c.beginPath(); c.rect(...P); c.clip(); };
+    const L = ['#ffd23c', '#f08a1d', '#5fb6a6', '#2f8f5b', '#df3a2f', '#23305e'];
+    if (on[0]) { fr(); c.fillStyle = L[0]; for (let i = 0; i < 28; i += 2) { const a = i * Math.PI / 14; c.beginPath(); c.moveTo(CX, 400); c.arc(CX, 400, 700, a, a + Math.PI / 14); c.fill(); } c.beginPath(); c.arc(CX, 400, 250, 0, 7); c.fill(); c.fillRect(30, 610, 580, 120); c.restore(); } else r();
+    if (on[2]) { fr(); c.fillStyle = L[2]; c.beginPath(); c.moveTo(0, 560); for (let x = 0; x <= AW; x += 80) c.quadraticCurveTo(x + 20, 520, x + 40, 556), c.quadraticCurveTo(x + 60, 590, x + 80, 556); c.lineTo(AW, 660); c.lineTo(0, 660); c.fill(); c.restore(); }
+    const mask = (p, f) => { c.save(); c.clip(p); f(); c.restore(); };
+    /* 主體底下留白，顏色才乾淨 */ c.globalCompositeOperation = 'source-over'; c.fillStyle = '#fdf6e0'; c.fill(BODY); LEAF.forEach(l => c.fill(l.p)); c.globalCompositeOperation = 'multiply';
+    if (on[0]) { c.fillStyle = L[0]; c.fill(BODY); LEAF.forEach(l => { if (!l.back) { c.globalCompositeOperation = 'source-over'; c.fill(l.p); } }); c.globalCompositeOperation = 'multiply'; }
+    if (on[1]) mask(BODY, () => { c.fillStyle = L[1]; grain(60000, (x, y) => ((x - CX + 70) / 210) ** 2 + ((y - CY + 60) / 250) ** 2 - .12, 2.6); for (const e of EYES) { c.beginPath(); c.moveTo(...e.q[0]); c.lineTo(...e.q[3]); c.lineTo(...e.q[2]); c.lineTo(e.c[0], e.c[1] + 7); c.fill(); } });
+    if (on[2]) for (const l of LEAF) { c.globalCompositeOperation = on[0] && !l.back ? 'multiply' : 'source-over'; c.fillStyle = l.back ? L[2] : '#a8d9b0'; c.fill(l.p); } c.globalCompositeOperation = 'multiply';
+    if (on[3]) for (const l of LEAF) { c.fillStyle = L[3]; c.fill(l.half); mask(l.p, () => grain(2600, () => .5)); }
+    if (on[4]) { mask(BODY, () => grain(26000, (x, y) => (x - CX - 40) / 160 + (y - CY) / 420 - .1, 2.4)); c.save(); c.globalCompositeOperation = 'multiply'; c.fillStyle = L[4]; for (const x of [92, 548]) { c.beginPath(); c.arc(x, 96, 40, 0, 7); c.fill(); } c.restore(); }
+    c.globalCompositeOperation = 'source-over'; if (on[4]) { c.fillStyle = L[4]; c.fillRect(30, 640, 580, 90); } c.globalCompositeOperation = 'multiply';
+    if (on[5]) { c.strokeStyle = c.fillStyle = L[5]; c.lineJoin = 'round'; c.lineWidth = 7; c.strokeRect(...P); c.lineWidth = 3; LEAF.forEach(l => { c.stroke(l.p); c.lineWidth = 1.5; c.stroke(l.rib); c.lineWidth = 3; }); mask(BODY, () => { for (const e of EYES) { c.lineWidth = 2.6; poly(c, e.q); c.stroke(); c.beginPath(); c.moveTo(e.c[0] - 6, e.c[1] + 4); c.lineTo(e.c[0], e.c[1] - 13); c.lineTo(e.c[0] + 6, e.c[1] + 4); c.fill(); } }); c.lineWidth = 5; c.stroke(BODY); c.beginPath(); c.moveTo(30, 640); c.lineTo(610, 640); c.stroke(); c.globalCompositeOperation = 'source-over'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `900 60px ${SERIF}`; c.fillStyle = L[5]; c.fillText('南國鳳梨', CX + 3, 691); c.fillStyle = '#fff3cf'; c.fillText('南國鳳梨', CX, 687); }
+    c.globalCompositeOperation = 'source-over';
+  },
+  /* 3 雕刻凹版 */ (c, st = {}) => {
+    const s = st.gap || 7, d = photoData().data, lum = (x, y) => { x = Math.max(0, Math.min(AW - 1, x | 0)); y = Math.max(0, Math.min(AH - 1, y | 0)); const i = (y * AW + x) * 4; return (d[i] * .35 + d[i + 1] * .5 + d[i + 2] * .15) / 255; }; c.fillStyle = '#f3eefb'; c.fillRect(0, 0, AW, AH); c.lineWidth = .9;
+    const n = st.petal || 9; for (let k = 0; k < 14; k++) { c.strokeStyle = k % 2 ? 'rgba(46,125,120,.55)' : 'rgba(178,60,110,.5)'; c.beginPath(); for (let a = 0; a <= 720; a++) { const t = a * Math.PI / 360, q = 212 + 52 * Math.sin(n * t + k * .225) + 26 * Math.sin(n * 3 * t - k * .3); c[a ? 'lineTo' : 'moveTo'](CX + q * Math.cos(t) * 1.02, 400 + q * Math.sin(t) * 1.28); } c.stroke(); }
+    for (let k = 0; k < 7; k++) for (const [y, h] of [[44, 16], [AH - 44, 16]]) { c.strokeStyle = 'rgba(46,125,120,.7)'; c.beginPath(); for (let x = 24; x <= AW - 24; x += 3) c[x > 24 ? 'lineTo' : 'moveTo'](x, y + h * Math.sin(x / 19 + k * .45)); c.stroke(); }
+    const inside = c2 => { c2.beginPath(); }; const m = cvs(AW * SC, AH * SC), k = m.getContext('2d'); k.scale(SC, SC); k.fillStyle = '#2b1150';
+    for (let y0 = 20; y0 < AH; y0 += s) { const up = [], dn = []; for (let x = 60; x <= AW - 60; x += 3) { const q = (x - CX) / RX, y = y0 + (Math.abs(q) < 1 ? 26 * (1 - q * q) : 0) + 1.6 * Math.sin(x / 26), w = Math.max(.35, Math.min(.5, Math.pow(Math.max(0, .98 - lum(x, y)), 1.35) * .95) * s); up.push([x, y - w]); dn.push([x, y + w]); } k.beginPath(); up.forEach((p, i) => k[i ? 'lineTo' : 'moveTo'](...p)); dn.reverse().forEach(p => k.lineTo(...p)); k.fill(); }
+    const t = cvs(AW * SC, AH * SC), z = t.getContext('2d'); z.scale(SC, SC); LEAF.forEach(l => z.fill(l.p)); z.fill(BODY); k.setTransform(1, 0, 0, 1, 0, 0); k.globalCompositeOperation = 'destination-in'; k.drawImage(t, 0, 0); c.save(); c.fillStyle = '#f3eefb'; LEAF.forEach(l => c.fill(l.p)); c.fill(BODY); c.restore(); c.drawImage(m, 0, 0, AW, AH);
+    c.strokeStyle = '#2b1150'; c.lineWidth = 1.8; LEAF.forEach(l => { c.stroke(l.p); }); c.save(); c.clip(BODY); c.lineWidth = 3.2; EYES.forEach(e => { poly(c, e.q); c.stroke(); }); c.restore(); c.stroke(BODY); c.lineWidth = 3; c.strokeRect(14, 14, AW - 28, AH - 28); c.lineWidth = 1; c.strokeRect(20, 20, AW - 40, AH - 40); c.fillStyle = '#2b1150'; c.font = `900 46px ${SERIF}`; c.textAlign = 'center'; c.textBaseline = 'middle'; for (const [x, y] of [[78, 104], [562, 104], [78, 660], [562, 660]]) { c.fillStyle = '#f3eefb'; c.beginPath(); c.arc(x, y, 38, 0, 7); c.fill(); c.lineWidth = 2; c.stroke(); c.fillStyle = '#2b1150'; c.fillText('印', x, y - 2); }
+  },
+  /* 4 四色網點 */ (c, st = {}) => {
+    const p = st.cell || 9, on = st.on || [1, 1, 1, 1], d = photoData().data, W = AW * SC, H = AH * SC, im = c.createImageData(W, H), o = im.data, A = [15, 75, 0, 45].map(a => a * Math.PI / 180), cs = A.map(Math.cos), sn = A.map(Math.sin), I = [[0, 158, 224], [228, 0, 120], [255, 232, 0], [30, 28, 30]], f = 2 * Math.PI / p;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const X = x / SC, Y = y / SC, i = ((Y | 0) * AW + (X | 0)) * 4, R = d[i] / 255, G = d[i + 1] / 255, B = d[i + 2] / 255, K0 = Math.min(1 - R, 1 - G, 1 - B), K = K0 * K0 * .9, v = [1 - R - K * .9, 1 - G - K * .9, 1 - B - K * .9, K]; let r = 253, g = 252, b = 248; for (let q = 0; q < 4; q++) if (on[q]) { const u = X * cs[q] + Y * sn[q], w = Y * cs[q] - X * sn[q], t = (Math.cos(u * f) + Math.cos(w * f)) / 4 + .5; if (Math.acos(1 - 2 * Math.max(0, Math.min(1, v[q]))) / Math.PI > 1 - (Math.asin(2 * t - 1) / Math.PI + .5)) { r = r * I[q][0] / 255; g = g * I[q][1] / 255; b = b * I[q][2] / 255; } } const j = (y * W + x) * 4; o[j] = r; o[j + 1] = g; o[j + 2] = b; o[j + 3] = 255; }
+    c.putImageData(im, 0, 0);
+  },
+  /* 5 點陣 */ (c, st = {}) => {
+    const N = st.n || 48, ch = st.ch, M = N * 1.0, s = 600 / N, oy = 80, a = '#7cf5a5'; c.fillStyle = '#06180f'; c.fillRect(0, 0, AW, AH); c.fillStyle = a; c.font = `500 22px ${SERIF}`; c.textBaseline = 'middle'; c.textAlign = 'left'; c.fillText(st.smooth ? '外框字型：以曲線描述' : `${N} × ${N} 點陣，共 ${(N * N).toLocaleString('en-US')} 格`, 22, 42);
+    const src = cvs(N, N), k = src.getContext('2d', { willReadFrequently: true }); const paint = (g, z) => { if (ch) { g.fillStyle = '#fff'; g.fillRect(0, 0, z, z); g.fillStyle = '#000'; g.font = `900 ${z * .94}px ${SERIF}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ch, z / 2, z * .5); } else { if (!ART.bw) { const v = cvs(600, 680), h = v.getContext('2d'); h.fillStyle = '#000'; h.fillRect(0, 0, 600, 680); h.translate(-20, -40); photo(h, { bare: 1, body: '#5a3a10', eye: '#fff6d0', leaf: [150, 200, 130] }); ART.bw = v; } g.drawImage(ART.bw, 0, 0, z, z); } };
+    if (st.smooth) { if (ch) { c.font = `900 564px ${SERIF}`; c.textAlign = 'center'; c.fillText(ch, 320, oy + 300); } else { c.save(); c.translate(CX, oy + 320); c.scale(.9, .9); c.translate(-CX, -390); LEAF.forEach(l => { c.fillStyle = '#06180f'; c.fill(l.p); c.fillStyle = a; c.fill(l.half); c.strokeStyle = a; c.lineWidth = 2; c.stroke(l.p); }); c.fillStyle = a; c.fill(BODY); c.clip(BODY); c.strokeStyle = '#06180f'; c.lineWidth = 6; EYES.forEach(e => { poly(c, e.q); c.stroke(); }); c.restore(); } return; }
+    k.imageSmoothingQuality = 'high'; paint(k, N); const d = k.getImageData(0, 0, N, N).data, B = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = (y * N + x) * 4, l = (d[i] * .4 + d[i + 1] * .3 + d[i + 2] * .3) / 255, on = ch ? l < .55 : l * 1.25 - .06 > (B[(y & 3) * 4 + (x & 3)] + .5) / 16; c.fillStyle = on ? a : '#0c2a1c'; c.fillRect(20 + x * s + .5, oy + y * s + .5, Math.max(1, s - 1), Math.max(1, s - 1)); }
+    c.fillStyle = a; c.fillRect(22, 706, 16, 26);
+  },
+  /* 6 數位：每張不同 */ (c, st = {}) => {
+    const n = st.names || ['小華', '怡君', '阿明', '佩珊', '志豪', '雅婷'], T = [['#ffe14d', '#f08a1d', '#ff5c8a', [40, 150, 110]], ['#ff9ec4', '#e4007f', '#5b2a86', [70, 60, 160]], ['#c8f06a', '#5aa832', '#ff8a00', [20, 120, 70]], ['#8fe3ff', '#0a7fc2', '#ffd400', [10, 90, 140]], ['#ffb48a', '#e2452b', '#1f3b73', [30, 110, 90]], ['#e8d5ff', '#8a5bd6', '#00a99d', [90, 160, 60]]]; c.fillStyle = '#04141d'; c.fillRect(0, 0, AW, AH);
+    for (let i = 0; i < 6; i++) { const x = 14 + i % 2 * 308, y = 12 + (i / 2 | 0) * 248, t = T[i]; c.save(); c.beginPath(); c.rect(x, y, 304, 240); c.clip(); c.fillStyle = t[2]; c.fillRect(x, y, 304, 240); c.translate(x - 14, y + 4); c.scale(.33, .33); photo(c, { bare: 1, body: t[1], eye: t[0], leaf: t[3] }); c.restore(); c.fillStyle = '#fff'; c.fillRect(x + 172, y + 60, 118, 120); c.fillStyle = '#04141d'; c.textAlign = 'center'; c.textBaseline = 'middle'; const nm = [...String(n[i] || '來賓')].slice(0, 5).join(''); c.font = `900 ${Math.min(42, 104 / [...nm].length)}px ${SERIF}`; c.fillText(nm, x + 231, y + 106); c.font = `500 17px ${SERIF}`; c.fillText(`第 ${i + 1} 張`, x + 231, y + 152); }
+  },
+  /* 7 AI 輔助檢查：st.bad 為瑕疵清單 */ (c, st = {}) => {
+    photo(c, { sky: '#ffd9ea', sky2: '#ffffff', tb: '#4b3cc4' }); for (const b of st.bad || []) { c.save(); if (b.k === 0) { c.fillStyle = '#241018'; c.beginPath(); c.arc(b.x, b.y, 8, 0, 7); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 4; c.beginPath(); c.arc(b.x, b.y, 12, 0, 7); c.stroke(); } else if (b.k === 1) { c.strokeStyle = 'rgba(255,255,255,.95)'; c.lineWidth = 3; c.beginPath(); c.moveTo(b.x - 24, b.y - 34); c.lineTo(b.x + 24, b.y + 34); c.stroke(); } else if (b.k === 2) { c.fillStyle = 'rgba(255,250,240,.9)'; c.beginPath(); c.ellipse(b.x, b.y, 24, 17, .4, 0, 7); c.fill(); } else { c.fillStyle = 'rgba(0,150,220,.4)'; c.beginPath(); c.arc(b.x, b.y, 30, 0, 7); c.fill(); } c.restore(); }
+  },
+];
+let SC = 2; /* 輸出倍率 */
+const drawArt = (cv, e, st, sc = 2) => { SC = sc; cv.width = AW * sc; cv.height = AH * sc; const c = cv.getContext('2d', { willReadFrequently: e === 7 }); c.setTransform(sc, 0, 0, sc, 0, 0); ART[e](c, st); };
+/* ===== 圖示：64×64，線條用 currentColor，色塊用 --ac ===== */
+const S0 = 'fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"', A0 = 'fill="var(--ac)" stroke="currentColor" stroke-width="3" stroke-linejoin="round"', K0 = 'fill="currentColor"';
+const ICON = {
+  book: `<path ${A0} d="M6 14q14-6 26 2 12-8 26-2v38q-14-6-26 2-12-8-26-2z"/><path ${S0} d="M32 16v38M13 24q7-2 12 1M13 33q7-2 12 1M39 25q6-3 12-1M39 34q6-3 12-1"/>`,
+  cal: `<path ${A0} d="M12 8h40v48H12z"/><path ${S0} d="M20 8v48M28 8v48M36 8v48M44 8v48M12 20h40"/><circle ${K0} cx="32" cy="14" r="3"/>`,
+  block: `<path ${A0} d="M8 18l40-8 8 34-40 10z"/><path ${S0} d="M18 24l24-5M20 32l24-5M22 40l24-6"/><path ${K0} d="M16 54l40-10v6l-39 10z"/>`,
+  press: `<path ${S0} d="M14 58V16h36v42M8 58h48M14 40h36"/><path ${A0} d="M20 30h24v8H20zM12 8h40v8H12z"/><path ${S0} d="M32 16v14M32 23l22-6"/><circle ${K0} cx="55" cy="16" r="3.5"/>`,
+  news: `<path ${A0} d="M8 12h40v44H8z"/><path ${S0} d="M48 22h8v28q0 6-6 6H12M15 21h26M15 40h11M15 48h11M33 31v17M41 31v17"/><path ${K0} d="M15 28h11v7H15z"/>`,
+  stamp: `<path ${A0} d="M10 8h44v48H10z"/><path ${S0} stroke-dasharray="0 6" stroke-width="5" d="M10 8h44v48H10z"/><path ${S0} d="M20 42q4-20 12-8t12-14M20 22h8"/>`,
+  door: `<path ${A0} d="M8 8h22v48H8zM34 8h22v48H34z"/><circle ${S0} cx="19" cy="20" r="6"/><circle ${S0} cx="45" cy="20" r="6"/><path ${S0} d="M12 46l7-18 7 18M38 46l7-18 7 18"/>`,
+  song: `<path ${A0} d="M12 8h28l12 6v42H12z"/><path ${S0} d="M46 24v22M39 24v22M32 24v14"/><circle ${K0} cx="21" cy="45" r="5"/><path ${S0} d="M26 45V27"/>`,
+  can: `<path ${A0} d="M12 14v36q20 10 40 0V14"/><ellipse ${S0} cx="32" cy="14" rx="20" ry="6"/><path ${K0} d="M32 25l-4-5h8z"/><ellipse ${K0} cx="32" cy="36" rx="8" ry="11"/>`,
+  poster: `<path ${A0} d="M12 6h40v52H12z"/><path ${K0} d="M12 44l12-16 10 12 7-8 11 12z"/><circle ${K0} cx="41" cy="18" r="5"/><path ${S0} d="M20 51h24"/>`,
+  type: `<path ${A0} d="M10 26l22-10 22 10-22 10z"/><path ${S0} d="M10 26v20l22 12 22-12V26M32 36v22"/><path ${S0} stroke-width="2.5" d="M24 26l8-4 8 4-8 4z"/>`,
+  note: `<path ${A0} d="M4 16h56v32H4z"/><circle ${S0} cx="32" cy="32" r="10"/><path ${S0} d="M10 22h6M48 42h6M10 42h4M50 22h4M28 32h8M32 27v10"/>`,
+  bill: `<path ${A0} d="M16 6h32v50l-5-4-6 4-5-4-6 4-5-4-5 4z"/><path ${S0} d="M23 16h18M23 24h18M23 32h10"/><path ${K0} d="M23 38h18v5H23z"/>`,
+  cam: `<path ${A0} d="M4 18h22v28H4z"/><path ${S0} d="M26 24l16-8v32l-16-8"/><path ${S0} d="M50 12v40M58 12v40M50 12h8M50 52h8"/><circle ${K0} cx="15" cy="32" r="5"/>`,
+  cap: `<path ${A0} d="M4 24l28-13 28 13-28 13z"/><path ${S0} d="M16 30v14q16 10 32 0V30M56 26v18"/><circle ${K0} cx="56" cy="47" r="3.5"/>`,
+  dots: `<circle ${A0} cx="24" cy="24" r="16"/><circle ${S0} cx="40" cy="24" r="16"/><circle ${S0} cx="32" cy="40" r="16"/><circle ${K0} cx="32" cy="30" r="4"/>`,
+  screen: `<path ${A0} d="M6 8h52v36H6z"/><path ${S0} d="M22 56h20M32 44v12M14 18h16M14 26h24"/><path ${K0} d="M14 32h7v7h-7z"/>`,
+  plate: `<path ${A0} d="M8 44L18 14h38L46 44z"/><path ${S0} d="M8 44v8h38l10-30v-8M22 36l5-14M30 36l5-14M38 36l5-14"/>`,
+  drop: `<path ${A0} d="M20 8q14 18 14 28a14 14 0 0 1-28 0Q6 26 20 8z"/><path ${S0} d="M46 26q10 13 10 20a10 10 0 0 1-20 2M14 38q1 6 7 6"/>`,
+  glyph: `<path ${A0} d="M10 52Q14 14 32 12t22 40"/><path ${S0} d="M18 38h28"/><path ${K0} d="M7 49h6v6H7zM29 9h6v6h-6zM51 49h6v6h-6z"/>`,
+  eye: `<path ${A0} d="M4 32q28-36 56 0-28 36-56 0z"/><circle ${K0} cx="32" cy="32" r="8"/><path ${S0} d="M6 14V6h10M58 14V6H48M6 50v8h10M58 50v8H48"/>`,
+  pin: `<path ${A0} d="M32 58Q12 36 12 24a20 20 0 0 1 40 0q0 12-20 34z"/><circle ${K0} cx="32" cy="24" r="7"/>`,
+};
+const icon = i => `<svg viewBox="0 0 64 64" aria-hidden="true">${ICON[i] || ICON.pin}</svg>`;
+
+/* ===== PDF 底層：字形內嵌（Type 3），免裝字型且可搜尋、複製。與其他工具相同，另加粗體（字形加描邊）與 JPEG 影像 ===== */
+const MM = 72 / 25.4, F3 = v => String(+(+v).toFixed(3));
+let FONT = null; const MISS = new Set(); const GC = new Map();
+const pdfS = s => String(s).replace(/−/g, '-').replace(/≈/g, '約').replace(/℃/g, '°C').replace(/✕/g, '×').replace(/[‐‑]/g, '-');
+const glyphs = s => [...String(s)].map(c => /\s/.test(c) ? [c === '\u3000' ? 250 : 56, ''] : (FONT && (FONT[c] || (MISS.add(c), FONT['□']))) || [140, '']), textW = (s, z) => glyphs(s).reduce((a, g) => a + g[0], 0) * z / 250;
+function parseGlyph(d) {
+  if (GC.has(d)) return GC.get(d); const out = []; let x = 0, y = 0;
+  for (const m of d.matchAll(/([mlqcz])([^mlqcz]*)/g)) {
+    const v = m[2] ? m[2].trim().split(/[ ,]+/).map(Number) : [], q = [], a = x, b = y; for (let i = 0; i < v.length; i += 2) { x += v[i]; y += v[i + 1]; q.push(x, y); }
+    if (m[1] === 'z') out.push(['Z']); else if (m[1] === 'q') out.push(['C', a + (q[0] - a) * 2 / 3, b + (q[1] - b) * 2 / 3, q[2] + (q[0] - q[2]) * 2 / 3, q[3] + (q[1] - q[3]) * 2 / 3, q[2], q[3]]); else out.push([m[1].toUpperCase(), ...q]);
+  } GC.set(d, out); return out;
+}
+const ZH_INK = { k: '0 0 0 1', g: '0 0 0 0.6', w: '0 0 0 0', r: '0 0.85 0.95 0', b: '1 0.72 0 0.06', o: '0 0.7 1 0', n: '0.9 0.2 0.8 0.1' };
+async function sheetDoc(title, PW, PH) {
+  const { PDFDocument, PDFName } = PDFLib, doc = await PDFDocument.create(), cx = doc.context, N = s => PDFName.of(s); doc.setTitle(title); doc.setCreator('圖文系臺灣印刷史時間軸');
+  const codes = [new Map(), new Map()], pages = [], XO = {}; let ops = [], bold = 0; const n = (...v) => v.map(a => F3(a * MM)).join(' '), codeOf = c => { const code = codes[bold]; if (!code.has(c)) code.set(c, code.size); const i = code.get(c); return ['TB'[bold] + Math.floor(i / 220), i % 220 + 32]; };
+  const D = {
+    y: 0, PW, PH, B(...a) { bold = 1; D.T(...a); bold = 0; }, Bfit(...a) { bold = 1; D.fit(...a); bold = 0; }, T(s, x, z, a = 0, c = 'k', yy = D.y) { s = pdfS(s ?? ''); if (!s) return; const x0 = x - textW(s, z) * a; let o = '', f = ''; for (const ch of s) { const [k, q] = codeOf(ch); if (k !== f) { o += `${f ? '> Tj ' : ''}/${k} ${F3(z * MM)} Tf <`; f = k; } o += q.toString(16).padStart(2, '0'); } ops.push(`${ZH_INK[c]} k ${bold ? ZH_INK[c] + ' K ' : ''}BT ${n(x0, yy)} Td ${o}> Tj ET`); },
+    fit(s, x, z, w, a = 0, c = 'k', yy = D.y) { s = pdfS(s ?? ''); let q = z; while (q > z * .68 && textW(s, q) > w) q -= .1; if (textW(s, q) > w) { while (s && textW(s + '…', q) > w) s = [...s].slice(0, -1).join(''); s += '…'; } D.T(s, x, q, a, c, yy); },
+wrap(s, z, w) { const o = []; for (const l of String(s).split('\n')) { let b = ''; for (const c of l.match(/[≤≥±]? ?\d[\d.,:–~-]*(?: ?(?:N\/cm|mm|cm|°C|%|分鐘|公斤|kg|秒|分|次|張|度|年|月|天))?|[\w.,%:\/-]+|[^]/gu) || ['']) { if (textW(b + c, z) > w && b && !'，。、；：）」》』'.includes(c)) { o.push(b.trimEnd()); b = ''; } b += c; } o.push(b); } return o; },
+    line(x, y, X, Y, w = .2, c = 'k') { ops.push(`${ZH_INK[c]} K ${F3(w * MM)} w ${n(x, y)} m ${n(X, Y)} l S`); }, box(x, y, w, h, t = .2) { ops.push(`0 0 0 1 K ${F3(t * MM)} w ${n(x, y, w, h)} re S`); }, raw(s) { ops.push(s); }, dot(x, y, r, c, fill = true) { const k = r * .5523; ops.push(`${c} ${fill ? 'k' : 'K 0.9 w'} ${n(x + r, y)} m ${n(x + r, y + k, x + k, y + r, x, y + r)} c ${n(x - k, y + r, x - r, y + k, x - r, y)} c ${n(x - r, y - k, x - k, y - r, x, y - r)} c ${n(x + k, y - r, x + r, y - k, x + r, y)} c ${fill ? 'f' : 's'}`); }, path(p, w, c, dash = '') { ops.push(`q ${dash ? `[${dash}] 0 d ` : ''}${c} K ${F3(w * MM)} w 1 j ${p.map(([x, y], i) => `${n(x, y)} ${i ? 'l' : 'm'}`).join(' ')} S Q`); }, rect(x, y, w, h, c) { ops.push(`${c} k ${n(x, y, w, h)} re f`); },
+    /* 影像以 CMYK 寫入：黑墨取代灰色成分 */ img(cv, x, y, w, h) { const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data, o = new Uint8Array(cv.width * cv.height * 4); for (let i = 0; i < d.length; i += 4) { const k = 255 - Math.max(d[i], d[i + 1], d[i + 2]), q = 255 - k || 1; o[i] = (255 - d[i] - k) * 255 / q; o[i + 1] = (255 - d[i + 1] - k) * 255 / q; o[i + 2] = (255 - d[i + 2] - k) * 255 / q; o[i + 3] = k; } const id = 'I' + Object.keys(XO).length; XO[id] = cx.register(cx.flateStream(o, { Type: 'XObject', Subtype: 'Image', Width: cv.width, Height: cv.height, ColorSpace: 'DeviceCMYK', BitsPerComponent: 8 })); ops.push(`q ${F3(w * MM)} 0 0 ${F3(h * MM)} ${n(x, y)} cm /${id} Do Q`); },
+    flush() { pages.push(ops); ops = []; }, get n() { return pages.length; },
+    async save(foot, fz = 2.9) {
+      for (const c of '0123456789 /') codeOf(c); const tail = pages.map((_, i) => { ops = []; D.T(foot, 12, fz, 0, 'g', 7); if (foot) D.T(`${i + 1} / ${pages.length}`, PW - 12, fz, 1, 'g', 7); return ops; });
+      const F = {}, h2 = v => v.toString(16).padStart(2, '0'), u16 = c => [...Array(c.length).keys()].map(i => c.charCodeAt(i).toString(16).padStart(4, '0')).join('');
+      for (const b of [0, 1]) for (let f = 0, all = [...codes[b].keys()]; f * 220 < all.length; f++) {
+        const set = all.slice(f * 220, f * 220 + 220), pr = {}, wid = []; set.forEach((c, i) => { const g = glyphs(c)[0], d = parseGlyph(g[1]).map(o => o[0] === 'Z' ? 'h' : o.slice(1).map(v => +v.toFixed(2)).join(' ') + ' ' + { M: 'm', L: 'l', C: 'c' }[o[0]]).join(' '); wid.push(g[0]); pr['g' + i] = cx.register(cx.flateStream(`${g[0]} 0 -60 -80 320 260 d1 ${b ? '9 w 1 j ' : ''}${d}${d ? b ? ' B' : ' f' : ''}`)); });
+        const cm = `/CIDInit /ProcSet findresource begin 12 dict begin begincmap /CMapName /U def /CMapType 2 def 1 begincodespacerange <00> <FF> endcodespacerange\n` + Array.from({ length: Math.ceil(set.length / 100) }, (_, k) => { const p = set.slice(k * 100, k * 100 + 100); return `${p.length} beginbfchar\n${p.map((c, i) => `<${h2(k * 100 + i + 32)}> <${u16(c)}>`).join('\n')}\nendbfchar\n`; }).join('') + 'endcmap CMapName currentdict /CMap defineresource pop end end';
+        F['TB'[b] + f] = cx.register(cx.obj({ Type: 'Font', Subtype: 'Type3', FontBBox: [-60, -80, 320, 260], FontMatrix: [.004, 0, 0, .004, 0, 0], CharProcs: pr, Encoding: { Type: 'Encoding', Differences: [32, ...set.map((_, i) => N('g' + i))] }, FirstChar: 32, LastChar: 31 + set.length, Widths: wid, Resources: {}, ToUnicode: cx.register(cx.flateStream(cm)) }));
+      }
+      pages.forEach((o, i) => { const p = doc.addPage([PW * MM, PH * MM]); if (D.trim) { p.setTrimBox(...D.trim.map(v => v * MM)); p.setBleedBox(0, 0, PW * MM, PH * MM); } p.node.set(N('Resources'), cx.obj({ Font: F, XObject: XO })); p.node.set(N('Contents'), cx.register(cx.flateStream([...o, ...tail[i]].join('\n')))); }); return doc.save();
+    },
+  }; return D;
+}
+
+/* ===== PDF：學習單、導覽講稿、A2 海報 ===== */
+const FOOT = '圖文系臺灣印刷史互動時間軸';
+async function pdfSheet() {
+  const D = await sheetDoc('臺灣印刷史學習單', 210, 297), X = 16, W = 178; const head = (t, s) => { D.B(t, X, 7.6, 0, 'k', 274); D.T('班級　　　　　　　姓名　　　　　　　日期', 194, 3.7, 1, 'k', 275); D.line(X, 268, 194, 268, .5); D.T(s, X, 3.6, 0, 'g', 262); }, para = (s, x, y, z, w, lh = 1.6) => { for (const l of D.wrap(s, z, w)) { D.T(l, x, z, 0, 'k', y); y -= z * lh; } return y; };
+  head('臺灣印刷史學習單', '第一部分　看圖找印法：把編號填進對應的印刷方式'); const ord = [4, 0, 6, 2, 5, 3, 1, 7], cw = 41, ch = cw * 760 / 640;
+  ord.forEach((e, i) => { const v = cvs(1, 1), x = X + i % 4 * 45.7, y = 206 - (i >> 2) * 60; drawArt(v, e, e === 4 ? { cell: 14 } : e === 5 ? { n: 48 } : {}, 1); D.img(v, x, y, cw, ch); D.B(`${i + 1}`, x, 4.6, 0, 'k', y - 5.4); });
+  ERA.forEach((E, i) => { const x = X + i % 4 * 45.7, y = 130 - (i >> 2) * 10; D.T(`(　　) ${E.m}`, x, 4, 0, 'k', y); });
+  D.B('排出先後順序', X, 5.4, 0, 'k', 104); D.T('依照年代由早到晚，在括號裡填入 1 到 6', X, 3.6, 0, 'g', 97.5); const o6 = ['《臺灣府城教會報》創刊', '報紙改用電腦檢排', '松雲軒在臺南開張', '國立藝術學校設美術印刷科', '電腦直接製版進廠', '臺灣博覽會印了 77,500 張海報'], a6 = o6.map(t => EV.find(e => e.t === t));
+  o6.forEach((t, i) => D.T(`(　　) ${t}`, X + i % 2 * 92, 4.2, 0, 'k', 87 - (i >> 1) * 10)); D.B('連連看', X, 5.4, 0, 'k', 54); [['油水相斥', '雕刻凹版'], ['墨在刻線裡', '活字版'], ['拆版後可再用', '彩色石版'], ].forEach(([a, b], i) => { D.T(a + '　●', X + 34, 4.2, 1, 'k', 44 - i * 9); D.T('●　' + b, X + 74, 4.2, 0, 'k', 44 - i * 9); }); D.flush();
+  head('史料判讀與採訪', '第二部分　同一件事，年份為什麼不一樣？'); let y = 254; y = para('關於臺灣第一部新式印刷機，三份資料分別寫 1880、1881、1884 年。教會公報新聞網的記載是：1880 年 5 月購入捐贈，1881 年 6 月在安平上岸，1884 年 5 月 24 日印出第一份成品。', X, y, 4.1, W); const lines = (n, y0) => { for (let i = 0; i < n; i++) D.line(X, y0 - i * 9, 194, y0 - i * 9, .15); return y0 - n * 9; };
+  D.B('1. 三個年份各自代表什麼？', X, 4.4, 0, 'k', y - 4); y = lines(3, y - 16); D.B('2. 如果要在報告裡寫「臺灣第一部印刷機」，你會怎麼寫才清楚？', X, 4.4, 0, 'k', y - 2); y = lines(3, y - 14); D.B('3. 公司網站寫「率先導入」某種技術，引用前還要做什麼？', X, 4.4, 0, 'k', y - 2); y = lines(2, y - 14);
+  D.B('我的印刷採訪', X, 5.4, 0, 'k', y - 4); D.T('訪問一位長輩，找出一件他用過的印刷品，例如課本、喜帖、發票或包裝', X, 3.6, 0, 'g', y - 10.5); y -= 19; for (const t of ['受訪者與關係', '印刷品名稱與大約年代', '用了什麼印法？從哪裡看出來？']) { D.T(t, X, 4.1, 0, 'k', y); D.line(X + 66, y - 1, 194, y - 1, .15); y -= 10; } D.T('他的故事', X, 4.1, 0, 'k', y); lines(Math.max(2, Math.floor((y - 26) / 9)), y - 9); D.flush();
+   return D.save(FOOT);
+}
+async function pdfTalk(L, name) {
+  const D = await sheetDoc('臺灣印刷史導覽講稿', 210, 297), X = 18, W = 174; let y = 274; const need = h => { if (y - h < 20) { D.flush(); y = 278; } }; D.B('臺灣印刷史導覽講稿', X, 8, 0, 'k', y); y -= 9; D.T(`${name}路線，共 ${L.length} 站，約 ${Math.max(1, Math.round(L.reduce((s, e) => s + secs(e), 0) / 60))} 分鐘`, X, 4, 0, 'g', y); y -= 10; let era = -1;
+  for (const e of L) { const b = D.wrap(e.d, 4, W), p = e.p ? D.wrap('看點：' + e.p, 4, W) : [], n = e.n ? D.wrap('留意：' + e.n, 3.5, W) : [], h = 9 + (b.length + p.length) * 6.5 + n.length * 5.6 + 7; if (e.e !== era) { need(h + 16); era = e.e; D.rect(X, y - 3.5, W, 9, '0 0 0 0.9'); D.B(`${ERA[era].n}　${ERA[era].y}　${ERA[era].m}`, X + 3, 4.6, 0, 'w', y - .6); y -= 13; } else need(h); D.Bfit(`${e.y}　${e.t}`, X, 5.2, W, 0, 'k', y); y -= 7.6; for (const l of [...b, ...p]) { D.T(l, X, 4, 0, 'k', y); y -= 6.5; } for (const l of n) { D.T(l, X, 3.5, 0, 'g', y); y -= 5.6; } y -= 6; }
+  D.flush(); return D.save(FOOT);
+}
+/* A2 橫式 594×420，四邊出血 3 mm */
+async function pdfPoster() {
+  const B = 3, PW = 594 + 2 * B, PH = 420 + 2 * B, D = await sheetDoc('臺灣印刷史年表海報', PW, PH); D.trim = [B, B, 594, 420]; const C = ['0 0.8 0.95 0', '0.3 0.12 0.12 0.05', '1 0.2 0.45 0.2', '0.22 0.3 0 0', '0 0.13 1 0', '0.9 0.45 0.8 0.55', '0.9 0.12 0 0', '0 0 0 0.04'], cw = PW / 8; ZH_INK.y = '0 0.03 0.2 0'; ZH_INK.m = '0 1 0 0';
+  ERA.forEach((E, i) => {
+    const x = i * cw, w = cw - 13, L = x + (i === 0 ? 8 : i === 7 ? 5 : 6.5), c = i === 2 || i === 5 ? 'y' : 'k'; D.rect(x, 0, cw + (i < 7 ? .2 : 0), PH, C[i]); const v = cvs(1, 1); drawArt(v, i, i === 4 ? { cell: 11 } : {}, 1.5); const h = w * 760 / 640, top = PH - B - 45; D.img(v, L, top - h, w, h); let y = top - h - 11; D.B(E.m, L, 8.4, 0, c, y); y -= 7.5; D.Bfit(`${E.n}　${E.y}`, L, 4.1, w, 0, c, y); y -= 9;
+    const M = EV.filter(e => e.e === i), z = 4, T = M.map(e => D.wrap(e.t, 4.9, w)), first = e => e.d.split('。')[0] + '。', dl = M.map(e => D.wrap(first(e), z, w)), H = M.reduce((s, _, k) => s + 7.4 + T[k].length * 6.3 + dl[k].length * 5.7, 0), gap = Math.min(11, Math.max(3.5, (y - 22 - H) / Math.max(1, M.length - 1)));
+    M.forEach((e, k) => { D.B(e.y, L, 6.4, 0, c, y); y -= 7.4; for (const l of T[k]) { D.B(l, L, 4.9, 0, c, y); y -= 6.3; } for (const l of dl[k]) { D.T(l, L, z, 0, c, y); y -= 5.7; } y -= gap; }); if (y + gap < 14) D.over = (D.over || 0) + 1;
+  });
+D.rect(0, PH - B - 36, PW, 36 + B, '0 0 0 0'); D.B('臺灣印刷三百六十五年', B + 8, 20, 0, 'k', PH - B - 25); D.B('1661–2026', PW - B - 8, 13, 1, 'k', PH - B - 18); D.T('同一顆鳳梨，八種印法。鳳梨為教學示意圖，事件出處與說法差異請見互動時間軸。', PW - B - 8, 4.2, 1, 'k', PH - B - 28); D.flush(); const r = await D.save(''); window.__over = D.over || 0; return r;
+}
+
+/* ===== 介面 ===== */
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const KEY = 'gca-tl-v1', store = { get() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } }, set(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); return true; } catch { return false; } } };
+const toast = m => { const t = $('#toast'); t.textContent = m; t.className = 'on'; clearTimeout(toast.t); toast.t = setTimeout(() => t.className = '', 2600); };
+const eraOf = k => k < 1880 ? 0 : k < 1896 ? 1 : k < 1945 ? 2 : k < 1960 ? 3 : k < 1982 ? 4 : k < 1998 ? 5 : k < 2020 ? 6 : 7;
+const clean = a => (Array.isArray(a) ? a : []).filter(e => e && Number.isFinite(+e.k) && +e.k >= 1600 && +e.k <= 2100 && e.t).slice(0, 200).map(e => ({ y: String(e.y || Math.floor(e.k)).slice(0, 14), k: +e.k, e: eraOf(+e.k), t: String(e.t).slice(0, 40), d: String(e.d || '').slice(0, 400), src: String(e.src || '').slice(0, 200), c: 'm', s: [], i: 'pin', r: 1, my: 1 }));
+let MY = clean(store.get().my), ALL = [], cur = 0, page = 'timeline'; const saveMy = () => store.set({ ...store.get(), my: MY });
+const merge = () => { const k = ALL[cur]; ALL = [...EV, ...MY].sort((a, b) => a.k - b.k); if (k) cur = Math.max(0, ALL.indexOf(k)); };
+const ROUTES = [['精華', e => e.r === 3], ['重點', e => e.r & 1], ['完整', () => 1]]; let route = 2, playing = 0, timer = 0, voice = null;
+const inR = e => ROUTES[route][1](e), stops = () => ALL.filter(inR), script = e => `${e.y}，${e.t}。${e.d}${e.p ? '印刷看點：' + e.p : ''}`;
+const secs = e => Math.round(script(e).length / 4.6) + 3, mins = f => Math.max(1, Math.round(ALL.filter(f).reduce((s, e) => s + secs(e), 0) / 60));
+const paint = e => { const E = ERA[e], r = document.documentElement; r.style.setProperty('--bg', E.bg); r.style.setProperty('--ink', E.ink); r.style.setProperty('--ac', E.ac); r.toggleAttribute('data-dark', e === 2 || e === 5); };
+
+/* ---- 印張 ---- */
+let eraShown = -1, A = {}; const cv = $('#cv'), xy = ev => { const b = cv.getBoundingClientRect(); return [(ev.clientX - b.left) / b.width * AW, (ev.clientY - b.top) / b.height * AH]; };
+const redraw = q => { if (redraw.f) cancelAnimationFrame(redraw.f); redraw.f = requestAnimationFrame(() => { redraw.f = 0; drawArt(cv, eraShown, A, q || (eraShown === 4 ? 1.5 : 2)); }); };
+const tog = (t, on, f) => { const b = document.createElement('button'); b.textContent = t; b.setAttribute('aria-pressed', !!on); b.onclick = () => f(b); $('#ctl').append(b); return b; };
+const btn = (t, f) => { const b = document.createElement('button'); b.textContent = t; b.onclick = f; $('#ctl').append(b); return b; };
+const range = (t, id, lo, hi, v, f, st = 1) => { const l = document.createElement('label'); l.append(t); const i = Object.assign(document.createElement('input'), { type: 'range', id, min: lo, max: hi, step: st, value: v }); l.append(i); i.oninput = () => f(+i.value, 1); i.onchange = () => f(+i.value, 0); $('#ctl').append(l); };
+const hint = t => { let p = $('#ctl p'); if (!p) { p = document.createElement('p'); $('#ctl').prepend(p); } p.textContent = t; };
+const text = (id, lab, v, f, max = 30) => { const i = Object.assign(document.createElement('input'), { type: 'text', id, value: v, maxLength: max }); i.setAttribute('aria-label', lab); i.oninput = () => f(i.value); $('#ctl').append(i); };
+const CTL = [
+  () => { hint('按「自己刷印」，再用滑鼠或手指像馬連一樣來回擦過紙背。'); btn('自己刷印', () => { A = { mask: cvs(AW / 2, AH / 2) }; $('#sheet').className = 'rub'; redraw(1.5); }); btn('整張印好', () => { A = {}; $('#sheet').className = ''; redraw(); }); },
+  () => { hint('輸入想排的字，再看版面與印紙：鉛字的字面左右相反。'); text('sorts', '排版的字', '鳳梨旺來', v => { A.text = v; redraw(); }, 12); const b = tog('看版面（反字）', 0, () => { A.forme = !A.forme; b.setAttribute('aria-pressed', A.forme); redraw(); }); },
+  () => { hint('一色一塊版。拿掉或加上一版，看顏色怎麼疊出來。'); A.on = [1, 1, 1, 1, 1, 1]; const B = ['黃', '橙', '淺綠', '深綠', '紅', '墨線'].map((t, i) => { const b = tog(t, 1, () => { A.on[i] ^= 1; b.setAttribute('aria-pressed', !!A.on[i]); redraw(); }); return b; }); btn('逐版印', async () => { const id = A; id.on = [0, 0, 0, 0, 0, 0]; for (let i = 0; i <= 6; i++) { if (A !== id) return; if (i) id.on[i - 1] = 1; B.forEach((b, j) => b.setAttribute('aria-pressed', !!id.on[j])); redraw(); await new Promise(r => setTimeout(r, 650)); } }); },
+  () => { hint('明暗只靠線條的粗細。背後的扭索紋由數學曲線產生，改一個參數就換一種花。'); range('刻線間距', 'gap', 4, 14, 7, v => { A.gap = v; redraw(); }); range('花瓣數', 'petal', 3, 16, 9, v => { A.petal = v; redraw(); }); },
+  () => { hint('四塊網點版疊成一張彩色照片。網點放大，就看得到混色的原理。'); A.on = [1, 1, 1, 1]; ['青', '洋紅', '黃', '黑'].forEach((t, i) => { const b = tog(t, 1, () => { A.on[i] ^= 1; b.setAttribute('aria-pressed', !!A.on[i]); redraw(); }); }); range('網點大小', 'cell', 4, 28, 9, (v, live) => { A.cell = v; redraw(live ? 1 : 1.5); }); },
+  () => { hint('格數越多，圖與字越清楚，要存的資料也越多。'); const B = [16, 24, 48, 96].map(n => tog(`${n} 格`, n === 48, b => { A.n = n; A.smooth = 0; B.forEach(x => x.setAttribute('aria-pressed', x === b)); redraw(); })); B.push(tog('外框字型', 0, b => { A.smooth = 1; B.forEach(x => x.setAttribute('aria-pressed', x === b)); redraw(); })); const g = tog('改看「鳳」字', 0, () => { A.ch = A.ch ? '' : '鳳'; g.setAttribute('aria-pressed', !!A.ch); redraw(); }); },
+  () => { hint('輸入幾個名字，用空格分開。每一張的名字與配色都不同，中間不必換版。'); text('names', '姓名，以空格分開', '小華 怡君 阿明 佩珊 志豪 雅婷', v => { A.names = v.split(/[\s,，、]+/).filter(Boolean).slice(0, 6); redraw(); }, 50); },
+  () => { const r = Math.random; A.bad = [0, 1, 2, 3].map(k => ({ k, x: 0, y: 0, hit: 0 })); for (const b of A.bad) do { const t = r() * 7, q = Math.sqrt(r()); b.x = CX + 150 * q * Math.cos(t); b.y = 430 + 250 * q * Math.sin(t); } while (A.bad.some(o => o !== b && o.x && Math.hypot(o.x - b.x, o.y - b.y) < 125) || (b.k === 2 && Math.hypot((b.x - CX) / 110, (b.y - CY) / 150) > 1)); $('#sheet').className = 'tap'; $('#marks').innerHTML = ''; hint('這張印樣有四處瑕疵：墨點、刮痕、漏印、色偏。先用眼睛找，點一下圈起來。'); const m = b => btn(b, () => { }); m('讓程式比對').onclick = compare; btn('換一張', () => { A = {}; $('#ctl').innerHTML = ''; CTL[7](); redraw(); }); },
+];
+const mark = (x, y, c = '') => { const i = document.createElement('i'); i.className = c; i.style.cssText = `left:${x / AW * 100}%;top:${y / AH * 100}%`; $('#marks').append(i); };
+/* 程式比對：把印樣與標準稿逐像素相減，再把相鄰的差異併成一區。這是影像相減，並非訓練過的 AI 模型 */
+function compare() {
+  const a = cvs(AW, AH), b = cvs(AW, AH), g = s => { const k = SC; SC = 1; const c = s[0].getContext('2d', { willReadFrequently: true }); ART[7](c, s[1]); SC = k; return c.getImageData(0, 0, AW, AH).data; }, p = g([a, {}]), q = g([b, A]), T = 20, W = AW / T, H = AH / T, m = new Uint8Array(W * H);
+  for (let i = 0; i < p.length; i += 4) if (Math.abs(p[i] - q[i]) + Math.abs(p[i + 1] - q[i + 1]) + Math.abs(p[i + 2] - q[i + 2]) > 36) { const z = i / 4; m[Math.floor((z % AW) / T) + Math.floor(z / AW / T) * W] = 1; }
+  const R = []; for (let i = 0; i < m.length; i++) if (m[i] === 1) { const Q = [i], c = []; m[i] = 2; while (Q.length) { const n = Q.pop(), x = n % W, y = n / W | 0; c.push([x, y]); for (let u = -1; u < 2; u++) for (let v = -1; v < 2; v++) { const X = x + u, Y = y + v; if (X >= 0 && Y >= 0 && X < W && Y < H && m[Y * W + X] === 1) { m[Y * W + X] = 2; Q.push(Y * W + X); } } } const xs = c.map(k => k[0]), ys = c.map(k => k[1]); R.push([(Math.min(...xs) + Math.max(...xs) + 1) * T / 2, (Math.min(...ys) + Math.max(...ys) + 1) * T / 2]); }
+  $$('#marks .pc').forEach(e => e.remove()); R.forEach(r => mark(...r, 'pc')); hint(`程式找到 ${R.length} 處，您找到 ${A.bad.filter(b => b.hit).length} 處。這裡示範的是影像相減，工廠的 AI 系統另外用大量瑕疵照片訓練，能容忍正常的套印與色彩變動。`); return R;
+}
+let down = 0; cv.addEventListener('pointerdown', e => { if (A.mask) { down = xy(e); cv.setPointerCapture(e.pointerId); rub(down, down); } else if (eraShown === 7 && A.bad) { const [x, y] = xy(e), b = A.bad.find(b => Math.hypot(b.x - x, b.y - y) < 46); if (b && !b.hit) { b.hit = 1; mark(b.x, b.y); const n = A.bad.filter(b => b.hit).length; hint(n === 4 ? '四處都找到了，眼力很好。再讓程式比對看看。' : `找到 ${n} 處，還有 ${4 - n} 處。`); } else if (!b) toast('這裡是正常的，再找找看'); } });
+cv.addEventListener('pointermove', e => { if (down && A.mask) { const p = xy(e); rub(down, p); down = p; } }); for (const t of ['pointerup', 'pointercancel']) cv.addEventListener(t, () => { if (down && A.mask) redraw(); down = 0; });
+function rub(a, b) { const c = A.mask.getContext('2d'); c.lineCap = 'round'; c.strokeStyle = 'rgba(0,0,0,.4)'; for (const w of [62, 44, 26]) { c.lineWidth = w; c.beginPath(); c.moveTo(a[0] / 2, a[1] / 2); c.lineTo(b[0] / 2 + .1, b[1] / 2); c.stroke(); } redraw(1); }
+function showEra(e) { if (e === eraShown) return; eraShown = e; A = {}; $('#sheet').className = ''; $('#marks').innerHTML = ''; $('#ctl').innerHTML = ''; $('#cap').textContent = `同一顆鳳梨，用「${ERA[e].m}」印`; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', `以${ERA[e].m}風格繪製的鳳梨示意圖`); CTL[e](); redraw(); }
+
+/* ---- 時間軸 ---- */
+const srcA = s => { const [w, t, u] = SRC[s]; return `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`; };
+function show(i, o = {}) {
+  cur = Math.max(0, Math.min(ALL.length - 1, i)); const e = ALL[cur], E = ERA[e.e]; if (page === 'timeline') paint(e.e); showEra(e.e);
+  $('#ev').innerHTML = `<p class="er">${esc(E.n)}，${E.y}</p><div class="y${[...e.y].length > 6 ? ' l' : ''}"><span>${esc(e.y)}</span>${icon(e.i)}</div><h2>${esc(e.t)}</h2><p>${esc(e.d)}</p>${e.p ? `<p class="p"><b>印刷看點</b>${esc(e.p)}</p>` : ''}${e.n ? `<p class="n"><b>${e.c === 'c' ? '說法不同' : '引用時留意'}</b>${esc(e.n)}</p>` : ''}<p class="s">${e.my ? `自行加入的事件${e.src ? '，出處：' + esc(e.src) : '，尚未填寫出處'}` : `${GRADE[e.c]}：${e.s.map(srcA).join('、')}`}</p>`;
+  const S = stops(), n = S.indexOf(e); $('#pos').textContent = n >= 0 ? `${n + 1} / ${S.length}` : `${S.length} 站`; $$('#rail .t button').forEach(b => { const on = +b.dataset.i === cur; b.toggleAttribute('aria-current', on); if (on && !o.still) { const r = $('#rail'), x = b.getBoundingClientRect(), y = r.getBoundingClientRect(); if (x.left < y.left + 30 || x.right > y.right - 30) r.scrollLeft += x.left - y.left - y.width / 2; } });
+  if (o.top && innerWidth <= 900) scrollTo(0, 0); if (playing) cue();
+}
+function rail() { $('#rail').innerHTML = ERA.map((E, j) => { const L = ALL.map((e, i) => [e, i]).filter(([e]) => e.e === j); return `<div class="e" style="--n:${L.length};--b:${E.bg};--k:${E.ink}"><span title="${E.y}">${E.n}</span><div class="t">${L.map(([e, i]) => `<button data-i="${i}" class="${inR(e) ? '' : 'off'}${e.my ? ' my' : ''}" aria-label="${esc(e.y + ' ' + e.t)}" title="${esc(e.y + ' ' + e.t)}"></button>`).join('')}</div></div>`; }).join(''); $('#route').innerHTML = ROUTES.map(([n, f], i) => `<option value="${i}">${n}路線，${ALL.filter(f).length} 站，約 ${mins(f)} 分鐘</option>`).join(''); $('#route').value = route; }
+const step = d => { let i = cur + d; while (i >= 0 && i < ALL.length && !inR(ALL[i])) i += d; if (i >= 0 && i < ALL.length) { show(i, { top: 1 }); return true; } if (playing) stop('導覽結束'); return false; };
+const mute = () => { clearTimeout(timer); if (window.speechSynthesis) speechSynthesis.cancel(); };
+function cue() { mute(); const e = ALL[cur]; let went = 0; const go = () => { if (!went && playing && ALL[cur] === e) { went = 1; step(1); } }; if ($('#say').checked && voice) { const u = new SpeechSynthesisUtterance(script(e)); u.voice = voice; u.lang = voice.lang; u.onend = () => timer = setTimeout(go, 900); speechSynthesis.speak(u); timer = setTimeout(go, secs(e) * 2600); } else timer = setTimeout(go, secs(e) * 1000); }
+function stop(m) { playing = 0; mute(); $('#play').textContent = '自動導覽'; $('#play').setAttribute('aria-pressed', false); if (m) toast(m); }
+$('#play').onclick = () => { if (playing) return stop(); playing = 1; $('#play').textContent = '暫停導覽'; $('#play').setAttribute('aria-pressed', true); const S = stops(); if (!inR(ALL[cur]) || ALL[cur] === S[S.length - 1]) show(ALL.indexOf(S.find(s => s.k > ALL[cur].k) || S[0]), { top: 1 }); else cue(); };
+$('#prev').onclick = () => step(-1); $('#next').onclick = () => step(1); $('#route').onchange = e => { route = +e.target.value; rail(); show(inR(ALL[cur]) ? cur : ALL.indexOf(stops()[0])); };
+$('#say').onchange = () => { if (playing) cue(); }; $('#full').onclick = () => { const d = document; (d.fullscreenElement ? d.exitFullscreen() : d.documentElement.requestFullscreen()).catch(() => toast('這個視窗不支援全螢幕，可改用瀏覽器的 F11')); };
+$('#rail').onclick = e => { const b = e.target.closest('button'); if (b) show(+b.dataset.i, { still: 1, top: 1 }); };
+if (window.speechSynthesis) { const f = () => { const v = speechSynthesis.getVoices(); voice = v.find(x => /zh[-_]TW/i.test(x.lang)) || null; $('#sayl').hidden = !voice; }; f(); speechSynthesis.onvoiceschanged = f; }
+addEventListener('keydown', e => { if (page !== 'timeline' || e.ctrlKey || e.metaKey || e.altKey || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return; if (['ArrowRight', 'PageDown'].includes(e.key)) { step(1); e.preventDefault(); } else if (['ArrowLeft', 'PageUp'].includes(e.key)) { step(-1); e.preventDefault(); } });
+let sx = 0, sy = 0; $('#ev').addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true }); $('#ev').addEventListener('touchend', e => { const d = e.changedTouches[0].clientX - sx, h = e.changedTouches[0].clientY - sy; if (Math.abs(d) > 60 && Math.abs(d) > Math.abs(h) * 2) step(d < 0 ? 1 : -1); }, { passive: true });
+
+/* ---- 技術並存 ---- */
+function overlap() {
+  const el = $('#overlap'); if (!el.innerHTML) el.innerHTML = `<h2>新技術進場時，舊技術往往還在工作</h2><p>雕版與活字版並存約六十年，活字版與彩色平版並存約四十年。長條兩端漸淡，表示起迄是約略年代。點長條可以跳到那個時期。</p><svg id="ov" role="img" aria-label="八種印刷技術在臺灣使用期間的長條圖，1820 至 2027 年"></svg><h3>長條怎麼畫的</h3><table><thead><tr><th>技術</th><th>起迄依據</th></tr></thead><tbody>${TECH.map(t => `<tr><td><b>${t.n}</b></td><td>${t.w}</td></tr>`).join('')}</tbody></table><p>更早的 1671 年《大統曆》印刷地點尚有疑問，因此雕版從有明確店址的松雲軒起算。網版、柔版等技術沒有查到可靠的引進年份，暫不列入。</p>`;
+  const s = $('#ov'), W = s.clientWidth || 900, sm = W < 620, L = sm ? 8 : 116, rh = sm ? 58 : 50, H = TECH.length * rh + 40, X = y => L + (y - 1820) / 207 * (W - L - 12); s.setAttribute('viewBox', `0 0 ${W} ${H}`); s.style.height = H + 'px'; let h = '<defs>';
+  TECH.forEach((t, i) => h += `<linearGradient id="g${i}"><stop offset="0" stop-color="${ERA[t.e].bg}" stop-opacity="${t.fa ? .15 : 1}"/><stop offset=".18" stop-color="${ERA[t.e].bg}"/><stop offset=".82" stop-color="${ERA[t.e].bg}"/><stop offset="1" stop-color="${ERA[t.e].bg}" stop-opacity="${t.fb ? .1 : 1}"/></linearGradient>`); h += '</defs>';
+  for (let y = 1820; y <= 2020; y += sm ? 50 : 20) h += `<line x1="${X(y)}" x2="${X(y)}" y1="0" y2="${H - 26}" stroke="currentColor" opacity=".25"/><text x="${X(y)}" y="${H - 8}" font-size="13" fill="currentColor" text-anchor="${y === 1820 ? 'start' : 'middle'}">${y}</text>`;
+  TECH.forEach((t, i) => { const y = i * rh + (sm ? 24 : 8), a = X(t.a), w = Math.max(5, X(t.b) - a); h += `<g data-e="${t.e}" style="cursor:pointer"><text x="${sm ? Math.min(a, W - 170) : L - 14}" y="${sm ? y - 5 : y + 22}" font-size="${sm ? 14 : 17}" font-weight="700" fill="currentColor" text-anchor="${sm ? 'start' : 'end'}">${t.n}${sm ? ` ${t.a}` : ''}</text><rect x="${a}" y="${y}" width="${w}" height="${sm ? 28 : 34}" fill="url(#g${i})" stroke="${ERA[t.e].bg === '#f7f7f7' ? '#15151a' : 'none'}"/>${sm ? '' : `<text x="${w < 60 ? a - 8 : a + 9}" y="${y + 23}" font-size="15" font-weight="700" text-anchor="${w < 60 ? 'end' : 'start'}" fill="${w < 60 ? 'currentColor' : ERA[t.e].ink}">${t.a}</text>`}${EV.filter(e => e.e === t.e && e.k >= t.a && e.k <= t.b).map(e => `<circle cx="${X(e.k)}" cy="${y + (sm ? 23 : 28)}" r="3" fill="${ERA[t.e].ink}"/>`).join('')}</g>`; }); s.innerHTML = h;
+  $$('#ov g[data-e]').forEach(g => g.onclick = () => { show(ALL.findIndex(e => e.e === +g.dataset.e)); location.hash = 'timeline'; });
+}
+new ResizeObserver(() => { if (page === 'overlap') overlap(); }).observe($('#overlap'));
+
+/* ---- 課堂 ---- */
+const shuf = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+let G, Q; function klass() { const el = $('#class'); if (el.innerHTML) return; el.innerHTML = `<h2>課堂活動</h2><div class="row"><button data-v="sort">排年代</button><button data-v="quiz">十題測驗</button><button data-v="plan">50 分鐘課程流程</button></div><div id="act"></div>`; $$('[data-v]', el).forEach(b => b.onclick = () => { $$('[data-v]', el).forEach(x => x.classList.toggle('on', x === b)); ({ sort: sortNew, quiz: quizNew, plan })[b.dataset.v](); }); $('[data-v=sort]').click(); }
+function sortNew() { const P = shuf(EV.filter(e => e.k !== 1888.5)), S = []; for (const e of P) if (S.length < 5 && S.every(x => Math.abs(x.k - e.k) >= 9)) S.push(e); G = { L: S, sel: -1, done: 0 }; const R = [...S].sort((a, b) => a.k - b.k); while (G.L.every((e, i) => e === R[i])) G.L = shuf(G.L); sortDraw(); }
+function sortDraw() { const R = [...G.L].sort((a, b) => a.k - b.k), n = G.L.filter((e, i) => e === R[i]).length; $('#act').innerHTML = `<h3>由早到晚排好這五件事</h3><p>點一張卡片，再點另一張，兩張就會交換位置。</p><ol id="cards">${G.L.map((e, i) => `<li class="${G.done ? e === R[i] ? 'ok' : 'no' : ''}"><button data-c="${i}" aria-pressed="${G.sel === i}">${icon(e.i)}<span>${esc(e.t)}</span>${G.done ? `<em>${esc(e.y)}</em>` : ''}</button></li>`).join('')}</ol><div class="row"><button id="chk">對答案</button><button id="new5">換五張</button><b>${G.done ? n === 5 ? '全部正確' : `${n} 張在正確位置，可以再交換一次` : ''}</b></div>`; $$('[data-c]').forEach(b => b.onclick = () => { const i = +b.dataset.c; if (G.sel < 0) G.sel = i; else { [G.L[i], G.L[G.sel]] = [G.L[G.sel], G.L[i]]; G.sel = -1; G.done = 0; } sortDraw(); $(`[data-c="${i}"]`).focus(); }); $('#chk').onclick = () => { G.done = 1; G.sel = -1; sortDraw(); }; $('#new5').onclick = sortNew; }
+function quizNew() { const g = shuf(QZ.filter(q => q.g != null)).slice(0, 3), t = shuf(QZ.filter(q => q.g == null)).slice(0, 7); Q = { L: shuf([...g, ...t]).map(q => ({ ...q, m: shuf(q.o) })), i: 0, ok: 0, a: null }; quizDraw(); }
+function quizDraw() { const q = Q.L[Q.i]; if (!q) { $('#act').innerHTML = `<h3>答對 ${Q.ok} 題，共 ${Q.L.length} 題</h3><p>${Q.ok >= 8 ? '臺灣印刷史的脈絡您已經很清楚了。' : '回到時間軸看一次答錯的題目，再試一輪會更有把握。'}</p><button id="again">再來十題</button>`; $('#again').onclick = quizNew; return; } $('#act').innerHTML = `<div id="qz"><p>第 ${Q.i + 1} 題，共 ${Q.L.length} 題　答對 ${Q.ok} 題</p><p class="q">${q.q}</p><div class="${q.g != null ? 'g' : ''}">${q.g != null ? '<canvas id="qc"></canvas>' : ''}<div class="o">${q.m.map((o, i) => `<button data-o="${i}" ${Q.a != null ? 'disabled' : ''} class="${Q.a != null ? o === q.o[0] ? 'ok' : Q.a === i ? 'no' : '' : ''}">${o}</button>`).join('')}${Q.a != null ? `<p><b>${q.m[Q.a] === q.o[0] ? '答對了。' : '正解是「' + q.o[0] + '」。'}</b>${q.w}</p><button id="nq">下一題</button>` : ''}</div></div></div>`; if (q.g != null) drawArt($('#qc'), q.g, q.g === 4 ? { cell: 16 } : q.g === 5 ? { n: 24, ch: '鳳' } : {}, 1); $$('[data-o]').forEach(b => b.onclick = () => { Q.a = +b.dataset.o; if (q.m[Q.a] === q.o[0]) Q.ok++; quizDraw(); $('#nq').focus(); }); if (Q.a != null) $('#nq').onclick = () => { Q.i++; Q.a = null; quizDraw(); }; }
+const PLAN = [['5 分鐘', '看圖猜印法', '用十題測驗的看圖題暖身，先不公布年代。'], ['12 分鐘', '精華路線', '時間軸選「精華路線」，八個時期各停一站。每站請一位學生上台操作印張。'], ['8 分鐘', '技術並存', '看並存圖，討論：為什麼 1955 年有了彩色平版，1969 年還有人開鑄字行？'], ['12 分鐘', '史料判讀', '分組讀「第一部新式印刷機」與「松雲軒」兩則，說明各家年份為什麼不同，寫在學習單第二部分。'], ['8 分鐘', '排年代競賽', '各組輪流上台排五張卡片，計時比快。'], ['5 分鐘', '出題與作業', '回家訪問一位長輩用過的印刷品，把故事加進時間軸，並寫下出處。']];
+function plan() { $('#act').innerHTML = `<h3>適合通識課的 50 分鐘</h3><table><thead><tr><th>時間</th><th>活動</th><th>做法</th></tr></thead><tbody>${PLAN.map(p => `<tr><td style="white-space:nowrap">${p[0]}</td><td><b>${p[1]}</b></td><td>${p[2]}</td></tr>`).join('')}</tbody></table><p>參訪導覽時間較短時，直接開「精華路線」的自動導覽。學習單與導覽講稿在「出處與列印」分頁。</p>`; }
+
+/* ---- 加入事件 ---- */
+function addPage() {
+  const el = $('#add'); el.innerHTML = `<h2>把身邊的印刷故事加進來</h2><p>可以加入系史、社區印刷廠或家人的故事。事件存在這台電腦的瀏覽器裡，請匯出檔案備份或分享給學生。</p><div class="two"><form id="fm" class="fld"><label>年份（西元，1600 到 2100）<input type="number" id="f-k" min="1600" max="2100" required></label><label>標題<input type="text" id="f-t" maxlength="40" required></label><label>說明<textarea id="f-d" rows="4" maxlength="400"></textarea></label><label>出處（書名、受訪者或網址）<input type="text" id="f-s" maxlength="200"></label><button id="f-ok">加入時間軸</button></form><div><h3 style="margin-top:0">已加入 ${MY.length} 則</h3>${MY.length ? `<table><tbody>${MY.map((e, i) => `<tr><td>${esc(e.y)}</td><td>${esc(e.t)}${e.src ? '' : '<br>尚未填寫出處'}</td><td style="white-space:nowrap"><button data-ed="${i}">修改</button> <button data-rm="${i}">刪除</button></td></tr>`).join('')}</tbody></table>` : '<p>還沒有自行加入的事件。填好左邊的欄位，就會依年份排進時間軸。</p>'}<div class="row"><button id="exp" ${MY.length ? '' : 'disabled'}>匯出事件檔</button><button id="imp">匯入事件檔</button><input type="file" id="impf" accept=".json,application/json" hidden></div></div></div>`;
+  let ed = -1; $('#fm').onsubmit = e => { e.preventDefault(); const k = +$('#f-k').value, t = $('#f-t').value.trim(); if (!t || !(k >= 1600 && k <= 2100)) return toast('請填寫年份與標題'); const n = clean([{ k, y: String(Math.floor(k)), t, d: $('#f-d').value.trim(), src: $('#f-s').value.trim() }])[0]; if (ed >= 0) MY[ed] = n; else MY.push(n); MY.sort((a, b) => a.k - b.k); const ok = saveMy(); merge(); rail(); show(ALL.indexOf(n)); addPage(); toast(ok ? '已排進時間軸' : '已加入，但瀏覽器無法儲存，請記得匯出'); };
+  $$('[data-rm]').forEach(b => b.onclick = () => { const x = MY.splice(+b.dataset.rm, 1)[0]; saveMy(); merge(); rail(); show(Math.min(cur, ALL.length - 1)); addPage(); toast(`已刪除「${x.t}」`); });
+  $$('[data-ed]').forEach(b => b.onclick = () => { ed = +b.dataset.ed; const e = MY[ed]; $('#f-k').value = e.k; $('#f-t').value = e.t; $('#f-d').value = e.d; $('#f-s').value = e.src; $('#f-ok').textContent = '儲存修改'; $('#f-k').focus(); });
+  $('#exp').onclick = () => saveFile('時間軸事件.json', JSON.stringify({ tool: KEY, my: MY.map(({ y, k, t, d, src }) => ({ y, k, t, d, src })) }, null, 1), 'application/json'); $('#imp').onclick = () => $('#impf').click();
+  $('#impf').onchange = async e => { try { const j = JSON.parse(await e.target.files[0].text()), n = clean(j.my).filter(a => !MY.some(b => b.k === a.k && b.t === a.t)); if (!Array.isArray(j.my)) throw 0; MY = [...MY, ...n].sort((a, b) => a.k - b.k); saveMy(); merge(); rail(); show(cur); addPage(); toast(`匯入 ${n.length} 則`); } catch { toast('這個檔案讀不出來，請選擇由本工具匯出的事件檔'); } };
+}
+
+/* ---- 出處與列印 ---- */
+const DL = window.claude && window.claude.use ? window.claude.use('downloads').catch(() => null) : null;
+async function saveFile(name, data, type) { const b = new Blob([data], { type }); if (DL) { const d = await Promise.race([DL, new Promise(r => setTimeout(r, 5e3))]); if (!d) { toast('這個環境無法下載，請改用離線版'); return false; } try { await d.save({ filename: name, data: b }); toast('已送出下載'); return true; } catch { toast('下載沒有完成，請再按一次'); return false; } } const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2e4); toast('已下載 ' + name); return true; }
+function sources() { const el = $('#sources'); if (el.innerHTML) return; const c = g => EV.filter(e => e.c === g).length; el.innerHTML = `<h2>${EV.length} 則事件，${Object.keys(SRC).length} 個出處</h2><p>${c('a')} 則有兩個以上來源相符，${c('b')} 則目前只有一個來源，${c('c')} 則各家說法不同。查證日期為 2026 年 12 月 25 日，依據為網路公開資料，尚未核對紙本原件。</p><h3>列印</h3><div class="row"><button data-p="sheet">學習單（A4）</button><button data-p="talk">導覽講稿（A4）</button><button data-p="poster">年表海報（A2）</button></div><p>學習單共兩頁。講稿依時間軸目前選擇的路線產生。海報為 CMYK，含 3 mm 出血。</p><div class="two"><div><h3>還沒查到可靠年份的事</h3><p>臺灣第一部數位印刷機、第一套 CTP、照相打字與電子分色的引進年份，以及網版與柔版的起點，都還沒有找到可以引用的來源。您手邊若有公會年鑑、廠史或老師傅的口述，歡迎從「加入事件」補上。</p></div><div><h3>關於圖像</h3><p>鳳梨與圖示都是本工具以程式繪製的教學示意圖，用來說明各種印法的外觀特徵，並非歷史印件的複製品。畫中的「南國鳳梨」是虛構名稱。</p></div></div><h3>出處</h3><ol class="src">${Object.keys(SRC).map(s => `<li><b>${esc(SRC[s][0])}</b><br>${srcA(s)}<small>用於：${EV.filter(e => e.s.includes(s)).map(e => esc(e.y + ' ' + e.t)).join('；')}</small></li>`).join('')}</ol>`;
+  $$('[data-p]').forEach(b => b.onclick = async () => { const t = b.textContent; b.disabled = true; b.textContent = '製作中…'; await new Promise(r => setTimeout(r, 60)); try { await loadFont(); const f = { sheet: ['臺灣印刷史_學習單.pdf', pdfSheet], talk: ['臺灣印刷史_導覽講稿.pdf', () => pdfTalk(stops(), ROUTES[route][0])], poster: ['臺灣印刷史_年表海報_A2.pdf', pdfPoster] }[b.dataset.p]; await saveFile(f[0], await f[1](), 'application/pdf'); } catch (e) { console.error(e); toast('製作時發生問題，請重新整理後再試'); } b.disabled = false; b.textContent = t; }); }
+const loadFont = async () => { if (FONT) return;  FONT = await GCA.font('glyphs'); };
+
+/* ---- 分頁 ---- */
+const PG = { timeline: null, overlap: [overlap, 7], class: [klass, 4], add: [addPage, 3], sources: [sources, 1] };
+function go() { const h = location.hash.slice(1), p = h in PG ? h : 'timeline'; page = p; if (p !== 'timeline') stop(); for (const k in PG) $('#' + k).hidden = k !== p; $$('#nav a').forEach(a => a.getAttribute('href') === '#' + p ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')); if (PG[p]) { paint(PG[p][1]); PG[p][0](); } else paint(ALL[cur].e); scrollTo(0, 0); }
+addEventListener('hashchange', go); merge(); rail(); show(ALL.findIndex(e => e.t.startsWith('松雲軒'))); go(); document.fonts?.ready.then(() => redraw()); document.documentElement.dataset.ready = '1';
+
+}</script>
+</body>
+</html>

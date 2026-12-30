@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<title>圖文系油墨配色</title>
+<meta name="claude:search" content="特別色油墨配色工具：輸入目標色的 Lab 或光譜，由基墨資料估算配方比例、秤重單與補墨量，比較色差、成本與同色異譜，並輸出配方單 PDF。中性灰看樣台上的展色卡、墨罐與光譜曲線。Spot colour ink formulation, ink matching, drawdown and batch correction calculator based on Kubelka–Munk.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Semi+Condensed:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<script>/* 共用檔載入：字形與大型資料放在 tools/lib/，各工具共用，看過一次就留在瀏覽器裡 */
+window.GCA = (() => {
+const base = new URL('../../lib/', document.currentScript ? document.baseURI : location.href).href, NAME = 'gca-lib', R = {}, P = {}, F = {};
+let bar, busy = 0;
+const tip = (t, bad) => { if (!document.body) return; if (!bar) { bar = document.createElement('div'); bar.id = 'gca-load'; bar.setAttribute('role', 'status'); document.body.append(bar); } bar.className = bad ? 'bad' : ''; bar.textContent = t; if (bad) { const b = document.createElement('button'); b.type = 'button'; b.textContent = '重新載入'; b.onclick = () => location.reload(); bar.append(b); } };
+const get = f => F[f] ||= (async () => {
+let c = null; try { c = await caches.open(NAME); const h = await c.match(base + f); if (h) return await h.blob(); } catch (e) { /* 無法使用快取時直接下載 */ }
+const timer = setTimeout(() => tip('第一次開啟，正在下載字型與資料…'), 700); busy++;
+try {
+for (let k = 0; ; k++) try { const r = await fetch(base + f); if (!r.ok) throw Error(r.status); const t = await r.blob(); if (c) c.put(base + f, new Response(t)).then(async () => { const n = f.replace(/-\w+\.\w+$/, '-'); for (const q of await c.keys()) if (q.url.startsWith(base + n) && q.url !== base + f && !/-/.test(q.url.slice((base + n).length))) c.delete(q); }).catch(() => {}); return t; }
+catch (e) { if (k > 1) throw e; await new Promise(z => setTimeout(z, 600 * (k + 1))); }
+} catch (e) { tip('字型或資料沒有下載完整，請確認網路後再試一次。', 1); throw e; }
+finally { clearTimeout(timer); if (!--busy && bar && !bar.className) { bar.remove(); bar = null; } }
+})();
+/* 字形檔：字、字寬、指令、橫向與縱向座標分開壓縮，解開後還原成 { 字: [字寬, 路徑] } */
+const glyphs = async f => {
+const u = new Uint8Array(await new Response((await get(f)).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+const n = u.indexOf(10), h = JSON.parse(new TextDecoder().decode(u.subarray(0, n))), K = Array.from(h.k), D = {}; let o = n + 1, x = o + h.o, y = x + h.x;
+const X = () => { let v = 0, b; do v += b = u[x++]; while (b === 255); return v & 1 ? -(v + 1) / 2 : v / 2; }, Y = () => { let v = 0, b; do v += b = u[y++]; while (b === 255); return v & 1 ? -(v + 1) / 2 : v / 2; };
+for (let i = 0; i < K.length; i++) {
+let p = '', c; while ((c = u[o++]) !== 32) { const s = String.fromCharCode(c), l = s.toLowerCase(); p += s; if (l === 'q' || l === 's') p += X() + ',' + Y() + ' ' + X() + ',' + Y(); else if (l === 'c') p += X() + ',' + Y() + ' ' + X() + ',' + Y() + ' ' + X() + ',' + Y(); else if (l === 'h') p += X(); else if (l === 'v') p += Y(); else if (l !== 'z') p += X() + ',' + Y(); }
+D[K[i]] = [h.w[i], p];
+if (i % 1500 === 1499) await new Promise(z => setTimeout(z)); /* 讓手機畫面保持可以操作 */
+}
+return D;
+};
+return {
+/* lazy：用到時才下載 */
+set(o, lazy) { Object.assign(R, o); if (!lazy) for (const k in o) for (const f of R[k].t ? R[k].t.flatMap(q => q[1]) : [R[k]]) get(f).catch(() => {}); },
+text: async id => (await get(R[id])).text(),
+/* 字表：t 的每一列是 [位置, 共用字形檔, 直接寫在頁面的字]，j 是其餘設定 */
+font: id => P[id] ||= (async () => {
+let J = R[id].j; for (const [at, F, more] of R[id].t) { const d = Object.assign({}, ...await Promise.all(F.map(glyphs)), more); if (!at.length) return d; let o = J; for (const k of at.slice(0, -1)) o = o[k]; o[at[at.length - 1]] = d; }
+return J;
+})(),
+has: id => !!(R[id] && R[id].t),
+url: f => base + f
+};
+})();
+GCA.set({"glyphs":{"t":[[[],["glyph1a-230c50c3.bin"],{}]],"j":0}});</script>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#161617);--ink:light-dark(#161617,#f3f3f3);--mut:light-dark(#5b5b5e,#b4b4b8);--line:light-dark(#d3d3d6,#3b3b3f);--fld:light-dark(#eeeeef,#2a2a2d);--gray:light-dark(#c6c7c9,#3f4042);--gi:light-dark(#161617,#f3f3f3);--k:#161617;--r:#d8301a;--r2:light-dark(#bf2510,#ff8f7c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Saira Semi Condensed","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+h1,h2,h3,p,ul,ol{margin:0;padding:0}ul,ol{list-style:none}button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--r);outline-offset:2px}
+header{background:var(--k);color:#fff;display:flex;align-items:center;gap:6px 14px;padding:12px 20px;flex-wrap:wrap}h1{font-size:26px;font-weight:900;line-height:1.15}header p{font-size:14px;flex:1 1 200px}header button{background:none;color:#fff;border:1px solid #fff9;min-height:44px;padding:0 14px;border-radius:3px;font-size:15px}
+#tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--k);color:#fff}#tabs button{border:0;background:none;min-height:52px;font-size:18px;font-weight:600;padding:4px}#tabs [aria-selected=true]{background:var(--gray);color:var(--gi);font-weight:700}
+#bar{background:var(--gray);color:var(--gi);display:flex;gap:8px 12px;padding:12px 20px;flex-wrap:wrap;align-items:center}#bar .chip{width:44px;height:44px;border-radius:50%}#bar label{display:block}#bar input{background:none!important;border-color:currentColor!important;font-size:22px!important;font-weight:700!important;width:260px!important;max-width:60vw;padding-left:0!important}
+#demo{display:flex;align-items:center;gap:4px 16px;flex-wrap:wrap;padding:6px 20px;font-size:15px;border-bottom:1px solid var(--line)}#demo span{flex:1 1 260px}
+.sp{flex:1}.b{border:1px solid currentColor;background:none;min-height:44px;border-radius:3px;padding:0 14px;font-size:15px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;white-space:nowrap}.go{background:var(--k);color:#fff;border-color:light-dark(#161617,#f3f3f3)}
+label{display:grid;gap:3px;font-size:14px;font-weight:500;align-content:start}
+input:not([type=checkbox]):not([type=file]),select,textarea{width:100%;min-height:44px;background:var(--fld);border:0;border-bottom:2px solid var(--mut);border-radius:3px 3px 0 0;padding:6px 9px;font-size:17px;font-weight:600}select option{background:var(--bg);color:var(--ink)}input[aria-invalid=true]{border-color:var(--r)!important;background:light-dark(#ffe5e1,#4d1c1c)!important}input[type=checkbox]{width:24px;height:24px;accent-color:var(--r);margin:10px 0}
+.seg{display:flex;background:var(--fld);border-radius:3px;padding:3px}.seg button{flex:1;border:0;background:none;min-height:44px;border-radius:2px;font-size:15px;font-weight:600;padding:0 10px;white-space:nowrap}.seg [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.hd .seg button{flex:none}.hint{font-size:14px;color:var(--mut)}.scroll{overflow-x:auto}.acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}h2{font-size:22px;font-weight:900;line-height:1.2}.bad{color:var(--r2);font-weight:700}
+.top{display:grid;grid-template-columns:minmax(0,1fr)}.in{padding:18px 20px 24px;display:grid;gap:18px;align-content:start}fieldset{border:0;margin:0;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;align-content:start}legend{font-weight:900;font-size:18px;padding:0;margin-bottom:6px}fieldset>*{grid-column:span 3}.t3{grid-column:span 2}.w2{grid-column:1/-1}
+.see{background:var(--gray);color:var(--gi);display:grid;align-content:start;grid-template-columns:minmax(0,1fr)}.see svg{display:block;width:100%}
+.lad{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:0 20px 18px;font-size:14px}.lad i{display:block;height:54px}.lad div{line-height:1.3}.lad b{font-size:17px}.lad p{margin-top:5px}.see h3{font-size:15px;font-weight:700;padding:0 20px 6px}
+.out{padding:20px;display:grid;align-content:start;gap:12px}.de{display:flex;align-items:flex-end;gap:12px;line-height:1}.de b{font-size:76px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.de span{font-size:15px;line-height:1.35;padding-bottom:7px}
+.rx li{display:grid;grid-template-columns:34px minmax(0,1fr) 92px 74px;gap:0 10px;align-items:center;border-top:1px solid var(--line);padding:7px 0}.rx input{text-align:right}.rx b{font-size:17px}.rx .g{text-align:right;font-size:15px;font-variant-numeric:tabular-nums}.chip{display:inline-block;width:34px;height:34px;border-radius:50%;box-shadow:inset 0 0 0 1px #8888}
+.band{padding:26px 20px 30px;display:grid;gap:14px;grid-template-columns:minmax(0,1fr);border-top:1px solid var(--line)}.hd{display:flex;gap:8px 18px;flex-wrap:wrap;align-items:center}.hd h2{margin-right:auto}
+.cd li{display:grid;grid-template-columns:92px 74px minmax(0,1fr) 88px 96px auto;gap:4px 16px;align-items:center;border-top:1px solid var(--line);padding:8px 0}.cd .pr{display:flex;height:52px}.cd .pr i{flex:1}.cd .d{font-size:28px;font-weight:600;font-variant-numeric:tabular-nums}.mixb{display:flex;height:20px;box-shadow:inset 0 0 0 1px #8886;margin-top:3px}.mixb i{height:100%}.cd small{display:block;font-size:13px;color:var(--mut)}.cd .on{background:var(--fld)}
+#spec{display:block;width:100%}svg text{font-size:14px;fill:var(--mut);font-family:inherit}.two{display:grid;gap:26px;grid-template-columns:minmax(0,1fr)}.two>div{display:grid;gap:12px;align-content:start;grid-template-columns:minmax(0,1fr)}
+.il{background:var(--gray);color:var(--gi);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;padding:18px}.il div{font-size:14px;line-height:1.3}.il i{display:block;height:96px}.il i+i{margin-bottom:7px}.il b{font-size:24px;font-weight:600;display:block}
+table{border-collapse:collapse;width:100%;font-size:16px}th{text-align:left;font-size:14px;font-weight:500;color:var(--mut);padding:6px 12px 6px 0;white-space:nowrap;vertical-align:bottom}td{border-top:1px solid var(--line);padding:7px 12px 7px 0;vertical-align:middle}.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.nm{font-weight:700;white-space:nowrap}.nm .chip{vertical-align:middle;margin-right:9px}td input:not([type=checkbox]){min-width:74px;text-align:right}td input.tx{text-align:left;min-width:104px}td select{min-width:112px}
+.wt td{padding:10px 12px 10px 0}.wt .big{font-size:27px;font-weight:600}.wt tr.dn td{color:var(--mut)}
+.can{background:var(--gray);display:grid;place-items:center;padding:20px}.can svg{max-width:330px}
+.pg{padding:24px 20px 44px;display:grid;gap:30px;grid-template-columns:minmax(0,1fr);max-width:1400px;margin:auto}.pg section{display:grid;gap:14px;grid-template-columns:minmax(0,1fr);align-content:start}.row{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:12px;align-items:end}
+#sop{counter-reset:s;display:grid;gap:0 34px;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr))}#sop li{align-content:start;counter-increment:s;display:grid;grid-template-columns:40px minmax(0,1fr);border-top:1px solid var(--line);padding:11px 0}#sop li::before{content:counter(s);font-size:28px;font-weight:600;line-height:1.1;grid-row:1/3}#sop h3{font-size:17px}#sop p{font-size:15px}
+.tri{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:22px 20px 16px}.tri i{display:block;height:clamp(150px,27vw,380px)}.tri p{padding-top:8px;font-size:14px;line-height:1.35}.tri b{display:block;font-size:19px}
+.ad li{border-top:1px solid var(--line);padding:10px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center}.ad p{font-size:19px;font-weight:700}.ad small{font-size:14px;color:var(--mut)}
+dialog{border:0;padding:22px;width:min(720px,94vw);background:var(--bg);color:var(--ink);border-radius:4px}dialog::backdrop{background:#000a}dialog form{display:grid;gap:12px}textarea{min-height:150px;font-size:15px!important;font-weight:500!important}
+footer{padding:12px 20px 60px;font-size:14px;color:var(--mut);border-top:1px solid var(--line)}footer a{color:inherit}footer summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700;color:var(--ink)}footer li{padding:3px 0;max-width:88ch}
+#say{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#161617;color:#fff;border:1px solid #fff8;padding:11px 18px;border-radius:3px;z-index:50;font-size:15px;max-width:92vw;width:max-content}#say:empty{display:none}
+.vh{position:absolute;opacity:0;width:1px;height:1px}
+@media(min-width:700px){.top{grid-template-columns:300px minmax(0,1fr)}.in{grid-row:1/3}}
+@media(min-width:1000px){.two{grid-template-columns:repeat(2,minmax(0,1fr))}.wg{grid-template-columns:minmax(0,1fr) 330px}}
+@media(min-width:1180px){.top{grid-template-columns:300px minmax(0,1fr) 390px}.in{grid-row:auto}}
+@media(max-width:699px){.hd .seg{flex-wrap:wrap}.see{order:-2}.out{order:-1}h1{font-size:22px}header p{order:9;flex-basis:100%}#tabs button{font-size:16px}.cd li{grid-template-columns:64px 62px minmax(0,1fr) auto;gap:4px 10px}.cd .mx{grid-column:1/-1;grid-row:2}.cd .x{display:none}.il{grid-template-columns:repeat(3,minmax(0,1fr))}.wt .o{display:none}#bar .sp{display:none}.lad{padding-inline:16px;font-size:13px}.rx li{grid-template-columns:34px minmax(0,1fr) 86px 62px}td,th{padding-right:9px}.wt .big{font-size:22px}.wt th,.wt .nm{white-space:normal}}
+</style>
+<style id="gca-mobile">#gca-load{position:fixed;z-index:99999;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));margin:auto;max-width:460px;padding:12px 16px;border-radius:10px;background:#17191c;color:#fff;font:15px/1.6 system-ui,"Noto Sans TC",sans-serif;box-shadow:0 6px 24px #0005;text-align:center}#gca-load button{margin-left:12px;min-height:40px;padding:0 14px;border:0;border-radius:7px;background:#fff;color:#17191c;font:inherit;font-weight:700}@media print{#gca-load{display:none}}
+@media (max-width:820px),(pointer:coarse){
+button.lk,button.lnk,.seg>button,.tg>button,ul.pl button.b,.pick>button{min-height:44px!important}
+button.lk,button.lnk{min-width:40px!important}
+label.chk{min-height:44px!important}
+input[type=range]{min-height:44px!important;touch-action:pan-y}
+td>input[type=checkbox],li>input[type=checkbox],.rw>input[type=checkbox]{width:28px!important;height:28px!important;margin:7px!important;flex:none}
+details>summary{padding-block:10px!important}
+ul.src>li>a,ul.ck>li>a,.chk>a{display:inline-block!important;padding-block:10px!important}
+}</style>
+</head>
+<body>
+<header><h1>圖文系油墨配色</h1><p>國立臺灣藝術大學 圖文傳播藝術學系</p><button id="undo" type="button" disabled>復原</button></header>
+<nav id="tabs" role="tablist" aria-label="功能"></nav>
+<div id="bar"></div>
+<div id="demo" hidden><span>目前是示範資料：基墨光譜為電腦模擬，單價與庫存為假設值，請換成自己的展色量測後再用於生產。</span><button class="b" type="button" data-a="clear">建立自己的專色</button></div>
+<section id="mix"></section><section id="weigh" hidden></section><section id="fix" hidden></section><section id="lib" hidden></section>
+<dialog id="dlg" aria-labelledby="dlgT"><form method="dialog"><h2 id="dlgT"></h2><p class="hint" id="dlgH"></p><textarea id="paste" aria-label="量測資料" spellcheck="false"></textarea><div class="acts"><label class="b" for="pfile">選擇檔案<input class="vh" type="file" id="pfile" accept=".txt,.csv,.tsv,.cgats,.it8,text/plain,text/csv"></label><span class="hint">支援 CGATS、CSV，或直接從 Excel 貼上</span></div><div id="prev" role="status"></div><div class="acts"><button class="b go" type="button" id="useit" disabled>套用</button><button class="b" type="submit">取消</button></div></form></dialog>
+<footer><details><summary>計算方法與資料來源</summary><ul>
+<li>墨膜以有限厚度的 Kubelka–Munk 雙常數模型計算：每支基墨有各自的吸收係數 K 與散射係數 S，混合時依重量比例相加，再依膜重與底材反射率算出光譜。以白底與黑底展色反推 K、S 的做法，與 <a href="https://preserve.lehigh.edu/system/files/derivatives/coverpage/426420.pdf" target="_blank" rel="noopener">Lehigh 大學印刷油墨電腦配色論文</a>相同。</li>
+<li>介面反射採 Saunderson 修正，內部反射係數 0.6；d/8 SPIN 儀器另扣除 0.04 的表面反射，45°/0° 與 SPEX 不扣。兩個係數取自同一篇論文。</li>
+<li>只有 Lab 的資料，以 <a href="https://arxiv.org/pdf/1710.05732" target="_blank" rel="noopener">Burns 的 LHTSS 法</a>推估平滑光譜（本工具改用 D50 權重）。推估光譜可用於初步配方，準確度低於實測光譜，也無法判斷同色異譜。</li>
+<li>顏色以 CIE 1931 2 度觀察者與 D50 計算，400–700 nm、10 nm 間隔，權重依 ASTM E2022 方法計算；色差為 ΔE00。同色異譜列出同一組配方在 D65、A、F11 與 LED（CIE LED-B3）下的 ΔE00。</li>
+<li>補墨時，先求出讓模型重現實測色的批次修正係數，再找出加入量最少且能進入容許範圍的組合。</li>
+<li>量測、修正、再量測的流程，參考 <a href="https://www.xrite.com/blog/offset-printing-ink-formulation" target="_blank" rel="noopener">X-Rite 平版油墨配色說明</a>。模型假設各基墨固含量相近，並以重量計算；金屬、珠光與螢光墨超出此模型的適用範圍。</li></ul></details></footer>
+<p id="say" role="status"></p>
+<script type="application/octet-stream" id="glyphs"></script>
+<script src="../../lib/pdf-lib-45ad811f.js"></script>
+<script>{
+/* ===== 計算核心：光譜、色差、Kubelka–Munk 墨膜、配方搜尋、補墨 ===== */
+const N = 31, WL = Array.from({ length: N }, (_, i) => 400 + i * 10), clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+/* 2 度觀察者、400–700 nm、10 nm 的三刺激值權重（ASTM E2022 方法，由 CIE 光源與配色函數計算；400 以下與 700 以上併入兩端） */
+const WT = {"D50":[[0.0759,0.2332,0.7747,1.6186,2.4513,2.7718,2.4983,1.7179,0.8601,0.2831,0.0399,0.0883,0.5937,1.5889,2.8002,4.2042,5.6573,7.135,8.5331,9.2692,9.8333,9.4643,8.0063,5.9321,4.1684,2.6113,1.5414,0.8537,0.4332,0.1944,0.1913],[0.0021,0.0062,0.0228,0.0664,0.1623,0.3127,0.514,0.7984,1.2384,1.841,2.9473,4.6325,6.591,8.3016,9.1993,9.645,9.4717,8.9054,8.1051,6.8388,5.8367,4.7511,3.5718,2.4457,1.6282,0.9851,0.57,0.3124,0.1574,0.0703,0.069],[0.359,1.1103,3.7218,7.9013,12.3008,14.6184,14.3381,11.3036,7.3016,4.1319,2.4657,1.4465,0.737,0.4006,0.1965,0.0847,0.0368,0.0197,0.0149,0.0104,0.0073,0.0035,0.0016,0.0005,0.0002,0.0,-0.0,0.0,0.0,0.0,0.0]],"D65":[[0.1306,0.3756,1.1999,2.3961,3.4178,3.6987,3.2273,2.1488,1.0424,0.3327,0.0455,0.098,0.6367,1.6665,2.8836,4.2504,5.6259,6.9877,8.2136,8.7298,9.0147,8.4915,7.0504,5.1241,3.5158,2.1673,1.2521,0.6784,0.3407,0.1534,0.151],[0.0037,0.01,0.0355,0.0984,0.2261,0.4173,0.6642,0.998,1.5013,2.1637,3.3521,5.129,7.0763,8.7076,9.4736,9.7518,9.4191,8.7217,7.8017,6.4419,5.3511,4.2625,3.1452,2.1126,1.3732,0.8175,0.463,0.2483,0.1238,0.0555,0.0545],[0.6182,1.7883,5.7654,11.6975,17.1502,19.5057,18.5203,14.1365,8.8498,4.8559,2.8023,1.6019,0.7913,0.4197,0.2023,0.0856,0.0366,0.0193,0.0144,0.0098,0.0067,0.0032,0.0014,0.0004,0.0001,0.0,-0.0,0.0,0.0,0.0,0.0]],"A":[[0.0234,0.0701,0.2725,0.644,0.9242,1.0358,1.0168,0.7792,0.4283,0.1598,0.0243,0.0588,0.428,1.2096,2.3134,3.7349,5.5108,7.5734,9.7175,11.5829,12.7058,12.6707,11.3465,9.0096,6.5512,4.345,2.6262,1.4566,0.794,0.4064,0.4297],[0.0006,0.0018,0.008,0.0265,0.0608,0.1166,0.2095,0.3621,0.618,1.0391,1.8017,3.0911,4.7558,6.32,7.5989,8.5708,9.2192,9.4561,9.2236,8.5426,7.5469,6.3597,5.0613,3.7155,2.5593,1.6392,0.9713,0.5331,0.2885,0.1469,0.1552],[0.111,0.3334,1.3091,3.1444,4.636,5.4622,5.8393,5.1288,3.6393,2.3318,1.5129,0.9623,0.533,0.3054,0.1622,0.0754,0.0359,0.021,0.017,0.013,0.0095,0.0047,0.0023,0.0008,0.0003,0.0,-0.0,0.0,0.0,0.0,0.0]],"F11":[[0.0536,0.0971,0.0636,2.6368,3.8827,1.5293,1.3194,0.7301,0.4588,0.3163,0.0202,0.0062,-0.0184,-0.0158,8.717,10.3989,1.2714,1.163,6.6217,8.5778,6.8282,26.2876,13.943,4.0556,0.9127,0.5373,0.2987,0.0975,0.0462,0.0281,0.0353],[0.0015,0.0026,-0.0022,0.1243,0.2352,0.1815,0.2722,0.3026,0.8073,1.8627,1.1306,0.5162,0.2246,0.7289,26.3156,25.5937,1.8873,1.3887,6.1147,6.4959,4.0357,13.0423,6.3584,1.6391,0.3534,0.2013,0.1106,0.0357,0.0168,0.0102,0.0127],[0.2542,0.4614,0.2807,12.9643,19.3695,8.1124,7.5715,4.7407,4.1193,4.3431,1.0277,0.1288,0.0382,0.0571,0.4787,0.2818,-0.0033,0.0021,0.0112,0.0101,0.005,0.0089,0.0031,0.0002,0.0,0.0,-0.0,0.0,0.0,0.0,0.0]],"LED":[[-0.0004,0.0005,0.1136,0.8622,2.9642,4.0456,2.1346,0.8067,0.3332,0.1443,0.027,0.0699,0.5002,1.3939,2.6416,4.2233,6.1223,8.1835,10.1295,11.5661,11.9628,10.9491,8.7109,5.9388,3.582,1.9128,0.9053,0.3844,0.1576,0.0602,0.0362],[0.0,-0.0001,0.0025,0.0335,0.2051,0.4547,0.4266,0.3723,0.4947,0.9659,1.9802,3.62,5.5628,7.2848,8.6747,9.69,10.2416,10.2188,9.6153,8.531,7.1071,5.497,3.8855,2.4485,1.3988,0.7212,0.3346,0.1406,0.0573,0.0218,0.0131],[-0.0022,0.0017,0.5408,4.1999,14.9214,21.315,12.1812,5.3195,2.8706,2.1404,1.6596,1.13,0.6252,0.352,0.185,0.0853,0.0398,0.0227,0.0177,0.013,0.009,0.0041,0.0017,0.0005,0.0001,0.0,-0.0,0.0,0.0,0.0,0.0]]};
+const ILN = { D50: 'D50 看樣台', D65: 'D65 日光', A: 'A 鎢絲燈', F11: 'F11 三波長燈管', LED: 'LED 4000K' }, ILS = Object.keys(ILN), WPS = Object.fromEntries(ILS.map(k => [k, WT[k].map(v => v.reduce((a, b) => a + b, 0))])), WP = WPS.D50;
+const lab2xyz = ([L, a, b]) => { const y = (L + 16) / 116, g = t => t > 6 / 29 ? t ** 3 : (t - 4 / 29) * 108 / 841; return [g(y + a / 500) * WP[0], g(y) * WP[1], g(y - b / 200) * WP[2]]; };
+const fLab = u => u > (6 / 29) ** 3 ? Math.cbrt(u) : u * 841 / 108 + 4 / 29;
+const xyzOf = (R, il = 'D50') => WT[il].map(w => { let s = 0; for (let i = 0; i < N; i++) s += w[i] * R[i]; return s; });
+const labOf = (R, il = 'D50') => { const X = xyzOf(R, il), w = WPS[il], x = fLab(X[0] / w[0]), y = fLab(X[1] / w[1]), z = fLab(X[2] / w[2]); return [116 * y - 16, 500 * (x - y), 200 * (y - z)]; };
+const de76 = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+/* CIEDE2000（kL=kC=kH=1），依 Sharma、Wu、Dalal 2005 */
+function de00([L1, a1, b1], [L2, a2, b2]) {
+  const R = Math.PI / 180, c7 = c => Math.sqrt(c ** 7 / (c ** 7 + 25 ** 7)), G = .5 * (1 - c7((Math.hypot(a1, b1) + Math.hypot(a2, b2)) / 2));
+  const A1 = a1 * (1 + G), A2 = a2 * (1 + G), C1 = Math.hypot(A1, b1), C2 = Math.hypot(A2, b2), hue = (a, b) => a || b ? (Math.atan2(b, a) / R + 360) % 360 : 0, h1 = hue(A1, b1), h2 = hue(A2, b2);
+  const zero = C1 * C2 === 0; let dh = zero ? 0 : h2 - h1; if (dh > 180) dh -= 360; else if (dh < -180) dh += 360;
+  const dL = L2 - L1, dC = C2 - C1, dH = 2 * Math.sqrt(C1 * C2) * Math.sin(dh / 2 * R), Lm = (L1 + L2) / 2, Cm = (C1 + C2) / 2;
+  let hm = h1 + h2; if (!zero) hm = Math.abs(h1 - h2) <= 180 ? hm / 2 : hm < 360 ? (hm + 360) / 2 : (hm - 360) / 2;
+  const T = 1 - .17 * Math.cos((hm - 30) * R) + .24 * Math.cos(2 * hm * R) + .32 * Math.cos((3 * hm + 6) * R) - .2 * Math.cos((4 * hm - 63) * R), q = (Lm - 50) ** 2;
+  const l = dL / (1 + .015 * q / Math.sqrt(20 + q)), c = dC / (1 + .045 * Cm), h = dH / (1 + .015 * Cm * T), rt = -Math.sin(60 * Math.exp(-(((hm - 275) / 25) ** 2)) * R) * 2 * c7(Cm);
+  return Math.sqrt(l * l + c * c + h * h + rt * c * h);
+}
+/* 目標 p → 實測 q 的明度、彩度、色相差（CIELAB 定義） */
+const parts = (p, q) => { const c = Math.hypot(p[1], p[2]), d = Math.hypot(q[1], q[2]), da = q[1] - p[1], db = q[2] - p[2], dC = d - c, s = p[1] * q[2] - p[2] * q[1]; return { dL: q[0] - p[0], da, db, dC, dH: Math.sign(s) * Math.sqrt(Math.max(0, da * da + db * db - dC * dC)), dCh: Math.hypot(da, db) }; };
+/* 螢幕預覽：D50 → D65（Bradford）→ sRGB */
+function labCss(lab) {
+  const [X, Y, Z] = lab2xyz(lab).map(v => v / 100), x = .9555766 * X - .0230393 * Y + .0631636 * Z, y = -.0282895 * X + 1.0099416 * Y + .0210077 * Z, z = .0122982 * X - .020483 * Y + 1.3299098 * Z;
+  return `rgb(${[3.2404542 * x - 1.5371385 * y - .4985314 * z, -.969266 * x + 1.8760108 * y + .041556 * z, .0556434 * x - .2040259 * y + 1.0572252 * z].map(v => Math.round(255 * Math.min(1, Math.max(0, v <= .0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - .055))))})`;
+}
+const okLab = v => Array.isArray(v) && v.length === 3 && v.every(Number.isFinite), okR = v => Array.isArray(v) && v.length === N && v.every(x => Number.isFinite(x) && x >= 0 && x <= 2);
+/* 解線性方程組（部分選主元） */
+function lin(A, b) { const n = b.length, M = A.map((r, i) => [...r, b[i]]); for (let i = 0; i < n; i++) { let p = i; for (let r = i + 1; r < n; r++) if (Math.abs(M[r][i]) > Math.abs(M[p][i])) p = r; if (Math.abs(M[p][i]) < 1e-14) return null; [M[i], M[p]] = [M[p], M[i]]; for (let r = i + 1; r < n; r++) { const f = M[r][i] / M[i][i]; if (f) for (let c = i; c <= n; c++) M[r][c] -= f * M[i][c]; } } const x = Array(n); for (let i = n - 1; i >= 0; i--) { let s = M[i][n]; for (let c = i + 1; c < n; c++) s -= M[i][c] * x[c]; x[i] = s / M[i][i]; } return x; }
+/* 只有 Lab 時推估平滑光譜（Burns 的 LHTSS 法，改用 D50 權重） */
+const RC = new Map();
+function recover(lab) {
+  const key = lab.join(); if (RC.has(key)) return RC.get(key); const T = WT.D50.map(r => r.map(v => v / 100)), t = lab2xyz(lab).map(v => v / 100), z = Array(N).fill(0), l = [0, 0, 0]; let out = null;
+  for (let it = 0; it < 80; it++) {
+    const th = z.map(Math.tanh), s2 = th.map(v => 1 - v * v), TL = z.map((_, i) => T[0][i] * l[0] + T[1][i] * l[1] + T[2][i] * l[2]), F = [], J = [];
+    for (let i = 0; i < N; i++) { const e = !i || i === N - 1, d = e ? 2 : 4, r = Array(N + 3).fill(0); r[i] = d - s2[i] * th[i] * TL[i]; if (i) r[i - 1] = -2; if (i < N - 1) r[i + 1] = -2; for (let k = 0; k < 3; k++) r[N + k] = s2[i] / 2 * T[k][i]; J.push(r); F.push(d * z[i] - (i ? 2 * z[i - 1] : 0) - (i < N - 1 ? 2 * z[i + 1] : 0) + s2[i] / 2 * TL[i]); }
+    for (let k = 0; k < 3; k++) { J.push([...T[k].map((v, i) => v * s2[i] / 2), 0, 0, 0]); F.push(T[k].reduce((s, v, i) => s + v * (th[i] + 1) / 2, 0) - t[k]); }
+    if (Math.max(...F.map(Math.abs)) < 1e-9) { out = z.map(v => (Math.tanh(v) + 1) / 2); break; } const d = lin(J, F.map(v => -v)); if (!d || !d.every(Number.isFinite)) break; const m = Math.min(1, 3 / Math.max(...d.slice(0, N).map(Math.abs))); for (let i = 0; i < N; i++) z[i] += m * d[i]; for (let k = 0; k < 3; k++) l[k] += m * d[N + k];
+  } RC.set(key, out); return out;
+}
+/* 介面反射修正（Saunderson）：量測值 ↔ 墨膜內部反射率 */
+let K1 = 0, K2 = .6; const inn = R => clamp((R - K1) / (1 - K1 - K2 + K2 * R), 1e-4, .9999), outr = r => K1 + (1 - K1) * (1 - K2) * r / (1 - K2 * r);
+/* 有限厚度 Kubelka–Munk：整層吸收 K、散射 S，底材反射率 g（皆為內部值） */
+function layer(K, S, g) { const p = Math.sqrt(K * (K + 2 * S)), pc = p < 1e-5 ? 1 : p / Math.tanh(p), t = K + S; return (S - g * (t - pc)) / (t - g * S + pc); }
+/* 單一波長：由白底、黑底兩個反射率解 K、S */
+function twoBack(Rw, Rk, gw, gk) { if (Rk - gk < .0015) return null; if (Rw - Rk < 4e-4) { const R = (Rw + Rk) / 2, a = (1 + R * R) / (2 * R), S = 3 / Math.sqrt(a * a - 1); return [S * (a - 1), S]; } /* 完全遮蔽 */ const d = (Rw + gw) * (Rk - gk) - (Rk + gk) * (Rw - gw); if (Math.abs(d) < 1e-9) return null; const p = 1 + Rw * gw, q = 1 + Rk * gk, a = (p * (Rk - gk) - q * (Rw - gw)) / d, U = ((Rw + gw) * q - (Rk + gk) * p) / d; if (!(a > 1)) return null; const b = Math.sqrt(a * a - 1), u = U / b; if (!(u > 1)) return null; const S = .5 * Math.log((u + 1) / (u - 1)) / b; return Number.isFinite(S) ? [S * (a - 1), S] : null; }
+/* 已知 S，由白底反射率解 K */
+function kOf(R, S, g) { if (layer(0, S, g) <= R) return 0; let a = 0, b = 30; for (let i = 0; i < 44; i++) { const m = (a + b) / 2; if (layer(m, S, g) > R) a = m; else b = m; } return (a + b) / 2; }
+/* 基墨特性：每 1 g/m² 的 K、S。黑底量測優先；否則以遮蔽率（黑底 Y ÷ 白底 Y）推估均勻的 S */
+function derive(k, cfg) {
+  const est = !okR(k.r), m = est ? okLab(k.lab) ? recover(k.lab) : null : k.r; if (!m) return null; const gw = cfg.paper.map(inn), gk = inn(cfg.black / 100), w = k.gsm || cfg.gsm, R = m.map(inn), K = [], S = [];
+  if (okR(k.rk)) { for (let i = 0; i < N; i++) { const q = twoBack(R[i], inn(k.rk[i]), gw[i], gk); if (q) { K.push(q[0] / w); S.push(q[1] / w); } else { K.push(kOf(R[i], 0, gw[i]) / w); S.push(0); } } return { K, S, est, both: true }; }
+  const at = s => R.map((r, i) => kOf(r, s, gw[i])), con = s => { const kk = at(s), wy = WT.D50[1]; let a = 0, b = 0; for (let i = 0; i < N; i++) { a += wy[i] * outr(layer(kk[i], s, gk)); b += wy[i] * outr(layer(kk[i], s, gw[i])); } return a / b; }; let s = 0; const op = clamp((k.op || 0) / 100, 0, .97);
+  if (op > con(0) + .002) { let a = 0, b = 20; for (let i = 0; i < 26; i++) { const c = (a + b) / 2; if (con(c) < op) a = c; else b = c; } s = (a + b) / 2; } return { K: at(s).map(v => v / w), S: Array(N).fill(s / w), est, both: false };
+}
+/* 混合：mix 為 [[特性, 重量比]]，f 為批次修正係數 */
+function blend(mix, f) { const K = new Float64Array(N), S = new Float64Array(N); let t = 0; for (const [, c] of mix) t += c; for (const [q, c] of mix) for (let i = 0; i < N; i++) { K[i] += q.K[i] * c / t; S[i] += q.S[i] * c / t; } if (f) for (let i = 0; i < N; i++) K[i] *= f[i]; return { K, S }; }
+const film = (q, w, g) => { const R = Array(N); for (let i = 0; i < N; i++) R[i] = outr(layer(q.K[i] * w, q.S[i] * w, g[i])); return R; };
+
+/* ---------- 搜尋：對每一種基墨組合解出比例 ---------- */
+/* 殘差以目標色為中心加權（彩度愈高容許愈寬），收斂後再以 ΔE00 微調 */
+function resid(t) { const C = Math.hypot(t[1], t[2]), sc = 1 + .045 * C, sh = 1 + .015 * C, u = C > 1 ? [t[1] / C, t[2] / C] : [1, 0]; return l => { const a = l[1] - t[1], b = l[2] - t[2]; return [l[0] - t[0], (a * u[0] + b * u[1]) / sc, (b * u[0] - a * u[1]) / sh]; }; }
+/* 對數變數的 Levenberg–Marquardt，保證比例為正 */
+function lm(fn, x, it = 14) {
+  let r = fn(x), e = r.reduce((s, v) => s + v * v, 0), mu = .3; const n = x.length;
+  for (let k = 0; k < it && e > 1e-4; k++) {
+    const J = x.map((_, j) => { const y = [...x]; y[j] += .01; return fn(y).map((v, i) => (v - r[i]) / .01); }), A = x.map((_, a) => x.map((_, b) => J[a].reduce((s, v, i) => s + v * J[b][i], 0))), g = x.map((_, a) => -J[a].reduce((s, v, i) => s + v * r[i], 0)); let ok = false;
+    for (let q = 0; q < 4; q++) { const d = lin(A.map((row, a) => row.map((v, b) => a === b ? v * (1 + mu) + 1e-6 + mu * .02 : v)), g); if (!d) break; const y = x.map((v, i) => clamp(v + clamp(d[i], -2, 2), -11, 3)), s = fn(y), f = s.reduce((a, v) => a + v * v, 0); if (f < e) { const gain = e - f; x = y; r = s; e = f; mu = Math.max(1e-4, mu * .25); ok = gain > 1e-7; break; } mu *= 5; } if (!ok) break;
+  } return { x, e };
+}
+const combos = (L, k) => { const o = [], go = (s, c) => { if (c.length === k) return void o.push(c); for (let i = s; i < L.length; i++) go(i + 1, [...c, L[i]]); }; go(0, []); return o; };
+/* inks：[{id,q,price,stock,clear}]；clear 為沖淡劑（透明白），用來補足 100% */
+function search(o) {
+  const { target, gsm, g, inks, maxN, must, minPct, f } = o, clear = inks.find(k => k.clear), col = inks.filter(k => k !== clear), rs = resid(target), out = [];
+  const pred = c => labOf(film(blend(c.map((v, i) => [c.K[i].q, v]), f), gsm, g)), mk = (ks, v) => { v.K = ks; return v; };
+  for (let n = 1; n <= Math.min(maxN, col.length); n++) for (const ks of combos(col, n)) {
+    if (must && must !== (clear && clear.id) && !ks.some(k => k.id === must)) continue; const all = clear ? [...ks, clear] : ks, fn = x => { const c = x.map(Math.exp), s = c.reduce((a, b) => a + b, 0), over = clear ? Math.max(0, s - 1) : s - 1; if (clear) c.push(Math.max(0, 1 - s)); return [...rs(pred(mk(all, c))), over * (clear ? 40 : 6)]; };
+    let b = null; for (const s of clear ? [.25, .9] : [1]) { const r = lm(fn, ks.map(() => Math.log(s / n)), n > 3 ? 11 : 14); if (!b || r.e < b.e) b = r; if (b.e < .01) break; }
+    let c = b.x.map(Math.exp); const s = c.reduce((a, v) => a + v, 0); if (clear) { if (s > 1) c = c.map(v => v / s); c.push(Math.max(0, 1 - s)); } else c = c.map(v => v / s); if (c.slice(0, n).some(v => v < minPct / 100)) continue; out.push({ ks: all, c, de: de00(target, pred(mk(all, c))) });
+  }
+  out.sort((a, b) => a.de - b.de); const best = out.length ? out[0].de : 0, keep = out.filter((q, i) => i < 14 || q.de < Math.max(1, best + .6)).slice(0, 60);
+  for (const q of keep) { /* 兩兩移動比例，直接以 ΔE00 收斂 */ let st = q.de > .3 ? .02 : .004; const n = q.c.length; for (let it = 0; it < 26 && st > 2e-5 && q.de > .02; it++) { let hit = false; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { if (i === j) continue; const d = Math.min(st, q.c[j]); if (d <= 0 || (!q.ks[j].clear && q.c[j] - d < minPct / 100)) continue; const c = [...q.c]; c[i] += d; c[j] -= d; const e = de00(target, pred(mk(q.ks, c))); if (e < q.de - 1e-6) { q.c = c; q.de = e; hit = true; } } if (!hit) st /= 2.2; } }
+  return keep.map(q => ({ items: q.ks.map((k, i) => ({ id: k.id, c: q.c[i] })).filter(v => v.c > 5e-5), de: q.de })).sort((a, b) => a.de - b.de).filter((q, _, L) => !L.some(p => p !== q && p.items.length < q.items.length && p.de <= q.de + .05 && p.items.every(i => q.items.some(j => j.id === i.id)))); /* 去掉多加一支墨卻沒有改善的組合 */
+}
+/* 達不到目標時，找出需要的膜重；回傳倍率與該膜重下的色差 */
+function needFilm(items, target, gsm, g, f) { const q = blend(items, f); let b = { t: 1, de: 1e9 }; for (let t = .4; t <= 3.001; t += .02) { const de = de00(target, labOf(film(q, gsm * t, g))); if (de < b.de) b = { t, de }; } return b; }
+
+/* ---------- 補墨 ---------- */
+/* 批次修正係數 f(λ)：讓模型在目前配方下重現量測值。有光譜時逐波長求解；只有 Lab 時以藍、綠、紅三個平滑區段求解 */
+const BS = [450, 545, 620].map((c, k) => WL.map(w => { const t = [450, 545, 620], a = t[k - 1], b = t[k + 1]; if (w <= c) return a ? clamp((w - a) / (c - a), 0, 1) : 1; return b ? clamp((b - w) / (b - c), 0, 1) : 1; }));
+function calib(q, w, g, meas) {
+  if (okR(meas.r)) { const f = WL.map((_, i) => { const k = kOf(inn(meas.r[i]), q.S[i] * w, g[i]); return q.K[i] * w > 1e-3 ? clamp(k / (q.K[i] * w), .1, 10) : 1; }); return { f, de: de00(meas.lab, labOf(film({ K: q.K.map((v, i) => v * f[i]), S: q.S }, w, g))) }; }
+  const F = u => WL.map((_, i) => Math.exp(u[0] * BS[0][i] + u[1] * BS[1][i] + u[2] * BS[2][i])), at = u => { const f = F(u); return labOf(film({ K: q.K.map((v, i) => v * f[i]), S: q.S }, w, g)); }; let u = [0, 0, 0], l = at(u), e = de76(l, meas.lab);
+  for (let k = 0; k < 40 && e > 1e-4; k++) { const J = [0, 1, 2].map(r => [0, 1, 2].map(c => { const v = [...u]; v[c] += .002; return (at(v)[r] - l[r]) / .002; })), d = lin(J.map((r, i) => r.map((v, c) => v + (i === c ? 1e-9 : 0))), l.map((v, i) => meas.lab[i] - v)); if (!d) break; let s = 1, ok = false; for (let h = 0; h < 8; h++) { const v = u.map((x, i) => clamp(x + s * clamp(d[i], -1, 1), -2.3, 2.3)), m = at(v), n = de76(m, meas.lab); if (n < e) { u = v; l = m; e = n; ok = true; break; } s /= 2; } if (!ok) break; } return { f: F(u), de: de00(meas.lab, l) };
+}
+/* 批次 base（已含修正）加入 a＝相對批次重量的補墨比例 */
+function addTo(base, add) { let t = 1; for (const [, a] of add) t += a; const K = new Float64Array(N), S = new Float64Array(N); for (let i = 0; i < N; i++) { let k = base.K[i], s = base.S[i]; for (const [q, a] of add) { k += q.K[i] * a; s += q.S[i] * a; } K[i] = k / t; S[i] = s / t; } return { K, S }; }
+function correct(o) {
+  const { base, target, gsm, g, inks, cap, tol } = o, rs = resid(target), at = (ks, a) => labOf(film(addTo(base, ks.map((k, i) => [k.q, a[i]])), gsm, g)), out = [], goal = tol * .35, score = (de, t) => Math.max(de, goal) + t * 4;
+  for (let n = 1; n <= 3; n++) for (const ks of combos(inks, n)) {
+    const fn = x => { const a = x.map(Math.exp), t = a.reduce((s, v) => s + v, 0); return [...rs(at(ks, a)), Math.max(0, t - cap) * 60, t * .8]; }; const r = lm(fn, ks.map(() => Math.log(.02)), 12); let a = r.x.map(Math.exp), t = a.reduce((s, v) => s + v, 0); if (t > cap) { a = a.map(v => v * cap / t); t = cap; } if (a.some(v => v < 1e-3)) continue; const de = de00(target, at(ks, a)); out.push({ ks, a, t, de, s: score(de, t) + n * .15 });
+  }
+  out.sort((p, q) => p.s - q.s); const keep = out.slice(0, 30);
+  for (const q of keep) { let st = .1; for (let it = 0; it < 24 && st > .002; it++) { let hit = false; for (let i = 0; i < q.a.length; i++) for (const m of [1 + st, 1 - st]) { const a = [...q.a]; a[i] *= m; const t = a.reduce((s, v) => s + v, 0); if (t > cap || a[i] < 1e-3) continue; const de = de00(target, at(q.ks, a)), s = score(de, t) + a.length * .15; if (s < q.s - 1e-6) { Object.assign(q, { a, t, de, s }); hit = true; } } if (!hit) st /= 2; } }
+  return keep.sort((p, q) => p.s - q.s).map(q => ({ add: q.ks.map((k, i) => ({ id: k.id, a: q.a[i] })), t: q.t, de: q.de }));
+}
+/* 用墨估算（kg） */
+const needKg = j => j.w * j.h / 1e6 * j.cov / 100 * j.qty * (1 + j.waste / 100) * j.gsm / 1000 + j.loss;
+/* 目標 p → 實測 q 的偏差文字 */
+function feel(aim, q) { const r = parts(aim, q), c = Math.hypot(aim[1], aim[2]), w = []; if (Math.abs(r.dL) >= .5) w.push(r.dL > 0 ? '偏亮' : '偏暗'); if (c > 12) { if (Math.abs(r.dC) >= .7) w.push(r.dC > 0 ? '彩度偏高' : '彩度偏低'); if (Math.abs(r.dH) >= .7) { const h = Math.atan2(aim[2], aim[1]) * 180 / Math.PI, n = (h + (r.dH > 0 ? 90 : -90) + 720) % 360; w.push('色相偏' + ['紅', '黃', '綠', '藍'][Math.floor((n + 45) / 90) % 4]); } } else { if (Math.abs(r.da) >= .5) w.push(r.da > 0 ? '偏紅' : '偏綠'); if (Math.abs(r.db) >= .5) w.push(r.db > 0 ? '偏黃' : '偏藍'); } return w.join('、') || '各方向差異都很小'; }
+
+/* ===== 示範資料：以吸收帶模擬的基墨光譜，並非任何廠牌的實測值 ===== */
+const sgm = (w, c, s) => 1 / (1 + Math.exp((w - c) / s)), gau = (w, c, s) => Math.exp(-(((w - c) / s) ** 2) / 2), rd = v => +v.toFixed(4);
+const PAPER0 = WL.map(w => rd(.885 - .1 * gau(w, 400, 16) + .03 * gau(w, 440, 22) - .006 * gau(w, 600, 60)));
+/* 名稱, 顏色吸收 K(λ)（1.5 g/m² 整層）, 散射 S, 單價, 庫存 kg */
+const BASE0 = [
+  ['黃', w => 1.37 * sgm(w, 485.5, 10.3) + .014, .02, 420, 25], ['橘', w => 1.54 * sgm(w, 557, 4.8) + .021, .03, 680, 10], ['暖紅', w => 1.48 * sgm(w, 570, 7.5) * (1 - .41 * gau(w, 430, 30)) + .01, .03, 720, 10],
+  ['寶紅', w => 2.03 * gau(w, 524, 37) + .53 * gau(w, 447, 40) + .01, .02, 560, 20], ['桃紅', w => 1.72 * gau(w, 521, 36) + .05 * gau(w, 437, 40) + .01, .015, 980, 8], ['紫', w => 1.31 * gau(w, 539, 45) + .03 * gau(w, 418, 40) + .01, .015, 1150, 5],
+  ['藍紫', w => 1.42 * gau(w, 563, 57) + .03 * gau(w, 437, 40) + .01, .015, 1080, 5], ['深藍', w => 1.64 * gau(w, 580, 67) + .11 * gau(w, 443, 40) + .01, .015, 760, 10], ['青藍', w => 1.64 * gau(w, 641, 58) + .15 * gau(w, 407, 40) + .01, .015, 460, 25],
+  ['綠', w => 1.38 * gau(w, 621, 42) + .71 * gau(w, 422, 40) + .01, .02, 640, 10], ['黑', w => 1.55 + .1 * gau(w, 440, 60), .01, 380, 20], ['透明白', () => .0025, .004, 300, 40, 'clear'], ['不透明白', w => .004 + .5 * sgm(w, 398, 6), 1.1, 390, 20, 'white'],
+];
+const demoInks = () => { const g = PAPER0.map(inn), k = inn(.006); return BASE0.map(([n, K, s, price, stock, kind], i) => { const at = b => WL.map((w, j) => rd(outr(layer(K(w), s * (kind === 'white' ? 1 : 1 + .3 * gau(w, 420, 60)), b === null ? k : b[j])))); return { id: 'b' + i, name: n, kind: kind || 'ink', r: at(g), rk: at(null), lab: null, op: 0, gsm: 0, price, stock, on: kind !== 'white', lot: '' }; }); };
+/* 示範目標：以略為不同的顏料模擬的量測樣，因此會出現少量同色異譜 */
+const demoTarget = () => { const g = PAPER0.map(inn), r = WL.map((w, i) => rd(outr(layer(1.02 * gau(w, 630, 50) + .2 * gau(w, 690, 30) + .3 * gau(w, 416, 32) + .085, .02, g[i])))); return { name: '孔雀青', r, lab: labOf(r).map(v => +v.toFixed(2)) }; };
+
+/* ===== 輸出：配方單 PDF、CSV。字形內嵌（Type 3），免裝字型且可搜尋、複製 ===== */
+const MM = 72 / 25.4, F3 = v => String(+(+v).toFixed(3)), esc = v => String(v ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+let FONT = null; const GC = new Map();
+/* 內嵌字形補上數學符號 */
+const EXTRA = { 'µ': [146, 'm20,-48l0,174l20,0l0,-78q0,-17 8,-8q8,-8 15,0q16,0 9,9q8,10 0,18l0,74l21,0l0,-97q0,-7 2,-3q2,-3 4,0q1,0 2,0q2,1 3,1l0,-16q-5,-3 -4,-1q-4,-1 -4,0q-8,0 -4,4q-5,5 -2,8q-5,-8 -8,-5q-9,-4 -11,0q-11,0 -8,4q-8,5 -5,8l0,-62z'], '²': [92, 'm30,88l48,0l0,-13l-67,0l0,12q3,4 7,6q39,34 0,11q0,7 -6,5q-6,4 -9,0q-6,0 -7,-2q-7,-1 -8,-4l0,13q9,4 7,1q8,2 6,0q17,0 9,-8q10,-7 0,-12q0,-16 -37,-32q-6,-5 -4,-3z'], '³': [92, 'm59,126q10,-2 6,-6q6,-6 0,-10q0,-14 -11,-7q-11,-8 -20,0q-6,0 -7,2q-7,1 -8,2l0,14q6,-4 7,-1q6,-1 8,0q12,0 7,4q6,4 0,8q0,9 -6,4q-6,4 -12,0l-10,0l0,12l11,0q10,0 6,4q5,3 0,7q0,7 -5,3q-6,3 -11,0q-4,0 -6,-1q-6,-1 -9,-2l0,13q8,2 8,1q7,1 6,0q16,0 10,-7q9,-7 0,-11q0,-7 -5,-6q-5,-5 -9,-2z'], '÷': [193, 'm83,127l27,0l0,-27l-27,0zm0,-56l27,0l0,-27l-27,0zm-59,65l144,0l0,-19l-144,0z'], 'Δ': [160, 'm10,0l62,184l16,0l62,-184zm-112,20l84,0l-42,130z'], '≤': [142, 'm126,176l0,-22l-88,-38l88,-38l0,-22l-110,50l0,20zm0,-84l110,0l0,-20l-110,0z'], '−': [142, 'm16,102l110,0l0,-21l-110,0z'], '≥': [142, 'm16,176l110,-50l0,-20l-110,-50l0,22l88,38l-88,38zm0,-112l110,0l0,-20l-110,0z'], '✓': [220, 'm30,92l18,18l44,-46l96,108l18,-16l-112,-130z'] };
+const glyphs = s => [...String(s)].map(c => /\s/.test(c) ? [c === '\u3000' ? 250 : 56, ''] : (FONT && (FONT[c] || FONT['□'])) || [140, '']), textW = (s, z) => glyphs(s).reduce((a, g) => a + g[0], 0) * z / 250;
+function parseGlyph(d) {
+  if (GC.has(d)) return GC.get(d); const out = []; let x = 0, y = 0;
+  for (const m of d.matchAll(/([mlqcz])([^mlqcz]*)/g)) {
+    const v = m[2] ? m[2].trim().split(/[ ,]+/).map(Number) : [], q = [], a = x, b = y; for (let i = 0; i < v.length; i += 2) { x += v[i]; y += v[i + 1]; q.push(x, y); }
+    if (m[1] === 'z') out.push(['Z']); else if (m[1] === 'q') out.push(['C', a + (q[0] - a) * 2 / 3, b + (q[1] - b) * 2 / 3, q[2] + (q[0] - q[2]) * 2 / 3, q[3] + (q[1] - q[3]) * 2 / 3, q[2], q[3]]); else out.push([m[1].toUpperCase(), ...q]);
+  } GC.set(d, out); return out;
+}
+const ZH_INK = { k: '0 0 0 1', g: '0 0 0 0.6', w: '0 0 0 0', m: '0 1 0 0', l: '0 0 0 0.22' };
+async function sheetDoc(title, PW, PH) {
+  const { PDFDocument, PDFName } = PDFLib, doc = await PDFDocument.create(), cx = doc.context, N = s => PDFName.of(s); doc.setTitle(title); doc.setCreator('圖文系油墨配色');
+  const code = new Map(), pages = []; let ops = []; const n = (...v) => v.map(a => F3(a * MM)).join(' '), codeOf = c => { if (!code.has(c)) code.set(c, code.size); const i = code.get(c); return [Math.floor(i / 220), i % 220 + 32]; };
+  const D = {
+    y: 0, PW, PH, T(s, x, z, a = 0, c = 'k', yy = D.y) { s = String(s ?? ''); if (!s) return; const x0 = x - textW(s, z) * a; let o = '', f = -1; for (const ch of s) { const [k, q] = codeOf(ch); if (k !== f) { o += `${f < 0 ? '' : '> Tj '}/T${k} ${F3(z * MM)} Tf <`; f = k; } o += q.toString(16).padStart(2, '0'); } ops.push(`${ZH_INK[c]} k BT ${n(x0, yy)} Td ${o}> Tj ET`); },
+    fit(s, x, z, w, a = 0, c = 'k', yy = D.y) { s = String(s ?? ''); let q = z; while (q > z * .68 && textW(s, q) > w) q -= .1; if (textW(s, q) > w) { while (s && textW(s + '…', q) > w) s = [...s].slice(0, -1).join(''); s += '…'; } D.T(s, x, q, a, c, yy); },
+    wrap(s, z, w) { const o = []; for (const l of String(s).split('\n')) { let b = ''; for (const c of l) { if (textW(b + c, z) > w && b && !'，。、；：）」'.includes(c)) { o.push(b); b = ''; } b += c; } o.push(b); } return o; },
+    line(x, y, X, Y, w = .2, c = 'k') { ops.push(`${ZH_INK[c]} K ${F3(w * MM)} w ${n(x, y)} m ${n(X, Y)} l S`); }, box(x, y, w, h, t = .2) { ops.push(`0 0 0 1 K ${F3(t * MM)} w ${n(x, y, w, h)} re S`); }, rect(x, y, w, h, c) { ops.push(`${c} k ${n(x, y, w, h)} re f`); },
+    lab(v, x, y, w, h) { ops.push(`/CL cs ${v.map(F3).join(' ')} sc ${n(x, y, w, h)} re f`); }, poly(P, w, k, dash) { ops.push(`q ${k} K ${F3(w * MM)} w 1 j ${dash ? '[4 3] 0 d ' : ''}${P.map((p, i) => n(...p) + (i ? ' l' : ' m')).join(' ')} S Q`); }, fill(P, k) { ops.push(`${k} k ${P.map((p, i) => n(...p) + (i ? ' l' : ' m')).join(' ')} h f`); },
+    flush() { pages.push(ops); ops = []; }, get n() { return pages.length; },
+    async save(foot) {
+      for (const c of '0123456789 /') codeOf(c); const tail = pages.map((_, i) => { ops = []; D.T(foot, 12, 2.9, 0, 'g', 7); D.T(`${i + 1} / ${pages.length}`, PW - 12, 2.9, 1, 'g', 7); return ops; });
+      const all = [...code.keys()], F = {}, h2 = v => v.toString(16).padStart(2, '0'), u16 = c => [...Array(c.length).keys()].map(i => c.charCodeAt(i).toString(16).padStart(4, '0')).join('');
+      for (let f = 0; f * 220 < all.length; f++) {
+        const set = all.slice(f * 220, f * 220 + 220), pr = {}, wid = []; set.forEach((c, i) => { const g = glyphs(c)[0], d = parseGlyph(g[1]).map(o => o[0] === 'Z' ? 'h' : o.slice(1).map(v => +v.toFixed(2)).join(' ') + ' ' + { M: 'm', L: 'l', C: 'c' }[o[0]]).join(' '); wid.push(g[0]); pr['g' + i] = cx.register(cx.flateStream(`${g[0]} 0 -60 -80 320 260 d1 ${d}${d ? ' f' : ''}`)); });
+        const cm = `/CIDInit /ProcSet findresource begin 12 dict begin begincmap /CMapName /U def /CMapType 2 def 1 begincodespacerange <00> <FF> endcodespacerange\n` + Array.from({ length: Math.ceil(set.length / 100) }, (_, k) => { const p = set.slice(k * 100, k * 100 + 100); return `${p.length} beginbfchar\n${p.map((c, i) => `<${h2(k * 100 + i + 32)}> <${u16(c)}>`).join('\n')}\nendbfchar\n`; }).join('') + 'endcmap CMapName currentdict /CMap defineresource pop end end';
+        F['T' + f] = cx.register(cx.obj({ Type: 'Font', Subtype: 'Type3', FontBBox: [-60, -80, 320, 260], FontMatrix: [.004, 0, 0, .004, 0, 0], CharProcs: pr, Encoding: { Type: 'Encoding', Differences: [32, ...set.map((_, i) => N('g' + i))] }, FirstChar: 32, LastChar: 31 + set.length, Widths: wid, Resources: {}, ToUnicode: cx.register(cx.flateStream(cm)) }));
+      }
+      pages.forEach((o, i) => { const p = doc.addPage([PW * MM, PH * MM]); p.node.set(N('Resources'), cx.obj({ Font: F, ColorSpace: { CL: ['Lab', { WhitePoint: [.9642, 1, .8249], Range: [-128, 127, -128, 127] }] } })); p.node.set(N('Contents'), cx.register(cx.flateStream([...o, ...tail[i]].join('\n')))); }); return doc.save();
+    },
+  }; return D;
+}
+
+const Z2 = v => String(v).padStart(2, '0'), ymd = d => `${d.getFullYear()}-${Z2(d.getMonth() + 1)}-${Z2(d.getDate())}`;
+const csvOf = rows => '\ufeff' + rows.map(r => r.map(v => { v = String(v ?? ''); if (/^[=+@\t]/.test(v) || /^-(?!\d)/.test(v)) v = "'" + v; return /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; }).join(',')).join('\r\n');
+const n1 = (v, d = 1) => Number.isFinite(v) ? v.toFixed(d).replace('-', '−') : '—';
+
+const sopOf = m => [
+  ['準備', `核對基墨名稱與批號，容器、墨刀與秤台清潔乾燥。秤的解析度為 ${m.res} g，容器放上後歸零。`],
+  ['依序秤重', '由淺至深加入，螢幕與配方單的「累計」就是秤上應顯示的數字。深色墨少量多次加入，接近目標時改用墨刀尖端。'],
+  ['攪拌', '刮下容器壁與底部的油墨，充分拌勻到看不出色紋。大量調墨以三輥機或攪拌機混合。'],
+  ['展色', `使用正式生產用紙，目標膜重 ${m.gsm} g/m²。以展色儀定量給墨，展色前後各秤一次印盤，相減後除以面積得到膜重。`],
+  ['乾燥與量測', '乾燥後量測，濕墨與乾墨的顏色不同。以 D50、2 度、固定底襯量測三處取平均。'],
+  ['判定', `ΔE00 在 ${m.tol} 以內即可上機；同時在看樣台與客戶使用場所的光源下目視確認。`],
+  ['補墨', '超出容許值時，把量測值填入「補墨」頁，加入補墨、重新攪拌後再展色。每一輪都留下色樣與紀錄。'],
+];
+/* m：配方單資料 {name,client,target,form,rows,tot,res,gsm,tol,est,rounds,spec} */
+async function sheetPDF(m) {
+  const D = await sheetDoc(`油墨配方單 ${m.name}`, 210, 297), X0 = 12, X1 = 198;
+  const head = t => { D.rect(0, 277, 210, 20, '0 0 0 0.9'); D.T(t, X0, 8, 0, 'w', 283.6); D.T(ymd(new Date()), X1, 3.6, 1, 'w', 284); D.y = 267; }, sec = s => { D.T(s, X0, 4.8); D.y -= 2.8; D.line(X0, D.y, X1, D.y, .45); D.y -= 6; }, room = h => { if (D.y - h < 15) { D.flush(); head('油墨配方單'); } };
+  const L3 = v => v ? `L* ${n1(v[0])}　a* ${n1(v[1])}　b* ${n1(v[2])}` : '—';
+  head('油墨配方單'); D.fit(m.name || '未命名專色', X0, 7, 120); D.fit([m.client, `批量 ${n1(m.tot / 1000, 3)} kg`, `膜重 ${m.gsm} g/m²`].filter(Boolean).join('　'), X1, 3.6, 74, 1, 'g'); D.y -= 8;
+  /* 色塊：目標與配方相接 */
+  const h = 42, y = D.y - h; D.lab(m.paper, X0, y, 186, h); D.lab(m.target, X0 + 6, y + 5, 57, h - 10); D.lab(m.form, X0 + 63, y + 5, 57, h - 10); const tx = v => v[0] > 58 ? 'k' : 'w'; D.T('目標', X0 + 9, 3.6, 0, tx(m.target), y + h - 11); D.T('配方預測', X0 + 117, 3.6, 1, tx(m.form), y + h - 11);
+  const dk = 'k', xx = X0 + 126; D.T('預測色差', xx, 3.2, 0, 'g', y + 34); D.T(`ΔE00 ${m.de.toFixed(2)}`, xx, 8.4, 0, dk, y + 26); D.T(m.de <= m.tol ? `在容許值 ${m.tol} 以內` : `超出容許值 ${m.tol}`, xx, 3.6, 0, m.de <= m.tol ? dk : 'm', y + 20); D.T(`目標 ${L3(m.target)}`, xx, 2.9, 0, dk, y + 12.5); D.T(`配方 ${L3(m.form)}`, xx, 2.9, 0, dk, y + 7.5); D.y = y - 9;
+  sec('秤重'); const C = [[X0 + 9, 0, 44], [92, 1, 24], [122, 1, 28], [156, 1, 32], [160, 0, 26]], th = () => { D.rect(X0, D.y - 2.8, X1 - X0, 8, '0 0 0 1'); ['基墨', '比例 %', '重量 g', '累計 g', '批號'].forEach((t, i) => D.T(t, C[i][0], 3.2, C[i][1], 'w')); D.T('已秤', X1 - 2, 3.2, 1, 'w'); D.y -= 10; }; th(); let cum = 0; const dg = m.res < 1 ? 1 : 0;
+  for (const r of m.rows) { const n = D.n; room(12); if (D.n > n) th(); cum += r.g; D.lab(r.lab, X0 + .6, D.y - 1.6, 6, 6); D.box(X0 + .6, D.y - 1.6, 6, 6, .12); [r.name, n1(r.c * 100, 2), n1(r.g, dg), n1(cum, dg), r.lot || ''].forEach((v, i) => D.fit(v, C[i][0], i === 2 || i === 3 ? 4.8 : 4, C[i][2], C[i][1])); D.box(X1 - 7, D.y - 1, 5, 5, .3); D.line(X0, D.y - 3.8, X1, D.y - 3.8, .1, 'l'); D.y -= 10; }
+  D.y -= 4; if (m.flag.length) { for (const f of m.flag) for (const l of D.wrap(f, 3.6, 186)) { room(6); D.T(l, X0, 3.6, 0, 'm'); D.y -= 5.4; } D.y -= 3; }
+  /* 光譜圖 */
+  room(78); sec('分光反射率'); const gx = X0 + 9, gy = D.y - 56, gw = X1 - gx - 2, gh = 56, px = i => gx + gw * i / 30, py = v => gy + gh * clamp(v, 0, 1); for (const v of [0, .25, .5, .75, 1]) { D.line(gx, py(v), gx + gw, py(v), .1, 'l'); D.T(v * 100, gx - 2, 2.8, 1, 'g', py(v) - 1); } for (let w = 400; w <= 700; w += 50) D.T(w, px((w - 400) / 10), 2.8, .5, 'g', gy - 4.5);
+  D.poly(m.tr.map((v, i) => [px(i), py(v)]), .5, '0 0 0 1', !m.spec); D.poly(m.fr.map((v, i) => [px(i), py(v)]), .7, '0 0.9 0.9 0'); D.y = gy - 10; D.line(gx, D.y + 1.2, gx + 9, D.y + 1.2, .5); D.T(m.spec ? '目標（實測光譜）' : '目標（由 Lab 推估，虛線）', gx + 11, 3.2); D.poly([[gx + 74, D.y + 1.2], [gx + 83, D.y + 1.2]], .7, '0 0.9 0.9 0'); D.T('配方預測　橫軸 nm、縱軸反射率 %', gx + 85, 3.2); D.y -= 8;
+  D.flush(); head('調墨與補墨紀錄'); sec('作業步驟'); sopOf(m).forEach(([t, d], k) => { const w = D.wrap(d, 3.6, X1 - X0 - 42); room(w.length * 5.2 + 5); D.box(X0, D.y - 1, 4.4, 4.4, .3); D.T(`${k + 1}. ${t}`, X0 + 7.5, 4); w.forEach(l => { D.T(l, X0 + 42, 3.6); D.y -= 5.2; }); D.y -= 3; });
+  D.y -= 4; room(100); sec('展色與補墨紀錄'); const CX = [X0, 30, 50, 66, 82, 98, 116, X1], T = ['輪次', '膜重 g/m²', 'L*', 'a*', 'b*', 'ΔE00', '補墨內容（g）'], rh = 12, y0 = D.y + 5; D.rect(X0, D.y - 2.8, X1 - X0, 7.8, '0 0 0 1'); T.forEach((t, i) => D.T(t, (CX[i] + CX[i + 1]) / 2, 3, .5, 'w')); D.y -= 2.8;
+  for (let i = 0; i < Math.max(5, m.rounds.length + 2); i++) { const r = m.rounds[i]; D.y -= rh; D.T(i + 1, (CX[0] + CX[1]) / 2, 3.8, .5, 'k', D.y + 4); if (r) { r.lab.forEach((v, k) => D.T(n1(v), (CX[k + 2] + CX[k + 3]) / 2, 3.6, .5, 'k', D.y + 4)); D.T(r.de.toFixed(2), (CX[5] + CX[6]) / 2, 3.8, .5, 'k', D.y + 4); D.fit(r.txt, CX[6] + 2, 3.4, CX[7] - CX[6] - 4, 0, 'k', D.y + 4); } D.line(X0, D.y, X1, D.y, .15); } for (const x of CX) D.line(x, y0, x, D.y, .15); D.y -= 9; room(12);
+  D.T(m.demo ? '本單使用示範基墨資料，數值僅供熟悉流程。' : '配方為模型預測，請以正式用紙展色、乾燥後量測確認。', X0, 3.3, 0, 'g'); D.flush(); return D.save('圖文系油墨配色');
+}
+
+/* ===== 匯入：光譜或 Lab。支援 CGATS、CSV、Excel 貼上，橫列（每列一支墨）或直欄（第一欄為波長） ===== */
+const toNum = v => { const s = String(v ?? '').normalize('NFKC').replace(/[−–]/g, '-').replace(/[%\s]/g, ''); return s === '' ? NaN : Number(/^-?\d+,\d+$/.test(s) ? s.replace(',', '.') : s); };
+async function readText(f) { const b = new Uint8Array(await f.arrayBuffer()); if (b[0] === 255 && b[1] === 254) return new TextDecoder('utf-16le').decode(b); if (b[0] === 254 && b[1] === 255) return new TextDecoder('utf-16be').decode(b); try { return new TextDecoder('utf-8', { fatal: true }).decode(b); } catch (e) { return new TextDecoder('big5').decode(b); } }
+const wlOf = h => { const m = /^(?:spectral[_ ]?nm|spectral[_ ]?|nm|r|λ)?[_ ]?(\d{3})(?:\.0+)?(?:\s?nm)?$/i.exec(String(h).trim()); return m && +m[1] >= 340 && +m[1] <= 830 ? +m[1] : null; };
+const HF = [['name', /^(sample_?name|sample_?id|name|id|patch|編號|名稱|基墨|油墨|樣品|色票)$/i], ['back', /^(backing|background|substrate|底|底材|底色|底襯)$/i], ['L', /^(lab_)?l\*?$/i], ['a', /^(lab_)?a\*?$/i], ['b', /^(lab_)?b\*?$/i]], hf = h => { const f = HF.find(q => q[1].test(String(h).trim())); return f && f[0]; };
+/* 內插到 400–700 nm、10 nm；數值大於 2 視為百分比 */
+function resample(P, scale) { P = P.filter(p => Number.isFinite(p[1])).sort((a, b) => a[0] - b[0]); if (P.length < 8 || P[0][0] > 400 || P[P.length - 1][0] < 700) return null; for (let i = 1; i < P.length; i++) if (P[i][0] - P[i - 1][0] > 25) return null; return WL.map(w => { let i = 0; while (i < P.length - 2 && P[i + 1][0] < w) i++; const [a, u] = P[i], [b, v] = P[i + 1]; return +clamp((u + (v - u) * (w - a) / (b - a)) / scale, 0, 2).toFixed(5); }); }
+const isBlk = s => /^(黑|黑底|black|k|b|over ?black)$/i.test(String(s || '').trim());
+function parseMeas(text) {
+  const raw = String(text).replace(/\r\n?/g, '\n'), warn = []; if (!raw.trim()) return null; let head = null, rows;
+  if (/BEGIN_DATA_FORMAT/i.test(raw)) { const tok = s => (s.match(/"[^"]*"|\S+/g) || []).map(t => t.replace(/^"|"$/g, '')), F = /BEGIN_DATA_FORMAT\s([\s\S]*?)END_DATA_FORMAT/i.exec(raw), B = /BEGIN_DATA\s([\s\S]*?)END_DATA(?!_)/i.exec(raw); if (!F || !B) throw Error('CGATS 檔案缺少資料區段'); head = tok(F[1]); const t = tok(B[1]); rows = []; for (let i = 0; i + head.length <= t.length; i += head.length) rows.push(t.slice(i, i + head.length)); }
+  else {
+    const ls = raw.split('\n').filter(l => l.trim()), sep = /\t/.test(raw) ? '\t' : ls.some(l => (l.match(/;/g) || []).length > 1) ? ';' : /,/.test(raw) ? ',' : null, cut = l => { if (!sep) return l.trim().split(/\s+/); const o = []; let c = '', q = false; for (const x of l) { if (x === '"') q = !q; else if (x === sep && !q) { o.push(c.trim()); c = ''; } else c += x; } o.push(c.trim()); return o; }; const g = ls.map(cut);
+    /* 直欄格式：第一欄為波長 */
+    const vr = g.filter(r => wlOf(r[0]) && r.length > 1 && r.slice(1).some(v => Number.isFinite(toNum(v)))); if (vr.length >= 8 && vr.length >= g.length - 2) { const h = g.find(r => !wlOf(r[0])), n = Math.max(...vr.map(r => r.length)), all = vr.flatMap(r => r.slice(1).map(toNum)).filter(Number.isFinite), sc = Math.max(...all) > 2 ? 100 : 1, items = []; for (let c = 1; c < n; c++) { const nm = String(h && h[c] || `樣本 ${c}`), m = /^(.*?)[\s_（(]*(黑底|black)[)）]?$/i.exec(nm), r = resample(vr.map(q => [wlOf(q[0]), toNum(q[c])]), sc); if (r) items.push({ name: (m ? m[1] : nm.replace(/[\s_（(]*(白底|white)[)）]?$/i, '')).trim() || nm, black: !!m, r, lab: labOf(r) }); } if (!items.length) throw Error('光譜需涵蓋 400–700 nm，間隔 20 nm 以內'); return { items, warn }; }
+    const hi = g.findIndex(r => r.filter(wlOf).length >= 8 || (r.some(q => hf(q) === 'L') && r.some(q => hf(q) === 'a'))); if (hi >= 0) { head = g[hi]; rows = g.slice(hi + 1); } else rows = g;
+  }
+  const items = []; let skip = 0;
+  if (head) {
+    const ix = {}, wl = []; head.forEach((h, i) => { const w = wlOf(h), f = hf(h); if (w) wl.push([w, i]); else if (f && !(f in ix)) ix[f] = i; }); const sc = wl.length && Math.max(...rows.flatMap(r => wl.map(([, i]) => toNum(r[i])).filter(Number.isFinite)), 0) > 2 ? 100 : 1; if (wl.length >= 8 && (Math.min(...wl.map(w => w[0])) > 400 || Math.max(...wl.map(w => w[0])) < 700)) throw Error('光譜需涵蓋 400–700 nm，間隔 20 nm 以內');
+    rows.forEach((r, k) => { const nm = 'name' in ix ? String(r[ix.name] ?? '').trim() : '', p = wl.length ? resample(wl.map(([w, i]) => [w, toNum(r[i])]), sc) : null, l = [ix.L, ix.a, ix.b].map(i => i === undefined ? NaN : toNum(r[i])), lab = p ? labOf(p) : okLab(l) ? l : null; if (!lab) { skip++; return; } items.push({ name: nm || `樣本 ${k + 1}`, black: isBlk(r[ix.back]), r: p, lab }); });
+  } else rows.forEach((r, k) => { const v = r.map(toNum), f = v.findIndex(Number.isFinite), nums = f < 0 ? [] : v.slice(f).filter(Number.isFinite), nm = r.slice(0, Math.max(0, f)).filter(Boolean), bk = nm.length > 1 && isBlk(nm[nm.length - 1]); let p = null; const G = { 31: [400, 10], 36: [380, 10], 16: [400, 20], 39: [360, 10], 43: [360, 10], 35: [380, 10] }[nums.length]; if (G) { const sc = Math.max(...nums) > 2 ? 100 : 1; p = resample(nums.map((x, i) => [G[0] + i * G[1], x]), sc); } const lab = p ? labOf(p) : nums.length === 3 ? nums : null; if (!lab) { skip++; return; } items.push({ name: (bk ? nm.slice(0, -1) : nm).join(' ').replace(/[\s_（(]*(黑底|白底)[)）]?$/, '') || `樣本 ${k + 1}`, black: bk || /黑底[)）]?$/.test(nm.join(' ')), r: p, lab }); });
+  const bad = items.filter(q => q.lab[0] < 0 || q.lab[0] > 105 || Math.abs(q.lab[1]) > 140 || Math.abs(q.lab[2]) > 140); if (!items.length || bad.length) throw Error('讀不到光譜或 Lab。每列請放名稱與 400–700 nm 的反射率，或名稱與 L、a、b'); if (skip) warn.push(`略過 ${skip} 列無法辨識的資料`); return { items, warn };
+}
+
+/* ===== 介面 ===== */
+const $ = i => document.getElementById(i), KEY = 'gca-inkmix-v1', clone = o => JSON.parse(JSON.stringify(o)), uid = () => 'x' + Math.random().toString(36).slice(2, 9);
+const VIEWS = [['mix', '配方'], ['weigh', '秤重'], ['fix', '補墨'], ['lib', '基墨']], KIND = { ink: '色墨', clear: '透明白', white: '不透明白' }, SORT = { all: '綜合', de: '色差', cost: '成本', meta: '同色異譜', n: '支數少' };
+const PRE = { offset: ['平版', 1.5], flexo: ['凸版', 2], screen: ['網版', 12] }, GEO = { spex: ['45/0、SPEX', 0], spin: ['SPIN', .04] };
+let S = null, Q = {}, CD = [], FM = null, hist = [], view = 'mix', FX = null, OPTS = [];
+const n2 = v => n1(v, 2), num = v => String(+(+v).toFixed(3)), css = l => l ? labCss(l) : 'transparent', ink = id => S.inks.find(k => k.id === id), lt = l => l[0] > 58 ? '#161617' : '#fff';
+const say = t => { $('say').textContent = t; clearTimeout(say.t); say.t = setTimeout(() => { $('say').textContent = ''; }, 5000); };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { say('瀏覽器的儲存空間已滿，請到「基墨」頁下載備份'); } };
+const snap = () => { const j = JSON.stringify(S); if (hist[hist.length - 1] !== j) hist.push(j); if (hist.length > 40) hist.shift(); $('undo').disabled = false; };
+const CFG0 = () => ({ paper: PAPER0, black: .6, gsm: 1.5, geo: 'spex', tol: 1.5 }), JOB0 = () => ({ client: '', gsm: 1.5, paper: null, maxN: 3, minPct: .3, must: '', sort: 'all', w: 500, h: 700, cov: 30, qty: 3000, waste: 10, loss: .5, kg: 2, res: .1 });
+const blank = () => ({ job: JOB0(), target: { name: '新專色', lab: [50, 0, 0], r: null }, cfg: CFG0(), inks: demoInks(), sel: '', man: null, batch: null, book: [], demo: false, sim: true });
+function demoState() {
+  const s = blank(); s.demo = true; s.target = demoTarget(); s.job.client = '校慶紀念書衣'; S = s; calc(); const it = rows(FM.items, 2000, .1), p = S.cfg.paper.map(inn);
+  /* 模擬現場：綠墨著色力偏低、青藍偏高，因此第一次展色有偏差 */
+  const real = blend(it.map(i => { const q = Q[i.id], n = ink(i.id).name, k = n === '綠' ? .8 : n === '青藍' ? 1.1 : 1; return [{ K: q.K.map(v => v * k), S: q.S }, i.g]; })), r = film(real, 1.5, p).map(rd);
+  s.batch = { name: s.target.name, target: clone(s.target), gsm: 1.5, items: it.map(i => ({ id: i.id, g: i.g })), left: 1980, cap: 15, meas: { lab: labOf(r).map(v => +v.toFixed(2)), r }, rounds: [] }; return s;
+}
+/* ---------- 計算 ---------- */
+const DC = new Map(); const paperOf = () => S.job.paper || S.cfg.paper;
+function chars() { K1 = GEO[S.cfg.geo][1]; Q = {}; const ck = JSON.stringify(S.cfg); for (const k of S.inks) { const key = ck + JSON.stringify([k.r, k.rk, k.lab, k.op, k.gsm]); if (!DC.has(key)) { if (DC.size > 200) DC.clear(); DC.set(key, derive(k, S.cfg)); } const q = DC.get(key); if (q) Q[k.id] = q; } }
+const inkList = all => S.inks.filter(k => Q[k.id] && (k.on || (all && k.id === S.job.must))).map(k => ({ id: k.id, q: Q[k.id], price: k.price, clear: k.kind === 'clear' }));
+const costOf = it => it.reduce((s, i) => s + i.c * (ink(i.id) ? ink(i.id).price : 0), 0);
+function evalForm(items, tg = S.target, gsm = S.job.gsm, pp = paperOf()) {
+  const g = pp.map(inn), q = blend(items.map(i => [Q[i.id], i.c])), R = film(q, gsm, g), lab = labOf(R), o = { items, q, R, lab, de: de00(tg.lab, lab), cost: costOf(items) }; if (tg.r) { o.il = {}; for (const il of ILS) o.il[il] = [labOf(tg.r, il), labOf(R, il)]; o.meta = Math.max(...ILS.slice(1).map(il => de00(...o.il[il]))); } return o;
+}
+let SK = ''; const keyOf = it => it.map(i => i.id).sort().join('+');
+function calc() {
+  chars(); const j = S.job, L = inkList(true), key = JSON.stringify([S.cfg, j.gsm, j.paper, j.maxN, j.minPct, j.must, S.target.lab, S.target.r, S.inks.map(k => [k.id, k.on, k.kind, k.r, k.rk, k.lab, k.op, k.gsm, k.price])]);
+  if (key !== SK) { SK = key; CD = search({ target: S.target.lab, gsm: j.gsm, g: paperOf().map(inn), inks: L, maxN: j.maxN, minPct: j.minPct, must: ink(j.must) && Q[j.must] ? j.must : '' }).map(c => ({ ...evalForm(c.items), key: keyOf(c.items) })); }
+  if (CD.length) { const mc = Math.min(...CD.map(c => c.cost)) || 1, sc = { all: c => Math.max(c.de, .4) * 1.5 + (c.meta || 0) * .35 + c.cost / mc * .5 + c.items.length * .08, de: c => c.de + c.items.length * 1e-3, cost: c => (c.de > Math.max(S.cfg.tol, Math.min(...CD.map(q => q.de)) + .05) ? 1e6 : 0) + c.cost, meta: c => (c.de > Math.max(S.cfg.tol, Math.min(...CD.map(q => q.de)) + .05) ? 100 : 0) + (c.meta ?? c.de), n: c => (c.de > Math.max(S.cfg.tol, Math.min(...CD.map(q => q.de)) + .05) ? 100 : 0) + c.items.length * 3 + c.de }[j.sort]; CD.sort((a, b) => sc(a) - sc(b)); }
+  if (S.man) { S.man = S.man.filter(i => Q[i.id]); if (!S.man.length) S.man = null; } FM = S.man ? evalForm(S.man) : CD.find(c => c.key === S.sel) || CD[0] || null; calcFix();
+}
+function rows(items, tot, res) { return items.map(i => ({ id: i.id, c: i.c, g: Math.round(i.c * tot / res) * res })).sort((a, b) => { const p = i => { const k = ink(i.id), l = labOf(k.r || recover(k.lab)); return (k.kind === 'ink' ? 0 : 200) + l[0]; }; return p(b) - p(a); }); }
+const inkLab = id => { const k = ink(id); return k && (k.r ? labOf(k.r) : k.lab) || [50, 0, 0]; }, inkCss = id => css(inkLab(id));
+function calcFix() {
+  FX = null; OPTS = []; const b = S.batch; if (!b) return; const it = b.items.filter(i => Q[i.id] && i.g > 0); if (!it.length) return; const g = paperOf().map(inn), t = it.reduce((s, i) => s + i.g, 0), q = blend(it.map(i => [Q[i.id], i.g / t])), pr = labOf(film(q, b.gsm, g)); FX = { q, pred: pr, t, lost: b.items.some(i => !Q[i.id]) }; if (!b.meas) return;
+  const c = calib(q, b.gsm, g, b.meas); FX.f = c.f; FX.fit = c.de; FX.de = de00(b.target.lab, b.meas.lab); FX.off = de00(pr, b.meas.lab); let w = { t: 1, de: FX.off }; for (let s = .6; s <= 1.6; s += .01) { const d = de00(b.meas.lab, labOf(film(q, b.gsm * s, g))); if (d < w.de) w = { t: s, de: d }; } FX.w = w;
+  FX.base = { K: q.K.map((v, i) => v * c.f[i]), S: q.S }; if (FX.de > .3) OPTS = pickFew(correct({ base: FX.base, target: b.target.lab, gsm: b.gsm, g, inks: inkList(), cap: b.cap / 100, tol: S.cfg.tol }), FX.de);
+}
+const pickFew = (L, de) => { const o = []; for (const q of L) { if (q.de > de - .15 || o.length >= 4) continue; if (o.some(p => keyOf(p.add) === keyOf(q.add) || (p.de <= q.de + .1 && p.t <= q.t && p.add.every(i => q.add.some(k => k.id === i.id))))) continue; o.push(q); } return o; };
+/* ---------- 欄位 ---------- */
+const RG = { 'job.gsm': [.3, 60, '膜重 g/m²'], 'job.minPct': [.05, 10, '最小比例 %'], 'job.w': [5, 10000, '印刷寬 mm'], 'job.h': [5, 10000, '印刷高 mm'], 'job.cov': [0, 100, '覆蓋率 %'], 'job.qty': [1, 1e8, '數量 張'], 'job.waste': [0, 200, '損耗 %'], 'job.loss': [0, 500, '機台留墨 kg'], 'job.kg': [.005, 5000, '調墨總量 kg'], 'cfg.gsm': [.3, 60, '展色膜重 g/m²'], 'cfg.black': [0, 20, '黑底反射率 %'], 'cfg.tol': [.2, 10, '容許 ΔE00'], 'batch.left': [1, 5e6, '目前剩餘 g'], 'batch.cap': [1, 100, '補墨上限 %'], 'batch.gsm': [.3, 60, '展色膜重 g/m²'], op: [0, 97, '遮蔽率 %'], gsm: [.3, 60, '膜重'], price: [0, 1e6, '單價'], stock: [0, 1e6, '庫存'] };
+const at = p => p.split('.').reduce((o, k) => o && o[k], S), inp = (p, cls = '') => `<label for="${p.replace('.', '-')}" class="${cls}">${RG[p][2]}<input id="${p.replace('.', '-')}" data-p="${p}" inputmode="decimal" autocomplete="off" value="${num(at(p))}"></label>`;
+const opt = (L, v) => L.map(([k, n]) => `<option value="${esc(k)}" ${String(k) === String(v) ? 'selected' : ''}>${esc(n)}</option>`).join(''), seg = (id, L, v, lab) => `<span class="seg" role="group" aria-label="${lab}">${L.map(([k, n]) => `<button type="button" id="${id}-${k}" data-g="${id}" data-k="${k}" aria-pressed="${String(k) === String(v)}">${n}</button>`).join('')}</span>`;
+const lab3 = (id, l) => ['L*', 'a*', 'b*'].map((n, i) => `<label for="${id}-${i}" class="t3">${n}<input id="${id}-${i}" data-lab="${id}" data-i="${i}" inputmode="decimal" autocomplete="off" value="${l ? num(l[i]) : ''}"></label>`).join('');
+const bars = it => `<div class="mixb">${it.map(i => `<i style="width:${i.c * 100}%;background:${inkCss(i.id)}"></i>`).join('')}</div>`, nmix = it => it.map(i => `${esc(ink(i.id).name)} ${n1(i.c * 100, i.c < .1 ? 2 : 1)}`).join('、');
+
+function draw() {
+  $('tabs').innerHTML = VIEWS.map(([k, n]) => `<button type="button" role="tab" id="t-${k}" data-v="${k}" aria-selected="${k === view}">${n}</button>`).join(''); for (const [k] of VIEWS) $(k).hidden = k !== view; $('demo').hidden = !S.demo; $('bar').hidden = view === 'lib' || view === 'fix';
+  $('bar').innerHTML = `<i class="chip" style="background:${css(S.target.lab)}"></i><label for="t-name"><span class="vh">專色名稱</span><input id="t-name" maxlength="30" value="${esc(S.target.name)}"></label><span class="sp"></span><button class="b go" type="button" data-a="pdf" id="b-pdf" ${FM ? '' : 'disabled'}>下載配方單 PDF</button><button class="b" type="button" data-a="csv" id="b-csv" ${FM ? '' : 'disabled'}>CSV</button><button class="b" type="button" data-a="keep" id="b-keep" ${FM ? '' : 'disabled'}>存入配方紀錄</button>`;
+  ({ mix: drawMix, weigh: drawWeigh, fix: drawFix, lib: drawLib })[view]();
+}
+/* 展色卡：上緣積墨、下緣刮薄的顏色都由模型以不同膜重算出 */
+function card(W) {
+  const H = clamp(W * .8, 300, 590), pp = paperOf(), g = pp.map(inn), k = WL.map(() => inn(.045)), j = S.job, P = labOf(pp), top = H * .11, by = H * .5, bh = H * .2, x0 = W * .09, xm = W * .5, x1 = W * .91, end = H * .87; let o = `<rect x="${W * .035}" y="${H * .045}" width="${W * .93}" height="${H * .91}" fill="${css(P)}"/><rect x="${W * .035}" y="${by}" width="${W * .93}" height="${bh}" fill="#1b1b1c"/>`;
+  if (FM) {
+    const col = (w, b) => css(labOf(film(FM.q, j.gsm * w, b))), st = [[0, 2.4], [.035, 2.1], [.075, 1], [.8, 1], [.93, .62], [1, .3]], grad = (id, b) => `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${top}" y2="${end}">${st.map(([p, w]) => `<stop offset="${p}" stop-color="${col(w, b)}"/>`).join('')}</linearGradient>`;
+    let d = `M${xm} ${top}H${x1}V${end - 12}`; const n = 34; for (let i = 0; i <= n; i++) { const x = x1 - (x1 - xm) * i / n, r = Math.abs(Math.sin(i * 12.9898 + 4) * 43758.5453) % 1; d += `L${x.toFixed(1)} ${(end - 26 + r * r * 34).toFixed(1)}`; } d += 'Z';
+    o += `<defs>${grad('gw', g)}${grad('gk', k)}<clipPath id="ck"><rect x="0" y="${by}" width="${W}" height="${bh}"/></clipPath></defs><path d="${d}" fill="url(#gw)"/><path d="${d}" fill="url(#gk)" clip-path="url(#ck)"/>`;
+  }
+  const T = S.target.lab, tc = lt(T), fc = FM ? lt(FM.lab) : '#161617'; o += `<rect x="${x0}" y="${top + (end - top) * .075}" width="${xm - x0 + .6}" height="${by - top - (end - top) * .075}" fill="${css(T)}"/>`;
+  const ty = by - 16; o += `<text x="${x0 + 14}" y="${ty}" style="fill:${tc};font-size:17px;font-weight:700">目標</text>`; if (FM) o += `<text x="${x1 - 14}" y="${ty}" text-anchor="end" style="fill:${fc};font-size:17px;font-weight:700">配方</text>`; o += `<text x="${x0 + 14}" y="${by + bh / 2 + 5}" style="fill:#fff">黑底看遮蔽力</text><text x="${x0 + 14}" y="${by + bh + 24}" style="fill:#161617">白底看透明度</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="展色卡：左為目標色，右為配方預測，橫跨黑白底">${o}</svg>`;
+}
+const LAD = [.7, .85, 1, 1.15, 1.3];
+function ladder() { if (!FM) return ''; const g = paperOf().map(inn); return LAD.map(w => { const l = labOf(film(FM.q, S.job.gsm * w, g)); return `<div><i style="background:${css(l)}"></i><p>${n2(S.job.gsm * w)} g/m²<br><b>ΔE ${n1(de00(S.target.lab, l))}</b></p></div>`; }).join(''); }
+function advice() {
+  if (!FM) return Object.keys(Q).length ? '目前條件找不到配方，請開啟更多基墨或降低最小比例。' : '請先到「基墨」頁匯入量測值。'; if (FM.de <= S.cfg.tol || S.man) return ''; const w = needFilm(FM.items.map(i => [Q[i.id], i.c]), S.target.lab, S.job.gsm, paperOf().map(inn)), hasC = FM.items.some(i => ink(i.id).kind === 'clear' && i.c > .01);
+  if (!hasC && w.t > 1.05 && w.de < FM.de - .3) return `目標色比現有墨膜濃。膜重提高到約 ${n2(S.job.gsm * w.t)} g/m²，色差估計可降到 ${n1(w.de)}。`; const f = feel(S.target.lab, FM.lab); if (labOf(paperOf())[0] < S.target.lab[0] - 1) return '目標色比底材亮，請先印白墨打底，再以打底後的底材量測值配色。'; return `目標色超出目前基墨的色域，最接近的配方${f}。可加入更鮮豔的基墨，或增加基墨支數。`;
+}
+function drawMix() {
+  const j = S.job, T = S.target, clr = S.inks.find(k => k.kind === 'clear' && k.on && Q[k.id]), pre = Object.entries(PRE).find(([, v]) => v[1] === j.gsm), adv = advice(), low = FM ? FM.items.filter(i => ink(i.id).stock && i.c * j.kg > ink(i.id).stock) : [], est = FM ? FM.items.filter(i => Q[i.id].est) : [];
+  $('mix').innerHTML = `<div class="top"><div class="in"><fieldset><legend>目標色</legend>${lab3('tl', T.lab)}<p class="hint w2">${T.r ? '已有實測光譜。改動 Lab 後會改用推估光譜。' : recover(T.lab) ? '目前只有 Lab（D50、2 度）。匯入光譜可比較同色異譜。' : '<span class="bad">這組 Lab 超出一般反射色的範圍，請核對數值。</span>'}</p><button class="b w2" type="button" data-a="imp" data-to="target" id="i-target">匯入目標量測值</button></fieldset>
+<fieldset><legend>印刷條件</legend><div class="w2">${seg('pre', Object.entries(PRE).map(([k, v]) => [k, v[0]]), pre && pre[0], '印刷方式')}</div>${inp('job.gsm', 'w2')}<p class="hint w2">${j.paper ? '承印材料：已匯入量測值' : '承印材料：與展色用紙相同'}</p><button class="b" type="button" data-a="imp" data-to="jobpaper" id="i-jp">匯入用紙</button><button class="b" type="button" data-a="nopaper" ${j.paper ? '' : 'disabled'}>用展色紙</button></fieldset>
+<fieldset><legend>配方條件</legend><div class="w2"><label>色墨最多</label>${seg('maxN', [[2, '2 支'], [3, '3 支'], [4, '4 支']], j.maxN, '色墨支數上限')}</div>${inp('job.minPct')}${inp('cfg.tol')}<label for="must" class="w2">指定使用（例如餘墨）<select id="must" data-s="must">${opt([['', '不指定'], ...S.inks.filter(k => Q[k.id] && k.kind !== 'clear').map(k => [k.id, k.name])], j.must)}</select></label></fieldset></div>
+<div class="see"><div id="card"></div><h3>膜重變化時的顏色</h3><div class="lad">${ladder()}</div></div>
+<div class="out">${FM ? `<div class="de"><b>${n2(FM.de)}</b><span>預測 ΔE00，${FM.de <= S.cfg.tol ? `在容許值 ${num(S.cfg.tol)} 以內` : `<span class="bad">超出容許值 ${num(S.cfg.tol)}</span>`}<br>${feel(T.lab, FM.lab)}</span></div>` : ''}${adv ? `<p class="bad">${adv}</p>` : ''}
+${FM ? `<ul class="rx">${FM.items.map(i => { const k = ink(i.id), auto = clr && k === clr; return `<li><i class="chip" style="background:${inkCss(i.id)}"></i><b>${esc(k.name)}</b><input id="p-${i.id}" data-pc="${i.id}" inputmode="decimal" autocomplete="off" aria-label="${esc(k.name)}比例 %" value="${n1(i.c * 100, 2)}" ${auto ? 'readonly' : ''}><span class="g">${big(i.c * j.kg * 1000)} g</span></li>`; }).join('')}</ul><p class="hint">比例可直接微調，${clr ? `${esc(clr.name)}會自動補足 100%` : '其餘基墨會等比例調整'}。${S.man ? '目前為手動配方。' : ''}</p>
+<div class="acts">${S.man ? '<button class="b" type="button" data-a="auto" id="b-auto">回到計算配方</button>' : ''}<label for="addk" style="flex:1 1 150px"><span class="vh">加入一支基墨</span><select id="addk" data-s="addk">${opt([['', '加入一支基墨…'], ...S.inks.filter(k => Q[k.id] && !FM.items.some(i => i.id === k.id)).map(k => [k.id, k.name])], '')}</select></label><button class="b go" type="button" data-v="weigh">前往秤重</button></div>
+<p class="hint">原料約 ${big(FM.cost)} 元/kg。預測 L* ${n1(FM.lab[0])}、a* ${n1(FM.lab[1])}、b* ${n1(FM.lab[2])}。${est.length ? `${est.map(i => esc(ink(i.id).name)).join('、')}只有 Lab 資料，預測誤差較大。` : ''}</p>${low.length ? `<p class="bad">${low.map(i => `${esc(ink(i.id).name)}庫存 ${num(ink(i.id).stock)} kg，需要 ${n2(i.c * j.kg)} kg`).join('；')}</p>` : ''}` : ''}</div></div>
+<div class="band"><div class="hd"><h2>候選配方</h2>${seg('sort', Object.entries(SORT), j.sort, '排序')}</div><ul class="cd">${CD.slice(0, 8).map((c, i) => `<li class="${!S.man && c === FM ? 'on' : ''}"><span class="pr"><i style="background:${css(T.lab)}"></i><i style="background:${css(c.lab)}"></i></span><span class="d ${c.de > S.cfg.tol ? 'bad' : ''}">${n2(c.de)}<small>ΔE00</small></span><span class="mx">${nmix(c.items)}${bars(c.items)}</span><span class="x">${big(c.cost)}<small>元/kg</small></span><span class="x">${T.r ? n2(c.meta) : '需光譜'}<small>同色異譜</small></span><button class="b" type="button" data-pick="${i}" id="pk-${i}" ${!S.man && c === FM ? 'disabled' : ''}>${!S.man && c === FM ? '使用中' : '採用'}</button></li>`).join('')}</ul><p class="hint">同色異譜為其他四種光源下最大的 ΔE00，愈小代表換光源時愈不容易跑色。</p></div>
+<div class="band"><div class="two"><div><h2>分光反射率</h2><svg id="spec" role="img" aria-label="目標、配方與用紙的反射率曲線"></svg></div><div><h2>換光源看看</h2>${T.r && FM ? `<div class="il">${ILS.map(il => `<div><i style="background:${css(FM.il[il][0])}"></i><i style="background:${css(FM.il[il][1])}"></i>${ILN[il]}<b>${n2(de00(...FM.il[il]))}</b></div>`).join('')}</div><p class="hint">每組上為目標、下為配方。數字為該光源下的 ΔE00。</p>` : '<p>匯入目標色的實測光譜後，這裡會比較五種光源下的色差。只有 Lab 時，光譜屬推估，無法判斷同色異譜。</p>'}</div></div></div>`; pics();
+}
+const big = v => Math.round(v).toLocaleString('en');
+function pics() { if (view === 'mix') { if ($('card')) $('card').innerHTML = card($('card').clientWidth || 600); specs(); } }
+function specs() {
+  const sv = $('spec'); if (!sv) return; const W = sv.clientWidth || 600, H = 330, l = 38, b = 44, t = 12, x = i => l + (W - l - 12) * i / 30, y = v => t + (H - t - b) * (1 - clamp(v, 0, 1)), P = (r, a) => `<path d="${r.map((v, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1)).join('')}" fill="none" ${a}/>`, tr = S.target.r || recover(S.target.lab); sv.setAttribute('viewBox', `0 0 ${W} ${H}`); sv.setAttribute('height', H);
+  let o = [0, 25, 50, 75, 100].map(v => `<path d="M${l} ${y(v / 100)}H${W - 12}" stroke="var(--line)"/><text x="${l - 7}" y="${y(v / 100) + 5}" text-anchor="end">${v}</text>`).join('') + [400, 450, 500, 550, 600, 650, 700].filter((_, i) => W > 420 || i % 2 === 0).map(v => `<text x="${x((v - 400) / 10)}" y="${H - b + 20}" text-anchor="middle">${v}</text>`).join('') + `<text x="${(l + W) / 2}" y="${H - 4}" text-anchor="middle">波長 nm　縱軸：反射率 %</text>`;
+  o += P(paperOf(), 'stroke="var(--mut)" stroke-width="1.5"') + `<text x="${W - 14}" y="${y(paperOf()[30]) - 7}" text-anchor="end">用紙</text>`; if (FM) o += P(FM.R, `stroke="${css(FM.lab)}" stroke-width="7" stroke-linecap="round"`); if (tr) o += P(tr, `stroke="var(--ink)" stroke-width="2" ${S.target.r ? '' : 'stroke-dasharray="6 5"'}`);
+  if (tr) { let m = 0; tr.forEach((v, i) => { if (i > 2 && i < 27 && v > tr[m]) m = i; }); m = clamp(m, 5, 25); const Y = Math.max(t + 14, y(Math.max(tr[m], FM ? FM.R[m] : 0)) - 13); o += `<text x="${x(m)}" y="${Y}" text-anchor="middle" style="fill:var(--ink);font-weight:700">細線目標${S.target.r ? '' : '（推估）'}、粗線配方</text>`; } sv.innerHTML = o;
+}
+/* ---------- 秤重 ---------- */
+function weighing() { if (!FM) return null; const j = S.job, R = rows(FM.items, j.kg * 1000, j.res), t = R.reduce((s, r) => s + r.g, 0); if (!t) return null; const L = R.filter(r => r.g > 0), e = evalForm(L.map(r => ({ id: r.id, c: r.g / t }))); return { R: L, t, e, drop: R.filter(r => !r.g) }; }
+let done = new Set(), doneKey = '';
+function drawWeigh() {
+  const j = S.job, w = weighing(), need = needKg(j), dg = j.res < 1 ? 1 : 0, k = w ? w.R.map(r => r.id + r.g).join() : ''; if (k !== doneKey) { done = new Set(); doneKey = k; } let cum = 0;
+  const can = () => { let y = 332; const H = 240; return `<svg viewBox="0 0 330 360" role="img" aria-label="墨罐中各基墨的比例"><ellipse cx="165" cy="336" rx="122" ry="14" fill="#0003"/><rect x="38" y="70" width="254" height="262" fill="#eceded"/><rect x="38" y="70" width="34" height="262" fill="#fff"/><rect x="246" y="70" width="46" height="262" fill="#b9babc"/>${w.R.map(r => { const h = r.g / w.t * H, o = `<rect x="52" y="${y - h}" width="226" height="${h + .5}" fill="${inkCss(r.id)}"/>${h > 20 ? `<text x="165" y="${y - h / 2 + 5}" text-anchor="middle" style="fill:${lt(inkLab(r.id))};font-weight:700">${esc(ink(r.id).name)}</text>` : ''}`; y -= h; return o; }).join('')}<ellipse cx="165" cy="70" rx="127" ry="25" fill="#d6d7d9"/><ellipse cx="165" cy="70" rx="113" ry="19" fill="${css(w.e.lab)}"/><path d="M38 70a127 25 0 0 0 254 0v12a127 25 0 0 1 -254 0z" fill="#9b9c9f"/></svg>`; };
+  $('weigh').innerHTML = `<div class="pg"><section><h2>要調多少</h2><div class="row">${['w', 'h', 'cov', 'qty', 'waste', 'loss'].map(q => inp('job.' + q)).join('')}</div><div class="acts"><span>估計需要 <b>${n2(need)} kg</b>，依膜重 ${num(j.gsm)} g/m² 計算</span><button class="b" type="button" data-a="need" id="b-need">以 ${n2(Math.ceil(need * 20) / 20)} kg 調墨</button></div></section>
+${w ? `<section><div class="hd"><h2>秤重單</h2></div><div class="row">${inp('job.kg')}<label for="res">秤台解析度<select id="res" data-s="res">${opt([[.01, '0.01 g'], [.1, '0.1 g'], [1, '1 g'], [10, '10 g']], j.res)}</select></label><label for="client">客戶或工單<input id="client" maxlength="40" value="${esc(j.client)}"></label></div>
+<div class="two wg"><div class="scroll"><table class="wt"><tr><th>已秤</th><th>基墨</th><th class="n o">比例 %</th><th class="n">加入 g</th><th class="n">秤台累計 g</th><th class="o" style="padding-left:14px">批號</th></tr>${w.R.map(r => { cum += r.g; const q = ink(r.id); return `<tr class="${done.has(r.id) ? 'dn' : ''}"><td><input type="checkbox" id="d-${r.id}" data-done="${r.id}" aria-label="${esc(q.name)}已秤" ${done.has(r.id) ? 'checked' : ''}></td><td class="nm"><i class="chip" style="background:${inkCss(r.id)}"></i>${esc(q.name)}${q.stock && r.g / 1000 > q.stock ? `<div class="bad">庫存 ${num(q.stock)} kg，不足</div>` : ''}</td><td class="n o">${n2(r.g / w.t * 100)}</td><td class="n big">${wt(r.g, j.res)}</td><td class="n big">${wt(cum, j.res)}</td><td class="o" style="padding-left:14px"><input class="tx" id="lot-${r.id}" data-k="${r.id}" data-f="lot" maxlength="24" aria-label="${esc(q.name)}批號" value="${esc(q.lot)}"></td></tr>`; }).join('')}</table></div><div class="can">${can()}</div></div>
+<p>取整後的預測色差 <b>ΔE00 ${n2(w.e.de)}</b>，原料約 <b>${big(w.e.cost * w.t / 1000)} 元</b>。</p>${w.drop.length ? `<p class="bad">${w.drop.map(r => esc(ink(r.id).name)).join('、')}小於秤台解析度，請提高調墨總量或改用更精密的秤。</p>` : ''}${w.R.some(r => r.g < 10 * j.res) ? `<p class="bad">${w.R.filter(r => r.g < 10 * j.res).map(r => esc(ink(r.id).name)).join('、')}的用量接近秤台極限，可先調成 10% 稀釋母墨再加入。</p>` : ''}
+<div class="acts"><button class="b go" type="button" data-a="batch" id="b-batch">完成秤重，建立調墨批次</button></div></section><section><h2>調墨 SOP</h2><ol id="sop">${sopOf({ res: j.res, gsm: num(j.gsm), tol: num(S.cfg.tol) }).map(([t, d]) => `<li><h3>${t}</h3><p>${esc(d)}</p></li>`).join('')}</ol></section>` : '<section><p>請先在「配方」頁完成配方。</p></section>'}
+<section><h2>配方紀錄</h2>${S.book.length ? `<div class="scroll"><table><tr><th>專色</th><th>日期</th><th>配方 %</th><th class="n">膜重</th><th class="n">ΔE00</th><th>依據</th><th></th></tr>${S.book.map(b => `<tr><td class="nm"><i class="chip" style="background:${css(b.target.lab)}"></i>${esc(b.name)}</td><td class="n" style="text-align:left">${esc(b.date)}</td><td>${b.items.map(i => `${esc(ink(i.id) ? ink(i.id).name : i.n)} ${n1(i.c * 100, 2)}`).join('、')}</td><td class="n">${num(b.gsm)}</td><td class="n">${n2(b.de)}</td><td>${b.real ? '實測' : '預測'}</td><td><span class="acts" style="flex-wrap:nowrap"><button class="b" type="button" data-a="load" data-id="${b.id}">載入</button><button class="b" type="button" data-a="unbook" data-id="${b.id}">刪除</button></span></td></tr>`).join('')}</table></div>` : '<p class="hint">按上方「存入配方紀錄」，或在補墨完成後存入實測配方，之後可以直接載入重調。</p>'}</section></div>`;
+}
+const wt = (g, r) => g.toLocaleString('en', { minimumFractionDigits: r < .1 ? 2 : r < 1 ? 1 : 0, maximumFractionDigits: r < .1 ? 2 : r < 1 ? 1 : 0 });
+/* ---------- 補墨 ---------- */
+let optI = 0;
+function drawFix() {
+  const b = S.batch; if (!b || !FX) { $('fix').innerHTML = `<div class="pg"><section><h2>${b ? '批次使用的基墨缺少量測值' : '還沒有調墨批次'}</h2><p>${b ? '請到「基墨」頁補上量測值，或重新建立批次。' : '在「秤重」頁完成秤重後，按「建立調墨批次」，就能在這裡輸入展色量測值並計算補墨。'}</p><div class="acts"><button class="b go" type="button" data-v="weigh">前往秤重</button></div></section></div>`; return; }
+  const T = b.target, m = b.meas, ok = m && FX.de <= S.cfg.tol; if (optI >= OPTS.length) optI = 0; const o = OPTS[optI], after = o ? labOf(film(addTo(FX.base, o.add.map(i => [Q[i.id], i.a])), b.gsm, paperOf().map(inn))) : null, filmy = m && Math.abs(FX.w.t - 1) >= .06 && FX.w.de < Math.min(1.2, FX.off * .45), odd = m && (Math.max(...FX.f) > 3 || Math.min(...FX.f) < .33 || FX.fit > 1 || FX.off > 12);
+  const R = [...b.rounds.map(r => ({ de: r.de, t: r.add.map(i => `${nameOf(i)} +${wt(i.g, .1)} g`).join('、') })), ...(m ? [{ de: FX.de, t: ok ? '合格' : '待補墨' }] : [])], mx = Math.max(S.cfg.tol * 1.4, ...R.map(r => r.de));
+  const pan = (l, n, s) => `<div><i style="background:${l ? css(l) : 'repeating-linear-gradient(45deg,#8885 0 8px,#0000 8px 16px)'}"></i><p><b>${n}</b>${s}</p></div>`;
+  $('fix').innerHTML = `<div class="top"><div class="in"><fieldset><legend>${esc(b.name)}</legend>${b.items.map(i => `<label for="bi-${i.id}">${esc(nameOf(i))} g<input id="bi-${i.id}" data-bi="${i.id}" inputmode="decimal" autocomplete="off" value="${num(i.g)}"></label>`).join('')}${inp('batch.left')}${inp('batch.gsm')}</fieldset>
+<fieldset><legend>第 ${b.rounds.length + 1} 次展色量測</legend>${lab3('ml', m && m.lab)}<p class="hint w2">${m ? m.r ? '已使用實測光譜計算。' : '以 Lab 計算；匯入光譜會更準。' : '輸入乾燥後的 L*、a*、b*，或匯入光譜。'}</p><button class="b w2" type="button" data-a="imp" data-to="meas" id="i-meas">匯入展色量測值</button></fieldset></div>
+<div class="see"><div class="tri">${pan(T.lab, '目標', `L* ${n1(T.lab[0])}<br>a* ${n1(T.lab[1])}　b* ${n1(T.lab[2])}`)}${pan(m && m.lab, '目前', m ? `ΔE00 ${n2(FX.de)}<br>${feel(T.lab, m.lab)}` : '等待量測')}${pan(after, '補墨後', after ? `預測 ΔE00 ${n2(o.de)}<br>${feel(T.lab, after)}` : m ? ok ? '已合格' : '目前沒有可改善的補法' : '等待量測')}</div>${R.length ? `<h3>各輪色差</h3><div style="padding:0 20px 20px;display:grid;gap:7px">${R.map((r, i) => `<div style="display:grid;grid-template-columns:58px minmax(0,1fr);align-items:center;font-size:15px"><span>第 ${i + 1} 次</span><span style="position:relative;display:block;background:light-dark(#fff8,#0004);height:30px"><i style="display:block;height:30px;width:${r.de / mx * 100}%;background:${r.de <= S.cfg.tol ? 'var(--gi)' : 'var(--r)'}"></i><u style="position:absolute;left:${S.cfg.tol / mx * 100}%;top:-3px;bottom:-3px;border-left:2px dashed var(--gi)"></u></span><span></span><span>ΔE00 ${n2(r.de)}，${esc(r.t)}</span></div>`).join('')}<span style="font-size:14px">虛線為容許值 ${num(S.cfg.tol)}</span></div>` : ''}</div>
+<div class="out">${!m ? '<h2>輸入展色量測值，就會算出補墨量</h2>' : ok ? `<h2>ΔE00 ${n2(FX.de)}，可以上機</h2><p>已在容許值 ${num(S.cfg.tol)} 以內。請再到看樣台與客戶使用的光源下目視確認。</p>` : `<h2>${o ? '建議補墨' : '改以調整配方處理'}</h2>`}${odd ? '<p class="bad">量測色與配方預測差距很大，請先核對秤重數字、展色膜重與量測條件。</p>' : ''}${filmy ? `<p class="bad">這次的偏差很像膜重${FX.w.t > 1 ? '偏厚' : '偏薄'}約 ${Math.round(Math.abs(FX.w.t - 1) * 100)}%。先重新展色並秤重核對膜重，確認後再補墨。</p>` : ''}
+${m && !ok && !o ? `<p>在補墨上限 ${num(b.cap)}% 內找不到能改善的組合。可提高補墨上限，或把這批存成餘墨，重新配色。</p>` : ''}${OPTS.length && !ok ? `<ul class="ad">${OPTS.map((q, i) => `<li><div><p>${q.add.map(a => `${esc(ink(a.id).name)} ＋${wt(a.a * b.left, .1)} g`).join('<br>')}</p><small>總重增加 ${n1(q.t * 100)}%，預測 ΔE00 ${n2(q.de)}</small></div><button class="b" type="button" data-opt="${i}" id="op-${i}" aria-pressed="${i === optI}" ${i === optI ? 'disabled' : ''}>${i === optI ? '預覽中' : '預覽'}</button></li>`).join('')}</ul>` : ''}
+<div style="max-width:170px">${inp('batch.cap')}</div><div class="acts">${o && !ok ? '<button class="b go" type="button" data-a="add" id="b-add">已加入，記錄這一輪</button>' : ''}${m ? `<button class="b ${ok ? 'go' : ''}" type="button" data-a="real" id="b-real">存入配方紀錄</button><button class="b" type="button" data-a="left" id="b-left">剩餘存成基墨</button>` : ''}</div>${o && !ok ? '<p class="hint">先加入建議量的八成，拌勻展色確認方向，再補足。記錄時以完整建議量計入，實際不同時請在左側修改克數。</p>' : ''}${FX.lost ? '<p class="bad">這批有基墨已刪除或缺少量測值，計算時未計入。</p>' : ''}</div></div>`;
+}
+const nameOf = i => ink(i.id) ? ink(i.id).name : i.n || '已刪除';
+/* ---------- 基墨 ---------- */
+function drawLib() {
+  const c = S.cfg, st = k => { const q = Q[k.id]; return !q ? '<span class="bad">缺量測值</span>' : k.r ? k.rk ? '光譜，白底＋黑底' : '光譜，白底' : '僅 Lab'; }, nI = (k, f) => `<td><input id="${f}-${k.id}" data-k="${k.id}" data-f="${f}" inputmode="decimal" autocomplete="off" aria-label="${esc(k.name)} ${RG[f][2]}" value="${(f === 'gsm' && !k.gsm) || (f === 'op' && k.rk) ? '' : num(k[f])}" ${f === 'gsm' ? `placeholder="${num(c.gsm)}"` : ''} ${f === 'op' && k.rk ? 'disabled placeholder="已實測"' : ''}></td>`;
+  $('lib').innerHTML = `<div class="pg"><section><div class="hd"><h2>基墨資料庫</h2><button class="b go" type="button" data-a="imp" data-to="inks" id="i-inks">匯入基墨量測值</button><button class="b" type="button" data-a="tpl" id="b-tpl">下載量測範本</button><button class="b" type="button" data-a="wipe" id="b-wipe">清空基墨</button></div>
+<div class="scroll"><table><tr><th>使用</th><th>名稱</th><th>種類</th><th>量測資料</th><th class="n">L*　a*　b*</th><th>遮蔽率 %</th><th>展色膜重 g/m²</th><th>單價 元/kg</th><th>庫存 kg</th><th></th></tr>${S.inks.map(k => { const l = Q[k.id] && inkLab(k.id); return `<tr><td><input type="checkbox" id="on-${k.id}" data-on="${k.id}" aria-label="使用${esc(k.name)}" ${k.on ? 'checked' : ''}></td><td class="nm" style="min-width:170px"><span style="display:flex;align-items:center"><i class="chip" style="flex:none;background:${l ? inkCss(k.id) : 'none'}"></i><input class="tx" id="nm-${k.id}" data-k="${k.id}" data-f="name" maxlength="20" aria-label="名稱" value="${esc(k.name)}"></span></td><td><select id="kd-${k.id}" data-k="${k.id}" data-f="kind" aria-label="${esc(k.name)}種類">${opt(Object.entries(KIND), k.kind)}</select></td><td style="white-space:nowrap">${st(k)}</td><td class="n">${l ? l.map(v => n1(v)).join('　') : '—'}</td>${nI(k, 'op')}${nI(k, 'gsm')}${nI(k, 'price')}${nI(k, 'stock')}<td><button class="b" type="button" data-a="kdel" data-id="${k.id}">刪除</button></td></tr>`; }).join('')}</table></div>
+<p class="hint">每支基墨以同一種紙、同一膜重展色，乾燥後量測白底與黑底的光譜最準。只有白底時，以遮蔽率（黑底 Y ÷ 白底 Y）推估；透明墨填 0。庫存填 0 表示不檢查。匯入時名稱相同會更新，新名稱會新增。</p></section>
+<section><h2>量測條件</h2><div class="row"><label for="geo">儀器幾何<select id="geo" data-s="geo">${opt(Object.entries(GEO).map(([k, v]) => [k, v[0]]), c.geo)}</select></label>${inp('cfg.gsm')}${inp('cfg.black')}${inp('cfg.tol')}<button class="b" type="button" data-a="imp" data-to="paper" id="i-paper">匯入展色用紙</button></div><p class="hint">展色用紙目前為 L* ${n1(labOf(c.paper)[0])}、a* ${n1(labOf(c.paper)[1])}、b* ${n1(labOf(c.paper)[2])}。儀器幾何需與基墨、目標、展色的量測一致。</p></section>
+<section><h2>備份</h2><div class="acts"><button class="b" type="button" data-a="bak" id="b-bak">下載備份</button><label class="b" for="rst">還原備份<input class="vh" type="file" id="rst" accept=".json,application/json"></label><button class="b" type="button" data-a="sim" id="b-sim">載回示範基墨</button></div><p class="hint">資料只存在這台電腦的瀏覽器，換電腦或清除瀏覽資料前請先下載備份。</p></section></div>`;
+}
+/* ---------- 匯入視窗 ---------- */
+let impTo = '', impD = null, impI = 0; const IMPT = { target: ['匯入目標量測值', '貼上目標色的光譜或 Lab（D50、2 度）。多列資料可在下方選一列。'], paper: ['匯入展色用紙', '貼上展色用紙的光譜，也可以只貼 Lab。'], jobpaper: ['匯入承印材料', '貼上實際用紙或打底後材料的光譜，也可以只貼 Lab。'], meas: ['匯入展色量測值', '貼上這次展色的光譜或 Lab。'], inks: ['匯入基墨量測值', '每列一支墨：名稱、底（白或黑）、400–700 nm 反射率；或名稱與 L、a、b。黑底列的名稱請與白底相同。'] };
+function openImp(to) { impTo = to; impD = null; impI = 0; $('dlgT').textContent = IMPT[to][0]; $('dlgH').textContent = IMPT[to][1]; $('paste').value = ''; $('prev').textContent = ''; $('useit').disabled = true; $('dlg').showModal(); $('paste').focus(); }
+function preview() {
+  impD = null; $('useit').disabled = true; if (!$('paste').value.trim()) return void ($('prev').textContent = ''); try { impD = parseMeas($('paste').value); } catch (e) { $('prev').innerHTML = `<p class="bad">${esc(e.message)}</p>`; return; }
+  const L = impD.items, one = impTo !== 'inks'; if (impI >= L.length) impI = 0; $('useit').disabled = false; $('prev').innerHTML = `<p>讀到 ${L.length} 筆${impD.warn.length ? `，${esc(impD.warn.join('；'))}` : ''}</p>` + (one && L.length > 1 ? `<label for="impi">選擇一筆<select id="impi">${opt(L.map((q, i) => [i, `${q.name}　L ${n1(q.lab[0])} a ${n1(q.lab[1])} b ${n1(q.lab[2])}`]), impI)}</select></label>` : `<div class="acts">${L.slice(0, 24).map(q => `<i class="chip" style="background:${css(q.lab)}" title="${esc(q.name)}"></i>`).join('')}</div>`) + `<p class="hint">${L.filter(q => q.r).length} 筆為光譜，${L.filter(q => !q.r).length} 筆為 Lab${one ? '' : `，黑底 ${L.filter(q => q.black).length} 筆`}</p>`;
+}
+function useImp() {
+  if (!impD) return; const L = impD.items, q = L[impI], r2 = v => v.map(x => +x.toFixed(2)); snap(); let msg = '';
+  if (impTo === 'inks') { let a = 0, u = 0, sk = 0; for (const y of [...L.filter(v => !v.black), ...L.filter(v => v.black)]) { const x = { ...y, name: y.name.slice(0, 20) }; let k = S.inks.find(v => v.name === x.name); if (x.black) { if (k && x.r && k.r) k.rk = x.r; else sk++; continue; } if (k) { u++; k.rk = null; } else { a++; k = { id: uid(), name: x.name.slice(0, 20), kind: /不透明白|opaque/i.test(x.name) ? 'white' : /透明白|沖淡|extender|transparent|medium/i.test(x.name) && !S.inks.some(v => v.kind === 'clear') ? 'clear' : 'ink', op: 0, gsm: 0, price: 0, stock: 0, on: true, lot: '' }; S.inks.push(k); } k.r = x.r; k.lab = x.r ? null : r2(x.lab); } S.demo = false; msg = `新增 ${a} 支、更新 ${u} 支基墨${sk ? `，略過 ${sk} 筆找不到對應白底光譜的黑底資料` : ''}`; }
+  else { const r = q.r || recover(q.lab); if (/paper/.test(impTo)) { if (!r) return say('這組 Lab 無法推估光譜，請改用光譜資料'); if (impTo === 'paper') S.cfg.paper = r; else S.job.paper = r; msg = '已更新用紙'; } if (impTo === 'target') { S.target = { name: /^樣本 \d/.test(q.name) ? S.target.name : q.name.slice(0, 30), lab: r2(q.lab), r: q.r }; S.man = null; S.sel = ''; msg = `目標改為「${S.target.name}」`; } if (impTo === 'meas') { S.batch.meas = { lab: r2(q.lab), r: q.r }; msg = '已更新展色量測值'; } }
+  $('dlg').close(); refresh(); say(msg);
+}
+/* ---------- 下載 ---------- */
+let FONT_READY, dl; const inHost = !!(window.claude && window.claude.use); if (inHost) window.claude.use('downloads').then(v => { dl = v; }, () => { dl = null; });
+async function give(filename, data, type) {
+  const blob = new Blob([data], { type }); if (inHost) { if (!dl) return say(dl === null ? '目前檢視方式無法存檔，請改用離線版 HTML' : '存檔功能載入中，請再按一次'); try { await dl.save({ filename, data: blob }); say(`已存檔 ${filename}`); } catch (e) { say('這次沒有存檔，再按一次即可重新下載'); } }
+  else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 8000); say(`已下載 ${filename}`); }
+}
+const fn = s => String(s).replace(/[\\/:*?"<>|\s,]+/g, '_').replace(/^_|_$/g, ''), fileOf = (a, e) => `${[a, fn(S.target.name)].filter(Boolean).join('_')}.${e}`;
+let armed = ''; const sure = (b, k, t) => { if (armed === k) { armed = ''; return true; } armed = k; const o = b.textContent; b.textContent = t; setTimeout(() => { if (armed === k) armed = ''; if (b.isConnected) b.textContent = o; }, 3500); return false; };
+const read = (t, a, b) => { const v = toNum(t.value); if (!Number.isFinite(v) || v < a || v > b) { t.setAttribute('aria-invalid', 'true'); say(`請輸入 ${num(a)} 到 ${num(b)} 之間的數值`); return undefined; } t.removeAttribute('aria-invalid'); return v; };
+const sameTarget = () => S.batch && S.batch.name === S.target.name && S.batch.target.lab.join() === S.target.lab.join();
+function sheet() { const j = S.job, w = weighing(), T = S.target; return { name: T.name, client: j.client, target: T.lab, form: w.e.lab, paper: labOf(paperOf()), de: w.e.de, tol: S.cfg.tol, gsm: j.gsm, res: j.res, tot: w.t, demo: S.demo || S.sim, spec: !!T.r, tr: T.r || recover(T.lab) || w.e.R, fr: w.e.R, rows: w.R.map(r => ({ name: ink(r.id).name, lab: inkLab(r.id), lot: ink(r.id).lot, c: r.g / w.t, g: r.g })), flag: [...w.R.filter(r => ink(r.id).stock && r.g / 1000 > ink(r.id).stock).map(r => `${ink(r.id).name}庫存 ${num(ink(r.id).stock)} kg，不足本次用量。`), ...(w.R.some(r => Q[r.id].est) ? ['部分基墨只有 Lab 資料，預測誤差較大，請先小量試調。'] : [])], rounds: sameTarget() ? S.batch.rounds.map(r => ({ lab: r.lab, de: r.de, txt: r.add.map(i => `${nameOf(i)} +${wt(i.g, .1)}`).join('、') })) : [] }; }
+const ACT = {
+  clear() { snap(); const b = blank(); b.inks = S.inks; b.cfg = S.cfg; b.book = S.book; b.sim = S.sim; S = b; view = 'mix'; refresh(); say('已建立新專色，可按復原取回示範'); },
+  imp(b) { openImp(b.dataset.to); }, nopaper() { snap(); S.job.paper = null; refresh(); }, auto() { snap(); S.man = null; refresh(); }, need() { snap(); S.job.kg = clamp(Math.ceil(needKg(S.job) * 20) / 20, .005, 5000); refresh(); },
+  async pdf() { if (!weighing()) return say('調墨總量小於秤台解析度，請先調整'); await FONT_READY; await give(fileOf('油墨配方單', 'pdf'), await sheetPDF(sheet()), 'application/pdf'); },
+  csv() { if (!weighing()) return say('調墨總量小於秤台解析度，請先調整'); const m = sheet(); let c = 0; return give(fileOf('油墨配方', 'csv'), csvOf([['專色', m.name, 'ΔE00', +m.de.toFixed(3), '膜重 g/m2', m.gsm], ['目標 Lab', ...m.target], ['預測 Lab', ...m.form.map(v => +v.toFixed(2))], [], ['基墨', '比例%', '重量 g', '累計 g', '批號'], ...m.rows.map(r => [r.name, +(r.c * 100).toFixed(3), +r.g.toFixed(2), +(c += r.g).toFixed(2), r.lot]), [], ['波長 nm', ...WL], ['目標反射率', ...m.tr.map(v => +v.toFixed(4))], ['預測反射率', ...m.fr.map(v => +v.toFixed(4))]]), 'text/csv'); },
+  keep() { snap(); book(S.target, FM.items, S.job.gsm, FM.de, false); refresh(); say('已存入配方紀錄，可在「秤重」頁載入'); },
+  load(b) { const r = S.book.find(q => q.id === b.dataset.id); if (r.items.some(i => !Q[i.id])) return say('這筆配方有基墨已刪除或缺少量測值，請先補回'); snap(); S.target = clone(r.target); S.job.gsm = r.gsm; S.man = r.items.map(i => ({ id: i.id, c: i.c })); S.sel = ''; view = 'mix'; refresh(); scrollTo(0, 0); say(`已載入「${r.name}」`); }, unbook(b) { if (!sure(b, b.dataset.id, '再按一次')) return; snap(); S.book = S.book.filter(q => q.id !== b.dataset.id); refresh(); say('已刪除，可按復原取回'); },
+  batch(b) { if (S.batch && S.batch.rounds.length && !sure(b, 'batch', '再按一次，取代目前批次')) return; snap(); const w = weighing(); S.batch = { name: S.target.name, target: clone(S.target), gsm: S.job.gsm, items: w.R.map(r => ({ id: r.id, n: ink(r.id).name, g: +r.g.toFixed(2) })), left: +w.t.toFixed(1), cap: 15, meas: null, rounds: [] }; view = 'fix'; refresh(); scrollTo(0, 0); say('已建立批次。展色乾燥後，輸入量測值'); },
+  add() { const o = OPTS[optI], b = S.batch; snap(); const s = b.left / b.items.reduce((a, i) => a + i.g, 0), add = o.add.map(i => ({ id: i.id, n: ink(i.id).name, g: +(i.a * b.left).toFixed(1) })); b.rounds.push({ lab: b.meas.lab, de: FX.de, add, pred: o.de }); b.items.forEach(i => { i.g = +(i.g * s).toFixed(2); }); for (const a of add) { const h = b.items.find(i => i.id === a.id); if (h) h.g = +(h.g + a.g).toFixed(2); else b.items.push({ ...a }); } b.left = +(b.left + add.reduce((q, i) => q + i.g, 0)).toFixed(1); b.meas = null; optI = 0; refresh(); say('已記錄。拌勻、重新展色後，輸入新的量測值'); },
+  real() { const b = S.batch; snap(); const t = b.items.reduce((a, i) => a + i.g, 0); book({ ...b.target, name: b.name }, b.items.map(i => ({ id: i.id, n: nameOf(i), c: i.g / t })), b.gsm, FX.de, true); refresh(); say('已把實測配方存入配方紀錄'); },
+  left() { const b = S.batch, w = S.cfg.gsm, g = S.cfg.paper.map(inn), k = WL.map(() => inn(S.cfg.black / 100)), t = FX.t; snap(); let n = `餘墨 ${b.name}`.slice(0, 18), i = 2; while (S.inks.some(q => q.name === n)) n = `餘墨 ${b.name}`.slice(0, 16) + i++; S.inks.push({ id: uid(), name: n, kind: 'ink', r: film(FX.base, w, g).map(rd5), rk: film(FX.base, w, k).map(rd5), lab: null, op: 0, gsm: 0, price: Math.round(b.items.reduce((s, q) => s + (ink(q.id) ? ink(q.id).price : 0) * q.g / t, 0)), stock: +(b.left / 1000).toFixed(3), on: true, lot: '' }); refresh(); say(`已加入「${n}」，配色時可指定使用`); },
+  wipe(b) { if (!sure(b, 'wipe', '再按一次清空')) return; snap(); S.inks = []; S.batch = null; S.man = null; S.job.must = ''; S.demo = S.sim = false; refresh(); say('已清空，可按復原取回'); }, sim() { snap(); const have = new Set(S.inks.map(k => k.name)), L = demoInks().filter(k => !have.has(k.name)).map(k => S.inks.some(q => q.id === k.id) ? { ...k, id: uid() } : k); S.inks.push(...L); if (L.length) S.sim = true; refresh(); say(L.length ? `已加入 ${L.length} 支示範基墨` : '示範基墨都已在清單中'); },
+  kdel(b) { const id = b.dataset.id; if (!sure(b, 'k' + id, '再按一次')) return; snap(); S.inks = S.inks.filter(k => k.id !== id); if (S.job.must === id) S.job.must = ''; refresh(); say('已刪除基墨，可按復原取回'); },
+  tpl() { return give('基墨量測範本.csv', csvOf([['名稱', '底', ...WL], ...['黃', '洋紅', '青', '黑', '透明白'].flatMap(n => [[n, '白'], [n, '黑']])]), 'text/csv'); }, bak() { return give(`油墨配色備份_${ymd(new Date())}.json`, JSON.stringify({ app: 'gca-inkmix', v: 1, S }), 'application/json'); },
+};
+const rd5 = v => +v.toFixed(5), book = (t, items, gsm, de, real) => S.book.unshift({ id: uid(), name: t.name, date: ymd(new Date()), target: clone(t), items: items.map(i => ({ id: i.id, n: nameOf(i), c: i.c })), gsm, de, real });
+function refresh() { calc(); const a = document.activeElement, id = a && a.id, sc = [...document.querySelectorAll('.scroll')].map(e => e.scrollLeft); draw(); [...document.querySelectorAll('.scroll')].forEach((e, i) => { if (sc[i]) e.scrollLeft = sc[i]; }); if (id && a !== document.activeElement && $(id)) { $(id).focus({ preventScroll: true }); try { $(id).select(); } catch (e) {} } save(); }
+const go = v => { view = v; if (location.hash.slice(1) !== v) history.replaceState(null, '', '#' + v); draw(); };
+/* 手動調整比例：有沖淡劑時由它補足，否則其他基墨等比例調整 */
+function setPct(id, v) { const it = FM.items.map(i => ({ ...i })), cl = S.inks.find(k => k.kind === 'clear' && k.on && Q[k.id]), me = it.find(i => i.id === id) || (it.push({ id, c: 0 }), it[it.length - 1]), was = me.c; me.c = v; let rest = it.filter(i => i !== me && !(cl && i.id === cl.id)); const o = rest.reduce((s, i) => s + i.c, 0); if (cl && o + v <= 1) { let c = it.find(i => i.id === cl.id); if (!c) it.push(c = { id: cl.id, c: 0 }); c.c = 1 - o - v; } else { if (!o) { me.c = was || 1; return false; } rest.forEach(i => { i.c *= (1 - v) / o; }); const c = cl && it.find(i => i.id === cl.id); if (c) c.c = 0; } S.man = it.filter(i => i.c > 5e-5); return true; }
+document.addEventListener('click', e => {
+  const q = s => e.target.closest(s); let b; if (b = q('[data-v]')) { go(b.dataset.v); return scrollTo(0, 0); } if (b = q('[data-pick]')) { snap(); S.man = null; S.sel = CD[+b.dataset.pick].key; return refresh(); } if (b = q('[data-opt]')) { optI = +b.dataset.opt; return draw(); }
+  if (b = q('[data-g]')) { const { g, k } = b.dataset; snap(); if (g === 'pre') S.job.gsm = PRE[k][1]; if (g === 'maxN') S.job.maxN = +k; if (g === 'sort') { S.job.sort = k; S.sel = ''; } return refresh(); }
+  b = q('[data-a]'); if (!b || b.disabled) return; const r = ACT[b.dataset.a](b); if (r && r.catch) { b.disabled = true; r.catch(err => { console.error(err); say('產生檔案時發生問題，請再試一次'); }).finally(() => { if (b.isConnected) b.disabled = false; }); }
+});
+const soon = () => setTimeout(refresh, 0), LR = [[0, 100], [-128, 127], [-128, 127]];
+document.addEventListener('change', e => {
+  const t = e.target, d = t.dataset; let v;
+  if (t.id === 'pfile' && t.files[0]) return void readText(t.files[0]).then(s => { $('paste').value = s; t.value = ''; preview(); }).catch(() => say('讀不到這個檔案')); if (t.id === 'impi') { impI = +t.value; return; }
+  if (t.id === 'rst' && t.files[0]) return void t.files[0].text().then(s => { const j = JSON.parse(s); if (j.app !== 'gca-inkmix') throw 0; const n = tidy(j.S); snap(); S = n; refresh(); say(`已還原 ${S.inks.length} 支基墨、${S.book.length} 筆配方`); }).catch(() => say('這個檔案不是本工具的備份'));
+  if (t.id === 't-name') { snap(); S.target.name = t.value.trim() || '未命名專色'; return soon(); } if (t.id === 'client') { snap(); S.job.client = t.value.trim(); return soon(); }
+  if (d.done) { t.checked ? done.add(d.done) : done.delete(d.done); return draw(); } if (d.on) { snap(); ink(d.on).on = t.checked; return soon(); }
+  if (d.s) { snap(); if (d.s === 'must') { S.job.must = t.value; S.sel = ''; S.man = null; } if (d.s === 'res') S.job.res = +t.value; if (d.s === 'geo') S.cfg.geo = t.value; if (d.s === 'addk' && t.value) setPct(t.value, .02); return soon(); }
+  if (d.lab) { const i = +d.i; v = read(t, ...LR[i]); if (v === undefined) return; if (d.lab === 'tl') { const l = [...S.target.lab]; l[i] = v; snap(); S.target = { ...S.target, lab: l, r: null }; S.man = null; S.sel = ''; return soon(); } const F = [0, 1, 2].map(k => toNum($('ml-' + k).value)); if (!F.every(Number.isFinite)) return; snap(); S.batch.meas = { lab: F, r: null }; optI = 0; return soon(); }
+  if (d.pc) { v = read(t, 0, 100); if (v === undefined) return; snap(); if (!setPct(d.pc, v / 100)) say('至少需要兩支基墨才能調整比例'); return soon(); }
+  if (d.bi) { v = read(t, 0, 5e6); if (v === undefined) return; snap(); S.batch.items.find(i => i.id === d.bi).g = v; return soon(); }
+  if (d.k) { const k = ink(d.k), f = d.f; if (f === 'name') { const n = t.value.trim(); if (!n || S.inks.some(q => q !== k && q.name === n)) { t.setAttribute('aria-invalid', 'true'); return say(n ? '已有同名的基墨' : '請輸入名稱'); } snap(); k.name = n; return soon(); } if (f === 'lot') { snap(); k.lot = t.value.trim(); return soon(); } if (f === 'kind') { snap(); if (t.value === 'clear') S.inks.forEach(q => { if (q !== k && q.kind === 'clear') q.kind = 'ink'; }); k.kind = t.value; return soon(); } if (f === 'gsm' && !t.value.trim()) { snap(); k.gsm = 0; return soon(); } v = read(t, RG[f][0], RG[f][1]); if (v === undefined) return; snap(); k[f] = v; return soon(); }
+  if (d.p) { const [o, f] = d.p.split('.'); v = read(t, RG[d.p][0], RG[d.p][1]); if (v === undefined) return; snap(); S[o][f] = f === 'qty' ? Math.round(v) : v; optI = 0; return soon(); }
+});
+$('paste').addEventListener('input', preview); $('useit').addEventListener('click', useImp);
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches && e.target.matches('input:not([type=checkbox]):not([type=file])')) { e.preventDefault(); e.target.blur(); } });
+$('undo').addEventListener('click', () => { const now = JSON.stringify(S); let j; while ((j = hist.pop()) === now); if (j) S = JSON.parse(j); $('undo').disabled = !hist.length; refresh(); });
+addEventListener('hashchange', () => { const v = location.hash.slice(1); if (VIEWS.some(q => q[0] === v) && v !== view) { view = v; draw(); } });
+/* ---------- 啟動 ---------- */
+const sid = v => String(v ?? '').replace(/\W/g, '') || uid(), str = (v, n) => String(v ?? '').slice(0, n), pickN = (o, d, pre) => { const r = { ...d }; for (const k in RG) { const [a, f] = k.split('.'); if (a === pre && f && Number.isFinite(o && o[f]) && o[f] >= RG[k][0] && o[f] <= RG[k][1]) r[f] = o[f]; } return r; };
+const tidyT = t => ({ name: str(t && t.name || '未命名專色', 30), lab: t && okLab(t.lab) ? t.lab : [50, 0, 0], r: t && okR(t.r) ? t.r : null }), items = (L, f, a) => (Array.isArray(L) ? L : []).filter(i => i && Number.isFinite(i[f]) && i[f] >= 0).map(i => ({ id: sid(i.id), n: str(i.n, 20), [f]: i[f], ...(a || {}) }));
+const tidy = s => {
+  const b = blank(), j = s.job || {}, c = s.cfg || {}, k = s.batch, job = { ...pickN(j, b.job, 'job'), client: str(j.client, 40), paper: okR(j.paper) ? j.paper : null, maxN: [2, 3, 4].includes(j.maxN) ? j.maxN : 3, must: j.must ? sid(j.must) : '', sort: SORT[j.sort] ? j.sort : 'all', res: [.01, .1, 1, 10].includes(j.res) ? j.res : .1 };
+  const inks = (Array.isArray(s.inks) ? s.inks : []).filter(Boolean).map(q => ({ id: sid(q.id), name: str(q.name || '未命名', 20), kind: KIND[q.kind] ? q.kind : 'ink', r: okR(q.r) ? q.r : null, rk: okR(q.rk) ? q.rk : null, lab: okLab(q.lab) ? q.lab : null, op: clamp(+q.op || 0, 0, 97), gsm: q.gsm >= .3 && q.gsm <= 60 ? q.gsm : 0, price: Math.max(0, +q.price || 0), stock: Math.max(0, +q.stock || 0), on: !!q.on, lot: str(q.lot, 24) }));
+  const meas = m => m && okLab(m.lab) ? { lab: m.lab, r: okR(m.r) ? m.r : null } : null; let bt = null; if (k && items(k.items, 'g').length) bt = { ...pickN(k, { left: 1000, cap: 15, gsm: job.gsm }, 'batch'), name: str(k.name, 30), target: tidyT(k.target), items: items(k.items, 'g'), meas: meas(k.meas), rounds: (Array.isArray(k.rounds) ? k.rounds : []).filter(r => r && okLab(r.lab) && Number.isFinite(r.de)).map(r => ({ lab: r.lab, de: r.de, add: items(r.add, 'g') })) };
+  const man = items(s.man, 'c'); return { job, target: tidyT(s.target), cfg: { ...pickN(c, b.cfg, 'cfg'), paper: okR(c.paper) ? c.paper : PAPER0, geo: GEO[c.geo] ? c.geo : 'spex' }, inks, sel: str(s.sel, 200), man: man.length ? man : null, batch: bt, book: (Array.isArray(s.book) ? s.book : []).filter(r => r && r.target && Number.isFinite(r.de)).map(r => ({ id: sid(r.id), name: str(r.name, 30), date: str(r.date, 10), target: tidyT(r.target), items: items(r.items, 'c'), gsm: +r.gsm || 1.5, de: r.de, real: !!r.real })), demo: !!s.demo, sim: !!s.sim };
+};
+function start(d) {
+  let s = d && d.S; if (!s) try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) {} const v = location.hash.slice(1); if (VIEWS.some(q => q[0] === v)) view = v;
+  S = s && Array.isArray(s.inks) ? tidy(s) : demoState(); refresh(); let w = 0; const ro = new ResizeObserver(() => { const k = document.body.clientWidth; if (k !== w) { w = k; pics(); } }); ro.observe(document.body);
+  FONT_READY = (async () => {  FONT = { ...await GCA.font('glyphs'), ...EXTRA }; })();
+}
+const hot = window.claude && window.claude.hot; if (hot && hot.snapshot) hot.snapshot(() => ({ S })); hot && hot.ready ? hot.ready(start) : start(hot && hot.data);
+window.__t = { get S() { return S; }, get FM() { return FM; }, get CD() { return CD; }, get FX() { return FX; }, get OPTS() { return OPTS; }, get Q() { return Q; }, get FONT() { return FONT; }, blend, film, labOf, inn, demoInks, parseMeas };
+}</script>
+</body>
+</html>

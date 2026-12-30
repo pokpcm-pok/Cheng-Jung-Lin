@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<title>圖文系柔版與凹版參數</title>
+<meta name="claude:search" content="柔版與凹版印刷參數工具：由成品長度找出印版滾筒周長與齒數，計算柔版版材伸長補償，直接輸出補償後的 PDF 與校驗尺；比對網紋輥線數、載墨量與最小網點；計算凹版滾筒直徑遞增、電子雕刻網穴的深度與載墨量，並估算用墨。水藍底配洋紅印版，凹版頁為銅色。Flexo plate distortion, repeat length, anilox BCM selection, gravure cylinder and cell volume calculator.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<script>/* 共用檔載入：字形與大型資料放在 tools/lib/，各工具共用，看過一次就留在瀏覽器裡 */
+window.GCA = (() => {
+const base = new URL('../../lib/', document.currentScript ? document.baseURI : location.href).href, NAME = 'gca-lib', R = {}, P = {}, F = {};
+let bar, busy = 0;
+const tip = (t, bad) => { if (!document.body) return; if (!bar) { bar = document.createElement('div'); bar.id = 'gca-load'; bar.setAttribute('role', 'status'); document.body.append(bar); } bar.className = bad ? 'bad' : ''; bar.textContent = t; if (bad) { const b = document.createElement('button'); b.type = 'button'; b.textContent = '重新載入'; b.onclick = () => location.reload(); bar.append(b); } };
+const get = f => F[f] ||= (async () => {
+let c = null; try { c = await caches.open(NAME); const h = await c.match(base + f); if (h) return await h.blob(); } catch (e) { /* 無法使用快取時直接下載 */ }
+const timer = setTimeout(() => tip('第一次開啟，正在下載字型與資料…'), 700); busy++;
+try {
+for (let k = 0; ; k++) try { const r = await fetch(base + f); if (!r.ok) throw Error(r.status); const t = await r.blob(); if (c) c.put(base + f, new Response(t)).then(async () => { const n = f.replace(/-\w+\.\w+$/, '-'); for (const q of await c.keys()) if (q.url.startsWith(base + n) && q.url !== base + f && !/-/.test(q.url.slice((base + n).length))) c.delete(q); }).catch(() => {}); return t; }
+catch (e) { if (k > 1) throw e; await new Promise(z => setTimeout(z, 600 * (k + 1))); }
+} catch (e) { tip('字型或資料沒有下載完整，請確認網路後再試一次。', 1); throw e; }
+finally { clearTimeout(timer); if (!--busy && bar && !bar.className) { bar.remove(); bar = null; } }
+})();
+/* 字形檔：字、字寬、指令、橫向與縱向座標分開壓縮，解開後還原成 { 字: [字寬, 路徑] } */
+const glyphs = async f => {
+const u = new Uint8Array(await new Response((await get(f)).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+const n = u.indexOf(10), h = JSON.parse(new TextDecoder().decode(u.subarray(0, n))), K = Array.from(h.k), D = {}; let o = n + 1, x = o + h.o, y = x + h.x;
+const X = () => { let v = 0, b; do v += b = u[x++]; while (b === 255); return v & 1 ? -(v + 1) / 2 : v / 2; }, Y = () => { let v = 0, b; do v += b = u[y++]; while (b === 255); return v & 1 ? -(v + 1) / 2 : v / 2; };
+for (let i = 0; i < K.length; i++) {
+let p = '', c; while ((c = u[o++]) !== 32) { const s = String.fromCharCode(c), l = s.toLowerCase(); p += s; if (l === 'q' || l === 's') p += X() + ',' + Y() + ' ' + X() + ',' + Y(); else if (l === 'c') p += X() + ',' + Y() + ' ' + X() + ',' + Y() + ' ' + X() + ',' + Y(); else if (l === 'h') p += X(); else if (l === 'v') p += Y(); else if (l !== 'z') p += X() + ',' + Y(); }
+D[K[i]] = [h.w[i], p];
+if (i % 1500 === 1499) await new Promise(z => setTimeout(z)); /* 讓手機畫面保持可以操作 */
+}
+return D;
+};
+return {
+/* lazy：用到時才下載 */
+set(o, lazy) { Object.assign(R, o); if (!lazy) for (const k in o) for (const f of R[k].t ? R[k].t.flatMap(q => q[1]) : [R[k]]) get(f).catch(() => {}); },
+text: async id => (await get(R[id])).text(),
+/* 字表：t 的每一列是 [位置, 共用字形檔, 直接寫在頁面的字]，j 是其餘設定 */
+font: id => P[id] ||= (async () => {
+let J = R[id].j; for (const [at, F, more] of R[id].t) { const d = Object.assign({}, ...await Promise.all(F.map(glyphs)), more); if (!at.length) return d; let o = J; for (const k of at.slice(0, -1)) o = o[k]; o[at[at.length - 1]] = d; }
+return J;
+})(),
+has: id => !!(R[id] && R[id].t),
+url: f => base + f
+};
+})();
+GCA.set({"glyphs":{"t":[[[],["glyph1a-230c50c3.bin"],{}]],"j":0}});</script>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1a1e);--ink:light-dark(#0b2329,#eef7f8);--mut:light-dark(#4b6066,#a9bfc4);--line:light-dark(#cfdcdf,#2b444b);--fld:light-dark(#edf5f6,#17313a);--hero:#4cc4d4;--deep:#0b3b45;--r:light-dark(#c5006d,#ff7fc0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+body.gv{--bg:light-dark(#fff,#1b0f09);--ink:light-dark(#2a0e02,#fff3ea);--mut:light-dark(#6d5143,#d1b3a1);--line:light-dark(#ead6c9,#4d3022);--fld:light-dark(#faf0e9,#36200f);--hero:#ee9f6d;--deep:#4c1a05;--r:light-dark(#b3261e,#ff9b8d)}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Barlow Semi Condensed","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+h1,h2,h3,p,ul,ol{margin:0;padding:0}ul,ol{list-style:none}button,input,select{font:inherit;color:inherit}button{cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}a{color:inherit}
+:focus-visible{outline:3px solid #e4007f;outline-offset:2px}.gv :focus-visible{outline-color:#2a0e02}
+header{display:flex;align-items:center;gap:6px 20px;flex-wrap:wrap;padding:14px 28px;background:var(--deep);color:#fff}h1{font-size:clamp(22px,2.4vw,30px);font-weight:900;line-height:1.15}header p{font-size:14px;flex:1 1 220px}header :focus-visible,nav :focus-visible{outline-color:#fff}
+nav{display:flex;background:var(--deep);padding:0 28px;gap:4px;overflow-x:auto}nav button{border:0;background:none;color:#fff;min-height:48px;padding:0 20px;font-size:17px;font-weight:700;white-space:nowrap}nav [aria-selected=true]{background:var(--hero);color:#0b2329}
+.b{border:1.5px solid currentColor;background:none;min-height:44px;padding:0 15px;font-size:15px;font-weight:700;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;cursor:pointer}.go{background:var(--deep);border-color:var(--deep);color:#fff}
+#bar{display:flex;flex-wrap:wrap;gap:8px;align-items:end;padding:12px 28px;border-bottom:1px solid var(--line)}#bar label:not(.b){flex:1 1 240px;max-width:420px}#bar .sp{flex:1}
+label{display:grid;gap:3px;font-size:14px;font-weight:500;align-content:start}input:not([type=file]):not([type=range]),select{width:100%;min-height:44px;border:0;border-bottom:2px solid var(--mut);background:var(--fld);padding:6px 10px;font-size:17px;font-weight:600;border-radius:3px 3px 0 0}select option{background:var(--bg);color:var(--ink)}input::placeholder{color:var(--mut);opacity:1;font-weight:500}input[aria-invalid=true]{border-color:#c5006d!important;box-shadow:0 0 0 2px #c5006d}
+input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}label.b:focus-within{outline:3px solid #e4007f;outline-offset:2px}input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--deep)}
+.u{position:relative;display:block}.u input{padding-right:58px!important}.u i{position:absolute;right:10px;bottom:11px;font-style:normal;font-size:14px;color:var(--mut);pointer-events:none}
+.hero{background:var(--hero);color:#0b2329;display:grid}.gv .hero{color:#2a0e02}.hero>div{padding:26px 28px 30px}.hero .pic{display:grid;place-items:center;align-content:center}
+svg{display:block;max-width:100%}svg text{fill:currentColor;font:500 15px "Barlow Semi Condensed","Noto Sans TC",sans-serif}svg .k{font-size:16px;font-weight:600;fill:#0b2329}svg .h{font-weight:700;font-size:16px}svg .big{font-weight:700;font-size:32px}.pic svg .big{fill:#0b2329}
+.ans h2{font-size:clamp(28px,3.4vw,44px);font-weight:900;line-height:1.15;text-wrap:balance}.ans{display:grid;gap:18px;align-content:center}.ans>p{font-size:17px;max-width:36em}
+.nu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 26px}.nu div{border-top:2px solid currentColor;padding-top:6px;font-size:15px;font-weight:500}.nu b{display:block;font-size:clamp(28px,3vw,40px);line-height:1.1;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}.nu small{font-size:17px;font-weight:600;margin-left:5px}
+.sec{padding:30px 28px;display:grid;gap:16px;grid-template-columns:minmax(0,1fr);border-bottom:1px solid var(--line)}.sec>*{max-width:1400px}h2{font-size:24px;font-weight:900;line-height:1.3}h3{font-size:18px;font-weight:700;line-height:1.35}.hint{font-size:14px;color:var(--mut);max-width:72em}.acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.form{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:12px 14px;align-items:end}.two{display:grid;gap:30px 48px;grid-template-columns:minmax(0,1fr)}.two>div{display:grid;gap:14px;align-content:start;grid-template-columns:minmax(0,1fr)}
+.seg{display:inline-flex;flex-wrap:wrap}.seg button{border:1.5px solid var(--ink);margin:0 -1.5px -1.5px 0;background:none;min-height:44px;padding:0 15px;font-size:16px;font-weight:700}.seg [aria-pressed=true]{background:var(--deep);color:#fff}.hero .seg button{border-color:var(--deep)}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:16px}th{text-align:left;font-size:14px;font-weight:500;color:var(--mut);padding:6px 14px 6px 0;white-space:nowrap}td{border-top:1px solid var(--line);padding:8px 14px 8px 0;vertical-align:middle}.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}tr.on td{background:var(--fld);font-weight:700}tr.on td:first-child{box-shadow:-10px 0 0 var(--fld)}td input{min-width:76px}.nm{font-weight:700;white-space:nowrap}.chip{display:inline-block;width:18px;height:18px;border-radius:50%;border:1px solid var(--mut);vertical-align:-3px;margin-right:9px}
+.ck li{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:2px 10px;align-items:center;border-top:1px solid var(--line);padding:10px 0;font-weight:700}.ck p{grid-column:2/-1;font-weight:400;font-size:15px;color:var(--mut)}.ck b{white-space:nowrap;font-size:18px}.ck .s2 b{color:var(--r)}.ck .b{grid-column:2/-1;justify-self:start;margin-top:4px}.mk{width:20px;height:20px}
+.grid{border-collapse:separate;border-spacing:4px;min-width:560px}.grid td{padding:0;border:0;text-align:center}.grid button{width:100%;min-height:54px;border:0;font-size:20px;font-weight:700;border-radius:2px;font-variant-numeric:tabular-nums}.grid [aria-pressed=true]{outline:4px solid var(--ink);outline-offset:-4px}.grid th{padding:4px 8px;text-align:center}
+#drop{border:2px dashed var(--mut);padding:18px;display:grid;gap:10px;justify-items:start}#drop.ov{background:var(--fld)}.src li{padding:10px 0;border-top:1px solid var(--line);display:grid;gap:2px}.src p{font-size:15px;max-width:76em}
+footer{padding:20px 28px 60px;font-size:14px;color:var(--mut)}
+#say{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#0b2329;color:#fff;border:1px solid #ffffff80;padding:11px 18px;border-radius:4px;z-index:50;font-size:15px;max-width:92vw;width:max-content}#say:empty{display:none}
+@media(min-width:900px){.sec .nu{grid-template-columns:repeat(4,minmax(0,1fr))}.hero{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:stretch}.hero.wide{grid-template-columns:minmax(0,8fr) minmax(0,5fr)}.hero.full{grid-template-columns:minmax(0,1fr)}.hero>div{padding:32px 36px}.two{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){header,nav,#bar,.sec,footer,.hero>div{padding-left:16px;padding-right:16px}nav button{flex:1 0 auto;padding:0 8px;font-size:15px}nav{gap:0}#bar .sp{display:none}#bar label:not(.b){flex-basis:100%;max-width:none}.form{grid-template-columns:repeat(2,minmax(0,1fr))}
+.stack thead{display:none}.stack tr{display:grid;border-top:1px solid var(--line);padding:8px 0}.stack td{display:flow-root;border:0;padding:3px 0 3px 8em;text-align:left;white-space:normal}.stack td::before{content:attr(data-l);float:left;width:7.5em;margin-left:-8em;font-size:14px;font-weight:500;color:var(--mut)}.stack td:first-child{padding-left:0}.stack td:first-child::before{content:none}.stack td input{max-width:180px}.stack tr.on td:first-child{box-shadow:none}}
+</style>
+<style id="gca-mobile">#gca-load{position:fixed;z-index:99999;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));margin:auto;max-width:460px;padding:12px 16px;border-radius:10px;background:#17191c;color:#fff;font:15px/1.6 system-ui,"Noto Sans TC",sans-serif;box-shadow:0 6px 24px #0005;text-align:center}#gca-load button{margin-left:12px;min-height:40px;padding:0 14px;border:0;border-radius:7px;background:#fff;color:#17191c;font:inherit;font-weight:700}@media print{#gca-load{display:none}}
+@media (max-width:820px),(pointer:coarse){
+button.lk,button.lnk,.seg>button,.tg>button,ul.pl button.b,.pick>button{min-height:44px!important}
+button.lk,button.lnk{min-width:40px!important}
+label.chk{min-height:44px!important}
+input[type=range]{min-height:44px!important;touch-action:pan-y}
+td>input[type=checkbox],li>input[type=checkbox],.rw>input[type=checkbox]{width:28px!important;height:28px!important;margin:7px!important;flex:none}
+details>summary{padding-block:10px!important}
+ul.src>li>a,ul.ck>li>a,.chk>a{display:inline-block!important;padding-block:10px!important}
+}</style>
+</head>
+<body>
+<header><h1>圖文系柔版與凹版參數</h1><p>國立臺灣藝術大學 圖文傳播藝術學系</p><button class="b" id="undo" type="button" disabled>復原</button></header>
+<nav id="tabs" role="tablist" aria-label="功能"></nav>
+<div id="bar"></div>
+<main id="app"></main>
+<footer id="foot"><p>計算結果供製版前核對；版材 K 值、膠帶實際厚度與機台齒距請以廠內量測與供應商資料為準。</p></footer>
+<p id="say" role="status"></p>
+<script type="application/octet-stream" id="glyphs"></script>
+<script src="../../lib/pdf-lib-45ad811f.js"></script>
+<script>{
+/* ===== 資料與計算 =====
+   長度一律 mm（網穴與網紋輥開口為 µm），線數以 線/cm、載墨量以 cm³/m² 儲存，畫面再換算 lpi 與 BCM。 */
+const PI = Math.PI, BCM = 1.55, IN = 25.4, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), rad = d => d * PI / 180;
+/* 齒距：每齒對應的周長 */
+const PITCH = { cp8: ['周節 1/8 吋', IN / 8], cp4: ['周節 1/4 吋', IN / 4], dp10: ['徑節 10 DP', PI * IN / 10], dp8: ['徑節 8 DP', PI * IN / 8], m1: ['模數 1', PI], m2: ['模數 2', 2 * PI], c5: ['周節 5 mm', 5], c10: ['周節 10 mm', 10], servo: ['無齒輪（伺服或套筒）', 0] };
+const PLATES = [.76, 1.14, 1.7, 2.54, 2.84, 3.18, 3.94, 4.7, 6.35], BASES = [.127, .178], TAPES = [.1, .38, .5];
+const FILMS = { bopp: ['BOPP 薄膜', 2500, 20], pet: ['PET 薄膜', 4500, 12], pe: ['PE 薄膜（假設值）', 200, 50], user: ['自行輸入', null, null] };
+
+/* ---------- 柔版印版 ---------- */
+const stepOf = f => PITCH[f.pitch][1] || f.step, repOf = f => f.z * stepOf(f);
+/* K＝2π ×（版厚 − 片基厚）；有版材商 K 值時以版材商為準 */
+const kOf = f => f.K || 2 * PI * (f.t - f.b);
+function flexo(f) {
+  const R = repOf(f), K = kOf(f), s = 1 - K / R, e = 1 + f.eps / 100, bld = f.t + f.tape, D = R / PI, d = D - 2 * bld, pitch = R / f.n / e, gap = pitch - f.len;
+  const web = f.m * f.w + (f.m - 1) * f.gx + 2 * f.edge, r = { R, K, s, pct: K / R * 100, bld, D, d, pitch, gap, web, plateLen: f.len * e, fileLen: f.len * e * s, flat: R - K, scale: e * s, use: f.n * f.len * f.m * f.w / (R / e * web) * 100, act: null };
+  if (f.meas) { const Ra = PI * (f.meas + 2 * bld); r.act = { Ra, side: (f.meas - d) / 2, sp: (Ra / R - 1) * 100 }; } return r;
+}
+/* 搜尋滾筒：周長範圍內，間距落在容許值的所有齒數與模數，依材料損耗排序 */
+function findCyl(f) {
+  const st = stepOf(f), e = 1 + f.eps / 100, out = []; for (let z = Math.ceil(f.rMin / st - 1e-9); z * st <= f.rMax + 1e-6 && z < 1e5; z++) { const R = z * st; for (let n = Math.max(1, Math.floor(R / e / (f.len + f.gMax))); n <= R / e / f.len; n++) { const g = R / n / e - f.len; if (g >= f.gMin - 1e-6 && g <= f.gMax + 1e-6 && R / PI - 2 * (f.t + f.tape) > 10) out.push({ z, n, R, gap: g, d: R / PI - 2 * (f.t + f.tape), pct: kOf(f) / R * 100, use: f.len / (f.len + g) * 100 }); } }
+  return out.sort((a, b) => a.gap - b.gap || a.R - b.R);
+}
+/* 實測回校：設計長 Ld 套用 s0 後印出 Lm，反推實際 K（已扣除材料回縮補償 e） */
+function calib(f, Ld, Lm, used) { const s0 = used / 100, R = repOf(f), s1 = s0 * Ld / Lm, K = (1 - s1 / (1 + f.eps / 100)) * R; return { s1: s1 * 100, K, err: (Lm / Ld - 1) * 100 }; }
+/* 薄膜在張力下的彈性伸長 %＝張力 ÷（彈性係數 × 厚度） */
+const strain = (T, E, um) => T / (E * um) * 100;
+
+/* ---------- 網紋輥 ---------- */
+/* FTA《Flexography: Principles & Practices 6》各線數載墨量下限與上限（lpi, BCM） */
+const FTA = [[120, 11, 16], [140, 9, 14], [160, 7, 13], [180, 6, 11], [200, 5.5, 10.5], [220, 5, 10], [240, 4.5, 9.5], [260, 4.5, 8.5], [280, 4.4, 8], [300, 4.3, 7.5], [360, 3.7, 6.5], [400, 3.3, 6], [440, 2.8, 5.5], [500, 2.7, 5.2], [550, 2.5, 5], [600, 2.3, 4.5], [700, 2, 4], [800, 1.5, 3.5], [900, 1.3, 3], [1000, 1.1, 2.2], [1200, 1, 2], [1400, .9, 1.9], [1600, .8, 1.5], [1800, .7, 1.2], [2000, .6, .9]];
+/* 用途建議：線數 lpi 與載墨量 BCM（前四項 FTA 與 Harper；白墨與上光取自 flexography.org，線數依其載墨量落在 FTA 表的範圍） */
+const USES = { proc: ['網點階調', 500, 1200, .9, 2.8], vig: ['漸層與細網', 360, 500, 2.8, 3.6], line: ['線條文字', 200, 400, 3, 8], solid: ['滿版色塊', 180, 330, 4, 9], white: ['白墨、上光', 120, 300, 5, 10] };
+const WALL = .1;
+function band(L) { const l = clamp(L * 2.54, 120, 2000); let i = 1; while (i < FTA.length - 1 && FTA[i][0] < l) i++; const a = FTA[i - 1], b = FTA[i], t = Math.log(l / a[0]) / Math.log(b[0] / a[0]); return [1, 2].map(k => Math.exp(Math.log(a[k]) + t * Math.log(b[k] / a[k])) * BCM); }
+const opening = L => 1e4 / L * (1 - WALL), dotDia = (lp, p) => Math.sqrt(4 * p / 100 / PI) * 1e4 / lp;
+/* 估算深度：六角網穴視為拋物面，體積＝開口面積 × 深度 ÷ 2 */
+const depthOf = (L, V) => V / ((1 - WALL) ** 2 * .5);
+const screened = u => u === 'proc' || u === 'vig';
+/* 最低網紋輥線數：開口不大於最小網點，且符合 6：1（最小網點 3% 以上為 5：1） */
+const needL = a => screened(a.use) ? Math.max(1e4 * (1 - WALL) / dotDia(a.lp, a.dot), a.lp * (a.dot >= 3 ? 5 : 6)) : USES[a.use][1] / 2.54;
+function anilox(a, r) {
+  const op = opening(r.L), dot = dotDia(a.lp, a.dot), B = band(r.L), h = depthOf(r.L, r.V), dr = h / op * 100, U = USES[a.use], uv = [U[3] * BCM, U[4] * BCM], wet = r.V * a.tr / 100, need = needL(a), ck = [], c = (st, t, v, why) => ck.push({ st, t, v, why }), out = r.L * 2.54 > 2000 || r.L * 2.54 < 120;
+  if (screened(a.use)) { c(op <= dot ? 0 : op <= dot * 1.1 ? 1 : 2, '開口與最小網點', `${op.toFixed(0)} 對 ${dot.toFixed(0)} µm`, op <= dot ? '網點大於網穴開口，由穴壁支撐，不會陷入網穴' : '網點小於網穴開口，會陷入網穴沾墨過多，亮部變髒'); const q = r.L / a.lp, m = a.dot >= 3 ? 5 : 6; c(q >= m - .02 ? 0 : q >= m - 1 ? 1 : 2, '網紋輥與印版線數比', `${q.toFixed(1)}：1`, `最小網點 ${a.dot}% 時建議 ${m}：1 以上`); }
+  else { const l = r.L * 2.54; c(l >= U[1] - 2 && l <= U[2] + 2 ? 0 : 1, '線數範圍', `${Math.round(l)} lpi`, `${U[0]}建議 ${U[1]}–${U[2]} lpi`); }
+  c(r.V >= uv[0] * .98 && r.V <= uv[1] * 1.02 ? 0 : r.V >= uv[0] * .8 && r.V <= uv[1] * 1.25 ? 1 : 2, '用途所需載墨量', `${(r.V / BCM).toFixed(1)} BCM`, `${U[0]}建議 ${U[3]}–${U[4]} BCM（${uv.map(v => v.toFixed(1)).join('–')} cm³/m²）${r.V < uv[0] ? '，目前偏低，濃度可能不足' : r.V > uv[1] ? '，目前偏高，網點擴大與乾燥負擔會增加' : ''}`);
+  if (!out) c(r.V >= B[0] * .98 && r.V <= B[1] * 1.02 ? 0 : 1, '此線數可雕刻的範圍', `${B.map(v => v.toFixed(1)).join('–')} cm³/m²`, r.V < B[0] ? '低於一般範圍，請確認是否磨損或塞墨' : r.V > B[1] ? '高於一般六角網穴的範圍，請確認是否為特殊網穴' : '載墨量與線數相稱');
+  c(dr <= 35 ? 0 : dr <= 40 ? 1 : 2, '深度與開口比（估算）', `${dr.toFixed(0)}%`, dr <= 35 ? '多家資料建議約 25–35%，容易釋墨與清洗' : dr <= 40 ? '接近上限，留意塞墨與清洗' : '超過 40%，容易塞墨、轉移變差');
+  const wear = r.V0 ? (1 - r.V / r.V0) * 100 : null; return { op, dot, B, h, dr, uv, wet, need, ck, wear, bad: ck.filter(x => x.st === 2).length, warn: ck.filter(x => x.st === 1).length };
+}
+/* 印墨消耗：wet 為轉移到承印物的濕墨 cm³/m² */
+const inkUse = (wet, i) => { const g = wet * i.rho, m2 = i.len * i.wid / 1000 * (1 + i.waste / 100), kg = g * m2 * i.cov / 1e5 + i.loss; return { g, dry: g * i.sol / 100, m2, kg, net: g * m2 * i.cov / 1e5, vol: g * (1 - i.sol / 100) * m2 * i.cov / 1e5 }; };
+
+/* ---------- 凹版滾筒 ---------- */
+const epsOf = g => g.epsM === 'calc' ? strain(g.T, g.E, g.um) : g.eps;
+function gravure(g) {
+  const e = epsOf(g), p = g.len + g.gap, C = p * g.n * (1 + e / 100), D = C / PI, set = g.colors.map((z, i) => { const d = D + i * g.inc / 1000; return { z, d, C: PI * d, cu: d - 2 * g.cr / 1000, st: d - 2 * (g.cr + g.cu) / 1000 }; });
+  return { e, p, C, D, set, web: g.m * g.w + (g.m - 1) * g.gx + 2 * g.edge, tot: set.length > 1 ? (set.at(-1).C / set[0].C - 1) * 100 : 0, ok: D >= g.dMin - 1e-6 && D <= g.dMax + 1e-6 };
+}
+const gravN = g => { const o = [], k = (g.len + g.gap) * (1 + epsOf(g) / 100) / PI; for (let n = Math.max(1, Math.ceil(g.dMin / k - 1e-9)); n * k <= g.dMax + 1e-6 && o.length < 24; n++) o.push({ n, D: n * k, C: n * k * PI }); return o; };
+
+/* ---------- 凹版網穴（電子雕刻） ----------
+   雕針上下振動，滾筒轉動：開口寬 W(y)＝a＋b·cos(2πy/V)，截面為等腰三角形，面積 W²÷(4·tan(θ/2))。
+   橫向週期 X＝Wo＋Wc＋2Ww，縱向週期 V＝X·tan α，每個 X 內有兩列交錯網穴。線數 L 定義為每 cm² 有 L² 個網穴。 */
+function cell(c, tone = 100, o = {}) {
+  const q = { ...c, ...o }, T = Math.tan(rad(q.th / 2)), ta = Math.tan(rad(q.al)), X = Math.SQRT2 * 1e4 / (q.L * Math.sqrt(ta)), Y = X * ta, Wo = X - q.wc - 2 * q.ww, b = (Wo - q.wc) / 2, Wm = q.wh + (Wo - q.wh) * tone / 100, a = Wm - b, open = a > b; let I;
+  if (open) I = Y * (a * a + b * b / 2); else { const y = Y / (2 * PI) * Math.acos(clamp(-a / b, -1, 1)), k = 2 * PI / Y; I = 2 * (a * a * y + 2 * a * b * Math.sin(k * y) / k + b * b * (y / 2 + Math.sin(2 * k * y) / (4 * k))); }
+  return { X, Y, Wo, Wm, a, b, open, T, depth: Wm / (2 * T), ch: open ? a - b : 0, len: open ? Y : Y / PI * Math.acos(clamp(-a / b, -1, 1)), v: I / (4 * T) * 2 / (X * Y), ok: Wo > q.wc && Wo > q.wh };
+}
+function cellCheck(c, r, cu) {
+  const ck = [], p = (st, t, v, why) => ck.push({ st, t, v, why }), wc = c.wc / r.Wo * 100, ww = c.ww / r.Wo * 100;
+  p(c.al >= 38 ? 0 : 1, '壓縮角', `${c.al}°`, c.al >= 38 ? '雕刻可行範圍內' : '38° 以下不易雕刻，請與製版廠確認'); p(c.th >= 110 && c.th <= 140 ? 0 : 1, '雕針角度', `${c.th}°`, '常用 110–140°，角度越大網穴越淺，釋墨較好、載墨較少');
+  p(c.wc > 35 ? 2 : c.wc > 28 ? 1 : 0, '通溝寬', `${c.wc} µm`, c.wc > 35 ? '超過 35 µm，墨會流動形成斑紋' : '約 25 µm 較理想，超過 35 µm 容易出現斑紋'); p(Math.round(wc) >= 15 && Math.round(wc) <= 30 ? 0 : 1, '通溝與網穴寬比', `${wc.toFixed(0)}%`, '一般 15–30%，壓縮角 36° 時約 10–15%');
+  p(Math.round(ww) >= 10 && Math.round(ww) <= 20 ? 0 : ww > 25 || ww < 4 ? 2 : 1, '網牆與網穴寬比', `${ww.toFixed(0)}%`, ww > 25 ? '超過 25%，印品會看見網穴花紋' : ww < 10 ? '網牆偏薄，刮刀支撐與鍍鉻壽命較差' : '一般 10–20%，約 15% 較合適');
+  if (cu) p(r.depth < cu * .6 ? 0 : r.depth < cu ? 1 : 2, '網穴深與銅層', `${r.depth.toFixed(0)} 對 ${cu} µm`, r.depth < cu ? '銅層厚度足夠容納網穴' : '網穴比銅層深，請加厚銅層或改用較大的雕針角度'); return ck;
+}
+const GL = [40, 48, 54, 60, 70, 80, 100], GT = [110, 120, 130, 140];
+
+const DEMO = () => ({
+  demo: true, unit: 'm', job: { name: '圖文系週年茶包袋', who: '' },
+  F: { len: 118, w: 92, gMin: 2, gMax: 5, gx: 4, m: 5, edge: 10, rMin: 250, rMax: 520, pitch: 'cp8', step: 1, z: 114, n: 3, t: 1.7, b: .127, tape: .38, K: null, eps: 0, meas: null, cLd: 100, cUsed: null, cLm: null },
+  A: { use: 'proc', lp: 60, dot: 3, tr: 25, sel: 'r3', ink: { rho: 1.05, sol: 40, cov: 35, len: 6000, wid: 508, waste: 5, loss: 3 } },
+  rolls: [{ id: 'r1', n: '1 號', L: 80, V: 13.2, V0: 14 }, { id: 'r2', n: '2 號', L: 140, V: 8.9, V0: 9.5 }, { id: 'r5', n: '3 號', L: 240, V: 5.4, V0: 6.5 }, { id: 'r3', n: '4 號', L: 360, V: 3.4, V0: 3.8 }, { id: 'r4', n: '5 號', L: 440, V: 2.9, V0: 3 }],
+  G: { len: 180, gap: 0, n: 3, w: 120, m: 6, gx: 0, edge: 15, dMin: 120, dMax: 260, epsM: 'calc', eps: .2, film: 'bopp', T: 100, E: 2500, um: 20, inc: 20, cr: 8, cu: 100, colors: ['黑', '青', '洋紅', '黃', '專色紅', '白'] },
+  C: { L: 60, al: 45, th: 130, wc: 25, ww: 20, wh: 35, tone: 100, tr: 55, tgt: 6, ink: { rho: .95, sol: 25, cov: 60, len: 20000, wid: 750, waste: 4, loss: 6 } },
+});
+const BLANK = () => { const s = DEMO(); s.demo = false; s.job.name = ''; return s; };
+/* 讀檔：以預設值補齊，忽略不合型別的內容 */
+function tidy(j) {
+  if (!j || j.app !== 'gca-flexograv' && !j.F) return null; j = j.S || j; const fix = (d, v) => { if (Array.isArray(d)) return Array.isArray(v) ? v.slice(0, 60) : d; if (d && typeof d === 'object') return Object.fromEntries(Object.keys(d).map(k => [k, fix(d[k], v && v[k])])); if (d === null) return typeof v === 'number' && isFinite(v) ? v : null; return typeof v === typeof d && (typeof v !== 'number' || isFinite(v)) ? v : d; };
+  if (!j.F || !j.G) return null; const s = fix(DEMO(), j); s.rolls = s.rolls.filter(r => r && r.L > 0 && r.V > 0).map((r, i) => ({ id: 'q' + i + Math.random().toString(36).slice(2, 7), old: r.id, n: String(r.n ?? '').slice(0, 20), L: +r.L, V: +r.V, V0: +r.V0 || null })); if (!s.rolls.length) s.rolls = DEMO().rolls; s.A.sel = (s.rolls.find(r => r.old === s.A.sel) || s.rolls[0]).id; s.rolls.forEach(r => delete r.old);
+  s.G.colors = s.G.colors.map(c => String(c).slice(0, 12)).filter(Boolean); if (!s.G.colors.length) s.G.colors = ['黑']; for (const [o, k, t] of [[s.F, 'pitch', PITCH], [s.A, 'use', USES], [s.G, 'film', FILMS]]) if (!Object.hasOwn(t, o[k])) o[k] = Object.keys(t)[0]; return s;
+}
+
+/* ===== 圖解：全部以 SVG 依實際尺寸比例繪製 ===== */
+const f1 = (v, d = 1) => (+v).toFixed(d), txt = (x, y, s, o = '') => `<text x="${f1(x)}" y="${f1(y)}" ${o}>${s}</text>`, svg = (w, h, b, l) => `<svg viewBox="0 0 ${w} ${Math.ceil(h)}" width="${w}" height="${Math.ceil(h)}" role="img" aria-label="${l}">${b}</svg>`;
+const ringSeg = (cx, cy, r0, r1, a, b) => { const P = (r, t) => `${f1(cx + r * Math.sin(t), 2)} ${f1(cy - r * Math.cos(t), 2)}`, big = b - a > PI ? 1 : 0; return `M${P(r1, a)}A${r1} ${r1} 0 ${big} 1 ${P(r1, b)}L${P(r0, b)}A${r0} ${r0} 0 ${big} 0 ${P(r0, a)}Z`; };
+/* 印版滾筒端面：齒輪齒數、版材、膠帶與滾筒都依實際比例 */
+function cylSVG(W, f, r) {
+  const H = Math.min(W, 460), cx = W / 2, cy = H / 2, R0 = H / 2 - 16, k = R0 / (r.D / 2 + 1.2), Rp = r.D / 2 * k, gear = PITCH[f.pitch][1] > 0, md = stepOf(f) / PI * k; let o = '';
+  if (gear) { const z = f.z, a = 2 * PI / z, ro = Rp + md, ri = Rp - md * 1.25; let d = ''; for (let i = 0; i < z; i++) { const t = i * a; for (const [q, rr] of [[-.32, ri], [-.16, ro], [.16, ro], [.32, ri]]) d += `${d ? 'L' : 'M'}${f1(cx + rr * Math.sin(t + q * a), 2)} ${f1(cy - rr * Math.cos(t + q * a), 2)}`; } o += `<path d="${d}Z" fill="#0b3b45"/>`; }
+  const Rt = Rp - f.t * k, Rs = Rt - f.tape * k; o += `<circle cx="${cx}" cy="${cy}" r="${f1(Rt, 2)}" fill="#f3c400"/><circle cx="${cx}" cy="${cy}" r="${f1(Rs, 2)}" fill="url(#stl)"/><circle cx="${cx}" cy="${cy}" r="${f1(Rs * .93, 2)}" fill="none" stroke="#5d6b70" stroke-width="1"/>`;
+  const e = 2 * PI / f.n, on = e * f.len / (r.pitch); for (let i = 0; i < f.n; i++) o += `<path d="${ringSeg(cx, cy, Rt, Rp, i * e - on / 2, i * e + on / 2)}" fill="#e4007f"/><path d="${ringSeg(cx, cy, Rt, Rt + (Rp - Rt) * .35, i * e + on / 2, (i + 1) * e - on / 2)}" fill="#ff9fd0"/>`;
+  o += `<circle cx="${cx}" cy="${cy}" r="${f1(Rs * .13)}" fill="#0b3b45"/>`;
+  const y = cy - Rs * .5, w = Rs * .82; o += `<path d="M${cx - Rs} ${cy}H${cx - Rs * .16}M${cx + Rs * .16} ${cy}H${cx + Rs}" stroke="#0b2329" stroke-width="1.5"/><path d="M${cx - Rs + 9} ${cy - 5}L${cx - Rs} ${cy}L${cx - Rs + 9} ${cy + 5}M${cx + Rs - 9} ${cy - 5}L${cx + Rs} ${cy}L${cx + Rs - 9} ${cy + 5}" fill="none" stroke="#0b2329" stroke-width="1.5"/>`;
+  o += txt(cx, y, '裸滾筒直徑', 'text-anchor="middle" class="k"') + txt(cx, y + Math.min(50, w * .3), f1(r.d, 3), `text-anchor="middle" class="big" style="font-size:${f1(Math.min(54, w * .34))}px"`) + txt(cx, cy + Rs * .42, `印刷周長 ${f1(r.R, 2)} mm`, 'text-anchor="middle" class="k"') + txt(cx, cy + Rs * .42 + 24, gear ? `${f.z} 齒，${f.n} 模` : `${f.n} 模，無齒輪`, 'text-anchor="middle" class="k"');
+  return svg(W, H, `<defs><linearGradient id="stl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#cfd9dc"/><stop offset=".6" stop-color="#eef3f4"/><stop offset="1" stop-color="#a5b3b8"/></linearGradient></defs>${o}`, `印版滾筒端面，裸滾筒直徑 ${f1(r.d, 3)} mm`);
+}
+/* 版材斷面：各層依實際比例放大 */
+function stackSVG(W, f, r) {
+  const Hs = 176, k = Hs / r.bld, x0 = 0, w = Math.min(W * .5, 260), L = [['感光樹脂', f.t - f.b, '#e4007f'], ['聚酯片基', f.b, '#3a1b2c'], ['貼版膠帶', f.tape, '#f3c400'], ['鋼滾筒', 0, 'url(#st2)']]; let y = 40, o = `<defs><linearGradient id="st2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfd9dc"/><stop offset="1" stop-color="#93a3a9"/></linearGradient></defs>`, ly = 0;
+  o += txt(0, 18, `版材加膠帶每邊 ${f1(r.bld, 3)} mm`, 'class="h"'); L.forEach(([n, t, c], i) => { const h = i === 3 ? 46 : t * k; if (!i) { const rl = h * .34; let d = `M${x0} ${y + h}V${y}`; const m = 5, s = w / m; for (let q = 0; q < m; q++) d += `H${f1(x0 + s * (q + .62))}L${f1(x0 + s * (q + .7))} ${f1(y + rl)}H${f1(x0 + s * (q + .92))}L${f1(x0 + s * (q + 1))} ${y}`; o += `<path d="${d}V${y + h}Z" fill="${c}"/>`; } else o += `<rect x="${x0}" y="${f1(y)}" width="${f1(w)}" height="${f1(h)}" fill="${c}"/>`; const c0 = y + h / 2; ly = Math.max(c0, ly + 25); o += `<path d="M${w + 4} ${f1(c0)}H${w + 12}L${w + 22} ${f1(ly)}H${w + 28}" fill="none" stroke="currentColor"/>` + txt(w + 34, ly + 5, n + (i < 3 ? ` ${+(t.toFixed(3))} mm` : '')); y += h; });
+  return svg(W, y + 6, o, '版材、膠帶與滾筒的層次');
+}
+/* 補償前後：檔案的橢圓，包上滾筒印出後回到正圓 */
+function stretchSVG(W, f, r) {
+  const sm = W < 560, D = sm ? Math.min(116, W * .3) : 150, h = D * r.s * (1 + f.eps / 100), x1 = sm ? W * .25 : W * .24, x2 = sm ? W * .75 : W * .74, y = 44 + D / 2; const E = (x, b, n, v, d) => `<ellipse cx="${f1(x)}" cy="${y}" rx="${D / 2}" ry="${f1(b / 2, 2)}" fill="#e4007f"/><path d="M${f1(x - D / 2)} ${y}H${f1(x + D / 2)}M${f1(x)} ${f1(y - b / 2)}V${f1(y + b / 2)}" stroke="#fff" stroke-width="1.5"/>${txt(x, 20, n, 'text-anchor="middle" class="h"')}${txt(x, y + D / 2 + 30, v, 'text-anchor="middle" class="big" style="font-size:' + (sm ? 23 : 32) + 'px"')}${txt(x, y + D / 2 + 52, d, 'text-anchor="middle"')}`;
+  return svg(W, y + D / 2 + 58, `${E(x1, h, '檔案', `${f1(r.fileLen, 3)} mm`, `縱向 ${f1(r.scale * 100, 3)}%`)}<ellipse cx="${f1(x1)}" cy="${y}" rx="${D / 2}" ry="${D / 2}" fill="none" stroke="currentColor" stroke-dasharray="3 4"/><path d="M${f1((x1 + x2) / 2 - 24)} ${y}h40m-11 -9l12 9l-12 9" fill="none" stroke="currentColor" stroke-width="3"/>${E(x2, D, '印出', `${f1(f.len, 2)} mm`, '縱向 100%')}`, '補償前後的圖形比較');
+}
+/* 載墨地圖：橫軸線數、縱軸載墨量，皆為對數 */
+function mapSVG(W, S, U) {
+  const a = S.A, H = W < 620 ? 400 : 480, l = 50, b = 52, t = 16, rt = 14, x = L => l + Math.log(L * 2.54 / 110) / Math.log(2200 / 110) * (W - l - rt), y = V => t + Math.log(30 / V) / Math.log(30 / .8) * (H - t - b); let o = '';
+  const up = [], dn = []; for (let i = 0; i <= 60; i++) { const L = 120 / 2.54 * Math.pow(2000 / 120, i / 60), q = band(L); up.push(`${f1(x(L))} ${f1(y(q[1]))}`); dn.unshift(`${f1(x(L))} ${f1(y(q[0]))}`); } o += `<path d="M${up.join('L')}L${dn.join('L')}Z" fill="#0b3b45" opacity=".14"/>`;
+  for (const v of [1, 2, 4, 8, 16, 24]) o += `<path d="M${l} ${f1(y(v))}H${W - rt}" stroke="currentColor" opacity=".18"/>${txt(l - 8, y(v) + 5, U.V(v), 'text-anchor="end"')}`; for (const q of [120, 200, 300, 500, 800, 1200, 2000]) o += txt(x(q / 2.54), H - b + 22, S.unit === 'i' ? q : Math.round(q / 2.54), 'text-anchor="middle"');
+  o += txt((l + W) / 2, H - 6, `網紋輥線數 ${U.lu}（縱軸：載墨量 ${U.vu}）`, 'text-anchor="middle"');
+  const u = USES[a.use], nL = needL(a), xa = Math.max(x(u[1] / 2.54), Math.min(x(nL), W - rt - 8)), xb = Math.max(x(u[2] / 2.54), xa + 14); o += `<rect x="${f1(xa)}" y="${f1(y(u[4] * BCM))}" width="${f1(Math.min(W - rt, xb) - xa)}" height="${f1(y(u[3] * BCM) - y(u[4] * BCM))}" fill="#e4007f" opacity=".9"/>`; const bw = Math.min(W - rt, xb) - xa, left = xa > W * .45; o += txt(left ? xa - 10 : Math.min(W - rt, xb) + 10, y(u[4] * BCM) + 16, `${u[0]}適用區`, `text-anchor="${left ? 'end' : 'start'}" class="h"`);
+  const used = []; for (const r of S.rolls) { const c = r.id === a.sel, X = clamp(x(r.L), l, W - rt), Y = clamp(y(r.V), t, H - b), tp = y(u[4] * BCM); let ty = Y - 20; while (used.some(q => Math.abs(q[0] - X) < 60 && Math.abs(q[1] - ty) < 18)) ty -= 18; ty = Math.max(14, ty); if (X >= xa - 14 && X <= xa + bw + 14 && ty > tp - 6 && ty < tp + 14) ty = tp - 8; used.push([X, ty]); const inn = X >= xa && X <= xa + bw && ty > tp && ty <= y(u[3] * BCM); o += `<g data-roll="${r.id}" style="cursor:pointer"><circle cx="${f1(X)}" cy="${f1(Y)}" r="22" fill="transparent"/><circle cx="${f1(X)}" cy="${f1(Y)}" r="${c ? 13 : 8}" fill="${c ? '#f3c400' : '#0b3b45'}" stroke="#fff" stroke-width="2.5"/>${txt(X, ty, esc(r.n), `text-anchor="middle" class="h"${inn ? ' style="fill:#fff"' : ''}`)}</g>`; }
+  return svg(W, H, o, '網紋輥線數與載墨量的分布，深色帶為一般可雕刻範圍，洋紅區為此用途的適用區');
+}
+/* 印版網點壓在網紋輥開口上 */
+function dipSVG(W, a, r, roll) {
+  const H = 250, scr = screened(a.use), pit = 1e4 / roll.L, fov = Math.max(pit * 4.4, scr ? r.dot * 2.1 : pit * 6), k = W / fov, p = pit * k, h = p * Math.sqrt(3) / 2, rr = p * (1 - WALL) / Math.sqrt(3); let o = `<rect width="${W}" height="${H}" fill="#0b3b45"/>`;
+  for (let j = -1; j * h < H + h; j++) for (let i = -1; i * p < W + p; i++) { const x = i * p + (j & 1 ? p / 2 : 0), y = j * h; let d = ''; for (let q = 0; q < 6; q++) d += `${q ? 'L' : 'M'}${f1(x + rr * Math.sin(q * PI / 3))} ${f1(y - rr * Math.cos(q * PI / 3))}`; o += `<path d="${d}Z" fill="#2a7f8d"/><circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(rr * .5)}" fill="#1c5e6a"/>`; }
+  if (scr) { const R = r.dot / 2 * k; o += `<circle cx="${W / 2}" cy="${H / 2}" r="${f1(R)}" fill="#e4007f" fill-opacity=".78" stroke="#fff" stroke-width="2"/>`; } const nice = [5, 10, 20, 50, 100, 200, 500].filter(v => v * k < W * .4).pop() || 5; o += `<rect x="${W - nice * k - 28}" y="${H - 42}" width="${nice * k + 28}" height="42" fill="#0b2329"/><rect x="${W - nice * k - 14}" y="${H - 13}" width="${nice * k}" height="4" fill="#fff"/>${txt(W - nice * k / 2 - 14, H - 20, nice + ' µm', 'text-anchor="middle" style="fill:#fff"')}`; return svg(W, H, o, '最小網點與網穴開口的相對大小');
+}
+/* 凹版滾筒組 */
+const CHIP = { 黑: '#1b1b1b', 青: '#009fe3', 洋紅: '#e4007f', 黃: '#ffe100', 白: '#ffffff', 紅: '#d8232a', 金: '#b98a2f', 銀: '#aeb4b8', 綠: '#00924a', 藍: '#1d3f94', 光油: '#e8f4f6' }, chipOf = z => CHIP[z] || (Object.entries(CHIP).find(([k]) => z.includes(k)) || [0, '#7b6f8f'])[1];
+function setSVG(W, g, r) {
+  const n = r.set.length, H = W < 620 ? 270 : 360, gap = W / n, dm = r.set.at(-1).d, k = Math.min(gap * .74, 190) / dm, top = 40, fh = H - 112, sh = 16; let o = '<defs><linearGradient id="cop"><stop offset="0" stop-color="#5a2309"/><stop offset=".2" stop-color="#c9672f"/><stop offset=".36" stop-color="#ffe6d2"/><stop offset=".5" stop-color="#e08a50"/><stop offset="1" stop-color="#6b2b0d"/></linearGradient><linearGradient id="shf"><stop offset="0" stop-color="#3b4246"/><stop offset=".4" stop-color="#f2f5f6"/><stop offset="1" stop-color="#4a5357"/></linearGradient></defs>';
+  const small = gap < 92; r.set.forEach((s, i) => { const x = gap * (i + .5), w = s.d * k; o += `<rect x="${f1(x - w * .15)}" y="${top - sh}" width="${f1(w * .3)}" height="${fh + 2 * sh}" fill="url(#shf)"/><rect x="${f1(x - w / 2)}" y="${top}" width="${f1(w)}" height="${fh}" fill="url(#cop)"/>`; const m = clamp(g.n, 1, 12), y0 = top + fh * .12, bh = fh * .76; for (let q = 0; q < g.m; q++) o += `<rect x="${f1(x - w * .36)}" y="${f1(y0 + q * bh / g.m + 2)}" width="${f1(w * .72)}" height="${f1(bh / g.m - 4)}" fill="${chipOf(s.z)}" opacity="${chipOf(s.z) === '#ffffff' ? .85 : .72}"/>`; o += txt(x, H - 34, esc(s.z), `text-anchor="middle" class="h" style="font-size:${small ? 14 : 17}px"`) + txt(x, H - 12, small ? f1(s.d, 2) : `直徑 ${f1(s.d, 3)}`, `text-anchor="middle" style="font-size:${small ? 13 : 15}px"`); });
+  return svg(W, H, o, '凹版滾筒組，由左至右為印刷色序');
+}
+/* 網穴顯微圖：依階調畫出菱形網穴，左右兩面不同受光 */
+function cellSVG(W, H, r) {
+  const fov = r.X * (W < 560 ? 2.6 : 3.6), k = W / fov; let o = `<rect width="${W}" height="${H}" fill="#e79a68"/>`; const st = 28, half = r.len / 2;
+  for (let c = -1; c * r.X / 2 * k < W + r.X * k; c++) for (let j = -1; j * r.Y * k < H + r.Y * k; j++) { const x = c * r.X / 2 * k, y = (j + (c & 1 ? .5 : 0)) * r.Y * k, L = [], R = []; for (let i = 0; i <= st; i++) { const u = -half + r.len * i / st, w = Math.max(0, r.a + r.b * Math.cos(2 * PI * u / r.Y)) / 2; L.push(`${f1(x - w * k)} ${f1(y + u * k)}`); R.push(`${f1(x + w * k)} ${f1(y + u * k)}`); } const m = `M${f1(x)} ${f1(y - half * k)}`; o += `<path d="${m}L${L.join('L')}L${f1(x)} ${f1(y + half * k)}Z" fill="#4c1a05"/><path d="${m}L${R.join('L')}L${f1(x)} ${f1(y + half * k)}Z" fill="#a5481a"/>`; }
+  const nice = [20, 50, 100, 200, 500].filter(v => v * k < W * .4).pop() || 20; o += `<rect x="${W - nice * k - 32}" y="${H - 44}" width="${nice * k + 32}" height="44" fill="#2a0e02"/><rect x="${W - nice * k - 16}" y="${H - 14}" width="${nice * k}" height="4" fill="#fff"/>${txt(W - nice * k / 2 - 16, H - 21, nice + ' µm', 'text-anchor="middle" style="fill:#fff"')}`; return svg(W, H, o, '電子雕刻網穴的俯視圖');
+}
+/* 網穴斷面，縱橫同比例 */
+function cutSVG(W, c, r) {
+  const k = Math.min(W / (r.X * 1.25), 2.2), H = r.depth * k + 112, y = 46, x0 = W / 2, w = r.Wm * k, d = r.depth * k, n = r.X / 2 * k, cw = r.ch * k, cd = r.ch / (2 * r.T) * k; let o = `<path d="M0 ${y}H${f1(x0 - n - cw / 2)}L${f1(x0 - n)} ${f1(y + cd)}L${f1(x0 - n + cw / 2)} ${y}H${f1(x0 - w / 2)}L${f1(x0)} ${f1(y + d)}L${f1(x0 + w / 2)} ${y}H${f1(x0 + n - cw / 2)}L${f1(x0 + n)} ${f1(y + cd)}L${f1(x0 + n + cw / 2)} ${y}H${W}V${f1(y + d + 28)}H0Z" fill="#d9773f"/><path d="M${f1(x0 - w / 2)} ${y}H${f1(x0 + w / 2)}L${f1(x0)} ${f1(y + d)}Z" fill="#4c1a05"/>`;
+  o += `<path d="M${f1(x0 - w / 2)} ${y - 9}H${f1(x0 + w / 2)}M${f1(x0 - w / 2)} ${y - 14}v10M${f1(x0 + w / 2)} ${y - 14}v10" stroke="currentColor" fill="none"/>` + txt(x0, 22, `開口 ${f1(r.Wm, 0)} µm`, 'text-anchor="middle" class="h"') + txt(x0, y + d + 56, `深 ${f1(r.depth)} µm，雕針 ${c.th}°`, 'text-anchor="middle" class="h"'); return svg(W, H, o, '網穴斷面');
+}
+
+/* ===== 輸出：參數單、校驗尺、補償 PDF 與 CSV。字形內嵌（Type 3），免裝字型且可搜尋、複製 ===== */
+const MM = 72 / 25.4, F3 = v => String(+(+v).toFixed(3)), esc = v => String(v ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+let FONT = null; const MISS = new Set(); const GC = new Map();
+const pdfS = s => String(s).replace(/−/g, '-').replace(/≈/g, '約').replace(/σ/g, ' 標準差').replace(/Δ/g, 'd').replace(/？/g, '?').replace(/！/g, '!').replace(/²/g, '2').replace(/³/g, '3').replace(/µ/g, 'u').replace(/ø/g, '直徑 ').replace(/聚酯/g, 'PET ').replace(/≥/g, '至少 ').replace(/≤/g, '最多 ');
+const glyphs = s => [...String(s)].map(c => /\s/.test(c) ? [c === '\u3000' ? 250 : 56, ''] : (FONT && (FONT[c] || (MISS.add(c), FONT['□']))) || [140, '']), textW = (s, z) => glyphs(s).reduce((a, g) => a + g[0], 0) * z / 250;
+function parseGlyph(d) {
+  if (GC.has(d)) return GC.get(d); const out = []; let x = 0, y = 0;
+  for (const m of d.matchAll(/([mlqcz])([^mlqcz]*)/g)) {
+    const v = m[2] ? m[2].trim().split(/[ ,]+/).map(Number) : [], q = [], a = x, b = y; for (let i = 0; i < v.length; i += 2) { x += v[i]; y += v[i + 1]; q.push(x, y); }
+    if (m[1] === 'z') out.push(['Z']); else if (m[1] === 'q') out.push(['C', a + (q[0] - a) * 2 / 3, b + (q[1] - b) * 2 / 3, q[2] + (q[0] - q[2]) * 2 / 3, q[3] + (q[1] - q[3]) * 2 / 3, q[2], q[3]]); else out.push([m[1].toUpperCase(), ...q]);
+  } GC.set(d, out); return out;
+}
+const YEL = '0 0.14 0.95 0', ZH_INK = { k: '0 0 0 1', g: '0 0 0 0.6', w: '0 0 0 0', r: '0 0.85 0.95 0', b: '0.95 0.8 0 0.05' };
+async function sheetDoc(title, PW, PH) {
+  const { PDFDocument, PDFName } = PDFLib, doc = await PDFDocument.create(), cx = doc.context, N = s => PDFName.of(s); doc.setTitle(title); doc.setCreator('圖文系柔版與凹版參數');
+  const code = new Map(), pages = [], IM = {}; let ops = []; const n = (...v) => v.map(a => F3(a * MM)).join(' '), codeOf = c => { if (!code.has(c)) code.set(c, code.size); const i = code.get(c); return [Math.floor(i / 220), i % 220 + 32]; };
+  const D = {
+    y: 0, PW, PH, T(s, x, z, a = 0, c = 'k', yy = D.y) { s = pdfS(s ?? ''); if (!s) return; const x0 = x - textW(s, z) * a; let o = '', f = -1; for (const ch of s) { const [k, q] = codeOf(ch); if (k !== f) { o += `${f < 0 ? '' : '> Tj '}/T${k} ${F3(z * MM)} Tf <`; f = k; } o += q.toString(16).padStart(2, '0'); } ops.push(`${ZH_INK[c]} k BT ${n(x0, yy)} Td ${o}> Tj ET`); },
+    fit(s, x, z, w, a = 0, c = 'k', yy = D.y) { s = pdfS(s ?? ''); let q = z; while (q > z * .68 && textW(s, q) > w) q -= .1; if (textW(s, q) > w) { while (s && textW(s + '…', q) > w) s = [...s].slice(0, -1).join(''); s += '…'; } D.T(s, x, q, a, c, yy); },
+    wrap(s, z, w) { const o = []; for (const l of String(s).split('\n')) { let b = ''; for (const c of l) { if (textW(b + c, z) > w && b && !'，。、；：）」'.includes(c)) { o.push(b); b = ''; } b += c; } o.push(b); } return o; },
+    line(x, y, X, Y, w = .2, c = 'k') { ops.push(`${ZH_INK[c]} K ${F3(w * MM)} w ${n(x, y)} m ${n(X, Y)} l S`); }, box(x, y, w, h, t = .2) { ops.push(`0 0 0 1 K ${F3(t * MM)} w ${n(x, y, w, h)} re S`); }, raw(s) { ops.push(s); }, dot(x, y, r, c, fill = true) { const k = r * .5523; ops.push(`${c} ${fill ? 'k' : 'K 0.9 w'} ${n(x + r, y)} m ${n(x + r, y + k, x + k, y + r, x, y + r)} c ${n(x - k, y + r, x - r, y + k, x - r, y)} c ${n(x - r, y - k, x - k, y - r, x, y - r)} c ${n(x + k, y - r, x + r, y - k, x + r, y)} c ${fill ? 'f' : 's'}`); }, path(p, w, c, dash = '') { ops.push(`q ${dash ? `[${dash}] 0 d ` : ''}${c} K ${F3(w * MM)} w 1 j ${p.map(([x, y], i) => `${n(x, y)} ${i ? 'l' : 'm'}`).join(' ')} S Q`); }, rect(x, y, w, h, c) { ops.push(`${c} k ${n(x, y, w, h)} re f`); },
+    async img(url, x, y, w, h) { let k = Object.keys(IM).find(k => IM[k].url === url); if (!k) { k = 'I' + Object.keys(IM).length; IM[k] = { url, im: await doc.embedJpg(url) }; } ops.push(`q ${F3(w * MM)} 0 0 ${F3(h * MM)} ${n(x, y)} cm /${k} Do Q`); },
+    flush() { pages.push(ops); ops = []; }, get n() { return pages.length; },
+    async save(foot) {
+      for (const c of '0123456789 /') codeOf(c); const tail = pages.map((_, i) => { ops = []; D.T(foot, 12, 2.9, 0, 'g', 7); if (foot) D.T(`${i + 1} / ${pages.length}`, PW - 12, 2.9, 1, 'g', 7); return ops; });
+      const all = [...code.keys()], F = {}, h2 = v => v.toString(16).padStart(2, '0'), u16 = c => [...Array(c.length).keys()].map(i => c.charCodeAt(i).toString(16).padStart(4, '0')).join('');
+      for (let f = 0; f * 220 < all.length; f++) {
+        const set = all.slice(f * 220, f * 220 + 220), pr = {}, wid = []; set.forEach((c, i) => { const g = glyphs(c)[0], d = parseGlyph(g[1]).map(o => o[0] === 'Z' ? 'h' : o.slice(1).map(v => +v.toFixed(2)).join(' ') + ' ' + { M: 'm', L: 'l', C: 'c' }[o[0]]).join(' '); wid.push(g[0]); pr['g' + i] = cx.register(cx.flateStream(`${g[0]} 0 -60 -80 320 260 d1 ${d}${d ? ' f' : ''}`)); });
+        const cm = `/CIDInit /ProcSet findresource begin 12 dict begin begincmap /CMapName /U def /CMapType 2 def 1 begincodespacerange <00> <FF> endcodespacerange\n` + Array.from({ length: Math.ceil(set.length / 100) }, (_, k) => { const p = set.slice(k * 100, k * 100 + 100); return `${p.length} beginbfchar\n${p.map((c, i) => `<${h2(k * 100 + i + 32)}> <${u16(c)}>`).join('\n')}\nendbfchar\n`; }).join('') + 'endcmap CMapName currentdict /CMap defineresource pop end end';
+        F['T' + f] = cx.register(cx.obj({ Type: 'Font', Subtype: 'Type3', FontBBox: [-60, -80, 320, 260], FontMatrix: [.004, 0, 0, .004, 0, 0], CharProcs: pr, Encoding: { Type: 'Encoding', Differences: [32, ...set.map((_, i) => N('g' + i))] }, FirstChar: 32, LastChar: 31 + set.length, Widths: wid, Resources: {}, ToUnicode: cx.register(cx.flateStream(cm)) }));
+      }
+      pages.forEach((o, i) => { const p = doc.addPage([PW * MM, PH * MM]); p.node.set(N('Resources'), cx.obj({ Font: F, XObject: Object.fromEntries(Object.entries(IM).map(([k, v]) => [k, v.im.ref])) })); p.node.set(N('Contents'), cx.register(cx.flateStream([...o, ...tail[i]].join('\n')))); }); return doc.save();
+    },
+  }; return D;
+}
+
+const csvQ = v => { let s = String(v ?? ''); if (/^[=+@\t\r]|^-(?![\d.])/.test(s)) s = "'" + s; return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }, toCSV = r => '\ufeff' + r.map(a => a.map(csvQ).join(',')).join('\r\n');
+
+/* ---------- 參數單 ---------- */
+const MAGN = '0 1 0 0', CYNB = '0.62 0 0.16 0', COPB = '0 0.42 0.6 0.04', LIGHT = '0 0 0 0.06';
+async function sheetBase(title, bg) {
+  const D = await sheetDoc(title, 210, 297), L = 15, R = 195; D.rect(0, 262, 210, 35, bg); D.T(title, L, 8.4, 0, 'k', 278); D.fit(S.job.name || '工單名稱未填', L, 4.6, 120, 0, 'k', 268.5); D.T('國立臺灣藝術大學 圖文傳播藝術學系', R, 3.2, 1, 'k', 279); const d = new Date(); D.T(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, R, 3.6, 1, 'k', 268.5); D.y = 251;
+  D.need = h => { if (D.y - h < 15) { D.flush(); D.rect(0, 287, 210, 10, bg); D.T(title, L, 4, 0, 'k', 290.4); D.y = 276; } }; D.head = t => { D.need(24); D.T(t, L, 5, 0, 'k'); D.y -= 2.8; D.line(L, D.y, R, D.y, .45); D.y -= 6.4; };
+  D.pairs = P => { P.forEach(([a, b], i) => { const x = i % 2 ? 107 : L; if (!(i % 2)) D.need(8); D.T(a, x, 3.4, 0, 'g'); D.fit(b, x + 86, 3.9, 50, 1, 'k'); if (i % 2 || i === P.length - 1) { D.line(L, D.y - 2.4, R, D.y - 2.4, .1); D.y -= 7; } }); D.y -= 4; };
+  D.table = (H, Rw, X, on = -1) => { D.need(16); H.forEach((h, i) => D.T(h, X[i], 3, i ? 1 : 0, 'g')); D.y -= 2.4; D.line(L, D.y, R, D.y, .25); D.y -= 5; Rw.forEach((r, j) => { D.need(8); if (j === on) D.rect(L, D.y - 2, R - L, 6.3, LIGHT); r.forEach((v, i) => D.T(String(v), X[i], 3.5, i ? 1 : 0, 'k')); D.y -= 6.6; }); D.y -= 4; };
+  D.para = (s, z = 3.4) => { for (const l of D.wrap(pdfS(s), z, R - L)) { D.need(6); D.T(l, L, z, 0, 'k'); D.y -= z * 1.55; } D.y -= 2; }; D.checks = C => { for (const c of C) { D.need(12); const X = L + 1.7, y = D.y + 1.2; if (c.st === 0) { D.line(X - 1.4, y, X - .3, y - 1.1, .5); D.line(X - .3, y - 1.1, X + 1.7, y + 1.4, .5); } else if (c.st === 1) { D.line(X, y + 1.6, X, y - .3, .6); D.dot(X, y - 1.2, .35, '0 0 0 1'); } else { D.line(X - 1.3, y - 1.3, X + 1.3, y + 1.3, .5); D.line(X - 1.3, y + 1.3, X + 1.3, y - 1.3, .5); } D.T(c.t, L + 6, 3.8, 0, 'k'); D.T(c.v, R, 3.8, 1, 'k'); D.y -= 5; D.fit(c.why, L + 6, 3.1, R - L - 6, 0, 'g'); D.y -= 7; } D.y -= 3; }; D.sign = () => { D.need(18); D.y -= 8; ['製版', '印刷', '品管'].forEach((s, i) => { const x = L + i * 61; D.T(s, x, 3.4, 0, 'g'); D.line(x + 9, D.y - 1, x + 52, D.y - 1, .2); }); }; return D;
+}
+const st = c => ['符合', '留意', '需調整'][c];
+async function flexPDF() {
+  const f = S.F, r = flexo(f), a = S.A, k = roll(), q = anilox(a, k), I = inkUse(q.wet, a.ink), D = await sheetBase('柔版參數單', CYNB), cx = 48, cy = 218, R0 = 27, s = R0 / (r.D / 2), z = PITCH[f.pitch][1] > 0;
+  /* 滾筒端面 */ if (z) D.dot(cx, cy, R0 + stepOf(f) / PI * s, '0.9 0.5 0.4 0.5'); D.dot(cx, cy, R0, MAGN); D.dot(cx, cy, R0 - f.t * s, '0 0.2 1 0'); D.dot(cx, cy, R0 - r.bld * s, '0.05 0 0 0.12'); D.dot(cx, cy, 3, '0.9 0.5 0.4 0.5'); D.T('裸滾筒直徑', cx, 3.4, .5, 'k', cy + 13); D.T(`${f1(r.d, 3)} mm`, cx, 5.4, .5, 'k', cy + 6);
+  D.T('檔案縱向縮放', 92, 4.2, 0, 'k', 243); D.T(`${f1(r.scale * 100, 3)}%`, 92, 15, 0, 'k', 226); D.T('橫向 100%，只補償一次', 92, 3.8, 0, 'k', 217); D.T(`印刷周長 ${f1(r.R, 3)} mm　${z ? f.z + ' 齒' : '無齒輪'}　縱向 ${f.n} 模`, 92, 4, 0, 'k', 207); D.T(`K 值 ${f1(r.K, 3)} mm　伸長率 ${f1(r.pct, 3)}%`, 92, 4, 0, 'k', 199.5); D.y = 180;
+  D.head('印版與滾筒'); D.pairs([['成品長 × 寬', `${+f.len} × ${+f.w} mm`], ['齒距', PITCH[f.pitch][0]], ['縱向間距', `${f1(r.gap, 3)} mm`], ['橫向', `${f.m} 模，間距 ${+f.gx} mm`], ['用紙寬度', `${f1(r.web)} mm`], ['材料利用率', `${f1(r.use)}%`], ['版材厚度／片基', `${+f.t}／${+f.b} mm`], ['貼版膠帶', `${+f.tape} mm`], ['成品長在檔案中', `${f1(r.fileLen, 3)} mm`], ['整圈版材平放長', `${f1(r.flat, 3)} mm`], ['材料回縮補償', `${+f.eps}%`], ['K 值來源', f.K ? '版材商或實測' : '公式']]);
+  D.head(`網紋輥：${k.n}`); D.pairs([['線數', `${f1(k.L, 0)} 線/cm（${n0(k.L * 2.54)} lpi）`], ['載墨量', `${f1(k.V)} cm³/m²（${f1(k.V / BCM)} BCM）`], ['用途', USES[a.use][0]], ['最小網點', screened(a.use) ? `${f1(a.lp * 2.54, 0)} lpi 的 ${a.dot}%` : '無網點'], ['承印物濕墨膜', `${f1(q.wet, 2)} µm`], ['乾燥後塗布量', `${f1(I.dry, 2)} g/m²`], ['備墨', `${f1(I.kg)} kg`], ['印刷長度', `${n0(a.ink.len)} m`]]); D.checks(q.ck);
+  D.head('上機步驟'); for (const [i, t] of [`量測裸滾筒直徑，目標 ${f1(r.d, 3)} mm；版材與膠帶各量五點，確認每邊合計 ${f1(r.bld, 3)} mm。`, `檔案或 RIP 擇一處套用縱向 ${f1(r.scale * 100, 3)}%，並在版邊放校驗尺。`, '貼版後檢查接縫與對位線，以最輕印壓起印，再逐步加壓到滿版完整。', '量測校驗尺：縱向 100 mm 與橫向 100 mm 應等長，圓形應為正圓。', '有差異時把量得長度填入工具回校 K 值，並記錄版材批號。'].entries()) D.para(`${i + 1}. ${t}`, 3.7); D.sign(); D.flush(); return D.save('版材 K 值、膠帶厚度與機台齒距請以廠內量測為準');
+}
+async function gravPDF() {
+  const g = S.G, r = gravure(g), c = S.C, d = cell(c), wet = d.v * c.tr / 100, I = inkUse(wet, c.ink), D = await sheetBase('凹版參數單', COPB); D.T('第一色滾筒直徑', 15, 4.2, 0, 'k', 247); D.T(`${f1(r.D, 3)} mm`, 15, 12, 0, 'k', 231); D.T('暗部載墨量', 122, 4.2, 0, 'k', 247); D.T(`${f1(d.v)} cm³/m²`, 122, 12, 0, 'k', 231); D.y = 216;
+  D.head('滾筒'); D.pairs([['成品長 × 寬', `${+g.len} × ${+g.w} mm`], ['成品節距', `${f1(r.p, 3)} mm`], ['繞圈模數', `${g.n} 模`], ['第一色周長', `${f1(r.C, 3)} mm`], ['材料回縮補償', `${f1(r.e, 3)}%`], ['每色直徑遞增', `${+g.inc} µm`], ['橫向', `${g.m} 模，間距 ${+g.gx} mm`], ['薄膜寬', `${f1(r.web)} mm`]]);
+  D.table(['印色', '成品直徑 mm', '周長 mm', '鍍鉻前直徑 mm', '鍍銅前直徑 mm'], r.set.map((s, i) => [`第 ${i + 1} 色 ${s.z}`, f1(s.d, 3), f1(s.C, 3), f1(s.cu, 3), f1(s.st, 3)]), [15, 82, 118, 157, 195]);
+  D.head('網穴'); D.pairs([['網線數', `${f1(c.L, c.L % 1 ? 1 : 0)} 線/cm（${n0(c.L * 2.54)} lpi）`], ['雕針角度', `${+c.th}°`], ['壓縮角', `${+c.al}°`], ['網穴寬／深', `${f1(d.Wo, 0)}／${f1(d.depth)} µm`], ['通溝／網牆', `${+c.wc}／${+c.ww} µm`], ['橫向／縱向週期', `${f1(d.X, 0)}／${f1(d.Y, 0)} µm`], ['轉移率', `${+c.tr}%`], ['承印物濕墨', `${f1(wet, 2)} cm³/m²`], ['乾燥後塗布量', `${f1(I.dry, 2)} g/m²`], ['備墨', `${f1(I.kg)} kg`]]);
+  D.table(['階調', '網穴寬 µm', '深度 µm', '載墨量 cm³/m²', '承印物濕墨 cm³/m²'], [5, 10, 25, 50, 75, 100].map(t => { const q = cell(c, t); return [`${t}%`, f1(q.Wm, 0), f1(q.depth), f1(q.v, 2), f1(q.v * c.tr / 100, 2)]; }), [15, 72, 105, 150, 195]); D.checks(cellCheck(c, d, g.cu));
+  D.head('製版與上機步驟'); for (const [i, t] of ['依尺寸表研磨各色滾筒，量測左、中、右三點直徑並記錄。', `雕刻前試雕，量測暗部網穴寬 ${f1(d.Wo, 0)} µm、通溝 ${+c.wc} µm 與亮部網穴寬 ${+c.wh} µm。`, '鍍鉻後複量直徑，依遞增順序編號，與色序一致後裝機。', '試印後量測成品節距，與設計值比較，再修正材料回縮補償。', '以秤墨或塗布量回推轉移率，更新工具數值供下次製版使用。'].entries()) D.para(`${i + 1}. ${t}`, 3.7); D.sign(); D.flush(); return D.save('轉移率、鍍層厚度與油墨數值請以廠內量測為準');
+}
+/* 校驗尺：縱向已套用補償，印出後縱橫皆應為 100 mm。頁面上下為印刷方向 */
+async function rulerPDF(s) {
+  const W = 134, H = 122 * s + 14, D = await sheetDoc('柔版縱向校驗尺', W, H), y0 = 9, X = 14, Y = v => y0 + v * s; for (let i = 0; i <= 100; i++) { const w = i % 10 ? i % 5 ? 2.4 : 4 : 6; D.line(X, Y(i), X + w, Y(i), i % 10 ? .1 : .2); D.line(X + 14 + i, y0, X + 14 + i, y0 + w * s, i % 10 ? .1 : .2); if (i % 20 === 0) { D.T(String(i), X - 1.5, 2.8, 1, 'k', Y(i) - 1); if (i) D.T(String(i), X + 14 + i, 2.8, .5, 'k', y0 + 7.4 * s); } }
+  D.line(X, Y(0), X, Y(100), .2); D.line(X + 14, y0, X + 114, y0, .2); const E = (cx, cy, r) => { const p = []; for (let i = 0; i <= 90; i++) p.push([cx + r * Math.cos(i * PI / 45), cy + r * s * Math.sin(i * PI / 45)]); D.path(p, .25, '0 0 0 1'); }; E(X + 64, Y(56), 30); E(X + 64, Y(56), 20); D.line(X + 34, Y(56), X + 94, Y(56), .12); D.line(X + 64, Y(26), X + 64, Y(86), .12);
+  D.T('印刷方向', X + 20, 3.4, 0, 'k', Y(92)); D.line(X + 17, Y(82), X + 17, Y(97), .4); D.line(X + 17, Y(97), X + 15.6, Y(94), .4); D.line(X + 17, Y(97), X + 18.4, Y(94), .4); D.T(`縱向已套用 ${f1(s * 100, 3)}%　周長 ${f1(repOf(S.F), 3)} mm　版厚 ${+S.F.t} mm`, X, 3, 0, 'k', Y(106)); D.T('印出後縱橫 0–100 應同為 100 mm，圓形應為正圓；放入版面時請維持 100%', X, 3, 0, 'k', Y(112)); D.flush();
+  const { PDFDocument } = PDFLib, d = await PDFDocument.load(await D.save('')); d.setKeywords(['已套用柔版縱向補償 ' + f1(s * 100, 3) + '%']); return d.save();
+}
+/* 縮放客戶 PDF：內容、註解與五種頁框一起縮放，向量、專色與圖層不變 */
+async function compPDF(buf, s, dir) {
+  const { PDFDocument } = PDFLib, d = await PDFDocument.load(buf); for (const p of d.getPages()) { const turn = p.getRotation().angle % 180 !== 0, v = dir === 'v' !== turn, x = v ? 1 : s, y = v ? s : 1, B = ['Media', 'Crop', 'Bleed', 'Trim', 'Art'].map(k => [k, p[`get${k}Box`]()]); p.scaleContent(x, y); p.scaleAnnotations(x, y); for (const [k, b] of B) p[`set${k}Box`](b.x * x, b.y * y, b.width * x, b.height * y); }
+  d.setKeywords([d.getKeywords() || '', `已套用柔版縱向補償 ${f1(s * 100, 3)}%`].filter(Boolean)); return d.save();
+}
+function flexCSV() { const f = S.F, r = flexo(f), a = S.A; return toCSV([['工單', S.job.name], ['滾筒', PITCH[f.pitch][0], f.z], ['印刷周長 mm', f1(r.R, 3)], ['K 值 mm', f1(r.K, 3)], ['檔案縱向比例 %', f1(r.scale * 100, 4)], ['裸滾筒直徑 mm', f1(r.d, 3)], [], ['候選滾筒', '齒數或間隔數', '縱向模數', '周長 mm', '間距 mm', '裸滾筒直徑 mm', '縱向比例 %'], ...findCyl(f).map((q, i) => [i + 1, q.z, q.n, f1(q.R, 3), f1(q.gap, 3), f1(q.d, 3), f1((100 - q.pct) * (1 + f.eps / 100), 4)]), [], ['網紋輥', '線/cm', 'lpi', '載墨量 cm³/m²', 'BCM', '開口 µm', '濕墨膜 µm', '判定'], ...S.rolls.map(k => { const q = anilox(a, k); return [k.n, f1(k.L), n0(k.L * 2.54), f1(k.V, 2), f1(k.V / BCM, 2), f1(q.op), f1(q.wet, 2), q.bad ? `${q.bad} 項需調整` : q.warn ? `${q.warn} 項留意` : '適合']; })]); }
+function gravCSV() { const r = gravure(S.G), c = S.C, d = cell(c); return toCSV([['工單', S.job.name], ['材料回縮補償 %', f1(r.e, 4)], [], ['印色', '成品直徑 mm', '周長 mm', '鍍鉻前直徑 mm', '鍍銅前直徑 mm'], ...r.set.map(s => [s.z, f1(s.d, 4), f1(s.C, 4), f1(s.cu, 4), f1(s.st, 4)]), [], ['網線數 線/cm', c.L], ['雕針角度', c.th], ['壓縮角', c.al], ['通溝 µm', c.wc], ['網牆 µm', c.ww], [], ['階調 %', '網穴寬 µm', '深度 µm', '載墨量 cm³/m²'], ...(d.ok ? [5, 10, 25, 50, 75, 100].map(t => { const q = cell(c, t); return [t, f1(q.Wm), f1(q.depth), f1(q.v, 3)]; }) : [])]); }
+
+/* ===== 介面 ===== */
+const $ = i => document.getElementById(i), KEY = 'gca-flexograv-v1', app = $('app'), VIEWS = [['plate', '柔版印版'], ['anilox', '網紋輥'], ['cylinder', '凹版滾筒'], ['cell', '凹版網穴'], ['sources', '依據']];
+let S, hist = [], view = 'plate', pdfIn = null, dir = 'v';
+const get = p => p.split('.').reduce((o, k) => o[k], S), put = (p, v) => { const a = p.split('.'), k = a.pop(); a.reduce((o, q) => o[q], S)[k] = v; };
+const snap = () => { const j = JSON.stringify(S); if (hist.at(-1) !== j) hist.push(j); if (hist.length > 50) hist.shift(); $('undo').disabled = false; }, save = () => { try { localStorage.setItem(KEY, JSON.stringify({ app: 'gca-flexograv', S })); } catch (e) { say('瀏覽器的儲存空間不足，請用「存檔」留下備份'); } };
+let sT = 0, onceId = ''; const say = m => { $('say').textContent = m; clearTimeout(sT); sT = setTimeout(() => { $('say').textContent = ''; }, 5000); }, once = id => { if (onceId !== id) { snap(); onceId = id; } };
+const n0 = v => Math.round(v).toLocaleString('en-US'), U = { get L() { return S.unit === 'i' ? 2.54 : 1; }, get lu() { return S.unit === 'i' ? 'lpi' : '線/cm'; }, get vu() { return S.unit === 'i' ? 'BCM' : 'cm³/m²'; }, get vk() { return S.unit === 'i' ? 1 / BCM : 1; }, V: v => +(v * U.vk).toFixed(1), l: v => S.unit === 'i' ? n0(v * 2.54) : f1(v, v % 1 > .05 && v < 100 ? 1 : 0) };
+/* 欄位：名稱、下限、上限、單位、選項（i 整數、o 可留空、L 線數、V 載墨量） */
+const FD = {
+  'F.len': ['成品長（印刷方向）', 1, 3000, 'mm'], 'F.w': ['成品寬', 1, 3000, 'mm'], 'F.gMin': ['縱向間距下限', 0, 500, 'mm'], 'F.gMax': ['縱向間距上限', 0, 500, 'mm'], 'F.gx': ['橫向間距', 0, 500, 'mm'], 'F.m': ['橫向模數', 1, 100, '模', 'i'], 'F.edge': ['單側留邊', 0, 300, 'mm'], 'F.rMin': ['機台周長下限', 50, 5000, 'mm'], 'F.rMax': ['機台周長上限', 50, 5000, 'mm'], 'F.step': ['周長間隔', .1, 100, 'mm'], 'F.t': ['版材厚度', .3, 10, 'mm'], 'F.b': ['聚酯片基厚', 0, 1, 'mm'], 'F.tape': ['貼版膠帶厚', 0, 5, 'mm'], 'F.K': ['版材商 K 值（選填）', .1, 80, 'mm', 'o'], 'F.eps': ['材料回縮補償', -2, 10, '%'], 'F.meas': ['實測裸滾筒直徑（選填）', 5, 2000, 'mm', 'o'], 'F.cLd': ['設計長度', 10, 5000, 'mm'], 'F.cUsed': ['當時套用的縱向比例', 50, 110, '%', 'o'], 'F.cLm': ['印出後量得長度', 5, 6000, 'mm', 'o'],
+  'A.lp': ['印版網線數', 15, 120, 'L', 'L'], 'A.dot': ['最小網點', .3, 20, '%'], 'A.tr': ['轉移到承印物', 5, 80, '%'],
+  'G.len': ['成品長（印刷方向）', 1, 5000, 'mm'], 'G.gap': ['縱向間距', 0, 500, 'mm'], 'G.w': ['成品寬', 1, 3000, 'mm'], 'G.m': ['橫向模數', 1, 100, '模', 'i'], 'G.gx': ['橫向間距', 0, 500, 'mm'], 'G.edge': ['單側留邊', 0, 300, 'mm'], 'G.dMin': ['機台滾筒直徑下限', 20, 1500, 'mm'], 'G.dMax': ['機台滾筒直徑上限', 20, 1500, 'mm'], 'G.eps': ['材料回縮補償', -2, 10, '%'], 'G.T': ['印刷張力', 1, 2000, 'N/m'], 'G.E': ['彈性係數', 20, 20000, 'MPa'], 'G.um': ['薄膜厚度', 3, 1000, 'µm'], 'G.inc': ['每色直徑遞增', 0, 500, 'µm'], 'G.cr': ['鍍鉻厚度', 0, 50, 'µm'], 'G.cu': ['雕刻銅層厚度', 5, 1000, 'µm'],
+  'C.L': ['網線數', 20, 200, 'L', 'L'], 'C.al': ['壓縮角', 25, 65, '°'], 'C.th': ['雕針角度', 90, 150, '°'], 'C.wc': ['通溝寬', 0, 80, 'µm'], 'C.ww': ['網牆寬', 1, 80, 'µm'], 'C.wh': ['亮部網穴寬', 5, 100, 'µm'], 'C.tr': ['轉移率', 10, 95, '%'], 'C.tgt': ['目標濕墨量', .3, 60, 'cm³/m²'],
+};
+for (const k of 'AC') Object.assign(FD, { [k + '.ink.rho']: ['油墨密度', .5, 4, 'g/mL'], [k + '.ink.sol']: ['固含量（重量）', 1, 100, '%'], [k + '.ink.cov']: ['覆蓋率', 0, 100, '%'], [k + '.ink.len']: ['印刷長度', 1, 1e7, 'm'], [k + '.ink.wid']: ['印刷寬度', 5, 5000, 'mm'], [k + '.ink.waste']: ['損耗', 0, 200, '%'], [k + '.ink.loss']: ['墨路留墨', 0, 1000, 'kg'] });
+const fo = p => FD[p][4] || '', kOfU = o => o.includes('L') ? U.L : o.includes('V') ? U.vk : 1, show = (v, o) => v == null ? '' : String(+(v * kOfU(o)).toFixed(o.includes('L') ? 1 : 3));
+const inp = (p, ph = '') => { const [n, , , u] = FD[p], id = p.replace(/\./g, '-'); return `<label for="${id}">${n}<span class="u"><input id="${id}" data-p="${p}" inputmode="decimal" autocomplete="off" placeholder="${ph}" value="${show(get(p), fo(p))}"><i>${u === 'L' ? U.lu : u}</i></span></label>`; }, inps = (...a) => a.map(p => inp(p)).join('');
+const sel = (id, n, L, v) => `<label for="${id}">${n}<select id="${id}">${L.map(([k, z]) => `<option value="${k}"${String(k) === String(v) ? ' selected' : ''}>${esc(z)}</option>`).join('')}</select></label>`, seg = (g, L, v, n) => `<span class="seg" role="group" aria-label="${n}">${L.map(([k, z]) => `<button type="button" id="${g}-${k}" data-g="${g}" data-k="${k}" aria-pressed="${String(k) === String(v)}">${z}</button>`).join('')}</span>`;
+const mark = st => `<svg class="mk" viewBox="0 0 20 20" role="img" aria-label="${['符合', '留意', '需調整'][st]}">${st === 0 ? '<circle cx="10" cy="10" r="10" fill="var(--deep)"/><path d="M5 10.5l3.5 3.5L15 7" fill="none" stroke="#fff" stroke-width="2.4"/>' : st === 1 ? '<path d="M10 0L20 19H0Z" fill="#f3b400"/><path d="M10 7v6M10 15v2" stroke="#0b2329" stroke-width="2.2"/>' : '<rect width="20" height="20" fill="#c5006d"/><path d="M5 5l10 10M15 5L5 15" stroke="#fff" stroke-width="2.6"/>'}</svg>`;
+const ckl = C => `<ul class="ck">${[...C].sort((a, b) => b.st - a.st).map(q => `<li class="s${q.st}">${mark(q.st)}<span>${q.t}</span><b>${esc(q.v)}</b><p>${esc(q.why)}</p></li>`).join('')}</ul>`, nu = L => `<div class="nu">${L.map(([z, v, u]) => `<div>${z}<b>${v}<small>${u}</small></b></div>`).join('')}</div>`;
+const roll = () => S.rolls.find(r => r.id === S.A.sel) || S.rolls[0], W = i => Math.max(240, Math.floor($(i).clientWidth));
+
+function draw() {
+  onceId = ''; const a = document.activeElement?.id; document.body.className = view === 'cylinder' || view === 'cell' ? 'gv' : ''; $('tabs').innerHTML = VIEWS.map(([k, z]) => `<button type="button" role="tab" id="tab-${k}" data-v="${k}" aria-selected="${k === view}">${z}</button>`).join(''); bar(); ({ plate: vPlate, anilox: vAni, cylinder: vCyl, cell: vCell, sources: vSrc })[view](); out(); save(); if (a && $(a)) $(a).focus({ preventScroll: true });
+}
+function bar() { $('bar').hidden = view === 'sources'; $('bar').innerHTML = `<label for="job">工單名稱${S.demo ? '（示範資料，內容為虛構）' : ''}<input id="job" maxlength="60" autocomplete="off" value="${esc(S.job.name)}"></label>${S.demo ? '<button class="b" type="button" data-a="clear">建立自己的工單</button>' : ''}${view === 'anilox' || view === 'cell' ? seg('unit', [['m', '線/cm'], ['i', 'lpi']], S.unit, '單位') : ''}<span class="sp"></span><button class="b" type="button" data-a="saveJ">存檔</button><label class="b" for="open">開檔<input type="file" id="open" accept=".json,application/json"></label><button class="b" type="button" data-a="csv">CSV</button><button class="b go" type="button" data-a="pdf">${view === 'plate' || view === 'anilox' ? '柔版' : '凹版'}參數單 PDF</button>`; }
+const lab = () => { for (const c of app.querySelectorAll('.stack td')) c.dataset.l = c.closest('table').rows[0].cells[c.cellIndex]?.textContent || ''; };
+const out = () => { ({ plate: oPlate, anilox: oAni, cylinder: oCyl, cell: oCell, sources() { } })[view](); lab(); };
+
+/* ---------- 柔版印版 ---------- */
+function vPlate() {
+  const f = S.F, sv = f.pitch === 'servo'; app.innerHTML = `<div class="hero"><div class="pic" id="cyl"></div><div class="ans" id="pA"></div></div>
+<section class="sec"><h2>成品與機台</h2><div class="form">${inps('F.len', 'F.w', 'F.gMin', 'F.gMax', 'F.gx', 'F.m', 'F.edge')}${sel('pitch', '齒距', Object.entries(PITCH).map(([k, v]) => [k, v[0]]), f.pitch)}${sv ? inp('F.step') : ''}${inps('F.rMin', 'F.rMax', 'F.eps')}</div><p class="hint">材料在張力下伸長、印後回縮時才需要填回縮補償，紙張與標籤通常為 0。可在「凹版滾筒」頁以張力與薄膜厚度試算。</p></section>
+<section class="sec"><h2 id="fT"></h2><div class="scroll"><table class="stack" id="cand"></table></div><p class="hint">依間距由小到大排列，選取後直接套用。</p></section>
+<section class="sec"><div class="two"><div><h2>版材與膠帶</h2><div class="form">${sel('pt', '常用版厚', [['', '自行輸入'], ...PLATES.map(v => [v, `${v} mm`])], PLATES.includes(f.t) ? f.t : '')}${inps('F.t', 'F.b', 'F.tape', 'F.K', 'F.meas')}</div><div id="stk"></div></div><div><h2>縱向補償</h2><div id="str"></div><div id="pC"></div></div></div></section>
+<section class="sec"><div class="two"><div><h2>直接補償客戶 PDF</h2><p>依目前的縱向比例縮放整份 PDF，向量、專色與圖層都保留。同一份稿件只補償一次，輸出 RIP 端請維持 100%。</p>${seg('dir', [['v', '頁面上下為印刷方向'], ['h', '頁面左右為印刷方向']], dir, '印刷方向')}<div id="drop"><label class="b" for="pin">選擇 PDF<input type="file" id="pin" accept=".pdf,application/pdf"></label><span id="pinN">也可以把檔案拖到這裡</span></div><div class="acts"><button class="b go" type="button" data-a="comp" id="comp">下載補償後 PDF</button><button class="b" type="button" data-a="ruler">下載校驗尺 PDF</button></div></div>
+<div><h2>以印出長度回校 K 值</h2><p>把校驗尺放進版面一起印，量出 100 mm 尺實際印成多長，就能換算這款版材的實際 K 值。</p><div class="form">${inps('F.cLd')}${inp('F.cUsed', f1(flexo(f).scale * 100, 3))}${inps('F.cLm')}</div><div id="cal"></div></div></div></section>`; pinName();
+}
+function oPlate() {
+  const f = S.F, r = flexo(f), C = findCyl(f), inn = r.gap >= f.gMin - 1e-6 && r.gap <= f.gMax + 1e-6 && r.R >= f.rMin - 1e-6 && r.R <= f.rMax + 1e-6; $('cyl').innerHTML = r.d > 5 && r.gap > -f.len / 2 ? cylSVG(Math.min(W('cyl') - (innerWidth > 899 ? 72 : 32), 560), f, r) : '<p>周長小於版材與膠帶的厚度，請改選較大的滾筒。</p>';
+  $('pA').innerHTML = `<h2>${r.s <= 0 || r.d <= 5 ? '請改選較大的滾筒' : `檔案縱向縮放 ${f1(r.scale * 100, 3)}%`}</h2><p>${inn ? '' : `目前滾筒的間距為 ${f1(r.gap, 2)} mm，超出設定範圍，請從下方候選表重新選取。`}橫向維持 100%。${esc(PITCH[f.pitch][0])}，間距 ${f1(r.gap, 2)} mm，材料利用率 ${f1(r.use)}%。</p>${nu([['K 值' + (f.K ? '（版材商）' : ''), f1(r.K, 3), 'mm'], ['伸長率', f1(r.pct, 2), '%'], ['成品長在檔案中', f1(r.fileLen, 2), 'mm'], ['用紙寬度', f1(r.web), 'mm']])}`;
+  $('fT').textContent = C.length ? `${C.length} 種滾筒符合間距 ${+f.gMin} 到 ${+f.gMax} mm` : '目前條件沒有符合的滾筒，請放寬間距或周長範圍'; const L = C.slice(0, 12); $('cand').innerHTML = L.length ? `<thead><tr><th>滾筒</th><th class="r">縱向模數</th><th class="r">印刷周長 mm</th><th class="r">間距 mm</th><th class="r">裸滾筒直徑 mm</th><th class="r">縱向比例 %</th><th class="r">縱向利用率 %</th><th></th></tr></thead><tbody>${L.map(q => { const on = q.z === f.z && q.n === f.n; return `<tr class="${on ? 'on' : ''}"><td class="nm">${f.pitch === 'servo' ? f1(q.R, 1) + ' mm' : q.z + ' 齒'}</td><td class="r">${q.n}</td><td class="r">${f1(q.R, 2)}</td><td class="r">${f1(q.gap, 2)}</td><td class="r">${f1(q.d, 3)}</td><td class="r">${f1((100 - q.pct) * (1 + f.eps / 100), 3)}</td><td class="r">${f1(q.use)}</td><td>${on ? '使用中' : `<button class="b" type="button" id="u-${q.z}-${q.n}" data-use="${q.z}|${q.n}">選用</button>`}</td></tr>`; }).join('')}</tbody>` : '';
+  $('stk').innerHTML = stackSVG(W('stk'), f, r); $('str').innerHTML = stretchSVG(W('str'), f, r); $('pC').innerHTML = `<p>整圈版材平放長度 <b>${f1(r.flat, 2)} mm</b>，包上滾筒後表面周長為 ${f1(r.R, 2)} mm。伸長從片基開始計算，因此 K＝2π ×（版厚 − 片基厚）${f.K ? '；目前採用版材商 K 值，公式值為 ' + f1(2 * PI * (f.t - f.b), 3) + ' mm' : ''}。</p>${r.act ? ckl([{ st: Math.abs(r.act.side) <= .025 ? 0 : Math.abs(r.act.side) <= .075 ? 1 : 2, t: '滾筒實測與所需直徑', v: `每邊差 ${r.act.side > 0 ? '+' : ''}${f1(r.act.side, 3)} mm`, why: `組版後表面速度與齒輪節圓相差 ${f1(r.act.sp, 3)}%。${Math.abs(r.act.side) <= .025 ? '兩者相符' : r.act.side > 0 ? '組版偏厚，容易滑移並加重印壓，可改用較薄膠帶' : '組版偏薄，請加厚膠帶或墊襯'}。分級以每邊 0.025 與 0.075 mm 為界，為本工具設定`}]) : ''}`;
+  const c = $('cal'); if (f.cLm) { const q = calib(f, f.cLd, f.cLm, f.cUsed || r.scale * 100), ok = q.K > 0 && q.K < r.R * .5; c.innerHTML = `<p>印出誤差 <b>${q.err > 0 ? '+' : ''}${f1(q.err, 3)}%</b>，縱向比例應改為 <b>${f1(q.s1, 3)}%</b>，換算 K 值 <b>${f1(q.K, 3)} mm</b>。</p><button class="b go" type="button" data-a="useK" id="useK" ${ok ? '' : 'disabled'}>套用這個 K 值</button>`; } else c.innerHTML = '';
+}
+const pinName = () => { if ($('pinN')) { $('pinN').textContent = pdfIn ? `${pdfIn.name}，${pdfIn.pages} 頁，第 1 頁 ${f1(pdfIn.w, 1)} × ${f1(pdfIn.h, 1)} mm${pdfIn.done ? '。這份檔案已經補償過' : ''}` : '也可以把檔案拖到這裡'; $('comp').disabled = !pdfIn; } };
+/* ---------- 網紋輥 ---------- */
+function vAni() {
+  const a = S.A; app.innerHTML = `<div class="hero wide"><div id="map"></div><div class="ans" id="aA"></div></div>
+<section class="sec"><h2>印件條件</h2>${seg('use', Object.entries(USES).map(([k, v]) => [k, v[0]]), a.use, '用途')}<div class="form">${screened(a.use) ? inps('A.lp', 'A.dot') : ''}${inps('A.tr')}</div><p class="hint">一般資料以約 25% 的網穴載墨量轉移到承印物估算，實際值受油墨、版材與材質影響，請以秤墨結果修正。</p></section>
+<section class="sec"><div class="two"><div><h2 id="cT"></h2><div id="aC"></div></div><div><h2>網點與網穴開口</h2><div id="dip"></div><p class="hint" id="dipT"></p></div></div></section>
+<section class="sec"><h2>廠內網紋輥</h2><div class="scroll"><table class="stack" id="rl"></table></div><div class="acts"><button class="b" type="button" data-a="radd">新增網紋輥</button></div><p class="hint">載墨量請填最近一次量測值。與出廠值相比的減少，來自磨損或塞墨，清洗後重測即可區分。</p></section>
+<section class="sec"><h2>用墨量</h2><div class="form">${['rho', 'sol', 'cov', 'len', 'wid', 'waste', 'loss'].map(k => inp('A.ink.' + k)).join('')}</div><div id="aI"></div><p class="hint">油墨密度、固含量與留墨為假設值，請填入油墨商資料。</p></section>`;
+  $('rl').innerHTML = `<thead><tr><th>名稱</th><th>線數 ${U.lu}</th><th>目前載墨量 ${U.vu}</th><th>出廠載墨量 ${U.vu}</th><th>減少</th><th>此印件</th><th></th></tr></thead><tbody>${S.rolls.map((r, i) => `<tr id="tr-${r.id}"><td><input id="rn-${i}" data-ri="${i}" data-rk="n" maxlength="20" aria-label="名稱" value="${esc(r.n)}"></td>${[['L', '線數', 'L'], ['V', '目前載墨量', 'V'], ['V0', '出廠載墨量', 'V']].map(([k, z, o]) => `<td><input id="r${k}-${i}" data-ri="${i}" data-rk="${k}" inputmode="decimal" autocomplete="off" aria-label="${z}" value="${r[k] == null ? '' : show(r[k], o)}"></td>`).join('')}<td class="r" id="rw-${i}" style="text-align:left"></td><td id="rs-${i}"></td><td><span class="acts"><button class="b" type="button" id="ru-${i}" data-roll="${r.id}">查看</button><button class="b" type="button" id="rd-${i}" data-rd="${i}" ${S.rolls.length < 2 ? 'disabled' : ''}>刪除</button></span></td></tr>`).join('')}</tbody>`;
+}
+function oAni() {
+  const a = S.A, r = roll(), q = anilox(a, r), I = inkUse(q.wet, a.ink), nL = needL(a), R = S.rolls.map(x => [x, anilox(a, x)]), best = [...R].sort((x, y) => x[1].bad - y[1].bad || x[1].warn - y[1].warn)[0]; $('map').innerHTML = mapSVG(W('map') - (innerWidth > 899 ? 72 : 32), S, U);
+  $('aA').innerHTML = `<h2>${best[1].bad ? '目前沒有合適的網紋輥' : `建議使用「${esc(best[0].n)}」`}</h2><p>${USES[a.use][0]}${screened(a.use) ? `，印版 ${U.l(a.lp)} ${U.lu}、最小網點 ${a.dot}%` : ''}，網紋輥至少 ${U.l(nL)} ${U.lu}，載墨量 ${U.V(q.uv[0])}–${U.V(q.uv[1])} ${U.vu}。</p>${nu([[`「${esc(r.n)}」線數`, U.l(r.L), U.lu], ['載墨量', U.V(r.V), U.vu], ['承印物濕墨膜', f1(q.wet, 2), 'µm'], ['乾燥後塗布量', f1(I.dry, 2), 'g/m²']])}`;
+  $('cT').textContent = `「${r.n}」${q.bad ? `有 ${q.bad} 項需調整` : q.warn ? `有 ${q.warn} 項留意` : '適合這個印件'}`; $('aC').innerHTML = ckl(q.ck); $('dip').innerHTML = dipSVG(W('dip'), a, q, r); $('dipT').textContent = `網穴開口約 ${f1(q.op, 0)} µm${screened(a.use) ? `，最小網點直徑 ${f1(q.dot, 0)} µm（洋紅）` : ''}。開口以穴壁占間距一成估算，與公開資料的 600 lpi 約 38 µm 相符。`;
+  R.forEach(([x, y], i) => { $('tr-' + x.id).className = x.id === r.id ? 'on' : ''; $('rw-' + i).textContent = y.wear == null ? '未填出廠值' : f1(y.wear, 0) + '%'; $('rs-' + i).textContent = y.bad ? `${y.bad} 項需調整` : y.warn ? `${y.warn} 項留意` : '適合'; }); $('aI').innerHTML = inkOut(I, a.ink);
+}
+const inkOut = (I, k) => nu([['備墨', I.kg < 100 ? f1(I.kg, 1) : n0(I.kg), 'kg'], ['滿版濕墨', f1(I.g, 2), 'g/m²'], ['印刷面積', n0(I.m2), 'm²'], ['乾燥時揮發', f1(I.vol, 1), 'kg']]);
+/* ---------- 凹版滾筒 ---------- */
+function vCyl() {
+  const g = S.G; app.innerHTML = `<div class="hero full"><div class="ans" id="gA" style="padding-bottom:6px"></div><div id="set" style="padding-top:0"></div></div>
+<section class="sec"><h2>成品與機台</h2><div class="form">${inps('G.len', 'G.gap', 'G.w', 'G.m', 'G.gx', 'G.edge', 'G.dMin', 'G.dMax')}</div><h3>縱向模數</h3><div id="nS"></div></section>
+<section class="sec"><div class="two"><div><h2>材料回縮補償</h2>${seg('epsM', [['calc', '由張力試算'], ['fix', '直接輸入']], g.epsM, '回縮補償方式')}<div class="form">${g.epsM === 'calc' ? sel('film', '薄膜', Object.entries(FILMS).map(([k, v]) => [k, v[0]]), g.film) + inps('G.E', 'G.um', 'G.T') : inp('G.eps')}</div><p id="eT"></p><p class="hint">薄膜在張力下伸長，印完鬆開後縮回，圖案會變短，滾筒周長需先放大。試算只含彈性伸長，未含烘乾熱縮與熟成收縮，正式製版請以試印量測值為準。</p></div>
+<div><h2>色序與滾筒製作</h2><label for="cols">印刷色序，以逗號分隔<input id="cols" autocomplete="off" maxlength="120" value="${esc(g.colors.join('，'))}"></label><div class="form">${inps('G.inc', 'G.cr', 'G.cu')}</div><p class="hint">直徑逐色遞增讓薄膜在各印色間保持繃緊。公開資料的經驗值為塑膠膜每色 20–30 µm、紙張約 20 µm。鍍鉻與銅層厚度為假設值，請依製版廠規格填寫。</p></div></div></section>
+<section class="sec"><h2>滾筒尺寸表</h2><div class="scroll"><table class="stack" id="gt"></table></div><p class="hint">凹版直接雕刻在滾筒表面，沒有柔版彎版造成的伸長，因此只需補償材料回縮。</p></section>`;
+}
+function oCyl() {
+  const g = S.G, r = gravure(g), N = gravN(g); $('gA').innerHTML = `<h2>第一色滾筒直徑 ${f1(r.D, 3)} mm</h2><p>周長 ${f1(r.C, 3)} mm，繞一圈 ${g.n} 模，成品節距 ${f1(r.p, 2)} mm，薄膜寬 ${f1(r.web)} mm。${r.ok ? '' : '這個直徑超出機台範圍，請改選縱向模數。'}</p>`; $('set').innerHTML = setSVG(W('set') - (innerWidth > 899 ? 72 : 32), g, r);
+  $('nS').innerHTML = N.length ? seg('gn', N.map(q => [q.n, `${q.n} 模，直徑 ${f1(q.D, 1)}`]), g.n, '縱向模數') : '<p>目前的直徑範圍放不下整數模，請調整機台直徑範圍或間距。</p>'; $('eT').innerHTML = `滾筒周長放大 <b>${f1(r.e, 3)}%</b>，相當於每模增加 ${f1(r.p * r.e / 100, 3)} mm。`;
+  $('gt').innerHTML = `<thead><tr><th>印色</th><th class="r">成品直徑 mm</th><th class="r">周長 mm</th><th class="r">鍍鉻前直徑 mm</th><th class="r">鍍銅前直徑 mm</th><th class="r">與第一色周長差 mm</th></tr></thead><tbody>${r.set.map((s, i) => `<tr><td class="nm"><i class="chip" style="background:${chipOf(s.z)}"></i>第 ${i + 1} 色　${esc(s.z)}</td><td class="r">${f1(s.d, 3)}</td><td class="r">${f1(s.C, 3)}</td><td class="r">${f1(s.cu, 3)}</td><td class="r">${f1(s.st, 3)}</td><td class="r">${f1(s.C - r.C, 3)}</td></tr>`).join('')}</tbody>`;
+}
+/* ---------- 凹版網穴 ---------- */
+function vCell() {
+  const c = S.C; app.innerHTML = `<div class="hero"><div id="mic" style="padding:0"></div><div class="ans" id="cA"></div></div>
+<section class="sec"><h2>雕刻條件</h2>${seg('al', [['38', '壓扁 38°'], ['45', '正常 45°'], ['52', '拉長 52°']], c.al, '網穴形狀')}<div class="form">${inps('C.L', 'C.al', 'C.th', 'C.wc', 'C.ww', 'C.wh', 'C.tr')}</div><label for="tone"><span id="tT"></span><input type="range" id="tone" min="0" max="100" value="${c.tone}"></label></section>
+<section class="sec"><div class="two"><div><h2>網穴斷面</h2><div id="cut"></div></div><div><h2>雕刻檢查</h2><div id="cC"></div></div></div></section>
+<section class="sec"><h2>由目標墨量選線數與雕針</h2><div class="form">${inps('C.tgt')}</div><div class="scroll"><table class="grid" id="gr"></table></div><p class="hint">格內為暗部（100%）轉移到承印物的濕墨量 cm³/m²，沿用目前的通溝、網牆、壓縮角與轉移率。顏色越深越接近目標，點選即可套用。</p></section>
+<section class="sec"><h2>用墨量</h2><div class="form">${['rho', 'sol', 'cov', 'len', 'wid', 'waste', 'loss'].map(k => inp('C.ink.' + k)).join('')}</div><div id="cI"></div><p class="hint">以暗部載墨量乘覆蓋率估算。油墨密度、固含量與留墨為假設值，請填入油墨商資料。</p></section>`;
+}
+function oCell() {
+  const c = S.C, r = cell(c, c.tone), d = cell(c), bad = !d.ok; $('mic').innerHTML = bad ? '' : cellSVG(W('mic'), innerWidth > 899 ? 440 : 300, r); const wet = d.v * c.tr / 100, I = inkUse(wet, c.ink);
+  $('cA').innerHTML = bad ? '<h2>通溝與網牆太寬</h2><p>這個線數放不下目前的網穴，請降低線數，或縮小通溝與網牆。</p>' : `<h2>暗部載墨量 ${f1(d.v)} cm³/m²</h2><p>網穴寬 ${f1(d.Wo, 0)} µm、深 ${f1(d.depth)} µm。依 ${c.tr}% 轉移率，承印物得到 ${f1(wet, 2)} cm³/m² 濕墨。</p>${nu([['暗部濕墨膜', f1(wet, 2), 'µm'], ['乾燥後塗布量', f1(I.dry, 2), 'g/m²'], ['橫向週期', f1(d.X, 0), 'µm'], ['縱向週期', f1(d.Y, 0), 'µm']])}`;
+  $('tT').textContent = bad ? '預覽階調' : `預覽階調 ${c.tone}%：開口 ${f1(r.Wm, 0)} µm，深 ${f1(r.depth)} µm，載墨量 ${f1(r.v, 2)} cm³/m²，${r.open ? '網穴以通溝相連' : '網穴各自獨立'}`; $('cut').innerHTML = bad ? '' : cutSVG(W('cut'), c, r); $('cC').innerHTML = bad ? '' : ckl(cellCheck(c, d, S.G.cu)); $('cI').innerHTML = bad ? '' : inkOut(I, c.ink);
+  $('gr').innerHTML = `<tr><th>雕針</th>${GL.map(l => `<th>${U.l(l)} ${U.lu}</th>`).join('')}</tr>${GT.map(t => `<tr><th>${t}°</th>${GL.map(l => { const q = cell(c, 100, { L: l, th: t }), v = q.v * c.tr / 100, e = Math.abs(Math.log(v / c.tgt)), k = clamp(1 - e / .7, 0, 1), dk = k > .55; return `<td>${q.ok ? `<button type="button" id="g-${l}-${t}" data-gt="${l}|${t}" aria-pressed="${Math.abs(l - c.L) < .3 && t === c.th}" style="background:color-mix(in srgb,#8c3410 ${Math.round(k * 100)}%,var(--fld));color:${dk ? '#fff' : 'var(--ink)'}">${f1(v)}</button>` : '放不下'}</td>`; }).join('')}</tr>`).join('')}`;
+}
+/* ---------- 依據 ---------- */
+const SRC = [
+  ['柔版伸長補償', 'K＝2π ×（版厚 − 聚酯片基厚），縱向比例＝1 − K ÷ 印刷周長。本工具與下列研究的 20 格補償表、All Printing Resources 的 7 組 K 值核對相符。', [['Kodak Prinergy：K factor', 'https://workflowhelp.kodak.com/x/PpiPCQ'], ['Hrčak 期刊：柔版伸長補償研究', 'https://hrcak.srce.hr/file/394092'], ['All Printing Resources', 'https://www.teamflexo.com/techtips/formulas-for-plate-distortions/']]],
+  ['K 值的分歧', '有線上計算器列出 1.70 mm 版材 K＝3.18 mm，約為上述公式值 9.88 mm 的三分之一。多份資料支持公式值，因此本工具採公式值，並提供版材商 K 值欄與印出長度回校。', [['Flexoworks 計算器', 'https://www.flexoworks.com/tools/plate-distortion-calculator']]],
+  ['滾筒周長、齒距與組版厚度', '印刷周長＝齒數 × 周節；徑節以 π ÷ DP 吋、模數以 π × 模數換算。滾筒直徑需扣除版材與膠帶，使印刷面落在齒輪節圓上。', [['FTA 柔版原理與實務 6', 'https://www.flexography.org/wp-content/uploads/2013/11/FLEXOGRAPHY-Principles-and-Practices-6-Additional-Resources.pdf'], ['Jota：周長計算', 'https://www.jotamachinery.com/academy/flexographic-printing-repeat-length-calculation/']]],
+  ['網紋輥線數與載墨量', '可雕刻範圍取自 FTA 的 25 列線數表；用途範圍取自 FTA 與 Harper；白墨與上光 5–10 BCM 取自 FTA 網站，其線數範圍依表推定。1 BCM＝1.55 cm³/m²。', [['FTA 柔版原理與實務 6', 'https://www.flexography.org/wp-content/uploads/2013/11/FLEXOGRAPHY-Principles-and-Practices-6-Additional-Resources.pdf'], ['Harper', 'https://harpercorporation.com/anilox-line-screen/'], ['FTA：網紋輥', 'https://www.flexography.org/industry-news/anilox-improve-performance-reliability-reduce-waste/'], ['Anilox', 'https://en.wikipedia.org/wiki/Anilox']]],
+  ['線數比與最小網點', '一般建議 6：1，最小網點 3% 以上可用 5：1，並以網點大於網穴開口為準。深度與開口比早期以 28% 為佳，近年可到 35–40%；Pamarco 建議低於 40%。深度由載墨量以拋物面網穴反推，屬估算。', [['PFFC：Holding the Dot', 'https://pffc-online.com/ar/4570-holding-dot-0606'], ['Esko HD Flexo 指南', 'https://docs.esko.com/docs/en-us/colorpilot/25.11/referenceguide/pdf/Flexo_Application_Guide.pdf'], ['Pamarco', 'https://calculators.pamarco.com/wp-content/uploads/2020/07/Anilox-Selection-Management.pdf']]],
+  ['凹版網穴幾何', '雕針振動與滾筒轉動形成正弦輪廓，截面為三角形，對縱向積分求體積。以專利範例核對：網穴寬 178、通溝 32、網牆 27 µm、雕針 120° 的設計值為 1.4 cc/平方呎，本工具算得 15.03 cm³/m²，換算後相差約 0.3%。', [['US5426588', 'https://patents.google.com/patent/US5426588A/en'], ['US6563605', 'https://patents.google.com/patent/US6563605']]],
+  ['凹版雕刻界限與轉移率', '壓縮角低於 38° 不易雕刻，雕針 110–140°，通溝約 25 µm、超過 35 µm 易生斑紋，網牆比 10–20%，轉移率 50–58%。另一份資料列 40% 與 50–70% 兩種說法，因此預設 55% 並可修改。', [['US5426588', 'https://patents.google.com/patent/US5426588A/en'], ['Steven Abbott', 'https://stevenabbott.co.uk/practical-coatings/gravure-printing.php']]],
+  ['凹版滾筒遞增', '每色直徑遞增 0.02–0.03 mm 為兩家業者一致的經驗值，紙張取較小值。', [['雙益科技', 'https://www.shuangyi-tech.com/news_436.html'], ['江蘇申凱包裝', 'https://www.sunkeycn.com/detail2516.html']]],
+  ['薄膜伸長', '彈性伸長＝張力 ÷（彈性係數 × 厚度）。PET 4500、BOPP 2500 N/mm² 取自薄膜廠比較表；PE 200 為假設值。', [['Mitsubishi Polyester Film', 'https://www.m-petfilm.de/en/service/comparative-data-for-plastic-films']]],
+];
+function vSrc() { app.innerHTML = `<section class="sec"><h2>計算方法與出處</h2><ul class="src">${SRC.map(([t, d, L]) => `<li><h3>${t}</h3><p>${d}</p><p>${L.map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join('、')}</p></li>`).join('')}</ul></section>`; }
+
+/* ---------- 下載 ---------- */
+let dl; const inHost = !!(window.claude && window.claude.use); if (inHost) window.claude.use('downloads').then(v => { dl = v; }, () => { dl = null; });
+async function give(filename, data, type) {
+  const blob = new Blob([data], { type }); if (inHost) { if (!dl) return say(dl === null ? '目前檢視方式無法存檔，請改用離線版 HTML' : '存檔功能載入中，請再按一次'); try { await dl.save({ filename, data: blob }); say(`已存檔 ${filename}`); } catch (e) { say('這次沒有存檔，再按一次即可重新下載'); } }
+  else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 8000); say(`已下載 ${filename}`); }
+}
+const nm = (a, e) => [a, S.job.name].filter(Boolean).join('_').replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 80) + '.' + e, ready = () => FONT || (say('字型載入中，請再按一次'), false), flex = () => view === 'plate' || view === 'anilox';
+let armed = ''; const sure = (b, k, t) => { if (armed === k) { armed = ''; return true; } armed = k; const o = b.textContent; b.textContent = t; setTimeout(() => { if (armed === k) armed = ''; if (b.isConnected) b.textContent = o; }, 3500); return false; };
+const autoPick = () => { const f = S.F, C = findCyl(f); if (C.length && !C.some(q => q.z === f.z && q.n === f.n)) { f.z = C[0].z; f.n = C[0].n; } };
+async function loadPDF(file) { try { const buf = await file.arrayBuffer(), d = await PDFLib.PDFDocument.load(buf), p = d.getPages()[0], b = p.getTrimBox(), q = p.getRotation().angle % 180 !== 0; pdfIn = { name: file.name, buf, pages: d.getPageCount(), w: (q ? b.height : b.width) / MM, h: (q ? b.width : b.height) / MM, done: /已套用柔版縱向補償/.test(d.getKeywords() || '') }; pinName(); say(pdfIn.done ? '這份檔案已經補償過，請改用原始稿' : '已讀入 PDF'); } catch (e) { pdfIn = null; pinName(); say(/encrypt/i.test(e.message) ? '這份 PDF 有加密保護，請先解除密碼再放入' : '這個檔案無法當作 PDF 開啟'); } }
+const ACT = {
+  clear() { snap(); const u = S.unit; S = BLANK(); S.unit = u; draw(); say('已建立自己的工單，數值沿用示範值，請逐欄修改；按復原可取回示範'); },
+  async pdf() { if (!ready()) return; if (!flex() && !cell(S.C).ok) return say('網穴設定放不下，請先調整線數、通溝與網牆'); if (flex() && !(flexo(S.F).d > 5 && flexo(S.F).s > 0)) return say('請先選擇合適的滾筒'); await give(nm(flex() ? '柔版參數單' : '凹版參數單', 'pdf'), await (flex() ? flexPDF() : gravPDF()), 'application/pdf'); },
+  csv: () => give(nm(flex() ? '柔版參數' : '凹版參數', 'csv'), flex() ? flexCSV() : gravCSV(), 'text/csv'), saveJ: () => give(nm('柔凹版存檔', 'json'), JSON.stringify({ app: 'gca-flexograv', v: 1, S }), 'application/json'),
+  async ruler() { if (!ready()) return; const s = flexo(S.F).scale; if (!(s > .3)) return say('請先選擇合適的滾筒'); await give(nm(`校驗尺_縱向${f1(s * 100, 3)}%`, 'pdf'), await rulerPDF(s), 'application/pdf'); },
+  async comp(b) { if (!pdfIn) return; const s = flexo(S.F).scale; if (!(s > .3)) return say('請先選擇合適的滾筒'); if (pdfIn.done && !sure(b, 'twice', '已補償過，再按一次仍要套用')) return; try { await give(pdfIn.name.replace(/\.pdf$/i, '') + `_縱向${f1(s * 100, 3)}%.pdf`, await compPDF(pdfIn.buf, s, dir), 'application/pdf'); } catch (e) { say('這份 PDF 無法處理，請另存為 PDF/X 後再試'); } },
+  useK() { const f = S.F, q = calib(f, f.cLd, f.cLm, f.cUsed || flexo(f).scale * 100); snap(); f.K = +q.K.toFixed(3); f.cLm = null; f.cUsed = null; draw(); say(`已套用 K 值 ${f.K} mm`); },
+  radd() { snap(); const r = { id: 'q' + Math.random().toString(36).slice(2, 9), n: `${S.rolls.length + 1} 號`, L: 300, V: 4.5, V0: null }; S.rolls.push(r); S.A.sel = r.id; draw(); $('rn-' + (S.rolls.length - 1)).focus(); },
+};
+/* ---------- 事件 ---------- */
+document.addEventListener('click', e => {
+  const q = s => e.target.closest(s); let b; if (b = q('[data-v]')) { view = b.dataset.v; history.replaceState(null, '', '#' + view); draw(); return scrollTo(0, 0); }
+  if (q('#undo')) { if (!hist.length) return; S = JSON.parse(hist.pop()); $('undo').disabled = !hist.length; return draw(); }
+  if (b = q('[data-use]')) { snap(); [S.F.z, S.F.n] = b.dataset.use.split('|').map(Number); draw(); return say('已選用這支滾筒'); } if (b = q('[data-gt]')) { snap(); [S.C.L, S.C.th] = b.dataset.gt.split('|').map(Number); return draw(); }
+  if (b = q('[data-roll]')) { S.A.sel = b.dataset.roll; return draw(); } if (b = q('[data-rd]')) { const i = +b.dataset.rd; if (!sure(b, 'rd' + i, '再按一次')) return; snap(); S.rolls.splice(i, 1); if (!S.rolls.some(r => r.id === S.A.sel)) S.A.sel = S.rolls[0].id; draw(); return say('已刪除，可按復原取回'); }
+  if (b = q('[data-g]')) { const { g, k } = b.dataset; if (g === 'dir') { dir = k; return draw(); } snap(); if (g === 'unit') S.unit = k; if (g === 'use') S.A.use = k; if (g === 'gn') S.G.n = +k; if (g === 'epsM') { if (k === 'fix' && S.G.epsM === 'calc') S.G.eps = +epsOf(S.G).toFixed(3); S.G.epsM = k; } if (g === 'al') S.C.al = +k; return draw(); }
+  if (b = q('[data-a]')) return ACT[b.dataset.a](b);
+});
+const num = s => { s = String(s).normalize('NFKC').replace(/[,\s]/g, '').replace('−', '-'); return s === '' ? NaN : Number(s); };
+/* 數字欄：合規就即時更新；離開欄位時仍不合規則還原 */
+function field(t, done) {
+  const d = t.dataset; let lo, hi, o, old, set; if (d.p) { [, lo, hi, , o = ''] = FD[d.p]; old = get(d.p); set = v => put(d.p, v); } else if (d.rk && d.rk !== 'n') { const r = S.rolls[+d.ri], k = d.rk; [lo, hi, o] = k === 'L' ? [20, 1000, 'L'] : [.3, 60, k === 'V0' ? 'Vo' : 'V']; old = r[k]; set = v => { r[k] = v; }; } else return;
+  const u = kOfU(o); let v = num(t.value); if (!t.value.trim() && o.includes('o')) v = null; else { if (o.includes('i')) v = Math.round(v); v /= u; if (!Number.isFinite(v) || v < lo - 1e-9 || v > hi + 1e-9) { t.setAttribute('aria-invalid', 'true'); if (done) { say(`請輸入 ${+(lo * u).toFixed(2)} 到 ${+(hi * u).toFixed(2)} 之間的數字`); t.value = show(old, o); t.removeAttribute('aria-invalid'); } return; } }
+  t.removeAttribute('aria-invalid'); const same = v === old || v != null && old != null && Math.abs(v * u - +show(old, o)) < 1e-9; if (same) return; once(t.id); set(v); if (t.id === 'F-t' && $('pt')) $('pt').value = PLATES.includes(v) ? v : ''; if (t.id === 'G-E' && $('film')) { S.G.film = 'user'; $('film').value = 'user'; } out(); save();
+}
+document.addEventListener('input', e => { const t = e.target; if (t.id === 'job') { once('job'); S.job.name = t.value; return save(); } if (t.id === 'tone') { S.C.tone = +t.value; out(); return save(); } if (t.dataset.rk === 'n') { once(t.id); S.rolls[+t.dataset.ri].n = t.value; out(); return save(); } if (t.id === 'cols') { const L = t.value.split(/[，,、]/).map(s => s.trim().slice(0, 12)).filter(Boolean).slice(0, 14); if (!L.length) return; once('cols'); S.G.colors = L; out(); return save(); } field(t); });
+document.addEventListener('change', async e => {
+  const t = e.target; if (t.id === 'pitch') { snap(); S.F.pitch = t.value; const st = stepOf(S.F); S.F.z = Math.max(1, Math.round((S.F.rMin + S.F.rMax) / 2 / st)); autoPick(); return draw(); } if (t.id === 'pt') { if (!t.value) return; snap(); S.F.t = +t.value; S.F.K = null; return draw(); } if (t.id === 'film') { snap(); const f = FILMS[t.value]; S.G.film = t.value; if (f[1]) { S.G.E = f[1]; S.G.um = f[2]; } return draw(); }
+  if (t.id === 'cols') { t.value = S.G.colors.join('，'); return; } if (t.id === 'pin') { const f = t.files[0]; t.value = ''; if (f) await loadPDF(f); return; }
+  if (t.id === 'open') { const f = t.files[0]; t.value = ''; if (!f) return; let s = null; try { s = tidy(JSON.parse(await f.text())); } catch (x) { } if (!s) return say('這個檔案不是柔版與凹版參數的存檔'); snap(); S = s; draw(); return say('已開啟存檔'); } field(t, true);
+});
+document.addEventListener('dragover', e => { e.preventDefault(); $('drop')?.classList.add('ov'); }); document.addEventListener('dragleave', () => $('drop')?.classList.remove('ov')); document.addEventListener('drop', e => { e.preventDefault(); $('drop')?.classList.remove('ov'); const f = e.dataTransfer.files[0]; if (f && $('drop')) loadPDF(f); });
+document.addEventListener('focusout', () => { onceId = ''; }); let rw = 0, rT; addEventListener('resize', () => { if (innerWidth === rw) return; rw = innerWidth; clearTimeout(rT); rT = setTimeout(out, 80); }); addEventListener('hashchange', () => { const v = location.hash.slice(1); if (v !== view && VIEWS.some(q => q[0] === v)) { view = v; draw(); } });
+try { S = tidy(JSON.parse(localStorage.getItem(KEY))); } catch (e) { S = null; } if (!S) S = DEMO(); { const v = location.hash.slice(1); if (VIEWS.some(q => q[0] === v)) view = v; } rw = innerWidth; draw();
+(async () => {  $('glyphs').textContent = ''; FONT = await GCA.font('glyphs'); })();
+window.__t = { get S() { return S; }, draw, MISS, flexo: () => flexo(S.F), cell: () => cell(S.C), grav: () => gravure(S.G) };
+}</script>
+</body>
+</html>

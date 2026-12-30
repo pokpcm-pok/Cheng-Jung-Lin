@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<title>圖文系附著力與耐性測試</title>
+<meta name="claude:search" content="印刷附著力與耐性測試工具：在放大的百格圖上點選脫落的格子，或用照片判讀，即時換算 ISO 2409 與 ASTM D3359 等級；另可記錄鉛筆硬度、耐磨、耐溶劑與耐候，並比較 UV 列印與網印在各種材質、前處理下的結果，排定測試計畫。整面洋紅代表 UV 列印、藍色代表網印。Cross-cut adhesion test, tape test, rub resistance, weathering, UV printing vs screen printing.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Semi+Condensed:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<script>/* 共用檔載入：字形與大型資料放在 tools/lib/，各工具共用，看過一次就留在瀏覽器裡 */
+window.GCA = (() => {
+const base = new URL('../../lib/', document.currentScript ? document.baseURI : location.href).href, NAME = 'gca-lib', R = {}, P = {}, F = {};
+let bar, busy = 0;
+const tip = (t, bad) => { if (!document.body) return; if (!bar) { bar = document.createElement('div'); bar.id = 'gca-load'; bar.setAttribute('role', 'status'); document.body.append(bar); } bar.className = bad ? 'bad' : ''; bar.textContent = t; if (bad) { const b = document.createElement('button'); b.type = 'button'; b.textContent = '重新載入'; b.onclick = () => location.reload(); bar.append(b); } };
+const get = f => F[f] ||= (async () => {
+let c = null; try { c = await caches.open(NAME); const h = await c.match(base + f); if (h) return await h.blob(); } catch (e) { /* 無法使用快取時直接下載 */ }
+const timer = setTimeout(() => tip('第一次開啟，正在下載字型與資料…'), 700); busy++;
+try {
+for (let k = 0; ; k++) try { const r = await fetch(base + f); if (!r.ok) throw Error(r.status); const t = await r.blob(); if (c) c.put(base + f, new Response(t)).then(async () => { const n = f.replace(/-\w+\.\w+$/, '-'); for (const q of await c.keys()) if (q.url.startsWith(base + n) && q.url !== base + f && !/-/.test(q.url.slice((base + n).length))) c.delete(q); }).catch(() => {}); return t; }
+catch (e) { if (k > 1) throw e; await new Promise(z => setTimeout(z, 600 * (k + 1))); }
+} catch (e) { tip('字型或資料沒有下載完整，請確認網路後再試一次。', 1); throw e; }
+finally { clearTimeout(timer); if (!--busy && bar && !bar.className) { bar.remove(); bar = null; } }
+})();
+/* 字形檔：字、字寬、指令、橫向與縱向座標分開壓縮，解開後還原成 { 字: [字寬, 路徑] } */
+const glyphs = async f => {
+const u = new Uint8Array(await new Response((await get(f)).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+const n = u.indexOf(10), h = JSON.parse(new TextDecoder().decode(u.subarray(0, n))), K = Array.from(h.k), D = {}; let o = n + 1, x = o + h.o, y = x + h.x;
+const X = () => { let v = 0, b; do v += b = u[x++]; while (b === 255); return v & 1 ? -(v + 1) / 2 : v / 2; }, Y = () => { let v = 0, b; do v += b = u[y++]; while (b === 255); return v & 1 ? -(v + 1) / 2 : v / 2; };
+for (let i = 0; i < K.length; i++) {
+let p = '', c; while ((c = u[o++]) !== 32) { const s = String.fromCharCode(c), l = s.toLowerCase(); p += s; if (l === 'q' || l === 's') p += X() + ',' + Y() + ' ' + X() + ',' + Y(); else if (l === 'c') p += X() + ',' + Y() + ' ' + X() + ',' + Y() + ' ' + X() + ',' + Y(); else if (l === 'h') p += X(); else if (l === 'v') p += Y(); else if (l !== 'z') p += X() + ',' + Y(); }
+D[K[i]] = [h.w[i], p];
+if (i % 1500 === 1499) await new Promise(z => setTimeout(z)); /* 讓手機畫面保持可以操作 */
+}
+return D;
+};
+return {
+/* lazy：用到時才下載 */
+set(o, lazy) { Object.assign(R, o); if (!lazy) for (const k in o) for (const f of R[k].t ? R[k].t.flatMap(q => q[1]) : [R[k]]) get(f).catch(() => {}); },
+text: async id => (await get(R[id])).text(),
+/* 字表：t 的每一列是 [位置, 共用字形檔, 直接寫在頁面的字]，j 是其餘設定 */
+font: id => P[id] ||= (async () => {
+let J = R[id].j; for (const [at, F, more] of R[id].t) { const d = Object.assign({}, ...await Promise.all(F.map(glyphs)), more); if (!at.length) return d; let o = J; for (const k of at.slice(0, -1)) o = o[k]; o[at[at.length - 1]] = d; }
+return J;
+})(),
+has: id => !!(R[id] && R[id].t),
+url: f => base + f
+};
+})();
+GCA.set({"glyphs":{"t":[[[],["glyph1a-230c50c3.bin"],{}]],"j":0}});</script>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#160d12);--ink:light-dark(#1b1218,#f7eef3);--mut:light-dark(#655a61,#bfaeb7);--line:light-dark(#e3dce0,#3d2c35);--fld:light-dark(#f5f1f3,#271a21);--uv:light-dark(#c2125a,#f0508c);--scr:light-dark(#1273c4,#3f93e0);--fu:light-dark(#b30f52,#8c0c40);--fs:light-dark(#0f62a8,#0c4a80);--r:light-dark(#b3261e,#ff9086);--tape:#ffd84a;--num:"Saira Semi Condensed","Noto Sans TC",sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+h1,h2,h3,p,ul,ol,dl,dd,dt,figure{margin:0;padding:0}ul,ol{list-style:none}button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}.fd :focus-visible{outline-color:var(--tape)}
+.num{font-family:var(--num);font-variant-numeric:tabular-nums}
+header{display:flex;flex-wrap:wrap;align-items:end;gap:4px 24px;padding:14px 24px 0}header h1{font-size:clamp(22px,2.3vw,29px);font-weight:900;line-height:1.2}header p{font-size:14px;color:var(--mut);margin:2px 0 12px}
+.ur{display:flex;gap:6px;align-self:center;margin-bottom:8px}#tabs{display:flex;margin-left:auto}#tabs button{border:0;background:none;min-height:50px;padding:0 18px;font-size:17px;font-weight:700;border-bottom:5px solid transparent;white-space:nowrap}#tabs [aria-selected=true]{border-color:var(--f)}
+h2{font-size:23px;font-weight:900;line-height:1.3}h3{font-size:17px;font-weight:700}.mut{color:var(--mut)}.hint{font-size:14px;color:var(--mut)}
+.b{border:1.5px solid currentColor;background:none;min-height:44px;border-radius:3px;padding:0 14px;font-weight:700;font-size:15px;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;cursor:pointer}.go{background:var(--ink);border-color:var(--ink);color:var(--bg)}.fd .go{background:#fff;border-color:#fff;color:#2a0b18}.arm{background:var(--r)!important;border-color:var(--r)!important;color:var(--bg)!important}
+.acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+label{display:grid;gap:3px;font-size:14px;font-weight:500;align-content:end}input:not([type=file]):not([type=checkbox]),select,textarea{width:100%;min-height:44px;border:0;border-bottom:2px solid var(--mut);background:var(--fld);padding:6px 10px;font-size:16px;border-radius:0;color:var(--ink)}select option{background:var(--bg);color:var(--ink)}textarea{resize:vertical}
+input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}.chk{display:flex;align-items:center;gap:8px;min-height:44px;font-size:15px;align-content:center}.chk input{width:20px;height:20px;accent-color:var(--ink);flex:none}
+.g{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}.g>*{grid-column:span 2}.g .w3{grid-column:span 3}.g .w4{grid-column:span 4}.g .w6{grid-column:span 6}
+.fd{background:var(--f);color:#fff}
+/* 測試頁 */
+.two{display:grid}.stage{padding:18px 24px 28px;display:grid;gap:16px;align-content:start}
+.pick{display:flex;gap:8px}.pick select{background:#fff;color:#1b1218;border:0;font-weight:700;flex:1}.pick select option{background:#fff;color:#1b1218}.pick .b{min-width:44px;padding:0 12px}
+.who{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 16px}.who h2{font-size:clamp(28px,3.4vw,44px);line-height:1.12}.who p{font-size:17px}
+.tt{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px}.tt button{border:0;background:#ffffff24;color:#fff;min-height:62px;padding:7px 10px;text-align:left;display:grid;align-content:space-between;font-size:14px;line-height:1.25}.tt b{font:600 19px/1.15 var(--num);white-space:nowrap}.tt [aria-selected=true]{background:#fff;color:#1b1218}.tt .v{display:flex;gap:5px;align-items:center}
+.mk{flex:none;width:15px;height:15px;display:inline-block;vertical-align:-2px}
+.cut{display:grid;grid-template-columns:minmax(0,1fr) minmax(190px,.42fr);gap:20px;align-items:start}.plate{display:block;width:100%;height:auto;touch-action:manipulation}.plate .c{cursor:pointer;fill:transparent}.plate .c:hover{fill:#ffffff40}.plate .c:focus-visible{outline:none;stroke:#1b1218;stroke-width:5}
+.res{display:grid;gap:14px;align-content:start}.big{font:700 clamp(64px,8.4vw,118px)/.82 var(--num);white-space:nowrap}.big small{font:700 .3em/1 "Noto Sans TC",sans-serif;margin-left:.15em}
+.pl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.pl button{border:3px solid transparent;background:none;color:#fff;padding:0;text-align:center;font-size:14px;line-height:1.5}.pl [aria-pressed=true]{border-color:var(--tape)}.pl svg{display:block;width:100%;height:auto}
+.res .b{width:100%}.how{border-top:1px solid #ffffff66;padding-top:14px;margin-top:10px}.how ol{columns:2;column-gap:30px;margin-top:6px;font-size:15px}.how li{break-inside:avoid;padding:5px 0;display:flex;gap:9px}.how li>span{font:700 18px/1.3 var(--num);flex:none}
+.pens{display:grid;grid-template-columns:repeat(20,minmax(0,1fr))}.pens button{border:0;background:none;color:#fff;padding:0 0 4px;font:600 15px/1.2 var(--num)}.pens svg{display:block;width:100%;height:112px}.pens [aria-pressed=true]{background:#fff;color:#1b1218}.pens .no{opacity:.5}
+.row2{display:flex;flex-wrap:wrap;gap:14px 34px;align-items:end}.row2 p{max-width:26em}
+svg.ch{display:block;width:100%;overflow:visible}svg.ch text{font-size:14px;fill:currentColor;font-family:var(--num)}
+.sw{display:flex;gap:0}.sw li{flex:1;font-size:14px;line-height:1.35}.sw i{display:block;height:92px;margin-bottom:6px}.sw li+li i{border-left:0}
+.side{padding:20px 24px 32px;display:grid;gap:24px;align-content:start}.side section{display:grid;gap:12px}
+.adv li{padding:10px 0;border-top:1px solid var(--line)}.adv b{display:block}
+table{border-collapse:collapse;width:100%;font-size:15px}th{text-align:left;font-size:14px;font-weight:500;color:var(--mut);padding:6px 12px 6px 0;white-space:nowrap}td{padding:8px 12px 8px 0;border-top:1px solid var(--line);vertical-align:middle}.ed td{padding:3px 6px 3px 0;border:0}.ed th{padding:0 6px 2px 10px}.x{border:0;background:none;width:44px;height:44px;font-size:22px;line-height:1}
+.r{text-align:right}td.r{font-family:var(--num);font-size:17px;white-space:nowrap}
+/* 比較頁 */
+.sec{padding:26px 24px}.sec>*{max-width:1400px}.sec>*+*{margin-top:16px}.sec+.sec{border-top:1px solid var(--line)}.scroll{overflow-x:auto}
+.top{font-size:clamp(28px,3.4vw,44px);line-height:1.15;max-width:22em}.req{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
+.seg{display:flex;flex-wrap:wrap;gap:2px}.seg button{border:0;background:var(--fld);min-height:44px;padding:0 16px;font-weight:700}.seg [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.mx{width:auto;min-width:100%}.mx thead th{font-size:16px;font-weight:700;color:var(--ink);padding-bottom:8px}.mx tbody th{font-size:16px;font-weight:700;color:var(--ink);white-space:normal;width:8.5em;min-width:6.5em;border-top:1px solid var(--line);vertical-align:middle}.mx td{padding:10px 18px 10px 0}
+.cell{display:flex;gap:10px}.tile{border:0;background:none;padding:0;text-align:left;width:96px;flex:none;font-size:14px;line-height:1.35}.tile:hover>svg,.tile:hover .bx{outline:3px solid var(--ink)}.tile>svg{display:block;width:96px;height:96px}.tile b{font:600 18px/1.2 var(--num);display:flex;gap:5px;align-items:center;margin-top:5px;white-space:nowrap}
+.bx{display:block;width:96px;height:96px;background:var(--fld);position:relative}.bx i{position:absolute;left:0;right:0;bottom:0}.bx u{position:absolute;left:0;right:0;border-top:2px solid var(--ink)}
+.key{display:flex;flex-wrap:wrap;gap:4px 22px;font-size:15px}.key i{display:inline-block;width:14px;height:14px;margin-right:6px;vertical-align:-1px}.uv{background:var(--uv)}.scr{background:var(--scr)}
+.cols{display:grid;gap:28px}.cols>*{align-content:start}.sec.cols>*+*{margin-top:0}.fact{font-size:17px}.fact li{padding:9px 0;border-top:1px solid var(--line)}
+/* 計畫頁 */
+.board{display:grid;grid-template-columns:repeat(auto-fill,minmax(106px,1fr));gap:3px}.board li{padding:7px 9px;min-height:66px;font-size:14px;line-height:1.3;color:#fff;display:grid;align-content:space-between}.board b{font:600 20px/1 var(--num)}
+.ck{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:0 12px}
+.std li{display:flex;gap:12px;padding:6px 0}.std li>span{font:700 20px/1.3 var(--num);flex:none;width:1.2em}
+.lv{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px}.lv svg{display:block;width:100%;height:auto}.lv b{font:600 24px/1.3 var(--num);display:block}.lv p{font-size:15px;line-height:1.45}
+dialog{border:0;padding:0;width:min(760px,96vw);max-height:94vh;background:var(--bg);color:var(--ink)}dialog::backdrop{background:#160d12c9}.dl{padding:20px;display:grid;gap:14px}#ph{display:block;width:100%;height:auto;touch-action:none}#ph .h{cursor:grab;fill:var(--tape);fill-opacity:.55;stroke:#1b1218}
+#say{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#1b1218;color:#fff;border:1px solid #a68f9b;padding:11px 18px;z-index:50;font-size:15px;max-width:92vw;width:max-content}#say:empty{display:none}
+#tip{position:fixed;z-index:60;background:#1b1218;color:#fff;border:1px solid #a68f9b;padding:7px 11px;font-size:14px;white-space:pre;pointer-events:none}
+footer{padding:20px 24px 40px;border-top:1px solid var(--line);font-size:14px;color:var(--mut)}a{color:inherit}
+@media(min-width:1040px){.stage{position:sticky;top:0}.two{grid-template-columns:minmax(0,1.45fr) minmax(390px,1fr)}.cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(max-width:760px){header{padding:12px 16px 0;gap:0 10px}header>div:first-child{flex:1}#tabs{margin:0 -16px;width:calc(100% + 32px)}#tabs button{flex:1;padding:0 4px;font-size:16px}.stage,.side,.sec,footer{padding-left:16px;padding-right:16px}.cut{grid-template-columns:minmax(0,1fr)}.res{grid-template-columns:minmax(0,1fr)}.tt{gap:1px}.tt button{padding:6px 5px;font-size:13px}.tt b{font-size:15px;white-space:normal}.g>*,.g .w4{grid-column:span 3}.g .w6{grid-column:span 6}.pens{grid-template-columns:repeat(10,minmax(0,1fr));row-gap:10px}.pens svg{height:76px}.lv{grid-template-columns:repeat(3,minmax(0,1fr))}.how ol{columns:1}.pick{flex-wrap:wrap}.pick select{flex:1 1 100%}.pick .b{flex:1}
+.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-top:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0 3px 6.5em;text-align:left;white-space:normal}.stack td::before{content:attr(data-l);float:left;width:6em;margin-left:-6.5em;font:14px "Noto Sans TC",sans-serif;color:var(--mut)}.stack td:first-child{padding-left:0;font-weight:700}.stack td:first-child::before{content:none}
+.mx tbody th{min-width:4.6em;width:4.6em}.mx td{padding-right:12px}.tile,.tile>svg,.bx{width:78px}.tile>svg,.bx{height:78px}}
+</style>
+<style id="gca-mobile">#gca-load{position:fixed;z-index:99999;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));margin:auto;max-width:460px;padding:12px 16px;border-radius:10px;background:#17191c;color:#fff;font:15px/1.6 system-ui,"Noto Sans TC",sans-serif;box-shadow:0 6px 24px #0005;text-align:center}#gca-load button{margin-left:12px;min-height:40px;padding:0 14px;border:0;border-radius:7px;background:#fff;color:#17191c;font:inherit;font-weight:700}@media print{#gca-load{display:none}}
+@media (max-width:820px),(pointer:coarse){
+button.lk,button.lnk,.seg>button,.tg>button,ul.pl button.b,.pick>button{min-height:44px!important}
+button.lk,button.lnk{min-width:40px!important}
+label.chk{min-height:44px!important}
+input[type=range]{min-height:44px!important;touch-action:pan-y}
+td>input[type=checkbox],li>input[type=checkbox],.rw>input[type=checkbox]{width:28px!important;height:28px!important;margin:7px!important;flex:none}
+details>summary{padding-block:10px!important}
+ul.src>li>a,ul.ck>li>a,.chk>a{display:inline-block!important;padding-block:10px!important}
+}</style>
+</head>
+<body>
+<header><div><h1>圖文系附著力與耐性測試</h1><p>國立臺灣藝術大學 圖文傳播藝術學系</p></div><div class="ur" id="ur"></div><nav id="tabs" role="tablist" aria-label="功能"></nav></header>
+<main id="app"></main>
+<footer><p>資料存在這台電腦的瀏覽器裡，請用「存檔」留下備份。照片只在這台電腦上判讀，不會上傳，也不會存進檔案。</p></footer>
+<dialog id="dlg" aria-label="從照片判讀百格"></dialog><p id="say" role="status"></p><p id="tip" hidden></p>
+<script type="application/octet-stream" id="glyphs"></script>
+<script src="../../lib/pdf-lib-45ad811f.js"></script>
+<script>{
+/* ===== 資料：材質、前處理、標準、用途需求、出處 ===== */
+const PROC = { uv: 'UV 列印', scr: '網印' };
+/* 材質：名稱、底色、硬質 1／軟質 0（決定 ISO 2409 的刀距）、前處理提醒。前十一項與「UV 列印治具排版」的底材相同 */
+const SUBS = {
+  pmma: ['透明壓克力', '#dfeaec', 1, '以酒精擦拭；先在邊角試擦，確認不會起裂紋'],
+  clearpc: ['透明 PC／TPU', '#e6e8ea', 1, '表面張力會隨放置時間下降，印刷前以測試筆確認'],
+  white: ['白色塑膠', '#f1f0ec', 1, '先確認材質是 ABS、PS 或 PVC，再選油墨'],
+  black: ['黑色塑膠', '#3c3d40', 1, '先確認材質，再選油墨與底塗'],
+  pp: ['PP／PE 塑膠', '#e9edf0', 1, '表面能低，需火焰、電暈、電漿或專用底塗'],
+  pet: ['PET 片', '#e3eaee', 1, '有易印塗層的一面先以測試筆確認'],
+  pvc: ['PVC 貼紙', '#f4f3f0', 0, '塑化劑會移到表面，印刷前擦拭並放置後再測'],
+  glass: ['玻璃、陶瓷', '#d8e6e3', 1, '脫脂後以火焰矽化或底塗處理，Marabu 建議表面張力高於 44 mN/m'],
+  alu: ['鋁，陽極處理', '#cfd2d6', 1, '以酒精脫脂'],
+  steel: ['不鏽鋼', '#c6c9cc', 1, '脫脂後多半需要底塗'],
+  dkmetal: ['深色烤漆金屬', '#3a4048', 1, '烤漆面先以酒精擦拭'],
+  wood: ['木料', '#d9b98c', 0, '有塗裝的表面較穩定；裸木會吸墨，百格判讀受木紋影響'],
+  leather: ['深色皮革', '#5a4034', 0, '用延展型油墨，另加彎折測試'],
+};
+const PRES = { none: '未處理', ipa: '酒精清潔', primer: '底塗', flame: '火焰', corona: '電暈', plasma: '電漿', pyro: '火焰矽化', sand: '輕度打磨', heat: '印後加熱', fprimer: '火焰＋底塗' };
+const FAIL = { '': '尚未判斷', sub: '墨層與底材之間', mid: '墨層與墨層之間', ink: '墨層內部斷開' };
+const CUTSTD = { iso: 'ISO 2409:2020', astm: 'ASTM D3359-23 方法 B' };
+const PEN = ['9B', '8B', '7B', '6B', '5B', '4B', '3B', '2B', 'B', 'HB', 'F', 'H', '2H', '3H', '4H', '5H', '6H', '7H', '8H', '9H'];
+const RUBM = { suth: ['摩擦試驗機', 'ASTM D5264-98(2019)', '來回'], taber: ['Taber 磨耗', 'ASTM D4060-25', '轉'], hand: ['手動擦拭', '自訂方法', '來回'] };
+const SOLV = { mek: '丁酮（MEK）', eth: '乙醇', ipa: '異丙醇', ace: '丙酮', oth: '其他' };
+const AGENT = { water: '水', alk: '1% 氫氧化鈉', soap: '1% 清潔劑', eth: '乙醇混合液', oil: '油脂', acid: '酸', sweat: '人工汗液', cos: '化妝品', oth: '其他' };
+/* 曝曬條件：名稱、依據、輻照度 W/(m²·nm)、量測波長、照光時間占比、說明 */
+const WEA = {
+  x1: ['氙弧，日光加噴水', 'ISO 4892-2:2013＋Amd 1:2021 循環 1', .51, 340, 1, '102 分鐘乾燥、18 分鐘噴水，黑標準溫度 65 °C'],
+  x2: ['氙弧，窗玻璃後', 'ISO 4892-2:2013＋Amd 1:2021 循環 2', 1.1, 420, 1, '持續乾燥，黑標準溫度 65 °C'],
+  u1: ['螢光紫外線加冷凝', 'ISO 4892-3:2024 循環 1', .76, 340, 2 / 3, 'UVA-340 燈管，8 小時照光 60 °C、4 小時冷凝 50 °C'],
+  out: ['戶外自然曝曬', '自訂方法', 0, 0, 1, '記錄地點、朝向與日期'],
+  win: ['室內窗邊', '自訂方法', 0, 0, 1, '記錄朝向與窗玻璃'],
+};
+/* 用途需求：起始值為教學假設，可逐項修改；null 為不要求 */
+const REQS = {
+  hand: ['手持品', { cut: 1, pen: 10, rub: 500, ret: 90, sol: 50, wea: null, gs: 4 }],
+  in: ['室內標示', { cut: 1, pen: 9, rub: 200, ret: 90, sol: null, wea: null, gs: 4 }],
+  out: ['戶外標示', { cut: 1, pen: 10, rub: 200, ret: 90, sol: 25, wea: 500, gs: 4 }],
+  cup: ['杯瓶飲具', { cut: 0, pen: 11, rub: 500, ret: 90, sol: 50, wea: null, gs: 4 }],
+  own: ['自訂', { cut: 1, pen: 9, rub: 200, ret: 90, sol: 25, wea: 300, gs: 4 }],
+};
+const TESTS = { cut: '百格', pen: '鉛筆硬度', rub: '耐磨', sol: '耐溶劑', wea: '耐候' };
+/* 每片各項測試的操作分鐘數，排計畫用，為教學假設 */
+const MINS = { cut: 12, pen: 8, rub: 15, sol: 8, wea: 10 };
+const STEPS = {
+  cut: ['印後放置 24 小時以上，並在 23 °C、相對濕度 50% 的環境放置 16 小時。', '量墨膜厚度，填入試片資料，工具會提示刀距。', '兩個方向各切 6 刀，切到底材；ASTM 膜厚 50 µm 以下切 11 刀。', '以軟刷輕掃，貼上膠帶並壓實。', 'ISO：貼後 5 分鐘內，以約 60° 在 0.5 到 1 秒撕起。ASTM：貼後 90 ± 30 秒，以接近 180° 迅速撕起。', '在三個位置各做一次，點選脫落的格子。'],
+  pen: ['筆芯削成圓柱，以砂紙磨平端面。', '以 45° 架上試驗儀，筆尖荷重 750 g。', '以每秒 0.5 到 1 mm 推行至少 7 mm。', '由軟到硬換筆，找出不留痕跡的最硬筆號。', '重複一次；兩次相差超過一級就重做。'],
+  rub: ['先量未摩擦處的濃度，填在 0 次。', '固定試片與摩擦材，選定荷重；摩擦試驗機常用 0.91 或 1.81 kg，Taber 每輪 1000 g。', '到達設定次數就停機量濃度，每次量同一位置。', '記錄摩擦材種類，並每次換新。'],
+  sol: ['在墨面標出 100 × 25 mm 的範圍。', '布沾溶劑，指頭以 45° 施加 1000 到 2000 g 的力。', '一來一回算 1 次，約每秒 1 次，每 25 次補一次溶劑。', '看到底材時停止並記錄次數；做滿設定次數仍完整，勾選「仍完整」。', '在通風處操作，戴耐溶劑手套與護目鏡，遠離火源。'],
+  wea: ['曝曬前量 Lab 與光澤，填在 0 小時。', '保留一片遮光的對照片。', '到達設定時數取出，回到室溫後量測。', '以 ISO 105-A05 換算灰卡級數，並重做一次百格。'],
+};
+/* 出處：名稱、網址、用在哪裡、狀態 */
+const SRC = [
+  ['ISO 2409:2020 百格試驗', 'https://www.iso.org/standard/76041.html', '刀距、六級分級', '第 5 版，現行；2026 年 6 月啟動改版'],
+  ['ASTM D3359-23 膠帶附著力', 'https://store.astm.org/d3359-23.html', '5B 到 0B、刀數與撕除方式', '現行'],
+  ['ISO 15184:2020 鉛筆硬度', 'https://www.iso.org/standard/76044.html?browse=tc', '荷重、角度與判讀', '現行'],
+  ['ASTM D3363-22 鉛筆硬度', 'https://store.astm.org/d3363-22.html', '與 ISO 15184 相近，兩者結果分開記錄', '現行'],
+  ['ASTM D5264-98(2019) 印刷品耐摩擦', 'https://store.astm.org/d5264-98r19.html', '荷重與來回次數', '現行'],
+  ['ASTM D4060-25 Taber 磨耗', 'https://store.astm.org/d4060-25.html', '磨耗指數', '2025 年版，現行'],
+  ['ASTM D5402-19(2024) 溶劑擦拭', 'https://webstore.ansi.org/standards/astm/astmd5402192024', '擦拭力道、範圍與計次', '2024 年重新核定'],
+  ['ISO 2836:2021 印刷品耐受各種介質', 'https://committee.iso.org/standard/76452.html', '介質種類', '第 4 版，現行；2026 年複審中'],
+  ['ISO 4892-2:2013 氙弧燈', 'https://www.iso.org/standard/93718.html', '循環 1 與 2', '現行，含 2021 年增修；第 4 版草案進行中'],
+  ['ISO 4892-3:2024 螢光紫外線燈', 'https://www.iso.org/standard/83802.html', '循環 1', '現行'],
+  ['ISO 105-A05:1996 儀器評定變色', 'https://www.iso.org/standard/3789.html', '由 Lab 換算灰卡級數', '2024 年確認有效'],
+  ['ISO 12040:1997 印刷品耐光', 'https://committee.iso.org/standard/2121.html?browse=ics', '氙弧燈與藍色羊毛標準', '2022 年確認有效'],
+  ['ISO 8296:2003 潤濕張力', 'https://www.iso.org/standard/38451.html', '測試筆與測試液', '2023 年確認有效'],
+  ['Marabu Ultra Pack UVC 技術資料', 'https://cdn.shopify.com/s/files/1/0068/0244/0276/files/Marabu_Ultra_Pack_UVC_Tech_Data_Sheet.pdf', 'PE、PP 處理到 44 mN/m；UV 油墨 24 小時後達到最終附著力', '原廠資料'],
+  ['Marabu Ultra Glass UVGL 技術資料', 'https://cdn.shopify.com/s/files/1/0068/0244/0276/files/Marabu_Ultra_Glass_UVGL_Tech_Data_Sheet.pdf', '玻璃前處理與後硬化', '原廠資料'],
+  ['PRINTING United：油墨與承印物', 'https://www.printing.org/content/2019/10/11/ink-and-substrates-like-oil-and-water', '承印物比油墨高約 10 dyne', '技術文章'],
+];
+
+/* ===== 計算核心 ===== */
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), uid = () => Math.random().toString(36).slice(2, 10), clone = o => JSON.parse(JSON.stringify(o));
+const half = s => String(s ?? '').replace(/[０-９．－：，]/g, c => c === '，' ? ',' : String.fromCharCode(c.charCodeAt(0) - 65248));
+const p2 = v => String(v).padStart(2, '0'), today = () => { const d = new Date(); return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`; };
+const isD = s => /^\d{4}-\d\d-\d\d$/.test(s) && !Number.isNaN(Date.parse(s)) && new Date(s + 'T00:00:00Z').toISOString().slice(0, 10) === s, days = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
+const r1 = v => Math.round(v * 10) / 10, N = v => Math.round(v).toLocaleString('en-US'), nf = (v, d = 1) => String(+(+v).toFixed(d));
+const isN = v => v != null && v !== '' && Number.isFinite(+v);
+
+/* ---------- 色差與灰卡 ---------- */
+const rad = Math.PI / 180;
+function dE00([L1, a1, b1], [L2, a2, b2]) {
+  const C1 = Math.hypot(a1, b1), C2 = Math.hypot(a2, b2), m7 = ((C1 + C2) / 2) ** 7, G = .5 * (1 - Math.sqrt(m7 / (m7 + 25 ** 7)));
+  const x1 = (1 + G) * a1, x2 = (1 + G) * a2, c1 = Math.hypot(x1, b1), c2 = Math.hypot(x2, b2), hue = (b, x) => b === 0 && x === 0 ? 0 : (Math.atan2(b, x) / rad + 360) % 360, h1 = hue(b1, x1), h2 = hue(b2, x2);
+  let dh = c1 * c2 === 0 ? 0 : h2 - h1; if (dh > 180) dh -= 360; else if (dh < -180) dh += 360;
+  const dL = L2 - L1, dC = c2 - c1, dH = 2 * Math.sqrt(c1 * c2) * Math.sin(dh / 2 * rad), L = (L1 + L2) / 2, C = (c1 + c2) / 2;
+  let h = h1 + h2; if (c1 * c2 !== 0) h = Math.abs(h1 - h2) <= 180 ? h / 2 : h < 360 ? (h + 360) / 2 : (h - 360) / 2;
+  const T = 1 - .17 * Math.cos((h - 30) * rad) + .24 * Math.cos(2 * h * rad) + .32 * Math.cos((3 * h + 6) * rad) - .2 * Math.cos((4 * h - 63) * rad);
+  const sL = 1 + .015 * (L - 50) ** 2 / Math.sqrt(20 + (L - 50) ** 2), sC = 1 + .045 * C, sH = 1 + .015 * C * T, c7 = C ** 7, R = -2 * Math.sqrt(c7 / (c7 + 25 ** 7)) * Math.sin(60 * Math.exp(-(((h - 275) / 25) ** 2)) * rad);
+  return Math.sqrt((dL / sL) ** 2 + (dC / sC) ** 2 + (dH / sH) ** 2 + R * (dC / sC) * (dH / sH));
+}
+/* ISO 105-A05：第一個引數為曝曬前，第二個為曝曬後 */
+function dEF([L0, a0, b0], [L1, a1, b1]) {
+  const C0 = Math.hypot(a0, b0), C1 = Math.hypot(a1, b1), dL = L1 - L0, dC = C1 - C0, dH = Math.sqrt(Math.max(0, (a1 - a0) ** 2 + (b1 - b0) ** 2 - dC ** 2));
+  const hue = (a, b) => (Math.atan2(b, a) / rad + 360) % 360, h0 = hue(a0, b0), h1 = hue(a1, b1), CM = (C0 + C1) / 2; let hM = (h0 + h1) / 2; if (Math.abs(h0 - h1) > 180) hM += h0 + h1 < 360 ? 180 : -180;
+  const u = Math.abs(hM - 280), X = ((u <= 180 ? u : 360 - u) / 30) ** 2, D = dC * CM * Math.exp(-X) / 100, cF = (dC - D) / (1 + (20 * CM / 1000) ** 2), hF = (dH - D) / (1 + (10 * CM / 1000) ** 2);
+  return Math.hypot(dL, cF, hF);
+}
+const GSB = [[.4, 5], [1.25, 4.5], [2.1, 4], [2.95, 3.5], [4.1, 3], [5.8, 2.5], [8.2, 2], [11.6, 1.5]], gsOf = e => (GSB.find(([m]) => e < m) || [0, 1])[1], gsMax = g => (GSB.find(q => q[1] === g) || [Infinity])[0];
+const gsZ = g => Number.isInteger(g) ? String(g) : `${Math.floor(g)}-${Math.ceil(g)}`;
+function labRGB(L, a, b) {
+  const fy = (L + 16) / 116, f = t => t ** 3 > .008856 ? t ** 3 : (t - 16 / 116) / 7.787, X = .9505 * f(fy + a / 500), Y = f(fy), Z = 1.089 * f(fy - b / 200);
+  return '#' + [3.2406 * X - 1.5372 * Y - .4986 * Z, -.9689 * X + 1.8758 * Y + .0415 * Z, .0557 * X - .204 * Y + 1.057 * Z].map(v => Math.round(255 * clamp(v <= .0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - .055, 0, 1)).toString(16).padStart(2, '0')).join('');
+}
+
+/* ---------- 百格 ---------- */
+/* 建議刀距與刀數。hard：硬質底材 */
+function cutPlan(std, um, hard) {
+  if (std === 'astm') return um <= 50 ? { sp: 1, n: 10, z: '膜厚 50 µm 以下，刀距 1 mm、每向 11 刀' } : um <= 125 ? { sp: 2, n: 5, z: '膜厚 50 到 125 µm，刀距 2 mm、每向 6 刀' } : { sp: 3, n: 5, warn: 1, z: '膜厚超過 125 µm，請改用方法 A 的 X 形切割，或與客戶約定較寬刀距' };
+  if (um > 250) return { sp: 3, n: 5, warn: 1, z: '膜厚超過 250 µm，超出 ISO 2409 的適用範圍' };
+  return um <= 60 ? { sp: hard ? 1 : 2, n: 5, z: `膜厚 60 µm 以下、${hard ? '硬' : '軟'}質底材，刀距 ${hard ? 1 : 2} mm、每向 6 刀` } : um <= 120 ? { sp: 2, n: 5, z: '膜厚 61 到 120 µm，刀距 2 mm、每向 6 刀' } : { sp: 3, n: 5, z: '膜厚 121 到 250 µm，刀距 3 mm、每向 6 刀' };
+}
+const pctOf = g => g.reduce((s, v) => s + v, 0) / g.length;
+/* 脫落級 0–5：ISO 直接使用；ASTM 為 5 減去該值再加 B。兩套標準只在 5% 的邊界不同 */
+const cls = (p, std) => p <= 0 ? 0 : (std === 'astm' ? p < 5 : p <= 5) ? 1 : p <= 15 ? 2 : p <= 35 ? 3 : p <= 65 ? 4 : 5;
+const cutZ = (c, std) => std === 'astm' ? `${5 - c}B` : `${c} 級`;
+const newPlace = n => ({ g: Array(n * n).fill(0), ok: 0 });
+function cutOf(t) {
+  const P = t.p.map((q, i) => ({ i, pct: pctOf(q.g), ok: q.ok })).filter(q => q.ok).map(q => ({ ...q, c: cls(q.pct, t.std) })); if (!P.length) return null;
+  const w = P.reduce((a, b) => b.pct > a.pct ? b : a), spread = Math.max(...P.map(q => q.c)) - Math.min(...P.map(q => q.c)); return { P, w, c: w.c, pct: w.pct, spread, n: P.length };
+}
+
+/* ---------- 內插：第一次越過界限的位置 ---------- */
+/* pts：[[x, y], …] 依 x 排序；down 為真時找 y 低於 lim，否則找 y 高於 lim */
+function cross(pts, lim, down) {
+  const bad = y => down ? y < lim : y > lim; for (let i = 0; i < pts.length; i++) if (bad(pts[i][1])) { if (!i) return pts[0][0]; const [x0, y0] = pts[i - 1], [x1, y1] = pts[i]; return x0 + (x1 - x0) * (lim - y0) / (y1 - y0); } return null;
+}
+const sortP = (a, k) => a.filter(p => isN(p[k])).slice().sort((x, y) => x[k] - y[k]);
+/* 耐磨：濃度保留率。x 為到達界限的次數，over 為真代表做到最後仍在界限內 */
+function rubOf(t, ret) {
+  const P = sortP(t.pt, 'n').filter(p => isN(p.D) && +p.D > 0), z = P.find(p => +p.n === 0); if (!z || P.length < 2) return null;
+  const s = P.map(p => [+p.n, p.D / z.D * 100]), x = cross(s, ret, true), max = s.at(-1)[0]; return { s, x: x ?? max, over: x == null, max };
+}
+const wearIx = t => { const P = sortP(t.pt, 'n').filter(p => isN(p.mg) && +p.n > 0); return t.m === 'taber' && P.length ? P.at(-1).mg / P.at(-1).n * 1000 : null; };
+function weaOf(t, gs) {
+  const P = sortP(t.pt, 'h').filter(p => isN(p.L) && isN(p.a) && isN(p.b)), z = P.find(p => +p.h === 0); if (!z || P.length < 2) return null; const L0 = [+z.L, +z.a, +z.b];
+  const s = P.map(p => { const v = [+p.L, +p.a, +p.b], f = p === z ? 0 : dEF(L0, v); return { h: +p.h, lab: v, f, e: p === z ? 0 : dE00(L0, v), gs: gsOf(f), g: isN(p.g) && isN(z.g) && +z.g > 0 ? p.g / z.g * 100 : null }; });
+  const i = s.findIndex(q => q.gs < gs), max = s.at(-1).h; let x = null; if (i > 0) x = s[i - 1].h + (s[i].h - s[i - 1].h) * clamp((gsMax(gs) - s[i - 1].f) / (s[i].f - s[i - 1].f || 1), 0, 1); return { s, x: x ?? max, over: i < 0, max };
+}
+const doseOf = (t, h) => +t.E > 0 ? t.E * h * (WEA[t.m][4]) * 3.6 : null; // kJ/(m²·nm)
+
+/* ---------- 判定 ---------- */
+/* 每項回傳 {v: ok／ng／part, z: 結果文字, x: 排序與比較用數值（越大越好）}；未測為 null。part：目前合格但測到的次數或時數還不到需求 */
+function evalT(sp, k, R) {
+  const t = sp.t[k]; if (!t) return null;
+  if (k === 'cut') { const c = cutOf(t); if (!c) return null; return { v: R.cut == null ? '' : c.c <= R.cut ? 'ok' : 'ng', z: cutZ(c.c, t.std), x: -c.c, sub: `最多脫落 ${nf(c.pct)}%`, c }; }
+  if (k === 'pen') { const a = [t.a, t.b].filter(isN).map(Number); if (!a.length) return null; const m = Math.min(...a); return { v: R.pen == null ? '' : m >= R.pen ? 'ok' : 'ng', z: PEN[m], x: m, again: a.length === 2 && Math.abs(a[0] - a[1]) > 1 }; }
+  if (k === 'rub') { const r = rubOf(t, R.ret); if (!r) return null; return { v: R.rub == null ? '' : r.x >= R.rub ? 'ok' : r.over ? 'part' : 'ng', z: `${r.over ? '超過 ' : ''}${N(r.x)} 次`, x: r.x, r }; }
+  if (k === 'sol') { if (!isN(t.n)) return null; return { v: R.sol == null ? '' : +t.n >= R.sol ? 'ok' : t.ok ? 'part' : 'ng', z: `${t.ok ? '超過 ' : ''}${N(t.n)} 次`, x: +t.n }; }
+  const w = weaOf(t, R.gs); if (!w) return null; return { v: R.wea == null ? '' : w.x >= R.wea ? 'ok' : w.over ? 'part' : 'ng', z: `${w.over ? '超過 ' : ''}${N(w.x)} 小時`, x: w.x, w };
+}
+const needK = R => ['cut', 'pen', 'rub', 'sol', 'wea'].filter(k => R[k] != null);
+const VZ = { ok: '合格', ng: '未達', part: '測試量不足', wait: '尚未測完' };
+function verdict(sp, R) { const K = needK(R), r = K.map(k => evalT(sp, k, R)); return !K.length ? 'wait' : r.some(q => q && q.v === 'ng') ? 'ng' : r.some(q => !q) ? 'wait' : r.some(q => q.v === 'part') ? 'part' : 'ok'; }
+
+/* ---------- 組合比較 ---------- */
+const subZ = sp => sp.sub === 'own' ? sp.subn || '其他材質' : SUBS[sp.sub][0], preZ = sp => sp.pre === 'own' ? sp.pren || '其他處理' : PRES[sp.pre], comboK = sp => [sp.proc, sp.sub === 'own' ? '~' + sp.subn : sp.sub, sp.pre === 'own' ? '~' + sp.pren : sp.pre].join('|');
+/* 同一組合的多片取最差值代表，寧可保守 */
+function combos(L, R) {
+  const M = new Map(); for (const sp of L) { const k = comboK(sp); if (!M.has(k)) M.set(k, { k, proc: sp.proc, sk: k.split('|')[1], pk: k.split('|')[2], sub: subZ(sp), pre: preZ(sp), L: [] }); M.get(k).L.push(sp); }
+  for (const c of M.values()) { c.r = {}; for (const k in TESTS) { const E = c.L.map(sp => ({ sp, e: evalT(sp, k, R) })).filter(q => q.e); if (!E.length) continue; const w = E.reduce((a, b) => b.e.x < a.e.x || b.e.x === a.e.x && k === 'cut' && b.e.c.pct > a.e.c.pct ? b : a), xs = E.map(q => q.e.x); c.r[k] = { ...w.e, sp: w.sp, n: E.length, lo: Math.min(...xs), hi: Math.max(...xs) }; }
+    const V = c.L.map(sp => verdict(sp, R)); c.v = V.includes('ng') ? 'ng' : V.includes('wait') ? 'wait' : V.includes('part') ? 'part' : 'ok'; }
+  return [...M.values()];
+}
+/* 在材質與前處理都相同的條件下，比較兩種印刷方式 */
+function pairProc(C, k) { const o = { uv: 0, scr: 0, tie: 0, n: 0 }; for (const a of C) { if (a.proc !== 'uv' || !a.r[k]) continue; const b = C.find(q => q.proc === 'scr' && q.sk === a.sk && q.pk === a.pk && q.r[k]); if (!b) continue; o.n++; const u = a.r[k].x, s = b.r[k].x; if (u > s) o.uv++; else if (s > u) o.scr++; else o.tie++; } return o; }
+/* 前處理的效果：與同材質、同印刷方式的「酒精清潔」（沒有時用未處理）相比，百格平均改善幾級 */
+function preGain(C) { const M = {}; for (const a of C) { if (!a.r.cut || a.pk === 'ipa' || a.pk === 'none') continue; const f = p => C.find(q => q.proc === a.proc && q.sk === a.sk && q.pk === p && q.r.cut), b = f('ipa') || f('none'); if (!b) continue; const m = M[a.pk] ||= { pre: a.pre, n: 0, s: 0, best: null }; m.n++; const g = a.r.cut.x - b.r.cut.x; m.s += g; if (!m.best || g > m.best.g) m.best = { g, sub: a.sub, proc: a.proc }; } return Object.values(M).map(m => ({ ...m, g: m.s / m.n })).sort((a, b) => b.g - a.g); }
+/* 接近需求的程度：每項 0–1，取平均；只用於排序 */
+function score(c, R) { const K = needK(R); if (!K.length) return 0; return K.reduce((s, k) => { const e = c.r[k]; if (!e) return s; return s + (k === 'cut' ? 1 - e.c.c / 5 : k === 'pen' ? Math.min(1, e.x / Math.max(1, R.pen)) : Math.min(1, e.x / Math.max(1, R[k]))); }, 0) / K.length; }
+
+/* ---------- 下一步建議 ---------- */
+function advice(sp, R) {
+  const o = [], c = evalT(sp, 'cut', R), s = evalT(sp, 'sol', R), t = sp.t.cut, lowE = sp.sub === 'pp' || sp.sub === 'glass', um = +sp.um || 0;
+  if (t && c && isD(sp.d) && isD(t.d) && sp.proc && days(sp.d, t.d) < 1) o.push(['印後未滿 24 小時就測', 'UV 油墨會持續後硬化，溶劑型油墨也還在揮發。滿 24 小時後再測一次。']);
+  if (t && um) { const p = cutPlan(t.std, um, sp.sub === 'own' ? true : SUBS[sp.sub][2]); if (p.warn) o.push(['膜厚超出方法範圍', p.z + '。']); else if (p.sp !== t.sp) o.push(['刀距與膜厚不符', `${p.z}。目前用 ${t.sp} mm，請重切。`]); }
+  if (c && c.c.n < 3) o.push(['還差幾個位置', `標準要求三個位置，目前 ${c.c.n} 個。`]); if (c && c.c.spread > 1) o.push(['三個位置相差超過一級', '再補測三個位置並全部記錄，同時檢查表面處理與硬化是否均勻。']);
+  if (c && c.c.c >= 2) {
+    if (t.f === 'sub') { if (isN(sp.dyne) && +sp.dyne < (lowE ? 44 : 38)) o.push(['先提高表面張力', `目前 ${nf(sp.dyne, 0)} mN/m。${lowE ? '以處理到 44 mN/m 以上為目標' : '承印物約需比油墨高 10 mN/m'}，處理後儘快印刷。`]); else o.push(['改善油墨與底材的結合', sp.pre === 'primer' || sp.pre === 'fprimer' ? '確認底塗適用這種材質，並檢查塗布量與乾燥時間。' : `在這種材質加測${sp.sub === 'pp' ? '火焰或底塗' : '底塗'}，與目前結果比較。`]); if (!isN(sp.dyne)) o.push(['補量表面張力', '以測試筆量印刷前的表面，就能分辨是表面處理不足，還是油墨不適合。']); }
+    else if (t.f === 'mid') o.push(['改善層間附著', '降低前一層的硬化程度或縮短層間間隔，並檢查白墨量與矽類添加劑。']);
+    else if (t.f === 'ink') o.push(['加強墨層本身', '墨膜可能偏厚或深處硬化不足。降低墨量、減慢速度或增加照射，再測一次。']); else o.push(['判斷從哪一層脫落', '翻看膠帶背面與露出的表面，填寫「脫落位置」後會給出對應做法。']);
+  }
+  if (s && s.v === 'ng' && c && c.c.c <= 1) o.push(['附著良好但耐溶劑不足', '硬化可能不完全。增加照射能量、降低速度，或在印後加熱，再做溶劑擦拭。']);
+  const pn = evalT(sp, 'pen', R); if (pn && pn.again) o.push(['鉛筆硬度兩次相差超過一級', '兩次結果都捨去，重做一組。']); const ru = evalT(sp, 'rub', R); if (ru && ru.v === 'ng') o.push(['耐磨不足', '加印保護光油或上膜，並比較加工前後的保留率。']);
+  const w = evalT(sp, 'wea', R); if (w && w.v === 'ng') o.push(['耐候不足', '向油墨商索取各色耐光級數，黃與品紅先換成高耐光色料，再加抗紫外線光油。']); for (const [k, e] of [['rub', ru], ['sol', s], ['wea', w]]) if (e && e.v === 'part') o.push([`${TESTS[k]}還要繼續測`, `需求是 ${N(R[k])} ${k === 'wea' ? '小時' : '次'}，目前只測到 ${N(e.x)}。`]);
+  return o;
+}
+
+/* ---------- 試片與計畫 ---------- */
+const newSp = (o = {}) => ({ id: uid(), code: '', proc: 'uv', ink: '', sub: 'pmma', subn: '', pre: 'ipa', pren: '', um: 12, dyne: null, cure: '', d: today(), note: '', who: '', t: {}, ...o });
+const newT = (k, sp) => { const d = today(); if (k === 'cut') { const p = cutPlan('iso', +sp.um || 12, sp.sub === 'own' ? true : SUBS[sp.sub][2]); return { d, std: 'iso', sp: p.sp, f: '', p: [0, 1, 2].map(() => newPlace(p.n)) }; } if (k === 'pen') return { d, a: null, b: null }; if (k === 'rub') return { d, m: 'suth', load: .91, abr: '', pt: [0, 100, 200, 500].map(n => ({ n, D: null, mg: null })) }; if (k === 'sol') return { d, s: 'mek', n: null, ok: 0, ag: [] }; return { d, m: 'x1', E: WEA.x1[2], bw: null, ca: null, pt: [0, 100, 250, 500].map(h => ({ h, L: null, a: null, b: null, g: null })) }; };
+const PC = { none: '原', ipa: '酒', primer: '底', flame: '火', corona: '電', plasma: '漿', pyro: '矽', sand: '磨', heat: '熱', fprimer: '火底' }, SC = { pmma: 'PMMA', clearpc: 'PC', white: 'WP', black: 'BP', pp: 'PP', pet: 'PET', pvc: 'PVC', glass: 'GL', alu: 'AL', steel: 'SUS', dkmetal: 'DM', wood: 'WD', leather: 'LT' };
+const codeOf = (sp, i) => `${sp.proc === 'uv' ? 'U' : 'S'}-${SC[sp.sub] || 'X'}-${PC[sp.pre] || '他'}-${i}`;
+const freeCode = (L, sp) => { const u = new Set(L.map(q => q.code)); let i = 1; while (u.has(codeOf(sp, i))) i++; return codeOf(sp, i); };
+function rng32(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const shuffle = (a, r) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+/* 計畫：先試各組合，再以重複組為單位隨機排序，讓每一輪都涵蓋所有組合 */
+function planList(P) { const r = rng32(+P.seed || 1), o = []; for (let k = 0; k < P.rep; k++) { const B = []; for (const sub of P.sub) for (const pre of P.pre) for (const proc of P.proc) B.push({ sub, pre, proc, k: k + 1 }); o.push(...shuffle(B, r)); } return o; }
+const planKey = P => { let h = 7; for (const c of [P.sub, P.pre, P.proc, P.rep, P.seed].join('|')) h = Math.imul(h, 31) + c.charCodeAt(0) | 0; return (h >>> 0).toString(36); };
+const planMin = P => P.sub.length * P.pre.length * P.proc.length * P.rep * P.tests.reduce((s, k) => s + MINS[k], 0);
+
+/* ---------- 匯出 ---------- */
+const csvQ = v => { let s = String(v ?? ''); if (/^[=+\-@\t]/.test(s) && !isN(s)) s = "'" + s; return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+function toCSV(L, R) {
+  const H = ['試片編號', '印刷方式', '油墨', '材質', '前處理', '膜厚 µm', '表面張力 mN/m', '印刷日', '百格標準', '百格各位置脫落 %', '百格判定', '脫落位置', '鉛筆硬度', '耐磨方法', `耐磨次數（保留 ${R.ret}%）`, '磨耗指數', '溶劑', '溶劑擦拭次數', '曝曬條件', `耐候時數（灰卡 ${gsZ(R.gs)} 級）`, '最後色差 ΔE00', '最後灰卡級數', '曝曬後百格', '藍色羊毛級數', '總判定', '備註'];
+  const rows = L.map(sp => { const t = sp.t, c = evalT(sp, 'cut', R), p = evalT(sp, 'pen', R), r = evalT(sp, 'rub', R), s = evalT(sp, 'sol', R), w = evalT(sp, 'wea', R), z = w && w.w.s.at(-1), wi = t.rub ? wearIx(t.rub) : null; return [sp.code, PROC[sp.proc], sp.ink, subZ(sp), preZ(sp), sp.um, sp.dyne, sp.d, c ? CUTSTD[t.cut.std] : '', c ? c.c.P.map(q => nf(q.pct)).join('／') : '', c ? c.z : '', c ? FAIL[t.cut.f] : '', p ? p.z : '', r ? RUBM[t.rub.m][0] : '', r ? r.z : '', wi == null ? '' : nf(wi), s ? SOLV[t.sol.s] : '', s ? s.z : '', w ? WEA[t.wea.m][0] : '', w ? w.z : '', z ? nf(z.e, 2) : '', z ? gsZ(z.gs) : '', t.wea && isN(t.wea.ca) ? `${t.wea.ca} 級` : '', t.wea ? t.wea.bw : '', VZ[verdict(sp, R)], sp.note]; });
+  return '\ufeff' + [H, ...rows].map(r => r.map(csvQ).join(',')).join('\r\n') + '\r\n';
+}
+
+/* ---------- 讀回存檔：把不合規則的值整理成可用的值 ---------- */
+function tidy(s) {
+  if (!s || typeof s !== 'object' || !Array.isArray(s.L)) return null; const st = (v, m = 40) => typeof v === 'string' || typeof v === 'number' ? String(v).slice(0, m) : '', n = (v, d, a, b) => isN(v) && typeof v !== 'boolean' ? clamp(+v, a, b) : d, one = (v, O, d) => typeof v === 'string' && Object.hasOwn(O, v) ? v : d, dt = v => isD(v) ? v : today(), obj = a => (Array.isArray(a) ? a : []).filter(x => x && typeof x === 'object');
+  const seen = new Set(), L = obj(s.L).slice(0, 1000).map(q => {
+    let id = /^[a-z0-9]{1,20}$/.test(q.id) ? q.id : uid(); while (seen.has(id)) id = uid(); seen.add(id); const t = q.t && typeof q.t === 'object' ? q.t : {}, o = {};
+    if (t.cut && Array.isArray(t.cut.p)) { const P = obj(t.cut.p).slice(0, 6).map(p => { const g = Array.isArray(p.g) ? p.g.map(v => n(v, 0, 0, 100)) : [], m = g.length === 100 ? 100 : 25; return { g: Array.from({ length: m }, (_, i) => g[i] ?? 0), ok: p.ok ? 1 : 0 }; }); while (P.length < 3) P.push(newPlace(5)); const m = P[0].g.length; o.cut = { d: dt(t.cut.d), std: one(t.cut.std, CUTSTD, 'iso'), sp: [1, 2, 3].includes(t.cut.sp) ? t.cut.sp : 1, f: one(t.cut.f, FAIL, ''), p: P.map(p => p.g.length === m ? p : newPlace(Math.sqrt(m))) }; }
+    if (t.pen) o.pen = { d: dt(t.pen.d), a: isN(t.pen.a) ? Math.round(n(t.pen.a, 0, 0, 19)) : null, b: isN(t.pen.b) ? Math.round(n(t.pen.b, 0, 0, 19)) : null };
+    if (t.rub) o.rub = { d: dt(t.rub.d), m: one(t.rub.m, RUBM, 'suth'), load: n(t.rub.load, .91, 0, 20), abr: st(t.rub.abr), pt: obj(t.rub.pt).slice(0, 40).map(p => ({ n: n(p.n, 0, 0, 1e6), D: n(p.D, null, 0, 6), mg: n(p.mg, null, 0, 1e5) })) };
+    if (t.sol) o.sol = { d: dt(t.sol.d), s: one(t.sol.s, SOLV, 'mek'), n: n(t.sol.n, null, 0, 1e4), ok: t.sol.ok ? 1 : 0, ag: obj(t.sol.ag).slice(0, 20).map(a => ({ k: one(a.k, AGENT, 'water'), h: n(a.h, 24, 0, 1e4), gs: n(a.gs, 5, 1, 5), st: a.st ? 1 : 0 })) };
+    if (t.wea) { const m = one(t.wea.m, WEA, 'x1'); o.wea = { d: dt(t.wea.d), m, E: n(t.wea.E, WEA[m][2], 0, 10), bw: isN(t.wea.bw) ? Math.round(n(t.wea.bw, 1, 1, 8)) : null, ca: isN(t.wea.ca) ? Math.round(n(t.wea.ca, 0, 0, 5)) : null, pt: obj(t.wea.pt).slice(0, 40).map(p => ({ h: n(p.h, 0, 0, 1e6), L: n(p.L, null, 0, 100), a: n(p.a, null, -128, 128), b: n(p.b, null, -128, 128), g: n(p.g, null, 0, 1000) })) }; }
+    return { id, code: st(q.code, 24) || '未編號', proc: one(q.proc, PROC, 'uv'), ink: st(q.ink), sub: q.sub === 'own' ? 'own' : one(q.sub, SUBS, 'white'), subn: st(q.subn, 20), pre: q.pre === 'own' ? 'own' : one(q.pre, PRES, 'none'), pren: st(q.pren, 20), um: n(q.um, 12, .5, 1000), dyne: n(q.dyne, null, 15, 80), cure: st(q.cure, 60), d: dt(q.d), note: st(q.note, 400), who: st(q.who, 20), ...(/^[a-z0-9]{1,8}$/.test(q.pl) ? { pl: q.pl } : {}), t: o };
+  });
+  const rq = s.R && typeof s.R === 'object' ? s.R : {}, d = REQS.hand[1], nul = (k, a, b) => rq[k] === null ? null : n(rq[k], d[k], a, b), R = { cut: nul('cut', 0, 5), pen: nul('pen', 0, 19), rub: nul('rub', 1, 1e6), ret: n(rq.ret, 90, 10, 99), sol: nul('sol', 1, 1e4), wea: nul('wea', 1, 1e6), gs: [1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5].includes(rq.gs) ? rq.gs : 4 };
+  const pl = s.P && typeof s.P === 'object' ? s.P : {}, pk = (a, O, f) => { const q = (Array.isArray(a) ? a : []).filter(k => typeof k === 'string' && Object.hasOwn(O, k)); return q.length ? [...new Set(q)] : f; };
+  return { demo: isD(s.demo) ? s.demo : '', touched: s.touched ? 1 : 0, L, cur: L.some(q => q.id === s.cur) ? s.cur : (L[0] || { id: '' }).id, rk: one(s.rk, REQS, 'own'), R, P: { sub: pk(pl.sub, SUBS, ['pmma', 'pp', 'glass']), pre: pk(pl.pre, PRES, ['ipa', 'primer']), proc: pk(pl.proc, PROC, ['uv', 'scr']), tests: pk(pl.tests, TESTS, ['cut']), rep: Math.round(n(pl.rep, 3, 1, 10)), seed: Math.round(n(pl.seed, 1225, 1, 999999)) } };
+}
+
+/* ===== 示範資料：內容為虛構，用固定亂數產生 ===== */
+/* 每列：材質、前處理、UV 列印的脫落 % 與網印的脫落 %、表面張力 */
+const DM = [
+  ['pmma', 'ipa', 3, 0, 40], ['pmma', 'primer', 0, 0, 46], ['pmma', 'flame', 0, 3, 48],
+  ['pp', 'ipa', 92, 78, 31], ['pp', 'primer', 4, 12, 38], ['pp', 'flame', 4, 2, 45],
+  ['glass', 'ipa', 58, 26, 38], ['glass', 'primer', 4, 3, 45], ['glass', 'flame', 22, 11, 44],
+  ['alu', 'ipa', 12, 4, 39], ['alu', 'primer', 0, 4, 45], ['alu', 'flame', 6, 3, 46],
+  ['dkmetal', 'ipa', 30, 7, 36], ['dkmetal', 'primer', 3, 2, 42],
+];
+/* 脫落由邊角與交點擴散，讓示範的格子接近實際樣貌 */
+function lattice(n, pct, r) {
+  const g = Array(n * n).fill(0); if (pct <= 0) return g; const T = pct * n * n, w = g.map((_, i) => { const x = i % n, y = Math.floor(i / n); return Math.hypot(x - r() * n, y - r() * n) + r() * 1.4; }), cx = r() * n, cy = r() * n, o = g.map((_, i) => i).sort((a, b) => Math.hypot(a % n - cx, Math.floor(a / n) - cy) + w[a] * .25 - Math.hypot(b % n - cx, Math.floor(b / n) - cy) - w[b] * .25);
+  let s = 0; for (const i of o) { if (T - s < 12) break; const v = pct < 6 ? 25 : Math.min(T - s, r() < .7 ? 100 : 50), q = v >= 75 ? 100 : v >= 38 ? 50 : 25; g[i] = q; s += q; } return g;
+}
+function demo(d0) {
+  const r = rng32(20261225), L = [], back = n => { const d = new Date(Date.parse(d0) - n * 864e5); return d.toISOString().slice(0, 10); };
+  for (const [sub, pre, pu, ps, dy] of DM) for (const proc of ['uv', 'scr']) for (let k = 1; k <= (sub === 'pp' ? 2 : 1); k++) {
+    const p = proc === 'uv' ? pu : ps, sp = newSp({ id: `d${L.length}x`, proc, sub, pre, um: proc === 'uv' ? 20 : 12, dyne: dy, d: back(12), ink: proc === 'uv' ? 'UV-LED 硬質墨' : 'UV 網印墨', cure: proc === 'uv' ? 'UV-LED 395 nm，8 pass' : '120 W/cm，20 m/min', who: '示範組' }); sp.code = codeOf(sp, k); const hard = SUBS[sub][2], pl = cutPlan('iso', sp.um, hard);
+    sp.t.cut = { d: back(9), std: 'iso', sp: pl.sp, f: p > 5 ? 'sub' : '', p: [1, .8, .6].map(f => ({ g: lattice(pl.n, p * f, r), ok: 1 })) };
+    const good = 1 - p / 100, pen = clamp(Math.round((proc === 'uv' ? 10.4 : 11.6) + good * 1.2 - 1 + r() * 1.2), 5, 14); sp.t.pen = { d: back(9), a: pen, b: clamp(pen + (r() < .4 ? 1 : 0), 5, 15) };
+    const k0 = (proc === 'uv' ? .00014 : .00013) * (1 + (1 - good) * 7) * (.65 + r() * .7), D0 = proc === 'uv' ? 1.52 : 1.64; sp.t.rub = { d: back(8), m: 'suth', load: 1.81, abr: '原廠摩擦片', pt: [0, 100, 200, 500, 1000].map(n => ({ n, D: +(D0 * Math.exp(-k0 * n)).toFixed(2), mg: null })) };
+    const so = Math.round((proc === 'uv' ? 80 : 86) * good * (.7 + r() * .6)); sp.t.sol = { d: back(8), s: 'mek', n: Math.min(100, so), ok: so >= 100 ? 1 : 0, ag: [] };
+    if (pre === 'primer' || sub === 'alu') { const f = (proc === 'uv' ? .0088 : .0052) * (.9 + r() * .25), c0 = proc === 'uv' ? [48, 72, -4] : [47, 70, 0]; sp.t.wea = { d: back(1), m: 'x1', E: .51, bw: proc === 'uv' ? 5 : 6, ca: null, pt: [0, 100, 250, 500].map(h => ({ h, L: +(c0[0] + f * h * .55).toFixed(1), a: +(c0[1] - f * h * 1.9).toFixed(1), b: +(c0[2] + f * h * .8).toFixed(1), g: +(82 - h * (proc === 'uv' ? .035 : .02)).toFixed(0) })) }; }
+    L.push(sp);
+  }
+  /* 開場的試片：玻璃＋酒精清潔的 UV 列印，正在點格子，第三個位置還沒測 */
+  const a = L.find(q => q.sub === 'glass' && q.pre === 'flame' && q.proc === 'uv'); a.t.cut.p[2] = newPlace(5); a.t.cut.p[0].g = [0, 0, 25, 0, 0, 0, 25, 100, 50, 0, 0, 0, 100, 100, 25, 0, 0, 50, 100, 0, 0, 0, 0, 25, 0];
+  const w = L.find(q => q.sub === 'dkmetal' && q.pre === 'primer' && q.proc === 'scr'); w.t = { cut: w.t.cut };
+  return { demo: d0, touched: 0, L, cur: a.id, rk: 'hand', R: clone(REQS.hand[1]), P: { sub: ['pmma', 'pp', 'glass'], pre: ['ipa', 'primer'], proc: ['uv', 'scr'], tests: ['cut', 'rub'], rep: 3, seed: 1225 } };
+}
+
+/* ===== 從照片判讀百格：四角定位、透視校正、依墨色與底色分類 ===== */
+/* 單位正方形到四邊形（左上、右上、右下、左下）的投影 */
+function homog([p0, p1, p2, p3]) {
+  const [x0, y0] = p0, [x1, y1] = p1, [x2, y2] = p2, [x3, y3] = p3, dx1 = x1 - x2, dx2 = x3 - x2, sx = x0 - x1 + x2 - x3, dy1 = y1 - y2, dy2 = y3 - y2, sy = y0 - y1 + y2 - y3, q = dx1 * dy2 - dx2 * dy1 || 1e-9, g = (sx * dy2 - dx2 * sy) / q, h = (dx1 * sy - sx * dy1) / q;
+  const a = x1 - x0 + g * x1, b = x3 - x0 + h * x3, d = y1 - y0 + g * y1, e = y3 - y0 + h * y3; return (u, v) => { const w = g * u + h * v + 1; return [(a * u + b * v + x0) / w, (d * u + e * v + y0) / w]; };
+}
+const pixAt = (im, x, y) => { const i = (clamp(Math.round(y), 0, im.height - 1) * im.width + clamp(Math.round(x), 0, im.width - 1)) * 4; return [im.data[i], im.data[i + 1], im.data[i + 2]]; };
+const d2 = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2;
+/* 把方格內的顏色分成兩群；佔多數者先當作油墨，使用者可以對調 */
+function twoColors(im, quad) {
+  const H = homog(quad), P = []; for (let j = 0; j < 60; j++) for (let i = 0; i < 60; i++) P.push(pixAt(im, ...H((i + .5) / 60, (j + .5) / 60))); let a = P[0], b = P.reduce((m, p) => d2(p, a) > d2(m, a) ? p : m, a); a = P.reduce((m, p) => d2(p, b) > d2(m, b) ? p : m, b); let n = 0;
+  for (let k = 0; k < 15; k++) { const s = [[0, 0, 0, 0], [0, 0, 0, 0]]; for (const p of P) { const t = s[d2(p, a) <= d2(p, b) ? 0 : 1]; t[0] += p[0]; t[1] += p[1]; t[2] += p[2]; t[3]++; } a = s[0][3] ? s[0].slice(0, 3).map(v => v / s[0][3]) : a; b = s[1][3] ? s[1].slice(0, 3).map(v => v / s[1][3]) : b; n = s[0][3]; }
+  return n >= P.length / 2 ? { ink: a, sub: b } : { ink: b, sub: a };
+}
+/* 每格取 24×24 點，略過刀痕附近 9%；不到 10% 視為刀痕毛邊，其餘以 5% 為一階 */
+function readCells(im, quad, n, ink, sub) {
+  const H = homog(quad), g = []; if (d2(ink, sub) < 900) return null; for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) { let k = 0; for (let j = 0; j < 24; j++) for (let i = 0; i < 24; i++) { const u = .09 + .82 * (i + .5) / 24, v = .09 + .82 * (j + .5) / 24, p = pixAt(im, ...H((c + u) / n, (r + v) / n)); if (d2(p, sub) < d2(p, ink)) k++; } const q = Math.round(k / 576 * 20) * 5; g.push(q < 10 ? 0 : q); }
+  return g;
+}
+
+/* ===== PDF 底層：字形內嵌（Type 3），免裝字型且可搜尋、複製。與「機台保養點檢」相同 ===== */
+const MM = 72 / 25.4, F3 = v => String(+(+v).toFixed(3)), esc = v => String(v ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+let FONT = null; const MISS = new Set(); const GC = new Map();
+const pdfS = s => String(s).replace(/−/g, '-').replace(/≈/g, '約').replace(/σ/g, ' 標準差');
+const glyphs = s => [...String(s)].map(c => /\s/.test(c) ? [c === '\u3000' ? 250 : 56, ''] : (FONT && (FONT[c] || (MISS.add(c), FONT['□']))) || [140, '']), textW = (s, z) => glyphs(s).reduce((a, g) => a + g[0], 0) * z / 250;
+function parseGlyph(d) {
+  if (GC.has(d)) return GC.get(d); const out = []; let x = 0, y = 0;
+  for (const m of d.matchAll(/([mlqcz])([^mlqcz]*)/g)) {
+    const v = m[2] ? m[2].trim().split(/[ ,]+/).map(Number) : [], q = [], a = x, b = y; for (let i = 0; i < v.length; i += 2) { x += v[i]; y += v[i + 1]; q.push(x, y); }
+    if (m[1] === 'z') out.push(['Z']); else if (m[1] === 'q') out.push(['C', a + (q[0] - a) * 2 / 3, b + (q[1] - b) * 2 / 3, q[2] + (q[0] - q[2]) * 2 / 3, q[3] + (q[1] - q[3]) * 2 / 3, q[2], q[3]]); else out.push([m[1].toUpperCase(), ...q]);
+  } GC.set(d, out); return out;
+}
+const ZH_INK = { k: '0 0 0 1', g: '0 0 0 0.6', w: '0 0 0 0', r: '0 0.85 0.95 0', b: '0.95 0.8 0 0.05' };
+async function sheetDoc(title, PW, PH) {
+  const { PDFDocument, PDFName } = PDFLib, doc = await PDFDocument.create(), cx = doc.context, N = s => PDFName.of(s); doc.setTitle(title); doc.setCreator('圖文系附著力與耐性測試');
+  const code = new Map(), pages = []; let ops = []; const n = (...v) => v.map(a => F3(a * MM)).join(' '), codeOf = c => { if (!code.has(c)) code.set(c, code.size); const i = code.get(c); return [Math.floor(i / 220), i % 220 + 32]; };
+  const D = {
+    y: 0, PW, PH, T(s, x, z, a = 0, c = 'k', yy = D.y) { s = pdfS(s ?? ''); if (!s) return; const x0 = x - textW(s, z) * a; let o = '', f = -1; for (const ch of s) { const [k, q] = codeOf(ch); if (k !== f) { o += `${f < 0 ? '' : '> Tj '}/T${k} ${F3(z * MM)} Tf <`; f = k; } o += q.toString(16).padStart(2, '0'); } ops.push(`${ZH_INK[c]} k BT ${n(x0, yy)} Td ${o}> Tj ET`); },
+    fit(s, x, z, w, a = 0, c = 'k', yy = D.y) { s = pdfS(s ?? ''); let q = z; while (q > z * .68 && textW(s, q) > w) q -= .1; if (textW(s, q) > w) { while (s && textW(s + '…', q) > w) s = [...s].slice(0, -1).join(''); s += '…'; } D.T(s, x, q, a, c, yy); },
+wrap(s, z, w) { const o = []; for (const l of String(s).split('\n')) { let b = ''; for (const c of l.match(/[\w.,%:\/-]+|[^]/gu) || ['']) { if (textW(b + c, z) > w && b && !'，。、；：）」'.includes(c)) { o.push(b.trimEnd()); b = ''; } b += c; } o.push(b); } return o; },
+    line(x, y, X, Y, w = .2, c = 'k') { ops.push(`${ZH_INK[c]} K ${F3(w * MM)} w ${n(x, y)} m ${n(X, Y)} l S`); }, box(x, y, w, h, t = .2) { ops.push(`0 0 0 1 K ${F3(t * MM)} w ${n(x, y, w, h)} re S`); }, raw(s) { ops.push(s); }, dot(x, y, r, c, fill = true) { const k = r * .5523; ops.push(`${c} ${fill ? 'k' : 'K 0.9 w'} ${n(x + r, y)} m ${n(x + r, y + k, x + k, y + r, x, y + r)} c ${n(x - k, y + r, x - r, y + k, x - r, y)} c ${n(x - r, y - k, x - k, y - r, x, y - r)} c ${n(x + k, y - r, x + r, y - k, x + r, y)} c ${fill ? 'f' : 's'}`); }, path(p, w, c, dash = '') { ops.push(`q ${dash ? `[${dash}] 0 d ` : ''}${c} K ${F3(w * MM)} w 1 j ${p.map(([x, y], i) => `${n(x, y)} ${i ? 'l' : 'm'}`).join(' ')} S Q`); }, rect(x, y, w, h, c) { ops.push(`${c} k ${n(x, y, w, h)} re f`); },
+    flush() { pages.push(ops); ops = []; }, get n() { return pages.length; },
+    async save(foot) {
+      for (const c of '0123456789 /') codeOf(c); const tail = pages.map((_, i) => { ops = []; D.T(foot, 12, 2.9, 0, 'g', 7); D.T(`${i + 1} / ${pages.length}`, PW - 12, 2.9, 1, 'g', 7); return ops; });
+      const all = [...code.keys()], F = {}, h2 = v => v.toString(16).padStart(2, '0'), u16 = c => [...Array(c.length).keys()].map(i => c.charCodeAt(i).toString(16).padStart(4, '0')).join('');
+      for (let f = 0; f * 220 < all.length; f++) {
+        const set = all.slice(f * 220, f * 220 + 220), pr = {}, wid = []; set.forEach((c, i) => { const g = glyphs(c)[0], d = parseGlyph(g[1]).map(o => o[0] === 'Z' ? 'h' : o.slice(1).map(v => +v.toFixed(2)).join(' ') + ' ' + { M: 'm', L: 'l', C: 'c' }[o[0]]).join(' '); wid.push(g[0]); pr['g' + i] = cx.register(cx.flateStream(`${g[0]} 0 -60 -80 320 260 d1 ${d}${d ? ' f' : ''}`)); });
+        const cm = `/CIDInit /ProcSet findresource begin 12 dict begin begincmap /CMapName /U def /CMapType 2 def 1 begincodespacerange <00> <FF> endcodespacerange\n` + Array.from({ length: Math.ceil(set.length / 100) }, (_, k) => { const p = set.slice(k * 100, k * 100 + 100); return `${p.length} beginbfchar\n${p.map((c, i) => `<${h2(k * 100 + i + 32)}> <${u16(c)}>`).join('\n')}\nendbfchar\n`; }).join('') + 'endcmap CMapName currentdict /CMap defineresource pop end end';
+        F['T' + f] = cx.register(cx.obj({ Type: 'Font', Subtype: 'Type3', FontBBox: [-60, -80, 320, 260], FontMatrix: [.004, 0, 0, .004, 0, 0], CharProcs: pr, Encoding: { Type: 'Encoding', Differences: [32, ...set.map((_, i) => N('g' + i))] }, FirstChar: 32, LastChar: 31 + set.length, Widths: wid, Resources: {}, ToUnicode: cx.register(cx.flateStream(cm)) }));
+      }
+      pages.forEach((o, i) => { const p = doc.addPage([PW * MM, PH * MM]); p.node.set(N('Resources'), cx.obj({ Font: F })); p.node.set(N('Contents'), cx.register(cx.flateStream([...o, ...tail[i]].join('\n')))); }); return doc.save();
+    },
+  }; return D;
+}
+
+/* ===== 圖形幾何與 PDF：測試報告、組合比較、空白紀錄表與試片標籤 ===== */
+/* 單格脫落的形狀，格寬為 1；面積等於脫落比例，缺口方向隨格子變化 */
+function chip(v, i) {
+  if (v >= 95) return [[0, 0], [1, 0], [1, 1], [0, 1]]; const f = v / 100, big = f > .5, t = Math.min(1, Math.sqrt(2 * (big ? 1 - f : f))), e = [.045, -.05, .05, -.045], H = [[t, 0], ...e.map((o, k) => { const q = (k + 1) / 5; return [t * (1 - q) + o, t * q + o]; }), [0, t]].map(([x, y]) => [clamp(x, 0, 1), clamp(y, 0, 1)]);
+  const P = big ? [...H, [0, 1], [1, 1], [1, 0]] : [[0, 0], ...H], k = i * 7 % 4; return P.map(([x, y]) => k === 0 ? [x, y] : k === 1 ? [1 - y, x] : k === 2 ? [1 - x, 1 - y] : [y, 1 - x]);
+}
+const gridOf = g => Math.round(Math.sqrt(g.length));
+/* 百格圖：單位為格，外圍留 m 格墨面；hot 為真時加上可點選的格子 */
+function latSVG(g, ink, sub, o = {}) {
+  const n = gridOf(g), m = n / 5 * .85, W = n + 2 * m, p = 1000 / W, X = v => nf((v + m) * p, 1), lw = o.w || 5; let s = `<rect width="1000" height="1000" style="fill:${ink}"/>`;
+  s += g.map((v, i) => v ? `<polygon points="${chip(v, i).map(([x, y]) => `${X(i % n + x)},${X(Math.floor(i / n) + y)}`).join(' ')}" fill="${sub}"/>` : '').join('');
+  for (let i = 0; i <= n; i++) s += `<path d="M${X(i)} ${X(-m * .6)}V${X(n + m * .6)}M${X(-m * .6)} ${X(i)}H${X(n + m * .6)}" stroke="${sub}" stroke-width="${lw}"/>`;
+  if (o.hot) s += g.map((v, i) => `<rect class="c" data-c="${i}" x="${X(i % n)}" y="${X(Math.floor(i / n))}" width="${nf(p, 1)}" height="${nf(p, 1)}" role="button" tabindex="${i === (o.at || 0) ? 0 : -1}" aria-label="第 ${Math.floor(i / n) + 1} 列第 ${i % n + 1} 格，脫落 ${v}%"/>`).join('');
+  return `<svg viewBox="0 0 1000 1000" class="${o.c || ''}" ${o.hot ? 'role="group" aria-label="百格圖，點選格子記錄脫落程度"' : `role="img" aria-label="百格圖，脫落 ${nf(pctOf(g))}%"`}>${s}</svg>`;
+}
+
+/* ---------- PDF ---------- */
+const DEPT = '國立臺灣藝術大學 圖文傳播藝術學系', PINK = { uv: '0.15 1 0.35 0.05', scr: '0.9 0.5 0 0.05' }, TINT = { uv: '0 0.18 0.05 0', scr: '0.18 0.07 0 0' }, FOOTZ = '判定以本次採用的需求與最差位置為準；標準原文以發行機構版本為準';
+const headP = (D, t, sub, L, R, top) => { D.T(t, L, 8, 0, 'k', top); D.T(DEPT, L, 3.2, 0, 'g', top - 6.6); D.T(sub, R, 3.4, 1, 'k', top - 6.6); D.line(L, top - 10.5, R, top - 10.5, .7); };
+const polyP = (D, P, c) => D.raw(`${c} k ${P.map(([a, b], i) => `${F3(a * MM)} ${F3(b * MM)} ${i ? 'l' : 'm'}`).join(' ')} f`);
+function latP(D, g, x, y, s, c) { // x、y 為左上角
+  const n = gridOf(g), m = n / 5 * .85, p = s / (n + 2 * m), X = v => x + (v + m) * p, Y = v => y - (v + m) * p; D.rect(x, y - s, s, s, c); g.forEach((v, i) => { if (v) polyP(D, chip(v, i).map(([a, b]) => [X(i % n + a), Y(Math.floor(i / n) + b)]), '0 0 0 0'); });
+  for (let i = 0; i <= n; i++) { D.line(X(i), Y(-m * .6), X(i), Y(n + m * .6), .18, 'w'); D.line(X(-m * .6), Y(i), X(n + m * .6), Y(i), .18, 'w'); }
+}
+const reqZ = R => [R.cut != null && `百格 ISO ${R.cut} 級以內`, R.pen != null && `鉛筆 ${PEN[R.pen]} 以上`, R.rub != null && `耐磨 ${N(R.rub)} 次保留 ${R.ret}%`, R.sol != null && `溶劑擦拭 ${N(R.sol)} 次`, R.wea != null && `曝曬 ${N(R.wea)} 小時灰卡 ${gsZ(R.gs)} 級`].filter(Boolean).join('，') || '未設定需求';
+/* 折線圖：S 為 [[點, 色, 名稱]]，lim 為界限 */
+function lineP(D, x, y, w, h, S, o) {
+  const xm = Math.max(...S.flatMap(s => s[0].map(p => p[0]))) || 1, [a, b] = o.y, X = v => x + v / xm * w, Y = v => y + (clamp(v, a, b) - a) / (b - a) * h; for (const t of o.t) { D.line(x, Y(t), x + w, Y(t), .1, 'g'); D.T(t, x - 1.5, 2.8, 1, 'g', Y(t) - 1); } D.path([[x, Y(o.lim)], [x + w, Y(o.lim)]], .35, '0 0 0 1', '3 2'); D.T(o.lz, x + w, 2.8, 1, 'k', Y(o.lim) + 1);
+  for (const [P, c] of S) { D.path(P.map(p => [X(p[0]), Y(p[1])]), .6, c); for (const p of P) D.dot(X(p[0]), Y(p[1]), .9, c); } let px = -9; for (const p of S[0][0]) if (X(p[0]) - px > 10) { px = X(p[0]); D.T(N(p[0]), px, 2.8, .5, 'g', y - 4); } D.T(o.x, x + w, 2.8, 1, 'g', y - 8);
+}
+async function reportPDF(sp, S) {
+  const R = S.R, D = await sheetDoc(`${sp.code} 測試報告`, 210, 297), L = 16, E = 194, v = verdict(sp, R), t = sp.t, e = Object.fromEntries(Object.keys(TESTS).map(k => [k, evalT(sp, k, R)])); headP(D, '附著力與耐性測試報告', `試片 ${sp.code}`, L, E, 278);
+  D.fit(`${subZ(sp)}，${preZ(sp)}，${PROC[sp.proc]}`, L, 6.4, 128, 0, 'k', 257); D.rect(E - 42, 252, 42, 12, v === 'ng' ? '0 0.85 0.95 0.1' : v === 'ok' ? '0 0 0 1' : '0 0 0 0.6'); D.T(VZ[v], E - 21, v === 'part' ? 5.4 : 7, .5, 'w', 255.7);
+  D.fit([sp.ink, `膜厚 ${nf(sp.um)} µm`, isN(sp.dyne) && `表面張力 ${nf(sp.dyne, 0)} mN/m`, sp.cure, `印刷日 ${sp.d}`, sp.who && `測試人 ${sp.who}`].filter(Boolean).join('　'), L, 3.3, E - L, 0, 'k', 246); D.fit(`需求（${REQS[S.rk][0]}）：${reqZ(R)}`, L, 3.3, E - L, 0, 'k', 240.5); D.line(L, 236.5, E, 236.5, .2);
+  let y = 229; const head = (k, d, m) => { D.T(TESTS[k], L, 5, 0, 'k', y); D.fit(`${m}　測試日 ${d}`, L + 34, 3, 100, 0, 'g', y); const q = e[k]; D.T(q ? `${q.z}${q.v ? `　${VZ[q.v]}` : ''}` : '尚無結果', E, 4.4, 1, q && q.v === 'ng' ? 'r' : 'k', y); y -= 5; }, room = h => { if (y - h < 40) { D.flush(); headP(D, '附著力與耐性測試報告', `試片 ${sp.code}`, L, E, 278); y = 258; } }, end = () => { D.line(L, y, E, y, .15); y -= 8; };
+  if (t.cut) { const c = e.cut && e.cut.c; head('cut', t.cut.d, `${CUTSTD[t.cut.std]}，刀距 ${t.cut.sp} mm`); let x = L; t.cut.p.forEach((p, i) => { if (i > 5) return; const s = t.cut.p.length > 3 ? 26 : 40; if (p.ok) { latP(D, p.g, x, y, s, PINK[sp.proc]); D.T(`${i + 1}：${cutZ(cls(pctOf(p.g), t.cut.std), t.cut.std)}，${nf(pctOf(p.g))}%`, x, 3, 0, 'k', y - s - 4.4); } else { D.box(x, y - s, s, s, .2); D.T('未測', x + s / 2, 3.4, .5, 'g', y - s / 2 - 1); } x += s + 4; }); const s = t.cut.p.length > 3 ? 26 : 40; if (c && t.cut.p.length <= 3) { D.fit(`以最差的位置 ${c.w.i + 1} 判定`, 150, 3.2, 44, 0, 'k', y - 6); D.fit(`脫落位置：${FAIL[t.cut.f]}`, 150, 3.2, 44, 0, 'k', y - 12); if (c.spread > 1) D.fit('各位置相差超過一級', 150, 3.2, 44, 0, 'r', y - 18); } y -= s + 9; end(); }
+  if (t.pen) { room(20); head('pen', t.pen.d, 'ISO 15184:2020，荷重 750 g'); y -= 2; D.T(`兩次結果：${[t.pen.a, t.pen.b].map(v => isN(v) ? PEN[v] : '未測').join('、')}`, L, 3.4, 0, 'k', y); y -= 5; end(); }
+  if (t.rub) { const w = wearIx(t.rub), r = e.rub; room(r ? 52 : 16); head('rub', t.rub.d, `${RUBM[t.rub.m][1]}，${nf(t.rub.load, 2)} kg${t.rub.abr ? `，${t.rub.abr}` : ''}`); if (r) { lineP(D, L + 9, y - 33, 118, 29, [[r.r.s, PINK[sp.proc]]], { y: [Math.min(60, Math.floor(Math.min(...r.r.s.map(q => q[1])) / 20) * 20), 100], t: [Math.min(60, Math.floor(Math.min(...r.r.s.map(q => q[1])) / 20) * 20), 80, 100], lim: R.ret, lz: `${R.ret}%`, x: RUBM[t.rub.m][2] + '次數' }); let q = y - 4; D.T('濃度保留率', 152, 3.2, 0, 'g', q); for (const p of r.r.s.slice(0, 7)) { q -= 5; D.T(`${N(p[0])} 次`, 170, 3.2, 1, 'k', q); D.T(`${nf(p[1])}%`, E, 3.2, 1, 'k', q); } y -= 44; } if (w != null) { D.T(`磨耗指數 ${nf(w)} mg／1000 轉`, L, 3.4, 0, 'k', y); y -= 5; } end(); }
+  if (t.sol) { room(16 + t.sol.ag.length * 5); head('sol', t.sol.d, `ASTM D5402-19(2024)，${SOLV[t.sol.s]}`); y -= 1; for (const a of t.sol.ag) { D.T(`${AGENT[a.k]}，接觸 ${nf(a.h)} 小時：灰卡 ${gsZ(a.gs)} 級${a.st ? '，有沾色' : ''}`, L, 3.4, 0, 'k', y); y -= 5; } end(); }
+  if (t.wea) { const w = e.wea; room(w ? 24 + Math.min(12, w.w.s.length) * 5.4 : 16); head('wea', t.wea.d, `${WEA[t.wea.m][1]}`); if (w) { y -= 1; [['時數', L + 14, 1], ['曝曬前後', L + 24, 0], ['ΔE00', 78, 1], ['灰卡級數', 100, 1], ['光澤保留', 124, 1], ['累積輻照 kJ/m²', 160, 1]].forEach(([s, x, a]) => D.T(s, x, 3, a, 'g', y)); y -= 5; const col = q => { const h = labRGB(...q), v = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255); return v.map(F3).join(' '); }; for (const q of w.w.s.slice(0, 12)) { D.T(N(q.h), L + 14, 3.4, 1, 'k', y); D.raw(`${col(w.w.s[0].lab)} rg ${F3((L + 24) * MM)} ${F3((y - 1) * MM)} ${F3(9 * MM)} ${F3(4 * MM)} re f ${col(q.lab)} rg ${F3((L + 33) * MM)} ${F3((y - 1) * MM)} ${F3(9 * MM)} ${F3(4 * MM)} re f`); D.T(nf(q.e, 2), 78, 3.4, 1, 'k', y); D.T(gsZ(q.gs), 100, 3.4, 1, 'k', y); if (q.g != null) D.T(`${nf(q.g, 0)}%`, 124, 3.4, 1, 'k', y); const d = doseOf(t.wea, q.h); if (d != null) D.T(N(d), 160, 3.4, 1, 'k', y); y -= 5.4; } } if (isN(t.wea.ca)) { D.T(`曝曬後百格 ISO ${t.wea.ca} 級`, L, 3.4, 0, 'k', y); y -= 5; } if (isN(t.wea.bw)) { D.T(`藍色羊毛標準 ${t.wea.bw} 級`, L, 3.4, 0, 'k', y); y -= 5; } end(); }
+  const A = advice(sp, R); if (A.length) { room(14 + A.length * 12); D.T('下一步', L, 5, 0, 'k', y); y -= 7; for (const [h, z] of A) { const W = D.wrap(`${h}：${z}`, 3.4, E - L); room(W.length * 5.2); for (const l of W) { D.T(l, L, 3.4, 0, 'k', y); y -= 5.2; } y -= 1; } } if (sp.note) { const W = D.wrap(`備註：${sp.note}`, 3.4, E - L); room(W.length * 5.2 + 4); for (const l of W) { D.T(l, L, 3.4, 0, 'k', y); y -= 5.2; } }
+  ['測試', '覆核', '核准'].forEach((s, i) => { const x = L + i * 61; D.T(s, x, 3.4, 0, 'g', 21); D.line(x + 10, 20, x + 55, 20, .25); }); D.flush(); return D.save(FOOTZ);
+}
+async function matrixPDF(S, C, facts) {
+  const R = S.R, D = await sheetDoc('附著力與耐性組合比較', 297, 210), L = 12, E = 285, pk = [...new Set(C.map(c => c.pk))], sk = [...new Set(C.map(c => c.sk))], per = 5, cw = Math.min(62, (E - L - 34) / Math.min(pk.length, 5));
+  for (let a = 0; a < pk.length; a += 5) for (let b = 0; b < sk.length; b += per) { const PK = pk.slice(a, a + 5), SK = sk.slice(b, b + per); headP(D, '附著力與耐性組合比較', `需求（${REQS[S.rk][0]}）：${reqZ(R)}`, L, E, 196); let y = 177; PK.forEach((p, i) => D.fit(C.find(c => c.pk === p).pre, L + 34 + i * cw, 4, cw - 3, 0, 'k', y)); D.rect(L, y - .4, 3, 3, PINK.uv); D.T('UV 列印', L + 4, 2.6, 0, 'k', y); D.rect(L + 17, y - .4, 3, 3, PINK.scr); D.T('網印', L + 21, 2.6, 0, 'k', y); y -= 3; D.line(L, y, E, y, .4);
+    for (const s of SK) { D.wrap(C.find(c => c.sk === s).sub, 3.8, 31).slice(0, 3).forEach((l, i) => D.T(l, L, 3.8, 0, 'k', y - 13 - i * 5)); PK.forEach((p, i) => ['uv', 'scr'].forEach((o, j) => { const c = C.find(c => c.sk === s && c.pk === p && c.proc === o), x = L + 34 + i * cw + j * cw / 2; if (!c) return; const s1 = Math.min(18, cw / 2 - 4); if (c.r.cut) latP(D, c.r.cut.sp.t.cut.p[c.r.cut.c.w.i].g, x, y - 2.5, s1, PINK[o]); const z = [c.r.cut && c.r.cut.z, c.r.pen && c.r.pen.z].filter(Boolean).join('　'); D.fit(z || '未測', x, 3, cw / 2 - 2, 0, 'k', y - s1 - 6); D.fit(c.r.rub ? `磨 ${c.r.rub.z.replace('超過 ', '>')}` : VZ[c.v], x, 2.5, cw / 2 - 2, 0, 'k', y - s1 - 9.6); })); y -= 31; D.line(L, y, E, y, .12); }
+    D.T('圖為最差位置的脫落情形；多片同組合取最差值', L, 3, 0, 'g', 13); D.flush(); }
+  headP(D, '合格組合與發現', `共 ${S.L.length} 片、${C.length} 種組合`, L, E, 196); let y = 177; const W = C.slice().sort((a, b) => ordV(a.v) - ordV(b.v) || score(b, R) - score(a, R)); [['組合', L], ['判定', 116], ['百格', 144], ['鉛筆', 162], ['耐磨', 180], ['溶劑擦拭', 212], ['耐候', 244]].forEach(([s, x]) => D.T(s, x, 3.1, 0, 'g', y)); y -= 2.5; D.line(L, y, E, y, .3); y -= 5.4;
+  for (const c of W) { if (y < 18) { D.flush(); headP(D, '合格組合與發現', '續', L, E, 196); y = 177; } D.fit(`${c.sub}，${c.pre}，${PROC[c.proc]}`, L, 3.4, 100, 0, 'k', y); D.T(VZ[c.v], 116, 3.4, 0, c.v === 'ng' ? 'r' : 'k', y); [['cut', 144], ['pen', 162], ['rub', 180], ['sol', 212], ['wea', 244]].forEach(([k, x]) => c.r[k] && D.T(c.r[k].z, x, 3.4, 0, c.r[k].v === 'ng' ? 'r' : 'k', y)); y -= 5.6; }
+  y -= 4; for (const f of facts) for (const l of D.wrap(f, 3.8, E - L)) { if (y < 18) { D.flush(); headP(D, '合格組合與發現', '續', L, E, 196); y = 177; } D.T(l, L, 3.8, 0, 'k', y); y -= 6; } D.flush(); return D.save(FOOTZ);
+}
+const ordV = v => ['ok', 'part', 'wait', 'ng'].indexOf(v);
+/* 現場紀錄表：每片一列，附空白百格供手繪；最後一頁為試片標籤，沿線裁切貼在試片背面 */
+async function sheetPDF(L0, K) {
+  const D = await sheetDoc('測試紀錄表與試片標籤', 297, 210), L = 10, E = 287, cut = K.includes('cut'), rh = cut ? 25 : 14, per = Math.floor(158 / rh), rest = K.filter(k => k !== 'cut'), x1 = 62 + (cut ? 84 : 0), w = rest.length ? (E - x1) / rest.length : 0, HD = { pen: '鉛筆（兩次）', rub: '耐磨（次數與濃度）', sol: '溶劑擦拭（種類與次數）', wea: '耐候（時數與 Lab）' };
+  for (let a = 0; a < L0.length; a += per) { headP(D, '附著力與耐性測試紀錄表', '測試日期　　　　　測試人　　　　　', L, E, 197); let y = 181; D.T('依序測試', L, 3, 0, 'g', y); if (cut) D.T('百格三個位置，塗黑脫落處並寫級數', 62, 3, 0, 'g', y); rest.forEach((k, i) => D.T(HD[k], x1 + i * w + 2, 3, 0, 'g', y)); y -= 2.4; D.line(L, y, E, y, .4);
+    L0.slice(a, a + per).forEach((sp, i) => { D.T(a + i + 1, L, 6.5, 0, 'k', y - 8); D.fit(sp.code, L + 12, 4.4, 37, 0, 'k', y - 5.6); D.fit(`${subZ(sp)}，${preZ(sp)}`, L + 12, 3, 38, 0, 'k', y - 10.4); if (rh > 16) D.T(`${PROC[sp.proc]}，膜厚　　　µm`, L + 12, 3, 0, 'k', y - 15); else D.T(PROC[sp.proc], L + 46, 2.6, 1, 'k', y - 5.4); if (cut) for (let p = 0; p < 3; p++) { const x = 62 + p * 28, s = 17, y0 = y - 2; for (let q = 0; q <= 5; q++) { D.line(x + q * s / 5, y0, x + q * s / 5, y0 - s, .15); D.line(x, y0 - q * s / 5, x + s, y0 - q * s / 5, .15); } D.T('級', x + 24, 3, 0, 'g', y0 - s); D.line(x + 18.5, y0 - s - .6, x + 23.5, y0 - s - .6, .15); } rest.forEach((k, j) => D.line(x1 + j * w, y, x1 + j * w, y - rh, .1)); y -= rh; D.line(L, y, E, y, .15); }); D.flush(); }
+  const cw = 55, ch = 27; for (let a = 0; a < L0.length; a += 35) { L0.slice(a, a + 35).forEach((sp, i) => { const x = 11 + i % 5 * cw, y = 199 - Math.floor(i / 5) * ch; D.box(x, y - ch, cw, ch, .1); D.rect(x + 3, y - ch + 3, 3, ch - 6, PINK[sp.proc]); D.fit(sp.code, x + 9, 6, cw - 12, 0, 'k', y - 9); D.fit(`${subZ(sp)}，${preZ(sp)}`, x + 9, 3.2, cw - 12, 0, 'k', y - 15); D.T(`${PROC[sp.proc]}　順序 ${a + i + 1}`, x + 9, 3, 0, 'k', y - 20.5); }); D.flush(); }
+  return D.save('百格每格寫法：脫落處塗黑，完整處留白');
+}
+
+/* ===== 介面 ===== */
+const $ = i => document.getElementById(i), KEY = 'gca-adh-v1', VIEWS = [['test', '測試'], ['cmp', '比較'], ['plan', '計畫'], ['std', '標準']];
+let S = demo(today()), view = 'test', tt = 'cut', place = 0, at = 0, hist = [], fut = [], arm = '', metric = 'cut', curve = 'rub', csub = '', down = false, pend = false, sayT, saveT, PHO = null;
+const say = s => { $('say').textContent = s; clearTimeout(sayT); sayT = setTimeout(() => { $('say').textContent = ''; }, 5200); };
+const later = () => { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify({ S, view, tt })); } catch (e) { say('瀏覽器的儲存空間無法使用，請用「存檔」留下備份'); } }, 250); };
+const mark = () => { hist.push(JSON.stringify(S)); if (hist.length > 40) hist.shift(); fut = []; if (S.demo) S.touched = 1; later(); }, step = (a, b) => { if (!a.length) return; b.push(JSON.stringify(S)); S = JSON.parse(a.pop()); later(); render(); };
+const cur = () => S.L.find(q => q.id === S.cur) || S.L[0], colV = p => `var(--${p})`, subC = sp => sp.sub === 'own' ? '#ece9e4' : SUBS[sp.sub][1];
+const opt = (L, v) => L.map(([k, n]) => `<option value="${esc(k)}"${String(k) === String(v ?? '') ? ' selected' : ''}>${esc(n)}</option>`).join(''), ent = o => Object.entries(o).map(([k, v]) => [k, Array.isArray(v) ? v[0] : v]);
+/* 欄位：data-f 為路徑，以 s（試片）、t（測試）、r（需求）、p（計畫）開頭 */
+const root = k => k === 's' ? cur() : k === 't' ? cur().t : k === 'r' ? S.R : S.P, get = p => { const k = p.split('.'); return k.slice(1).reduce((a, q) => a == null ? a : a[q], root(k[0])); }, put = (p, v) => { const k = p.split('.'), l = k.pop(); k.slice(1).reduce((a, q) => a[q], root(k[0]))[l] = v; };
+const txt = (p, z, c = '', ph = '', max = 40) => `<label class="${c}" for="f-${p}">${z}<input id="f-${p}" data-f="${p}" autocomplete="off" maxlength="${max}" placeholder="${esc(ph)}" value="${esc(get(p))}"></label>`;
+const bare = (p, lo, hi, nul, al) => `<input id="f-${p}" data-f="${p}" data-n="1" data-lo="${lo}" data-hi="${hi}"${nul ? ' data-nul="1"' : ''}${al ? ` aria-label="${al}"` : ''} inputmode="decimal" autocomplete="off" value="${get(p) ?? ''}">`, num = (p, z, lo, hi, nul, c = '') => `<label class="${c}" for="f-${p}">${z}${bare(p, lo, hi, nul)}</label>`;
+const sel = (p, z, L, c = '') => `<label class="${c}" for="f-${p}">${z}<select id="f-${p}" data-f="${p}">${opt(L, get(p))}</select></label>`, dat = (p, z, c = '') => `<label class="${c}" for="f-${p}">${z}<input type="date" id="f-${p}" data-f="${p}" max="${today()}" value="${get(p)}"></label>`;
+/* 判定記號：圓形打勾、方形打叉、空心圓，形狀與文字並用 */
+const ico = v => v === 'ok' ? '<svg class="mk" viewBox="0 0 16 16" aria-label="合格"><circle cx="8" cy="8" r="8" fill="currentColor"/><path d="M4 8.4l2.8 2.8L12 5.6" fill="none" style="stroke:var(--k,var(--bg))" stroke-width="2"/></svg>' : v === 'ng' ? '<svg class="mk" viewBox="0 0 16 16" aria-label="未達"><path d="M2 2l12 12M14 2L2 14" stroke="currentColor" stroke-width="3.4"/></svg>' : v ? '<svg class="mk" viewBox="0 0 16 16" aria-label="尚未完成"><circle cx="8" cy="8" r="6.6" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 2"/></svg>' : '';
+const demoZ = () => S.demo ? '<p class="hint">示範資料，數值為虛構。</p>' : '', reqOpt = () => opt(ent(REQS), S.rk);
+
+/* ---------- 測試 ---------- */
+const empty = () => `<div class="fd" style="--f:var(--fu)"><div class="stage"><div class="who"><h2>先新增一片試片</h2></div><p>一片試片代表一種材質、前處理與印刷方式的組合。也可以到「計畫」一次建立整批。</p><div class="acts"><button class="b go" id="add">新增試片</button><button class="b" id="demo">看示範資料</button><label class="b" for="u-json">開啟存檔</label><input type="file" id="u-json" accept=".json"></div></div></div>`;
+function vTest() {
+  const sp = cur(); if (!sp) return empty(); const R = S.R, i = S.L.indexOf(sp), v = verdict(sp, R);
+  return `<div class="two"><div class="fd"><div class="stage"><div class="pick"><select id="who" aria-label="選擇試片">${S.L.map(q => `<option value="${q.id}"${q === sp ? ' selected' : ''}>${esc(q.code)}　${esc(subZ(q))}，${esc(preZ(q))}，${PROC[q.proc]}</option>`).join('')}</select><button class="b" id="prev" aria-label="上一片"${i ? '' : ' disabled'}>上一片</button><button class="b" id="next" aria-label="下一片"${i < S.L.length - 1 ? '' : ' disabled'}>下一片</button><button class="b go" id="add">新增</button></div>
+<div class="who"><h2>${esc(subZ(sp))}＋${esc(preZ(sp))}</h2><p>${PROC[sp.proc]}　${esc(sp.code)}　用於${REQS[S.rk][0]}：${VZ[v]}</p></div>
+<div class="tt" role="tablist" aria-label="測試項目">${Object.entries(TESTS).map(([k, z]) => { const e = evalT(sp, k, R); return `<button role="tab" id="tt-${k}" data-tt="${k}" aria-selected="${tt === k}" style="${tt === k ? '--k:#fff' : '--k:var(--f)'}"><span>${z}</span><b class="v">${e ? ico(e.v) + e.z : sp.t[k] ? '記錄中' : '未測'}</b></button>`; }).join('')}</div>
+<div id="body">${sp.t[tt] ? BODY[tt](sp, evalT(sp, tt, R)) : `<div class="res"><p>這片還沒有${TESTS[tt]}紀錄。</p><div class="acts"><button class="b go" id="start" style="width:auto">開始${TESTS[tt]}測試</button></div></div>`}</div><div class="how"><h3>${TESTS[tt]}怎麼做</h3><ol>${STEPS[tt].map((q, i) => `<li><span>${i + 1}</span>${q}</li>`).join('')}</ol></div></div></div>
+<div class="side">${sp.t[tt] ? `<section><div class="acts" style="justify-content:space-between"><h2>${TESTS[tt]}條件</h2><button class="b" id="delT">刪除這項</button></div>${FORM[tt](sp)}</section>` : ''}${adv(sp)}
+<section><h2>試片資料</h2><div class="g">${txt('s.code', '試片編號', '', '', 24)}${sel('s.proc', '印刷方式', ent(PROC))}${dat('s.d', '印刷日')}${sel('s.sub', '材質', [...ent(SUBS), ['own', '其他，自行輸入']], 'w3')}${sel('s.pre', '前處理', [...ent(PRES), ['own', '其他，自行輸入']], 'w3')}${sp.sub === 'own' ? txt('s.subn', '材質名稱', 'w3', '', 20) : ''}${sp.pre === 'own' ? txt('s.pren', '前處理名稱', 'w3', '', 20) : ''}${txt('s.ink', '油墨', 'w3')}${txt('s.cure', '乾燥或硬化條件', 'w3', '', 60)}${num('s.um', '膜厚 µm', .5, 1000)}${num('s.dyne', '表面張力 mN/m', 15, 80, 1)}${txt('s.who', '測試人', '', '', 20)}<label class="w6" for="f-s.note">備註<textarea id="f-s.note" data-f="s.note" rows="2" maxlength="400">${esc(sp.note)}</textarea></label></div>${sp.sub !== 'own' ? `<p class="hint">${SUBS[sp.sub][3]}。</p>` : ''}
+<div class="acts"><button class="b go" id="o-rep">下載測試報告</button><button class="b" id="dup">複製條件成新試片</button><button class="b" id="del">刪除試片</button></div></section>${demoZ()}</div></div>`;
+}
+const adv = sp => { const A = advice(sp, S.R); return A.length ? `<section><h2>下一步</h2><ul class="adv">${A.map(([h, z]) => `<li><b>${esc(h)}</b>${esc(z)}</li>`).join('')}</ul></section>` : ''; };
+const BODY = {
+  cut(sp, e) {
+    const t = sp.t.cut; place = Math.min(place, t.p.length - 1); const P = t.p[place], pc = pctOf(P.g), c = cls(pc, t.std), o = t.std === 'iso' ? 'astm' : 'iso', oz = cutZ(cls(pc, o), o);
+    return `<div class="cut">${latSVG(P.g, colV('f2'), subC(sp), { hot: 1, c: 'plate', at }).replace('<svg', '<svg id="plate" style="border:14px solid ' + subC(sp) + ';--f2:' + (sp.proc === 'uv' ? '#d81b66' : '#1a7fd6') + '"')}
+<div class="res"><p class="big num" id="grade">${P.ok ? cutZ(c, t.std).replace(' 級', '<small>級</small>') : '<small style="margin:0">未測</small>'}</p><p id="gz">${P.ok ? `脫落 ${nf(pc)}%，${CUTSTD[t.std]}。<br>換算 ${o === 'iso' ? `ISO 約 ${oz}` : `ASTM 約 ${oz}`}。` : '點選脫落的格子，每按一次依序為 25%、50%、100%、完整。'}</p>
+<div class="pl" role="group" aria-label="測試位置">${t.p.map((p, i) => `<button data-pl="${i}" aria-pressed="${i === place}">${latSVG(p.g, p.ok ? colV('f2') : '#ffffff40', p.ok ? subC(sp) : '#ffffff70', { w: 14 }).replace('<svg', `<svg style="--f2:${sp.proc === 'uv' ? '#d81b66' : '#1a7fd6'}"`)}位置 ${i + 1}<br>${p.ok ? cutZ(cls(pctOf(p.g), t.std), t.std) : '未測'}</button>`).join('')}</div>
+<label class="b go" for="u-ph">從照片判讀</label><input type="file" id="u-ph" accept="image/*"><button class="b" id="p-ok">${P.ok ? '清除這個位置' : '完整，沒有脫落'}</button>${t.p.length < 6 ? '<button class="b" id="p-more">再補測三個位置</button>' : ''}</div></div>`;
+  },
+  pen(sp, e) {
+    const t = sp.t.pen, row = k => `<div class="pens" role="group" aria-label="${k === 'a' ? '第一次' : '第二次'}">${PEN.map((z, i) => { const v = t[k], on = v === i, no = isN(v) && i > v; return `<button data-pen="${k}${i}" aria-pressed="${on}" class="${no ? 'no' : ''}" aria-label="${k === 'a' ? '第一次' : '第二次'} ${z}"><svg viewBox="0 0 40 112" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><path d="M9 0h22v72H9z" fill="${on ? '#1b1218' : '#ffffff'}" fill-opacity="${on ? 1 : .9}"/><path d="M16 0v72M24 0v72" stroke="${on ? '#ffffff55' : '#1b121840'}" stroke-width="1.5"/><path d="M9 72h22l-7 22h-8z" fill="#e8c590"/><path d="M16 94h8v8h-8z" fill="#3a3036"/>${no ? '<path d="M6 109h28" stroke="currentColor" stroke-width="4"/>' : ''}</svg>${z}</button>`; }).join('')}</div>`;
+    return `<div class="row2"><p class="big num">${e ? e.z : '?'}</p><p>${e ? `最硬到 ${e.z} 都沒有留下痕跡${isN(t.a) && isN(t.b) ? '，取兩次中較軟的一次' : '，請再做第二次'}。` : '點選不留痕跡的最硬筆號。'}</p></div><h3 style="margin:16px 0 6px">第一次</h3>${row('a')}<h3 style="margin:18px 0 6px">第二次</h3>${row('b')}`;
+  },
+  rub(sp, e) { const t = sp.t.rub, w = wearIx(t); return `<div class="row2"><p class="big num">${e ? N(e.x) : '?'}<small>${e && e.r.over ? '次以上' : '次'}</small></p><p>${e ? `${e.r.over ? `做到 ${N(e.r.max)} 次，濃度仍保留 ${S.R.ret}% 以上` : `濃度降到 ${S.R.ret}% 的次數，由前後兩點內插`}。${S.R.rub ? `需求 ${N(S.R.rub)} 次。` : ''}${w != null ? `磨耗指數 ${nf(w)} mg／1000 轉。` : ''}` : '在右側填入 0 次與至少一個次數的濃度，就會算出耐磨次數。'}</p></div>${e ? `<ul class="sw" style="margin-top:18px" aria-label="各次數的墨色濃淡示意">${e.r.s.map(([n, v]) => `<li><i style="background:linear-gradient(${subC(sp)},${subC(sp)})"><i style="height:100%;margin:0;background:${sp.proc === 'uv' ? '#d81b66' : '#1a7fd6'};opacity:${clamp(v / 100, 0, 1)}"></i></i>${N(n)} 次<br>${nf(v)}%</li>`).join('')}</ul><svg class="ch" id="ch1" height="230" style="margin-top:14px" role="img" aria-label="濃度保留率曲線"></svg>` : ''}`; },
+  sol(sp, e) { const t = sp.t.sol, m = Math.max(100, +t.n || 0, S.R.sol || 0), p = v => v / m * 100; return `<div class="row2"><p class="big num">${e ? N(t.n) : '?'}<small>${t.ok ? '次以上' : '次'}</small></p><p>${e ? `${SOLV[t.s]}來回擦拭${t.ok ? `${N(t.n)} 次仍完整` : `到第 ${N(t.n)} 次看到底材`}。${S.R.sol ? `需求 ${N(S.R.sol)} 次。` : ''}` : '在右側填入看到底材時的來回次數。'}</p></div>
+<svg viewBox="0 0 1000 250" class="plate" style="margin-top:20px" role="img" aria-label="擦拭次數與需求"><rect width="1000" height="190" fill="${subC(sp)}"/><rect x="${e ? p(+t.n) * 10 : 0}" width="${1000 - (e ? p(+t.n) * 10 : 0)}" height="190" fill="#0003"/><rect width="${e ? p(+t.n) * 10 : 0}" height="190" fill="${sp.proc === 'uv' ? '#d81b66' : '#1a7fd6'}"/>${e ? `<rect x="${clamp(p(+t.n) * 10 - 46, 0, 908)}" y="38" width="92" height="114" rx="14" fill="#fff"/><path d="M${clamp(p(+t.n) * 10 - 26, 20, 928)} 95h52m-14-12l14 12-14 12m-24-24l-14 12 14 12" fill="none" stroke="#1b1218" stroke-width="5"/>` : ''}${S.R.sol ? `<path d="M${p(S.R.sol) * 10} 0V206" stroke="#ffd84a" stroke-width="6"/><text x="${clamp(p(S.R.sol) * 10, 70, 930)}" y="238" text-anchor="middle" font-size="27" fill="#fff">需求 ${N(S.R.sol)}</text>` : ''}</svg>`; },
+  wea(sp, e) {
+    const t = sp.t.wea; if (!e) return `<p class="big num">?</p><p style="margin-top:14px">在右側填入 0 小時與至少一個時數的 Lab，就會算出色差與灰卡級數。</p>`; const s = e.w.s, z = s.at(-1), d = doseOf(t, z.h);
+    return `<div class="row2"><p class="big num">${N(e.x)}<small>${e.w.over ? '小時以上' : '小時'}</small></p><p>${e.w.over ? `曝曬 ${N(z.h)} 小時，灰卡仍有 ${gsZ(z.gs)} 級` : `灰卡低於 ${gsZ(S.R.gs)} 級的時數，由前後兩點內插`}。${S.R.wea ? `需求 ${N(S.R.wea)} 小時。` : ''}${d ? `累積輻照 ${N(d)} kJ/m²（${WEA[t.m][3]} nm）。` : ''}</p></div><ul class="sw" style="margin-top:18px" aria-label="上半為曝曬前，下半為曝曬後">${s.map(q => `<li><i style="background:linear-gradient(${labRGB(...s[0].lab)} 50%,${labRGB(...q.lab)} 50%)"></i>${N(q.h)} 小時<br>${q.h ? `灰卡 ${gsZ(q.gs)}<br>ΔE00 ${nf(q.e)}` : '曝曬前'}</li>`).join('')}</ul><svg class="ch" id="ch1" height="230" style="margin-top:14px" role="img" aria-label="灰卡色差曲線"></svg>`;
+  },
+};
+const ptT = (k, H) => `<table class="ed"><thead><tr>${H.map(h => `<th>${h[1]}</th>`).join('')}<th></th></tr></thead><tbody>${cur().t[k].pt.map((p, i) => `<tr>${H.map(h => `<td>${bare(`t.${k}.pt.${i}.${h[0]}`, h[2], h[3], h[4], `第 ${i + 1} 列${h[1]}`)}</td>`).join('')}<td style="width:44px"><button class="x" data-rp="${k}.${i}" aria-label="刪除第 ${i + 1} 列"${cur().t[k].pt.length < 3 ? ' disabled' : ''}>×</button></td></tr>`).join('')}</tbody></table><div class="acts"><button class="b" data-ap="${k}">加一列</button></div>`;
+const FORM = {
+  cut(sp) { const t = sp.t.cut, p = cutPlan(t.std, +sp.um, sp.sub === 'own' ? true : SUBS[sp.sub][2]); return `<div class="g">${sel('t.cut.std', '標準', ent(CUTSTD), 'w3')}${sel('t.cut.sp', '刀距', [[1, '1 mm'], [2, '2 mm'], [3, '3 mm']], '')}${sel('t.cut.f', '脫落位置', ent(FAIL), 'w4')}${dat('t.cut.d', '測試日')}</div><p class="hint">${p.z}。</p>`; },
+  pen: () => `<div class="g">${dat('t.pen.d', '測試日', 'w3')}</div><p class="hint">ISO 15184:2020，45°、荷重 750 g。筆號以同一廠牌為準，換廠牌後重新比對。</p>`,
+  rub: sp => `<div class="g">${sel('t.rub.m', '方法', ent(RUBM), 'w3')}${num('t.rub.load', '荷重 kg', 0, 20)}${dat('t.rub.d', '測試日')}${txt('t.rub.abr', '摩擦材', 'w4')}</div>${ptT('rub', [['n', `${RUBM[sp.t.rub.m][2]}次數`, 0, 1e6, 0], ['D', '濃度', 0, 6, 1], ...(sp.t.rub.m === 'taber' ? [['mg', '失重 mg', 0, 1e5, 1]] : [])])}<p class="hint">${RUBM[sp.t.rub.m][1]}。</p>`,
+  sol: sp => `<div class="g">${sel('t.sol.s', '溶劑', ent(SOLV))}${num('t.sol.n', '來回次數', 0, 1e4, 1)}${dat('t.sol.d', '測試日')}<label class="chk w6" style="display:flex"><input type="checkbox" id="f-t.sol.ok" data-f="t.sol.ok"${sp.t.sol.ok ? ' checked' : ''}>做滿這個次數，墨面仍完整</label></div><p class="hint">依 ASTM D5402-19(2024) 計次。</p><h3>接觸各種介質（ISO 2836:2021）</h3>${sp.t.sol.ag.length ? `<table class="ed"><thead><tr><th>介質</th><th>小時</th><th>灰卡</th><th>沾色</th><th></th></tr></thead><tbody>${sp.t.sol.ag.map((a, i) => `<tr><td><select id="f-t.sol.ag.${i}.k" data-f="t.sol.ag.${i}.k" aria-label="介質">${opt(ent(AGENT), a.k)}</select></td><td>${bare(`t.sol.ag.${i}.h`, 0, 1e4, 0, '小時')}</td><td><select id="f-t.sol.ag.${i}.gs" data-f="t.sol.ag.${i}.gs" data-i="1" aria-label="灰卡級數">${opt([5, 4.5, 4, 3.5, 3, 2.5, 2, 1.5, 1].map(v => [v, gsZ(v)]), a.gs)}</select></td><td><label class="chk" style="display:flex"><input type="checkbox" id="f-t.sol.ag.${i}.st" data-f="t.sol.ag.${i}.st" aria-label="沾色"${a.st ? ' checked' : ''}></label></td><td style="width:44px"><button class="x" data-ra="${i}" aria-label="刪除">×</button></td></tr>`).join('')}</tbody></table>` : ''}<div class="acts"><button class="b" id="addag">加一種介質</button></div>`,
+  wea: sp => `<div class="g">${sel('t.wea.m', '曝曬條件', ent(WEA), 'w4')}${dat('t.wea.d', '測試日')}${WEA[sp.t.wea.m][3] ? num('t.wea.E', `輻照度 W/m²·nm`, 0, 10) : ''}${sel('t.wea.bw', '藍色羊毛級數', [['', '未評'], ...[1, 2, 3, 4, 5, 6, 7, 8].map(v => [v, v])])}${sel('t.wea.ca', '曝曬後百格', [['', '未測'], ...[0, 1, 2, 3, 4, 5].map(v => [v, `ISO ${v} 級`])])}</div>${ptT('wea', [['h', '小時', 0, 1e6, 0], ['L', 'L*', 0, 100, 1], ['a', 'a*', -128, 128, 1], ['b', 'b*', -128, 128, 1], ['g', '光澤', 0, 1000, 1]])}<p class="hint">${WEA[sp.t.wea.m][1]}：${WEA[sp.t.wea.m][5]}。灰卡級數依 ISO 105-A05，以 D65、10° 量測。</p>`,
+};
+
+/* ---------- 比較 ---------- */
+const reqF = () => `<div class="req"><label for="rk">用途<select id="rk">${reqOpt()}</select></label>${sel('r.cut', '百格最多', [['', '不要求'], ...[0, 1, 2, 3, 4, 5].map(v => [v, `ISO ${v} 級（${5 - v}B）`])])}${sel('r.pen', '鉛筆至少', [['', '不要求'], ...PEN.map((z, i) => [i, z])])}${num('r.rub', '耐磨次數', 1, 1e6, 1)}${num('r.ret', '濃度保留 %', 10, 99)}${num('r.sol', '溶劑擦拭次數', 1, 1e4, 1)}${num('r.wea', '曝曬小時', 1, 1e6, 1)}${sel('r.gs', '灰卡至少', [5, 4.5, 4, 3.5, 3, 2.5, 2, 1.5].map(v => [v, `${gsZ(v)} 級`]))}</div>`;
+/* 由資料寫成的發現；第一句作為標題 */
+function facts(C) {
+  const o = [], G = preGain(C), g = G[0]; if (g && g.g > 0) o.push(`${g.pre}讓百格平均改善 ${nf(g.g)} 級`);
+  for (const q of G) if (q.best && q.best.g > 0) o.push(`${q.pre}與只用酒精清潔相比，在 ${q.n} 組比較中平均改善 ${nf(q.g)} 級，改善最多的是「${q.best.sub}」（${PROC[q.best.proc]}，${q.best.g} 級）。`); else if (q.n) o.push(`${q.pre}與只用酒精清潔相比，在 ${q.n} 組比較中沒有平均改善。`);
+  for (const k of ['cut', 'rub', 'sol', 'wea']) { const p = pairProc(C, k); if (p.n) o.push(`${TESTS[k]}：材質與前處理相同的 ${p.n} 組中，UV 列印較好 ${p.uv} 組，網印較好 ${p.scr} 組，相同 ${p.tie} 組。`); }
+  const few = C.filter(c => c.L.length < 3).length; if (few) o.push(`有 ${few} 種組合少於 3 片，差距只能當作初步傾向，補到 3 片以上再下結論。`); return g && g.g > 0 ? o : ['各組合的測試結果', ...o];
+}
+function vCmp() {
+  if (!S.L.length) return empty(); const R = S.R, C = combos(S.L, R), F = facts(C), pk = [...new Set([...Object.keys(PRES), ...C.map(c => c.pk)])].filter(p => C.some(c => c.pk === p)), sk = [...new Set(C.map(c => c.sk))], ok = C.filter(c => c.v === 'ok').length, mx = Math.max(R[metric] || 0, ...C.map(c => c.r[metric] ? c.r[metric].x : 0)) || 1;
+  const tile = c => { if (!c) return ''; const e = c.r[metric], tip = `${c.sub}，${c.pre}，${PROC[c.proc]}\n${c.L.length} 片，${VZ[c.v]}${e ? `\n${TESTS[metric]} ${e.z}${e.n > 1 ? `（${e.n} 片中最差）` : ''}` : ''}`; const pic = !e ? '<span class="bx" style="background:none;border:2px dashed var(--line)"></span>' : metric === 'cut' ? latSVG(e.sp.t.cut.p[e.c.w.i].g, colV(c.proc), subC(e.sp), { w: 12 }) : `<span class="bx"><i class="${c.proc}" style="height:${clamp((metric === 'pen' ? (e.x + 1) / 20 : e.x / mx) * 100, 1, 100)}%"></i>${R[metric] != null ? `<u style="bottom:${(metric === 'pen' ? (R.pen + 1) / 20 : R[metric] / mx) * 100}%"></u>` : ''}</span>`; return `<button class="tile" data-go="${(e ? e.sp : c.L[0]).id}" data-tip="${esc(tip)}">${pic}<b>${e ? ico(e.v) + (metric === 'cut' || metric === 'pen' ? e.z : (e.z.startsWith('超過') ? '>' : '') + N(e.x)) : '未測'}</b>${PROC[c.proc]}</button>`; };
+  const W = C.slice().sort((a, b) => ordV(a.v) - ordV(b.v) || score(b, R) - score(a, R)), CS = sk.filter(s => C.some(c => c.sk === s && c.r[curve])); if (!CS.includes(csub)) csub = CS[0] || '';
+  return `<section class="sec"><h2 class="top">${esc(F[0])}</h2><p>${S.L.length} 片試片、${C.length} 種組合，符合「${REQS[S.rk][0]}」需求的有 ${ok} 種。每種組合以最差的結果代表。</p><div class="acts"><div class="seg" role="group" aria-label="比較項目">${Object.entries(TESTS).map(([k, z]) => `<button data-mt="${k}" id="mt-${k}" aria-pressed="${k === metric}">${z}</button>`).join('')}</div><p class="key"><span><i class="uv"></i>UV 列印</span><span><i class="scr"></i>網印</span>${metric !== 'cut' && R[metric] != null ? '<span>橫線為需求</span>' : ''}</p></div>
+<div class="scroll"><table class="mx"><thead><tr><th></th>${pk.map(p => `<th>${esc(C.find(c => c.pk === p).pre)}</th>`).join('')}</tr></thead><tbody>${sk.map(s => `<tr><th scope="row">${esc(C.find(c => c.sk === s).sub)}</th>${pk.map(p => `<td><div class="cell">${['uv', 'scr'].map(q => tile(C.find(c => c.sk === s && c.pk === p && c.proc === q))).join('')}</div></td>`).join('')}</tr>`).join('')}</tbody></table></div>
+<div class="acts"><button class="b go" id="o-mx">下載比較報告</button><button class="b" id="o-csv">下載 CSV</button><button class="b" id="o-json">存檔</button><label class="b" for="u-json">開啟存檔</label><input type="file" id="u-json" accept=".json"><button class="b" id="wipe">清空，開始自己的紀錄</button></div>${demoZ()}</section>
+<section class="sec"><h2>用途與需求</h2>${reqF()}<p class="hint">各用途的起始值為教學假設，請改成客戶或系上的規定。改動後自動成為「自訂」。</p></section>
+<section class="sec cols"><div style="display:grid;gap:12px"><h2>最符合需求的組合</h2><table class="stack"><thead><tr><th>組合</th><th>判定</th><th class="r">百格</th><th class="r">鉛筆</th><th class="r">耐磨</th><th class="r">溶劑</th></tr></thead><tbody>${W.slice(0, 14).map(c => `<tr><td>${esc(c.sub)}，${esc(c.pre)}，${PROC[c.proc]}</td><td data-l="判定">${ico(c.v)} ${VZ[c.v]}</td>${['cut', 'pen', 'rub', 'sol'].map(k => `<td class="r" data-l="${TESTS[k]}">${c.r[k] ? c.r[k].z.replace('超過 ', '>') : '未測'}</td>`).join('')}</tr>`).join('')}</tbody></table>${W.length > 14 ? `<p class="hint">其餘 ${W.length - 14} 種見比較報告。</p>` : ''}</div>
+<div style="display:grid;gap:12px"><h2>${curve === 'rub' ? '越磨越淡的速度' : '曝曬後的變色'}</h2><div class="acts"><div class="seg" role="group" aria-label="曲線"><button data-cv="rub" aria-pressed="${curve === 'rub'}">耐磨</button><button data-cv="wea" aria-pressed="${curve === 'wea'}">耐候</button></div><select id="csub" aria-label="材質" style="width:auto">${CS.length ? opt(CS.map(s => [s, C.find(c => c.sk === s).sub]), csub) : '<option>尚無資料</option>'}</select></div><svg class="ch" id="ch2" height="330" role="img" aria-label="同材質各組合的曲線"></svg><p class="hint">${curve === 'rub' ? '縱軸為濃度保留率，越高越好。' : '縱軸為 ISO 105-A05 灰卡色差，越低越好。'}</p><h2 style="margin-top:10px">比較結果</h2><ul class="fact">${F.slice(1).map(f => `<li>${esc(f)}</li>`).join('')}</ul></div></section>`;
+}
+
+/* ---------- 計畫 ---------- */
+function vPlan() {
+  const P = S.P, L = planList(P), m = planMin(P), ck = (k, O) => `<div class="ck">${ent(O).map(([q, z]) => `<label class="chk" style="display:flex"><input type="checkbox" id="c-${k}-${q}" data-pk="${k}" value="${q}"${P[k].includes(q) ? ' checked' : ''}>${z}</label>`).join('')}</div>`;
+  return `<div class="two"><div class="fd" style="--f:light-dark(#2a1520,#2a1520)"><div class="stage"><div class="row2"><p class="big num">${L.length}<small>片</small></p><p>${P.sub.length} 種材質 × ${P.pre.length} 種前處理 × ${P.proc.length} 種印刷方式，各 ${P.rep} 片。操作約 ${nf(m / 60)} 小時，另加印後放置 24 小時${P.tests.includes('wea') ? '與曝曬時間' : ''}。</p></div><p>照這個順序印製與測試。順序在每一輪內隨機，溫濕度或機台狀況的變化就會平均分散到各組合。</p><ol class="board">${L.slice(0, 120).map((q, i) => `<li style="background:${q.proc === 'uv' ? '#c2125a' : '#1273c4'}"><b>${i + 1}</b><span>${SUBS[q.sub][0]}<br>${PRES[q.pre]}</span></li>`).join('')}</ol>${L.length > 120 ? `<p>另有 ${L.length - 120} 片，建立後可在紀錄表看到。</p>` : ''}<p class="key"><span><i style="background:#c2125a"></i>UV 列印</span><span><i style="background:#1273c4"></i>網印</span></p></div></div>
+<div class="side"><section><h2>測什麼組合</h2><h3>材質</h3>${ck('sub', SUBS)}<h3>前處理</h3>${ck('pre', PRES)}<h3>印刷方式</h3>${ck('proc', PROC)}<h3>測試項目</h3>${ck('tests', TESTS)}<div class="g">${num('p.rep', '每種幾片', 1, 10, 0, 'w3')}${num('p.seed', '隨機順序編號', 1, 999999, 0, 'w3')}</div><p class="hint">每種至少 3 片，才看得出片與片之間的差異。時間以每片百格 ${MINS.cut}、鉛筆 ${MINS.pen}、耐磨 ${MINS.rub}、溶劑 ${MINS.sol}、耐候量測 ${MINS.wea} 分鐘估算，為教學假設。</p></section>
+<section><div class="acts"><button class="b go" id="mkplan">建立這 ${L.length} 片試片</button><button class="b" id="o-sheet">下載紀錄表與標籤</button></div><p class="hint">建立後會接在現有 ${S.L.length} 片之後。${S.demo ? '目前是示範資料，建立時會先收起示範。' : ''}</p></section></div></div>`;
+}
+
+/* ---------- 標準 ---------- */
+const LV = [['切口平滑，沒有脫落', 0], ['交點有小片脫落，5% 以內', 4], ['沿切口或交點脫落，5% 到 15%', 11], ['切口邊緣成帶狀脫落，15% 到 35%', 27], ['整格脫落，35% 到 65%', 52], ['超過 65%', 84]];
+function vStd() {
+  return `<section class="sec"><h2 class="top">百格六級怎麼看</h2><ol class="lv">${LV.map(([z, p], i) => `<li>${latSVG(lattice(5, p, rng32(40 + i)), colV('uv'), 'light-dark(#e6e2e4,#efe9ec)')}<b>ISO ${i}　${5 - i}B</b><p>${z}</p></li>`).join('')}</ol><p class="hint">上圖為示意。ISO 數字越小越好，ASTM 數字越大越好；兩者面積分界相近，撕膠帶的角度與時間不同，報告要寫明採用哪一套。</p></section>
+<section class="sec cols"><div><h2>刀距怎麼選</h2><table style="margin-top:12px"><thead><tr><th>墨膜厚度</th><th>底材</th><th>ISO 2409</th></tr></thead><tbody><tr><td>60 µm 以下</td><td>硬質</td><td>1 mm，6 刀</td></tr><tr><td>60 µm 以下</td><td>軟質，如木料、軟塑膠</td><td>2 mm，6 刀</td></tr><tr><td>61 到 120 µm</td><td>皆同</td><td>2 mm，6 刀</td></tr><tr><td>121 到 250 µm</td><td>皆同</td><td>3 mm，6 刀</td></tr></tbody></table><table style="margin-top:20px"><thead><tr><th>墨膜厚度</th><th>ASTM D3359 方法 B</th></tr></thead><tbody><tr><td>50 µm 以下</td><td>1 mm，11 刀</td></tr><tr><td>50 到 125 µm</td><td>2 mm，6 刀</td></tr><tr><td>超過 125 µm</td><td>改用方法 A，X 形切割</td></tr></tbody></table></div>
+<div><h2>灰卡級數對照</h2><table style="margin-top:12px"><thead><tr><th>灰卡級數</th><th>ISO 105-A05 色差</th></tr></thead><tbody>${[...GSB, [Infinity, 1]].map(([m, g], i, A) => `<tr><td>${gsZ(g)}</td><td>${i ? m === Infinity ? '11.60 以上' : `${A[i - 1][0].toFixed(2)} 到 ${m.toFixed(2)}` : '0.40 以下'}</td></tr>`).join('')}</tbody></table><p class="hint" style="margin-top:10px">這個色差有自己的公式，數值與 ΔE00 不同。</p></div></section>
+<section class="sec"><h2>操作步驟</h2><div class="cols">${Object.entries(STEPS).map(([k, L]) => `<div><h3>${TESTS[k]}</h3><ol class="std">${L.map((s, i) => `<li><span>${i + 1}</span>${s}</li>`).join('')}</ol></div>`).join('')}</div></section>
+<section class="sec"><h2>標準版本與出處</h2><p>2026 年 12 月 25 日查證。標準原文需向發行機構購買，本工具的數值取自官方頁面、公開節錄與檢測機構說明；ISO 2409 的撕膠帶條件取自舊版公開節錄。正式報告請以原文核對。</p><div class="scroll"><table class="stack"><thead><tr><th>標準或資料</th><th>用在哪裡</th><th>狀態</th></tr></thead><tbody>${SRC.map(([z, u, w, s]) => `<tr><td><a href="${u}" target="_blank" rel="noopener">${z}</a></td><td data-l="用在哪裡">${w}</td><td data-l="狀態">${s}</td></tr>`).join('')}</tbody></table></div></section>
+<section class="sec"><h2>本工具自訂的部分</h2><ul class="fact"><li>同一片取最差位置，同一組合取最差試片。標準要求列出全部位置，報告也會全部列出。</li><li>用途需求的起始值、耐磨以濃度保留率判定，以及兩點之間用直線內插，都是教學假設。</li><li>加速曝曬的時數無法直接換算成戶外年數，請用已知耐候的對照片一起曝曬比較。</li><li>溶劑擦拭與介質的合格次數，由雙方約定；ASTM D5402 本身不訂合格標準。</li></ul></section>`;
+}
+
+/* ---------- 曲線 ---------- */
+function plot(id, A, o) {
+  const el = $(id); if (!el || !A.length) { if (el) el.innerHTML = '<text x="0" y="24">這種材質還沒有可畫的資料</text>'; return; } const W = el.clientWidth, H = el.height.baseVal.value, l = 40, rr = o.lab ? Math.min(118, W * .27) : 14, t = 14, b = 40, xm = Math.max(...A.flatMap(a => a.P.map(p => p[0]))) || 1, [y0, y1] = o.y, X = v => l + v / xm * (W - l - rr), Y = v => t + (y1 - clamp(v, y0, y1)) / (y1 - y0) * (H - t - b);
+  let s = o.t.map(v => `<path d="M${l} ${Y(v)}H${W - rr}" stroke="currentColor" stroke-opacity=".22"/><text x="${l - 8}" y="${Y(v) + 5}" text-anchor="end">${v}</text>`).join(''); const xs = [...new Set(A.flatMap(a => a.P.map(p => p[0])))].sort((a, c) => a - c); let last = -99; for (const v of xs) if (X(v) - last > 46) { last = X(v); s += `<text x="${X(v)}" y="${H - 20}" text-anchor="middle">${N(v)}</text>`; } s += `<text x="${W - rr}" y="${H - 2}" text-anchor="end">${o.x}</text>`;
+  s += `<path d="M${l} ${Y(o.lim)}H${W - rr}" stroke="${o.lc || 'currentColor'}" stroke-width="2" stroke-dasharray="6 4"/><text x="${l + 6}" y="${Y(o.lim) + (o.under ? 18 : -7)}">${o.lz}</text>`; const E = A.map(a => ({ a, y: Y(a.P.at(-1)[1]) })).sort((p, q) => p.y - q.y); for (let i = 1; i < E.length; i++) E[i].y = Math.max(E[i].y, E[i - 1].y + 17); const over = E.length ? E.at(-1).y - (H - b + 8) : 0; if (over > 0) { E.at(-1).y -= over; for (let i = E.length - 2; i >= 0; i--) E[i].y = Math.min(E[i].y, E[i + 1].y - 17); }
+  for (const a of A) s += `<path d="M${a.P.map(p => `${nf(X(p[0]))} ${nf(Y(p[1]))}`).join('L')}" fill="none" stroke="${a.c}" stroke-width="2.5" stroke-linejoin="round"/>${a.P.map(p => `<circle cx="${nf(X(p[0]))}" cy="${nf(Y(p[1]))}" r="5" fill="${a.c}" style="stroke:${o.bg}" stroke-width="2"/><circle cx="${nf(X(p[0]))}" cy="${nf(Y(p[1]))}" r="13" fill="transparent" data-tip="${esc(`${a.n}\n${N(p[0])} ${o.u}：${nf(p[1], 1)}${o.yu}`)}"/>`).join('')}`; if (o.lab) for (const e of E) s += `<path d="M${X(e.a.P.at(-1)[0]) + 7} ${Y(e.a.P.at(-1)[1])}L${W - rr + 10} ${e.y}" stroke="currentColor" stroke-opacity=".3"/><text x="${W - rr + 13}" y="${e.y + 5}">${esc(e.a.z)}</text>`; el.innerHTML = s;
+}
+const rubAx = V => { const lo = Math.max(0, Math.min(80, Math.floor(Math.min(...V, S.R.ret) / 20) * 20)); return { y: [lo, 100], t: [lo, (lo + 100) / 2, 100], lim: S.R.ret, lz: `保留 ${S.R.ret}%`, x: '摩擦次數', u: '次', yu: '%', under: 1 }; }, weaAx = V => { const hi = Math.max(4, Math.ceil(Math.max(...V, Math.min(gsMax(S.R.gs), 12)) / 2) * 2); return { y: [0, hi], t: [0, hi / 2, hi], lim: Math.min(gsMax(S.R.gs), hi), lz: `灰卡 ${gsZ(S.R.gs)} 級界限`, x: '曝曬小時', u: '小時', yu: '' }; };
+function charts() {
+  const sp = cur(); if (view === 'test' && sp && $('ch1')) { const e = evalT(sp, tt, S.R), P = tt === 'rub' ? e.r.s : e.w.s.map(q => [q.h, q.f]), V = P.map(p => p[1]); plot('ch1', [{ P, c: '#fff', n: sp.code }], { ...(tt === 'rub' ? rubAx(V) : weaAx(V)), lc: '#ffd84a', bg: 'var(--f)' }); }
+  if (view === 'cmp') { const C = combos(S.L, S.R).filter(c => c.sk === csub && c.r[curve]), A = C.map(c => ({ P: curve === 'rub' ? c.r.rub.r.s : c.r.wea.w.s.map(q => [q.h, q.f]), c: colV(c.proc), n: `${c.sub}，${c.pre}，${PROC[c.proc]}`, z: `${c.pre}` })), V = A.flatMap(a => a.P.map(p => p[1])); plot('ch2', A, { ...(curve === 'rub' ? rubAx(V.length ? V : [100]) : weaAx(V.length ? V : [0])), lab: 1, bg: 'var(--bg)' }); }
+}
+
+/* ---------- 畫面 ---------- */
+function render(top) {
+  pend = false; const a = document.activeElement, id = a && a.id, dc = a && a.dataset ? a.dataset.c : null, sel0 = a && a.matches && a.matches('input:not([type=checkbox]):not([type=date]):not([type=file])') ? a.selectionStart : null, sp = cur();
+  document.documentElement.style.setProperty('--f', `var(--${view === 'test' && sp && sp.proc === 'scr' ? 'fs' : 'fu'})`);
+  $('tabs').innerHTML = VIEWS.map(([k, z]) => `<button role="tab" id="t-${k}" data-v="${k}" aria-selected="${k === view}">${z}</button>`).join(''); $('ur').innerHTML = `<button class="b" id="undo"${hist.length ? '' : ' disabled'}>復原</button><button class="b" id="redo"${fut.length ? '' : ' disabled'}>重做</button>`;
+  $('app').innerHTML = { test: vTest, cmp: vCmp, plan: vPlan, std: vStd }[view](); charts(); $('tip').hidden = true;
+  if (top) scrollTo(0, 0); const f = dc != null ? document.querySelector(`#plate [data-c="${dc}"]`) : id && $(id); if (f) { f.focus({ preventScroll: true }); if (sel0 != null && f.setSelectionRange) try { f.setSelectionRange(sel0, sel0); } catch (e) {} }
+}
+const soon = () => { if (down) pend = true; else setTimeout(() => render(), 0); };
+/* 網頁版由平台代為存檔，離線版直接下載 */
+const DL = window.claude && window.claude.use ? window.claude.use('downloads').catch(() => null) : null;
+async function give(name, data, type) {
+  const filename = name.replace(/[\\/:*?"<>|\s]+/g, '_'), blob = new Blob([data], { type });
+  if (DL) { const d = await DL; if (!d) return say('這個畫面無法存檔，請改用離線版'); try { await d.save({ filename, data: blob }); say(`已存檔 ${filename}`); } catch (e) { say(e && e.code === 'declined' ? '已取消存檔' : '這次沒有存檔，請稍候再按一次'); } }
+  else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 8000); say(`已下載 ${filename}`); }
+}
+const pdf = async (f, n) => { if (!FONT) return say('字型載入中，請再按一次'); try { await give(n, await f(), 'application/pdf'); } catch (e) { console.error(e); say('PDF 製作失敗，請調整內容後再試一次'); } };
+
+/* ---------- 照片 ---------- */
+async function photo(f) {
+  let bm; try { bm = await createImageBitmap(f); } catch (e) { return say('這張照片無法讀取，請用 JPG 或 PNG'); } const k = Math.min(1, 1200 / Math.max(bm.width, bm.height)), c = document.createElement('canvas'); c.width = Math.max(2, Math.round(bm.width * k)); c.height = Math.max(2, Math.round(bm.height * k)); const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(bm, 0, 0, c.width, c.height);
+  const w = c.width, h = c.height, s = Math.min(w, h) * .3; PHO = { im: x.getImageData(0, 0, w, h), url: c.toDataURL('image/jpeg', .85), q: [[w / 2 - s, h / 2 - s], [w / 2 + s, h / 2 - s], [w / 2 + s, h / 2 + s], [w / 2 - s, h / 2 + s]], swap: 0, n: gridOf(cur().t.cut.p[place].g) }; $('dlg').innerHTML = `<div class="dl"><h2>把四個黃點拖到方格的四個角</h2><svg id="ph" viewBox="0 0 ${w} ${h}" role="group" aria-label="照片與方格四角"></svg><p id="phz"></p><div class="acts"><button class="b go" id="ph-ok">套用到位置 ${place + 1}</button><button class="b" id="ph-sw">油墨與底材對調</button><button class="b" id="ph-no">取消</button></div><p class="hint">請正對方格、避開反光拍攝。套用後仍可逐格修改；最終等級以目視判讀為準。</p></div>`; drawPh(); $('dlg').showModal();
+}
+function drawPh() {
+  const { im, q, n, url } = PHO, H = homog(q), u = Math.max(im.width, im.height) / 100; let c = twoColors(im, q); if (PHO.swap) c = { ink: c.sub, sub: c.ink }; PHO.g = readCells(im, q, n, c.ink, c.sub); const rgb = v => `rgb(${v.map(Math.round).join()})`; let g = ''; for (let i = 0; i <= n; i++) { const a = H(i / n, 0), b = H(i / n, 1), d = H(0, i / n), e = H(1, i / n); g += `M${a}L${b}M${d}L${e}`; }
+  const act = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.h : null; $('ph').innerHTML = `<image href="${url}" width="${im.width}" height="${im.height}"/><path d="${g}" stroke="#ffd84a" stroke-width="${u * .35}" fill="none"/>${PHO.g ? PHO.g.map((v, i) => { const p = H((i % n + .5) / n, (Math.floor(i / n) + .5) / n); return v ? `<text x="${p[0]}" y="${p[1]}" text-anchor="middle" dominant-baseline="central" font-size="${u * (n > 5 ? 1.7 : 3)}" font-weight="700" fill="#1b1218" stroke="#fff" stroke-width="${u * .4}" paint-order="stroke">${v}</text>` : ''; }).join('') : ''}${q.map(([x, y], i) => `<circle class="h" data-h="${i}" tabindex="0" role="button" aria-label="${['左上', '右上', '右下', '左下'][i]}角，用方向鍵微調" cx="${x}" cy="${y}" r="${u * 3}" stroke-width="${u * .4}"/>`).join('')}`; if (act != null) { const e = document.querySelector(`[data-h="${act}"]`); if (e) e.focus({ preventScroll: true }); }
+  const t = cur().t.cut; $('phz').innerHTML = PHO.g ? `<svg class="mk" viewBox="0 0 16 16"><rect width="16" height="16" fill="${rgb(c.ink)}"/></svg> 判為油墨　<svg class="mk" viewBox="0 0 16 16"><rect width="16" height="16" fill="${rgb(c.sub)}"/></svg> 判為底材　脫落 ${nf(pctOf(PHO.g))}%，${cutZ(cls(pctOf(PHO.g), t.std), t.std)}` : '方格內只有一種顏色，無法分辨油墨與底材。請移動四角，或換一張對比較清楚的照片。'; $('ph-ok').disabled = !PHO.g;
+}
+let drag = -1; const moveH = (i, x, y) => { PHO.q[i] = [clamp(x, 0, PHO.im.width), clamp(y, 0, PHO.im.height)]; drawPh(); };
+$('dlg').addEventListener('pointerdown', e => { const h = e.target.dataset.h; if (h != null) { drag = +h; $('ph').setPointerCapture(e.pointerId); e.preventDefault(); } }); $('dlg').addEventListener('pointermove', e => { if (drag < 0) return; const r = $('ph').getBoundingClientRect(); moveH(drag, (e.clientX - r.left) / r.width * PHO.im.width, (e.clientY - r.top) / r.height * PHO.im.height); }); for (const k of ['pointerup', 'pointercancel']) $('dlg').addEventListener(k, () => { drag = -1; });
+$('dlg').addEventListener('keydown', e => { const h = e.target.dataset && e.target.dataset.h, D = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (h != null && D) { e.preventDefault(); const s = e.shiftKey ? 10 : 2; moveH(+h, PHO.q[h][0] + D[0] * s, PHO.q[h][1] + D[1] * s); } });
+
+/* ---------- 操作 ---------- */
+const goSp = i => { const q = S.L[i]; if (!q) return; S.cur = q.id; place = 0; at = 0; later(); render(); };
+const P0 = () => cur().t.cut.p[place];
+const drop = () => { S = { ...S, demo: '', touched: 0, L: [], cur: '' }; };
+const own = () => { S.rk = 'own'; };
+const DO = {
+  undo: () => step(hist, fut), redo: () => step(fut, hist), prev: () => goSp(S.L.indexOf(cur()) - 1), next: () => goSp(S.L.indexOf(cur()) + 1), demo: () => { mark(); S = demo(today()); view = 'test'; render(1); },
+  add: () => { mark(); const o = cur(), sp = newSp(o ? { proc: o.proc, sub: o.sub, subn: o.subn, pre: o.pre, pren: o.pren, ink: o.ink, cure: o.cure, um: o.um, who: o.who } : {}); sp.code = freeCode(S.L, sp); S.L.push(sp); S.cur = sp.id; place = 0; view = 'test'; render(); say(`已新增 ${sp.code}，請確認試片資料`); },
+  dup: () => { mark(); const sp = { ...clone(cur()), id: uid(), t: {}, note: '', d: today() }; sp.code = freeCode(S.L, sp); S.L.splice(S.L.indexOf(cur()) + 1, 0, sp); S.cur = sp.id; place = 0; render(); say(`已複製條件，新試片 ${sp.code}`); },
+  del: () => { mark(); const i = S.L.indexOf(cur()), z = cur().code; S.L.splice(i, 1); S.cur = (S.L[i] || S.L[i - 1] || { id: '' }).id; place = 0; render(); say(`已刪除 ${z}，按「復原」可以找回`); },
+  start: () => { mark(); cur().t[tt] = newT(tt, cur()); place = 0; render(); }, delT: () => { mark(); delete cur().t[tt]; render(); say(`已刪除${TESTS[tt]}紀錄，按「復原」可以找回`); },
+  'p-ok': () => { mark(); const p = P0(); if (p.ok) { p.ok = 0; p.g.fill(0); } else p.ok = 1; render(); }, 'p-more': () => { mark(); const t = cur().t.cut, n = gridOf(t.p[0].g); while (t.p.length < 6) t.p.push(newPlace(n)); place = 3; render(); },
+  addag: () => { mark(); cur().t.sol.ag.push({ k: 'water', h: 24, gs: 5, st: 0 }); render(); },
+  'ph-sw': () => { PHO.swap ^= 1; drawPh(); }, 'ph-no': () => $('dlg').close(), 'ph-ok': () => { mark(); const p = P0(); p.g = PHO.g; p.ok = 1; $('dlg').close(); render(); say(`已套用到位置 ${place + 1}，請對照實物逐格確認`); },
+  mkplan: () => { const L = planList(S.P); if (S.L.length + L.length > 1000) return say('試片總數上限為 1000 片，請減少組合或先存檔清空'); mark(); if (S.demo) drop(); const d = today(); let first = ''; for (const q of L) { const sp = newSp({ ...q, d, pl: planKey(S.P) }); delete sp.k; sp.code = freeCode(S.L, sp); S.L.push(sp); first ||= sp.id; } S.cur = first; place = 0; view = 'test'; tt = S.P.tests[0]; render(1); say(`已建立 ${L.length} 片，依隨機順序排列`); },
+  wipe: () => { mark(); drop(); view = 'test'; render(1); say('已清空，按「復原」可以找回'); },
+  'o-rep': () => pdf(() => reportPDF(cur(), S), `測試報告_${cur().code}.pdf`), 'o-mx': () => { const C = combos(S.L, S.R); return pdf(() => matrixPDF(S, C, facts(C).slice(1)), `組合比較_${today()}.pdf`); }, 'o-csv': () => give(`附著力與耐性測試_${today()}.csv`, toCSV(S.L, S.R), 'text/csv'), 'o-json': () => give(`附著力與耐性測試_${today()}.json`, JSON.stringify({ app: 'gca-adh', v: 1, S }), 'application/json'),
+  'o-sheet': () => { const L = [], src = S.demo ? [] : S.L.slice(); for (const q of planList(S.P)) { const sp = newSp(q); sp.code = freeCode([...src, ...L], sp); L.push(sp); } const made = S.L.filter(q => q.pl && q.pl === planKey(S.P)), plan = made.length ? made : L; return pdf(() => sheetPDF(plan, S.P.tests), `測試紀錄表與標籤_${plan.length}片.pdf`); },
+}, ARM = { wipe: '再按一次清空', del: '再按一次刪除', delT: '再按一次刪除' };
+document.addEventListener('pointerdown', () => { down = true; }, true); for (const k of ['pointerup', 'pointercancel']) document.addEventListener(k, () => { down = false; if (pend) setTimeout(() => { if (pend) render(); }, 30); }, true);
+const tap = i => { mark(); const p = P0(), v = p.g[i]; p.g[i] = v < 25 ? 25 : v < 50 ? 50 : v < 100 ? 100 : 0; p.ok = 1; at = i; render(); const e = document.querySelector(`#plate [data-c="${i}"]`); if (e) e.focus({ preventScroll: true }); };
+document.addEventListener('click', e => {
+  const c = e.target.closest('#plate [data-c]'); if (c) return tap(+c.dataset.c); const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset, was = arm; arm = '';
+  if (ARM[b.id] && was !== b.id && !(b.id === 'wipe' && S.demo && !S.touched)) { if (was) render(); arm = b.id; const q = $(b.id); q.classList.add('arm'); q.textContent = ARM[b.id]; return; }
+  if (d.v) { view = d.v; later(); render(1); } else if (d.tt) { tt = d.tt; later(); render(); } else if (d.pl) { place = +d.pl; at = 0; render(); } else if (d.go) { S.cur = d.go; view = 'test'; tt = cur().t[metric] ? metric : tt; const t = cur().t.cut, q = t && cutOf(t); place = q ? q.w.i : 0; later(); render(1); } else if (d.mt) { metric = d.mt; render(); } else if (d.cv) { curve = d.cv; render(); }
+  else if (d.pen) { mark(); const k = d.pen[0], i = +d.pen.slice(1), t = cur().t.pen; t[k] = t[k] === i ? null : i; render(); } else if (d.rp) { mark(); const [k, i] = d.rp.split('.'); cur().t[k].pt.splice(+i, 1); render(); } else if (d.ra != null) { mark(); cur().t.sol.ag.splice(+d.ra, 1); render(); }
+  else if (d.ap) { mark(); const L = cur().t[d.ap].pt, m = Math.max(0, ...L.map(p => +(p.n ?? p.h))); L.push(d.ap === 'rub' ? { n: m ? m * 2 : 100, D: null, mg: null } : { h: m ? m * 2 : 100, L: null, a: null, b: null, g: null }); render(); }
+  else if (DO[b.id]) DO[b.id](b); if (was && !arm && $(was) && ARM[was]) render();
+});
+document.addEventListener('change', async e => {
+  const t = e.target, D = t.dataset, p = D.f; if (t.type === 'file') { const f = t.files[0], ph = t.id === 'u-ph'; t.value = ''; if (f) await (ph ? photo(f) : load(f)); return; } if (t.id === 'who') { S.cur = t.value; place = 0; at = 0; later(); return soon(); } if (t.id === 'csub') { csub = t.value; return soon(); }
+  if (t.id === 'rk') { mark(); S.rk = t.value; if (t.value !== 'own') S.R = clone(REQS[t.value][1]); return soon(); } if (D.pk) { const L = S.P[D.pk].filter(k => k !== t.value); if (t.checked) L.push(t.value); if (!L.length) { t.checked = true; return say('至少保留一項'); } mark(); const O = Object.keys({ sub: SUBS, pre: PRES, proc: PROC, tests: TESTS }[D.pk]); S.P[D.pk] = O.filter(k => L.includes(k)); return soon(); } if (!p) return;
+  let v = t.type === 'checkbox' ? +t.checked : t.value;
+  if (D.n) { const s = half(v).replace(/[,\s]/g, ''), q = s !== '' && Number.isFinite(+s) ? +s : null; if (q == null && !(D.nul && !s)) { t.value = get(p) ?? ''; return say('請輸入數字'); } v = q == null ? null : clamp(q, +D.lo, +D.hi); if (/^p\.|^t\.sol\.n|^t\.rub\.pt\.\d+\.n/.test(p) && v != null) v = Math.round(v); if (q !== v) say(`已調整為 ${v}`); }
+  else if (t.type === 'date') { if (!isD(v) || v > today()) { t.value = get(p); return say('請選擇今天或更早的日期'); } if (/^t\./.test(p) && v < cur().d) { t.value = get(p); return say('測試日要在印刷日當天或之後'); } }
+  else if (/^r\.(cut|pen)$/.test(p) || /^t\.wea\.(bw|ca)$/.test(p)) v = v === '' ? null : +v; else if (p === 'r.gs' || p === 't.cut.sp' || D.i) v = +v; else if (typeof v === 'string') v = v.trim(); if (p === 's.code' && (!v || S.L.some(q => q !== cur() && q.code === v))) { t.value = get(p); return say(v ? '這個編號已經有了' : '試片編號需要填寫'); }
+  mark(); const sp = cur(), auto = /^s\.(proc|sub|pre)$/.test(p) && sp.code.replace(/\d+$/, '') === codeOf(sp, ''); put(p, v); if (p[0] === 'r') own(); if (auto) sp.code = freeCode(S.L.filter(q => q !== sp), sp); if (p === 't.wea.m') sp.t.wea.E = WEA[v][2];
+  if (p === 't.cut.std' || p === 't.cut.sp') { const c = sp.t.cut; if (p === 't.cut.std') c.sp = cutPlan(v, +sp.um, sp.sub === 'own' ? true : SUBS[sp.sub][2]).sp; const n = c.std === 'astm' && c.sp === 1 ? 10 : 5; if (gridOf(c.p[0].g) !== n) { const had = c.p.some(q => q.ok); c.p = c.p.map(() => newPlace(n)); at = 0; if (had) say(`改為 ${n * n} 格，請重新點選。按「復原」可以找回原紀錄`); } } soon();
+});
+document.addEventListener('keydown', e => {
+  const c = e.target.closest && e.target.closest('#plate [data-c]'); if (c) { const i = +c.dataset.c, n = gridOf(P0().g), x = i % n, y = Math.floor(i / n), D = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); return tap(i); } if (D) { e.preventDefault(); at = clamp(y + D[1], 0, n - 1) * n + clamp(x + D[0], 0, n - 1); document.querySelectorAll('#plate [data-c]').forEach((q, k) => q.setAttribute('tabindex', k === at ? 0 : -1)); document.querySelector(`#plate [data-c="${at}"]`).focus(); return; } }
+  if ((e.ctrlKey || e.metaKey) && /^[zy]$/i.test(e.key) && !/^(INPUT|TEXTAREA)$/.test(e.target.tagName) && !$('dlg').open) { e.preventDefault(); /y/i.test(e.key) || e.shiftKey ? DO.redo() : DO.undo(); }
+  if (e.key === 'Enter' && e.target.matches('.ed input')) { const L = [...document.querySelectorAll('.ed input')], n = L[L.indexOf(e.target) + 1]; e.preventDefault(); if (n) n.focus(); else e.target.blur(); }
+});
+async function load(f) { try { const j = JSON.parse(await f.text()), s = j && j.app === 'gca-adh' && tidy(j.S); if (!s) throw Error('這不是附著力與耐性測試的存檔'); mark(); S = s; place = 0; later(); render(); say(`已開啟 ${f.name}`); } catch (x) { say(x instanceof SyntaxError ? '檔案內容無法讀取' : x.message); } }
+addEventListener('dragover', e => e.preventDefault()); addEventListener('drop', e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (!f) return; if (/^image\//.test(f.type) && view === 'test' && tt === 'cut' && cur() && cur().t.cut) photo(f); else load(f); });
+document.addEventListener('pointermove', e => { const h = e.target.closest && e.target.closest('[data-tip]'), t = $('tip'); if (!h) { t.hidden = true; return; } t.textContent = h.dataset.tip; t.hidden = false; const w = t.offsetWidth, q = t.offsetHeight; t.style.left = clamp(e.clientX + 14, 6, innerWidth - w - 6) + 'px'; t.style.top = (e.clientY - q - 12 < 6 ? e.clientY + 18 : e.clientY - q - 12) + 'px'; });
+let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(charts, 120); });
+try { const j = JSON.parse(localStorage.getItem(KEY)), s = j && tidy(j.S); if (s && !(s.demo && !s.touched && s.demo !== today())) S = s; if (j && VIEWS.some(v => v[0] === j.view)) view = j.view; if (j && Object.hasOwn(TESTS, j.tt)) tt = j.tt; } catch (e) {}
+render();
+(async () => { FONT = await GCA.font('glyphs'); document.documentElement.dataset.ready = 1; })();
+}</script>
+</body>
+</html>

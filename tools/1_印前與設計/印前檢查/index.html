@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<title>圖文系印前檢查</title>
+<meta name="claude:search" content="印刷稿件檢查工具：放入 PDF，逐頁檢查出血、安全距離、解析度、RGB、特別色、四色黑字、總墨量、疊印、細線、小字與字型，在頁面上標出位置，並產出給客戶的修改通知 PDF、附註解的稿件與可貼上的文字。可切換 CMYK 分色與墨量熱圖。灰色看稿台與洋紅結果欄的印刷介面。Print preflight and separation preview tool.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<script>/* 共用檔載入：字形與大型資料放在 tools/lib/，各工具共用，看過一次就留在瀏覽器裡 */
+window.GCA = (() => {
+const base = new URL('../../lib/', document.currentScript ? document.baseURI : location.href).href, NAME = 'gca-lib', R = {}, P = {}, F = {};
+let bar, busy = 0;
+const tip = (t, bad) => { if (!document.body) return; if (!bar) { bar = document.createElement('div'); bar.id = 'gca-load'; bar.setAttribute('role', 'status'); document.body.append(bar); } bar.className = bad ? 'bad' : ''; bar.textContent = t; if (bad) { const b = document.createElement('button'); b.type = 'button'; b.textContent = '重新載入'; b.onclick = () => location.reload(); bar.append(b); } };
+const get = f => F[f] ||= (async () => {
+let c = null; try { c = await caches.open(NAME); const h = await c.match(base + f); if (h) return await h.blob(); } catch (e) { /* 無法使用快取時直接下載 */ }
+const timer = setTimeout(() => tip('第一次開啟，正在下載字型與資料…'), 700); busy++;
+try {
+for (let k = 0; ; k++) try { const r = await fetch(base + f); if (!r.ok) throw Error(r.status); const t = await r.blob(); if (c) c.put(base + f, new Response(t)).then(async () => { const n = f.replace(/-\w+\.\w+$/, '-'); for (const q of await c.keys()) if (q.url.startsWith(base + n) && q.url !== base + f && !/-/.test(q.url.slice((base + n).length))) c.delete(q); }).catch(() => {}); return t; }
+catch (e) { if (k > 1) throw e; await new Promise(z => setTimeout(z, 600 * (k + 1))); }
+} catch (e) { tip('字型或資料沒有下載完整，請確認網路後再試一次。', 1); throw e; }
+finally { clearTimeout(timer); if (!--busy && bar && !bar.className) { bar.remove(); bar = null; } }
+})();
+/* 字形檔：字、字寬、指令、橫向與縱向座標分開壓縮，解開後還原成 { 字: [字寬, 路徑] } */
+const glyphs = async f => {
+const u = new Uint8Array(await new Response((await get(f)).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+const n = u.indexOf(10), h = JSON.parse(new TextDecoder().decode(u.subarray(0, n))), K = Array.from(h.k), D = {}; let o = n + 1, x = o + h.o, y = x + h.x;
+const X = () => { let v = 0, b; do v += b = u[x++]; while (b === 255); return v & 1 ? -(v + 1) / 2 : v / 2; }, Y = () => { let v = 0, b; do v += b = u[y++]; while (b === 255); return v & 1 ? -(v + 1) / 2 : v / 2; };
+for (let i = 0; i < K.length; i++) {
+let p = '', c; while ((c = u[o++]) !== 32) { const s = String.fromCharCode(c), l = s.toLowerCase(); p += s; if (l === 'q' || l === 's') p += X() + ',' + Y() + ' ' + X() + ',' + Y(); else if (l === 'c') p += X() + ',' + Y() + ' ' + X() + ',' + Y() + ' ' + X() + ',' + Y(); else if (l === 'h') p += X(); else if (l === 'v') p += Y(); else if (l !== 'z') p += X() + ',' + Y(); }
+D[K[i]] = [h.w[i], p];
+if (i % 1500 === 1499) await new Promise(z => setTimeout(z)); /* 讓手機畫面保持可以操作 */
+}
+return D;
+};
+return {
+/* lazy：用到時才下載 */
+set(o, lazy) { Object.assign(R, o); if (!lazy) for (const k in o) for (const f of R[k].t ? R[k].t.flatMap(q => q[1]) : [R[k]]) get(f).catch(() => {}); },
+text: async id => (await get(R[id])).text(),
+/* 字表：t 的每一列是 [位置, 共用字形檔, 直接寫在頁面的字]，j 是其餘設定 */
+font: id => P[id] ||= (async () => {
+let J = R[id].j; for (const [at, F, more] of R[id].t) { const d = Object.assign({}, ...await Promise.all(F.map(glyphs)), more); if (!at.length) return d; let o = J; for (const k of at.slice(0, -1)) o = o[k]; o[at[at.length - 1]] = d; }
+return J;
+})(),
+has: id => !!(R[id] && R[id].t),
+url: f => base + f
+};
+})();
+GCA.set({"glyphs":{"t":[[[],["glyph1a-230c50c3.bin"],{}]],"j":0}});</script>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#161616);--ink:light-dark(#141414,#f4f4f1);--mut:light-dark(#5b5b58,#b0b0aa);--line:light-dark(#d9d9d4,#3a3a38);--fld:light-dark(#f3f3f0,#242423);--m:#d6006f;--c:#0091c8;--c2:light-dark(#00719d,#5cc8f2);--y:#ffd800;--k:#141414;--st:light-dark(#a3a3a0,#5e5e5b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+h1,h2,h3,p,ul,ol{margin:0;padding:0;border:0}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}button:disabled{opacity:.4;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--c);outline-offset:2px}
+header{background:var(--k);color:#fff;display:flex;align-items:center;gap:6px 10px;padding:12px 20px;flex-wrap:wrap}
+h1{font-size:24px;font-weight:900;line-height:1.2}header p{font-size:14px;color:#d2d2cc;flex:1 1 180px;margin-left:8px}
+header a{color:#fff;border:1px solid #6b6b66;min-height:44px;padding:0 14px;border-radius:4px;font-size:15px;text-decoration:none;display:inline-flex;align-items:center}
+main{display:grid;grid-template-columns:minmax(0,1fr)}
+#panel{padding:18px 20px 26px;display:grid;gap:14px;align-content:start}
+#panel h2{font-size:22px;font-weight:900;line-height:1.2}
+label{display:grid;gap:4px;font-size:14px;font-weight:500;align-content:start}
+.r2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+input:not([type=file]):not([type=checkbox]),select,textarea{width:100%;min-height:44px;background:var(--fld);border:0;border-bottom:2px solid var(--ink);border-radius:3px 3px 0 0;padding:6px 10px;font-size:16px}
+input[aria-invalid=true]{border-color:var(--m)!important}
+.file{background:var(--ink);color:var(--bg);border-radius:4px;min-height:60px;padding:8px 14px;font-size:18px;font-weight:700;display:flex;align-items:center;justify-content:center;cursor:pointer;text-align:center}
+.file:focus-within{outline:3px solid var(--c);outline-offset:2px}.file input{position:absolute;opacity:0;width:1px;height:1px}
+#fname{font-size:14px;color:var(--mut);overflow-wrap:anywhere}#fname b{color:var(--ink);display:block;font-size:15px}
+.txt{background:none;border:0;padding:0;min-height:44px;text-decoration:underline;text-underline-offset:4px;font-size:15px;text-align:left}
+details{border-top:1px solid var(--line)}summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700;font-size:16px}summary::before{content:"+";width:22px;font-size:20px}details[open] summary::before{content:"−"}details>div{display:grid;gap:12px;padding-bottom:8px}
+#desk{background:var(--st);color:var(--k);display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;height:min(86vh,680px);position:relative}
+.bar{display:flex;align-items:center;gap:8px 12px;padding:10px 16px;flex-wrap:wrap}
+.bar b{font-size:20px;font-weight:900;white-space:nowrap}.sp{flex:1}
+.dark{background:var(--k);color:#fff;border:0;border-radius:4px;min-width:44px;min-height:44px;padding:0 12px;font-size:16px}
+.seg{display:flex;background:#fff;border-radius:4px;padding:3px}.seg button{border:0;background:none;color:var(--k);min-height:38px;padding:0 14px;border-radius:3px;font-size:15px}.seg [aria-pressed=true]{background:var(--k);color:#fff;font-weight:700}
+#inks{display:flex;gap:6px;flex-wrap:wrap}#inks button{min-width:44px;height:44px;border-radius:22px;border:3px solid var(--k);font-weight:700;font-size:16px;color:var(--k);padding:0 8px;background:#fff}
+#inks [aria-pressed=true]{background:var(--ic);color:var(--it)}#inks [aria-pressed=false]{border-color:var(--k);border-style:dashed}
+#heat{display:flex;align-items:center;gap:8px;font-size:14px}#heat i{display:block;width:90px;height:14px;background:linear-gradient(90deg,#fff,#ffe98a 40%,#e9a13b 80%,#7a4a12 100%)}#heat u{width:26px;height:14px;background:var(--m);display:block}
+#vw{position:relative;min-height:0}#zoom{position:absolute;right:14px;bottom:12px;display:grid;gap:6px;justify-items:stretch}
+#view{height:100%;overflow:auto;display:grid;place-items:center;padding:6px 18px 14px}
+#sheet{position:relative;flex:none;box-shadow:0 2px 0 #0002,0 12px 28px #0004;background:#fff}
+#sheet canvas{display:block;width:100%;height:100%}#sheet svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;touch-action:pan-x pan-y}
+#zoom [aria-pressed=true]{background:var(--m)}
+#sheet.draw svg{cursor:crosshair;touch-action:none}
+#sheet .bx{fill:#d6006f1f;stroke:var(--m);cursor:pointer}#sheet .adv .bx{fill:#0091c81a;stroke:#0079a8}#sheet .on .bx{fill:#ffd8004d;stroke-width:3.4px}
+#sheet .tg{fill:var(--m)}#sheet .adv .tg{fill:#0079a8}#sheet .tn{fill:#fff;font-weight:700;text-anchor:middle;dominant-baseline:central}
+#sheet .g{cursor:pointer}#sheet rect,#sheet path{vector-effect:non-scaling-stroke}
+#meter{background:var(--k);color:#fff;display:flex;gap:4px 18px;padding:9px 16px;font-size:15px;flex-wrap:wrap;min-height:42px;align-items:center}#meter b{font-size:17px}#meter .hot{color:#ff8cc6}#meter span{white-space:nowrap}
+#strip{display:flex;gap:10px;overflow-x:auto;background:#0003;padding:10px 16px}
+#strip button{flex:none;border:0;background:none;padding:0;color:var(--k);font-size:14px;font-weight:700;display:grid;gap:3px;justify-items:center;position:relative}
+#strip .th{height:78px;background:#fff;display:block;outline:3px solid transparent}#strip div.th{width:54px;opacity:.5}#strip [aria-current=true] .th{outline-color:var(--y)}#strip [aria-current=true]{text-decoration:underline;text-underline-offset:3px}
+#strip em{position:absolute;top:-5px;right:-7px;min-width:22px;height:22px;border-radius:11px;background:var(--m);color:#fff;font-style:normal;font-size:13px;line-height:22px;padding:0 5px;z-index:1}#strip em.a{background:#006a93}
+#res{display:grid;align-content:start}
+#sum{background:var(--m);color:#fff;padding:16px 20px 18px;display:grid;gap:10px}#sum.ok{background:#0079a8}
+#sum h2{font-size:17px;font-weight:700}#big{display:flex;align-items:baseline;gap:4px 10px;flex-wrap:wrap;font-weight:700;font-size:18px}#big strong{font-size:58px;line-height:1;font-weight:700}
+#sum .go{background:#fff;color:var(--k);border:0;border-radius:4px;min-height:52px;font-size:18px;font-weight:700}#sum .more{display:grid;grid-template-columns:1fr 1fr;gap:8px}#sum .more button{background:none;border:1px solid #fff;color:#fff;border-radius:4px;min-height:44px;font-size:15px;padding:0 6px}
+#sum p{font-size:15px}#prog{height:6px;background:#fff4;}#prog i{display:block;height:6px;background:#fff;width:0}
+#rules{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-bottom:1px solid var(--line)}
+#rules button{border:0;border-top:1px solid var(--line);background:none;display:flex;justify-content:space-between;align-items:center;gap:6px;min-height:44px;padding:0 14px 0 20px;font-size:15px;text-align:left}#rules button:nth-child(even){border-left:1px solid var(--line);padding-left:14px}
+#rules span{color:var(--mut);font-size:14px}#rules b{color:var(--m);font-size:18px}:root[data-theme=dark] #rules b{color:#ff6db4}#rules .a{color:var(--c2)}#rules [aria-pressed=true]{background:var(--ink);color:var(--bg)}#rules [aria-pressed=true] *{color:inherit!important}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) #rules b:not(.a){color:#ff6db4}}
+#list{display:grid}#list h3{font-size:16px;font-weight:900;padding:16px 20px 6px;display:flex;justify-content:space-between}
+.is{display:grid;grid-template-columns:34px minmax(0,1fr) 34px;gap:2px 10px;padding:10px 14px 12px 20px;border-top:1px solid var(--line);cursor:pointer;align-items:start}
+.is[aria-current=true]{background:light-dark(#fff6bf,#3b3510)}.is .n{width:30px;height:30px;border-radius:50%;border:0;background:var(--m);color:#fff;font-weight:700;font-size:15px;padding:0}.is.adv .n{background:#006a93}.is.off{opacity:.5}.is.off .n{background:var(--mut)}
+.is h4{margin:0;font-size:17px;font-weight:700;line-height:1.4}.is p{font-size:15px;color:var(--mut);overflow-wrap:anywhere}.is .fx{color:var(--ink);margin-top:3px}
+.is input{width:22px;height:22px;accent-color:var(--m);margin:4px}
+#none{padding:22px 20px;font-size:16px}
+#info{padding:14px 20px 26px;border-top:1px solid var(--line);font-size:15px;color:var(--mut);display:grid;gap:4px}#info b{color:var(--ink);font-weight:500}
+#drop{position:fixed;inset:0;background:#d6006fe6;color:#fff;display:grid;place-items:center;font-size:32px;font-weight:900;z-index:9;pointer-events:none}
+dialog{border:0;padding:22px;width:min(460px,92vw);background:var(--bg);color:var(--ink);border-radius:4px}dialog::backdrop{background:#000a}dialog h2{font-size:22px;font-weight:900;margin-bottom:12px}dialog form{display:grid;gap:12px}dialog .r2 button{min-height:48px;border-radius:4px;border:1px solid var(--ink);background:none}dialog .r2 .y{background:var(--m);border-color:var(--m);color:#fff;font-weight:700}
+@media(min-width:760px){#panel{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 28px}#panel>h2,#panel>details,#panel>.w{grid-column:1/-1}#rules{grid-template-columns:repeat(3,minmax(0,1fr))}#rules button:nth-child(n){border-left:1px solid var(--line);padding-left:14px}}
+@media(min-width:1180px){main{grid-template-columns:292px minmax(0,1fr) 384px;height:max(640px,calc(100vh - 69px))}#panel{grid-template-columns:minmax(0,1fr);overflow-y:auto}#desk{height:100%;min-height:0}#res{overflow-y:auto}#rules{grid-template-columns:repeat(2,minmax(0,1fr))}#rules button:nth-child(odd){border-left:0;padding-left:20px}}
+@media(max-width:1179px){#desk{order:-2}#res{order:-1}}
+@media(max-width:759px){h1{font-size:21px}header p{flex-basis:100%;order:9;margin:0}header a{padding:0 10px;font-size:14px}.bar{padding:8px 12px}#view{padding:4px 10px 10px}#strip .th{height:58px}#strip div.th{width:40px}#desk{height:min(88vh,620px)}.seg button{padding:0 10px}}
+</style>
+<style id="gca-mobile">#gca-load{position:fixed;z-index:99999;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));margin:auto;max-width:460px;padding:12px 16px;border-radius:10px;background:#17191c;color:#fff;font:15px/1.6 system-ui,"Noto Sans TC",sans-serif;box-shadow:0 6px 24px #0005;text-align:center}#gca-load button{margin-left:12px;min-height:40px;padding:0 14px;border:0;border-radius:7px;background:#fff;color:#17191c;font:inherit;font-weight:700}@media print{#gca-load{display:none}}
+@media (max-width:820px),(pointer:coarse){
+button.lk,button.lnk,.seg>button,.tg>button,ul.pl button.b,.pick>button{min-height:44px!important}
+button.lk,button.lnk{min-width:40px!important}
+label.chk{min-height:44px!important}
+input[type=range]{min-height:44px!important;touch-action:pan-y}
+td>input[type=checkbox],li>input[type=checkbox],.rw>input[type=checkbox]{width:28px!important;height:28px!important;margin:7px!important;flex:none}
+details>summary{padding-block:10px!important}
+ul.src>li>a,ul.ck>li>a,.chk>a{display:inline-block!important;padding-block:10px!important}
+}</style>
+</head>
+<body>
+<header><h1>圖文系印前檢查</h1><p>國立臺灣藝術大學 圖文傳播藝術學系</p><a href="../../1_印前與設計/刀模產生器/" target="_blank" rel="noopener">套刀模</a><a href="../../2_接單與生產/拼版與報價系統/" target="_blank" rel="noopener">拼版與報價</a></header>
+<main>
+<section id="panel" aria-label="稿件與工單">
+<h2>稿件與工單</h2>
+<div class="w"><label class="file">選擇稿件 PDF<input id="file" type="file" accept=".pdf,.ai,application/pdf"></label></div>
+<div class="w" id="fname" role="status"></div>
+<label for="j-client">客戶<input id="j-client" autocomplete="off"></label>
+<label for="j-name">案名<input id="j-name" autocomplete="off"></label>
+<label for="j-size">成品尺寸<select id="j-size"></select></label>
+<div class="r2" id="wh"><label for="j-w">寬 mm<input id="j-w" inputmode="decimal"></label><label for="j-h">高 mm<input id="j-h" inputmode="decimal"></label></div>
+<label for="j-paper">紙張<select id="j-paper"></select></label>
+<label for="j-bind">裝訂<select id="j-bind"><option value="none">單張、折頁</option><option value="saddle">騎馬釘</option><option value="perfect">膠裝、精裝</option></select></label>
+<label for="j-spots">允許的特別色<input id="j-spots" autocomplete="off" placeholder="四色印刷請留白"></label>
+<details id="std"><summary>檢查標準</summary><div>
+<div class="r2"><label for="j-bleed">出血 mm<input id="j-bleed" inputmode="decimal"></label><label for="j-safe">安全距離 mm<input id="j-safe" inputmode="decimal"></label></div>
+<div class="r2"><label for="j-ppi">最低解析度 ppi<input id="j-ppi" inputmode="decimal"></label><label for="j-tac">總墨量上限 %<input id="j-tac" inputmode="decimal"></label></div>
+<div class="r2"><label for="j-text">最小文字 pt<input id="j-text" inputmode="decimal"></label><label for="j-rev">最小反白字 pt<input id="j-rev" inputmode="decimal"></label></div>
+<div class="r2"><label for="j-line">最細線條 pt<input id="j-line" inputmode="decimal"></label></div>
+<button class="txt" id="reset" type="button">恢復預設標準</button></div></details>
+<details id="who"><summary>通知單資料</summary><div><label for="j-from">寄件單位與聯絡方式<input id="j-from" autocomplete="off"></label><label for="j-due">希望回稿日期<input id="j-due" type="date"></label></div></details>
+<div class="w"><button class="txt" id="demo" type="button">載入示範稿</button></div>
+</section>
+<section id="desk" aria-label="看稿台">
+<div class="bar"><button class="dark" id="prev" type="button" aria-label="上一頁">‹</button><b id="pno">—</b><button class="dark" id="next" type="button" aria-label="下一頁">›</button><div class="seg" id="mode"><button type="button" data-m="art" aria-pressed="true">原稿</button><button type="button" data-m="sep" aria-pressed="false">分色</button><button type="button" data-m="tac" aria-pressed="false">墨量</button></div><div id="inks" hidden></div><div id="heat" hidden><span>0</span><i></i><span id="lim"></span><u></u><span>超標</span></div></div>
+<div id="vw"><div id="view"><div id="sheet"><canvas id="cv"></canvas><svg id="ov" role="img" aria-label="問題標示"></svg></div></div><div id="zoom"><button class="dark" id="mark" type="button" aria-pressed="false">加註</button><button class="dark" id="zin" type="button" aria-label="放大">＋</button><button class="dark" id="zout" type="button" aria-label="縮小">−</button><button class="dark" id="fit" type="button">全頁</button></div></div>
+<div id="meter"></div>
+<div id="strip"></div>
+</section>
+<section id="res" aria-label="檢查結果">
+<div id="sum"><h2 id="vt">檢查結果</h2><div id="big"></div><div id="prog"><i></i></div><button class="go" id="dln" type="button" disabled>下載修改通知 PDF</button><div class="more"><button id="copy" type="button" disabled>複製文字版</button><button id="dla" type="button" disabled>下載標註稿件</button></div><p id="say" role="status"></p></div>
+<div id="rules"></div><div id="list"></div><div id="info"></div>
+</section>
+</main>
+<div id="drop" hidden>放開即可開始檢查</div>
+<dialog id="dlg"><h2>加註修改意見</h2><form method="dialog" id="nf"><label for="nt">要請客戶修改的內容<textarea id="nt" rows="3" placeholder="例：「載止」應為「截止」"></textarea></label><div class="r2"><button value="no" type="button" id="nx">取消</button><button class="y" value="ok" type="submit">加入清單</button></div></form></dialog>
+<script type="application/octet-stream" id="glyphs"></script>
+<script src="../../lib/pdf-lib-45ad811f.js"></script>
+<script src="../../lib/pdfjs-3a9b23d2.js"></script>
+
+
+
+<script>{
+/* ===== 檢查規則：輸入掃描結果與工單，輸出問題清單 ===== */
+const MM = 72 / 25.4;
+const PAPERS = [['coated', '銅版、雪銅', 320, 300], ['uncoated', '模造、道林', 280, 300], ['news', '新聞紙', 240, 200], ['digital', '數位印刷', 280, 300]];
+const SIZES = { auto: ['依稿件', 0, 0], a4: ['A4', 210, 297], a5: ['A5', 148, 210], a3: ['A3', 297, 420], b5: ['B5（16 開）', 182, 257], dm: ['DM 三折 A4 橫', 297, 210], card: ['名片', 90, 54], post: ['明信片', 100, 148], custom: ['自訂', 0, 0] };
+const JOB0 = { client: '', name: '', from: '', due: '', size: 'auto', w: 210, h: 297, bleed: 3, safe: 5, paper: 'coated', tac: 320, ppi: 250, line: .25, text: 6, rev: 7, bind: 'none', spots: '' };
+const RULES = {
+  size: ['成品尺寸', '把文件尺寸改成工單的成品尺寸，內容依新版面調整後重新輸出，寬高比例維持原樣。'],
+  bleed: ['出血', '把底色或圖片往外拉，超出裁切線 3 mm（或工單指定的出血），輸出 PDF 時勾選「使用文件出血設定」。'],
+  safe: ['安全距離', '把文字與標誌往內移，離裁切線至少保留工單指定的距離。'],
+  ppi: ['圖片解析度', '換上原始大圖重新置入，或把圖片縮小使用。以軟體插點放大只會讓檔案變大，細節維持原樣。'],
+  rgb: ['色彩模式', '把圖片與色塊轉成 CMYK：Photoshop「編輯 > 轉換為描述檔」；Illustrator「檔案 > 文件色彩模式 > CMYK」。轉換後再確認一次顏色。'],
+  spot: ['特別色', '四色印刷請在色票面板把特別色改為 CMYK 印刷色；確實要加印特別色，請告知色號，我們另外報價製版。'],
+  rich: ['黑字用色', '把黑色文字改成 C0 M0 Y0 K100。Illustrator 可用「選取 > 相同 > 填色顏色」一次改完。'],
+  tac: ['總墨量', '降低深色的 CMY 用量，大面積黑底可用 C60 M40 Y40 K100；圖片請以目標紙張的描述檔重新轉換。'],
+  over: ['疊印', '選取白色物件，在「屬性」面板取消「疊印填色」；黑色小字則維持疊印。'],
+  line: ['線條粗細', '線條改為 0.25 pt 以上；反白線條與套色線條建議 0.5 pt 以上。'],
+  small: ['文字大小', '放大文字，或把反白小字改成較粗的字重。'],
+  font: ['字型', '輸出 PDF 時嵌入全部字型，或在交稿檔案把文字建立外框。'],
+  pages: ['頁數', '增減頁數，讓總頁數符合裝訂方式。'],
+  extra: ['註解與圖層', '移除 PDF 註解與表單欄位，並確認隱藏圖層是否需要印出。'],
+  word: ['文字提醒', '請對照原稿確認後修改。'],
+  note: ['人工加註', ''],
+};
+const ORDER = Object.keys(RULES);
+const r1 = v => String(+v.toFixed(1)), pc = v => Math.round(v * 100), inkStr = c => c.p.map((v, i) => 'CMYK'[i] + pc(v)).join(' ') + (c.s ? Object.keys(c.s).map(k => ` ${k} ${pc(c.s[k])}%`).join('') : '');
+const tot = c => c ? c.p[0] + c.p[1] + c.p[2] + c.p[3] + (c.s ? Object.entries(c.s).reduce((a, [k, v]) => a + (k === 'All' ? 0 : v), 0) : 0) : 1;
+const SIDE = ['左', '下', '右', '上'], sideName = (i, rot) => SIDE[[0, 1, 2, 3].map(k => (k + { 0: 0, 90: 3, 180: 2, 270: 1 }[rot]) % 4)[i]];
+const inter = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1], uni = (a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])];
+const TECH = /cut|crease|die|bleed|safe|glue|perf|varnish|spot ?uv|foil|emboss|white|刀|壓線|摺線|軋|燙|上光|打凸|白墨|出血/i;
+
+/* 每頁的成品框：有 TrimBox 用 TrimBox，沒有就依工單尺寸置中推算 */
+function frames(doc, job) {
+  const wh = SIZES[job.size][1] ? SIZES[job.size].slice(1) : job.size === 'custom' ? [job.w, job.h] : null, cnt = {};
+  const out = doc.pages.map(p => { const u = MM / p.uu, m = p.crop, has = !!p.trim && (Math.abs(p.trim[0] - m[0]) + Math.abs(p.trim[1] - m[1]) + Math.abs(p.trim[2] - m[2]) + Math.abs(p.trim[3] - m[3]) > .5 || p.trim && !!p.bleed); let t = p.trim || m, guess = false; if (!has && wh) { const s = p.rot % 180 ? [wh[1], wh[0]] : wh, W = s[0] * u, H = s[1] * u, w = m[2] - m[0], h = m[3] - m[1]; if (w > W + 1 && h > H + 1 && w < W + 60 * u && h < H + 60 * u) { t = [m[0] + (w - W) / 2, m[1] + (h - H) / 2, m[0] + (w + W) / 2, m[1] + (h + H) / 2]; guess = true; } } const sw = p.rot % 180, w = (t[2] - t[0]) / u, h = (t[3] - t[1]) / u; return { t, guess, u, w: sw ? h : w, h: sw ? w : h, media: p.media, rot: p.rot, uu: p.uu }; });
+  for (const f of out) { const k = Math.round(f.w) + 'x' + Math.round(f.h); cnt[k] = (cnt[k] || 0) + 1; } const top = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0]; const base = out.find(f => Math.round(f.w) + 'x' + Math.round(f.h) === (top || [])[0]);
+  return { list: out, want: wh || (base ? [+base.w.toFixed(1), +base.h.toFixed(1)] : [210, 297]) };
+}
+/* 同一行的文字併成一段 */
+function lines(marks) {
+  const T = marks.filter(m => m.t === 'text' && !m.vert).map(m => ({ m, y: Math.round(m.base[1] * 2) / 2 })).sort((a, b) => b.y - a.y || a.m.b[0] - b.m.b[0]), out = []; let c = null;
+  for (const { m, y } of T) { if (c && c.y === y && m.b[0] - c.b[2] < m.size * 1.5) { c.u += m.u; c.b = uni(c.b, m.b); c.ms.push(m); } else out.push(c = { y, u: m.u, b: [...m.b], ms: [m] }); } return out;
+}
+const quote = s => { s = s.trim(); return s ? `「${s.length > 16 ? s.slice(0, 16) + '…' : s}」` : ''; };
+
+function evaluate(doc, data, job) {
+  const F = frames(doc, job), out = [], push = (rule, level, page, title, ev, boxes, fix) => out.push({ id: `${rule}|${page}|${title}`, rule, level, page, title, ev, boxes: (boxes || []).slice(0, 24), fix: fix || RULES[rule][1] }), okSpot = job.spots.split(/[,，、\n]/).map(s => s.trim().toLowerCase()).filter(Boolean);
+  /* 整份文件 */
+  const np = doc.pages.length; if (job.bind === 'saddle' && np % 4) push('pages', 'err', 0, '騎馬釘總頁數需為 4 的倍數', `目前 ${np} 頁，需補 ${4 - np % 4} 頁或減 ${np % 4} 頁`); else if (job.bind === 'perfect' && np % 2) push('pages', 'err', 0, '膠裝總頁數需為雙數', `目前 ${np} 頁`);
+  let year = {}; for (const d of data) if (d) { d.lines ||= lines(d.marks); for (const l of d.lines) for (const m of l.u.matchAll(/(20\d\d)\s*[年./-]/g)) year[m[1]] = (year[m[1]] || 0) + 1; } year = +(Object.entries(year).sort((a, b) => b[1] - a[1])[0] || [])[0] || 0;
+  F.list.forEach((f, i) => {
+    const pg = i + 1, d = data[i], P = doc.pages[i], u = f.u, t = f.t, bl = job.bleed * u, full = [t[0] - bl, t[1] - bl, t[2] + bl, t[3] + bl], [ww, wh] = F.want;
+    if (Math.abs(f.w - ww) > .5 || Math.abs(f.h - wh) > .5) { const spread = Math.abs(f.w - ww * 2) < 1 && Math.abs(f.h - wh) < 1, turn = Math.abs(f.w - wh) < .5 && Math.abs(f.h - ww) < .5; push('size', spread || turn ? 'adv' : 'err', pg, spread ? '這一頁是跨頁輸出' : turn ? '頁面方向與工單不同' : '成品尺寸不符', `稿件 ${r1(f.w)} × ${r1(f.h)} mm，工單 ${r1(ww)} × ${r1(wh)} mm`, [t], spread ? '輸出 PDF 時取消「跨頁」，改成單頁輸出。' : turn ? '確認直式或橫式是否正確。' : undefined); }
+    if (P.ann) push('extra', 'adv', pg, 'PDF 內有註解或表單欄位', `共 ${P.ann} 個，印刷時可能被略過或誤印`); if (!d) return;
+    const vis = d.marks.filter(m => inter(m.b, t) || m.t !== 'text' && m.b[0] <= t[2] && m.b[2] >= t[0] && m.b[1] <= t[3] && m.b[3] >= t[1]), white = m => m.t !== 'img' && m.col && !m.col.any && tot(m.col) < .02, tech = m => m.col && m.col.s && Object.keys(m.col.s).some(k => TECH.test(k)), solid = vis.filter(m => !white(m) && !tech(m));
+    /* 出血 */
+    const room = [t[0] - P.media[0], t[1] - P.media[1], P.media[2] - t[2], P.media[3] - t[3]], short = [[], [], [], []], tol = .5 * u, lack = [];
+    for (const m of solid) { if (m.t === 'text' || m.a < .05) continue; for (let s = 0; s < 4; s++) { const o = s < 2 ? t[s] - m.b[s] : m.b[s] - t[s]; if (o < -tol || o > bl - .1 * u) continue; if (m.t === 'line' && m.w > (m.b[2 + (s & 1 ? 1 : 0)] - m.b[s & 1 ? 1 : 0]) * .9 && o > .4 * u) continue; short[s].push([m, o]); } }
+    for (let s = 0; s < 4; s++) { const ax = s & 1, q = 1 - ax; for (const [m, o] of short[s]) { const e = m.b[s], next = solid.some(k => k !== m && k.t !== 'text' && Math.abs((s < 2 ? k.b[s + 2] : k.b[s - 2]) - e) < .25 * u && (s < 2 ? t[s] - k.b[s] : k.b[s] - t[s]) >= bl - .2 * u && k.b[q] <= m.b[q] + 1 && k.b[q + 2] >= m.b[q + 2] - 1); if (next) continue; const same = m.col && !m.col.any && solid.some(k => k !== m && k.t === 'fill' && k.col && !k.col.any && inkStr(k.col) === inkStr(m.col) && (s < 2 ? t[s] - k.b[s] : k.b[s] - t[s]) >= bl - .2 * u && k.b[q] <= m.b[q] + 1 && k.b[q + 2] >= m.b[q + 2] - 1); if (!same) lack.push([m, s, Math.max(0, o / u)]); } }
+    if (lack.length) { const by = {}; for (const [m, s, o] of lack) { by[s] = Math.min(by[s] === undefined ? 99 : by[s], o); } const small = room.some((r, s) => by[s] !== undefined && r < bl - .2 * u), what = lack.some(x => x[0].t === 'img') ? '圖片' : '底色或圖形', bx = [...new Set(lack.map(x => x[0]))].map(m => cut(m.b, full)); push('bleed', 'err', pg, small && Object.keys(by).every(s => room[s] < .2 * u) ? '頁面沒有做出血' : `${what}的出血不足`, Object.entries(by).map(([s, o]) => `${sideName(+s, f.rot)}側出血 ${r1(o)} mm`).join('、') + `，需要 ${r1(job.bleed)} mm`, bx); }
+    d.lackSides = new Set(lack.map(x => x[1]));
+    /* 安全距離 */
+    const sf = job.safe * u, near = [], outl = []; for (const m of vis) { const lim = m.t === 'text', tiny = m.t === 'fill' && m.n > 9 && m.b[3] - m.b[1] < 8 * u && m.b[2] - m.b[0] < 60 * u; if (!lim && !tiny || tech(m)) continue; const g = Math.min(m.b[0] - t[0], m.b[1] - t[1], t[2] - m.b[2], t[3] - m.b[3]); if (g < sf - .1 * u && (lim || g > 0)) (lim ? near : outl).push([m, g / u]); }
+    if (near.length) { const g = Math.min(...near.map(x => x[1])), ln = d.lines.find(l => l.ms.includes(near.find(x => x[1] === g)[0])); push('safe', 'err', pg, g < 0 ? '文字超出裁切線' : '文字離裁切線太近', `${ln ? quote(ln.u) : ''}${g < 0 ? `超出裁切線 ${r1(-g)} mm` : `離裁切線 ${r1(g)} mm`}，需要至少 ${r1(job.safe)} mm`, merge(near.map(x => x[0].b))); }
+    if (outl.length > 2) push('safe', 'adv', pg, '細小圖形靠近裁切線', `最近處 ${r1(Math.min(...outl.map(x => x[1])))} mm，可能是轉外框的文字`, merge(outl.map(x => x[0].b)));
+    /* 影像 */
+    const im = vis.filter(m => m.t === 'img' && (m.b[2] - m.b[0]) > 3 * u && (m.b[3] - m.b[1]) > 3 * u && isFinite(m.ppi)), pp = m => m.ppi * f.uu ** -1, low = im.filter(m => m.bpc > 1 && pp(m) < job.ppi - 1), bit = im.filter(m => m.bpc === 1 && pp(m) < 600), ir = im.filter(m => m.kind === 'rgb' || m.kind === 'lab');
+    if (low.length) { const w = low.reduce((a, b) => a.ppi < b.ppi ? a : b), nd = [w.w * job.ppi / pp(w), w.h * job.ppi / pp(w)].map(Math.ceil); push('ppi', 'err', pg, low.length > 1 ? `${low.length} 張圖片解析度不足` : '圖片解析度不足', `有效解析度 ${Math.round(pp(w))} ppi，需要 ${job.ppi} ppi。目前 ${w.w} × ${w.h} 像素，此尺寸需約 ${nd[0]} × ${nd[1]} 像素`, low.map(m => m.b)); }
+    if (bit.length) push('ppi', 'adv', pg, '黑白線條稿解析度偏低', `${Math.round(Math.min(...bit.map(pp)))} ppi，線條稿建議 600 ppi 以上`, bit.map(m => m.b));
+    if (ir.length) push('rgb', 'err', pg, `${ir.length} 張圖片是 ${ir[0].kind === 'lab' ? 'Lab' : 'RGB'} 模式`, '印刷使用 CMYK 四色，直接轉換時鮮豔的藍、綠、橘會變暗', ir.map(m => m.b));
+    /* 文字、向量用色 */
+    const tx = vis.filter(m => m.t === 'text'), dark = c => c && c.kind !== 'rgb' && !c.any && (Math.min(c.p[0], c.p[1], c.p[2]) >= .2 && c.p[3] >= .5 || Math.min(c.p[0], c.p[1], c.p[2]) >= .6), rk = c => c && c.v && Math.max(...c.v) < .22, richT = tx.filter(m => m.size * f.uu < 18 && (dark(m.col) || rk(m.col)));
+    if (richT.length) { const l = d.lines.find(q => q.ms.includes(richT[0])), c = richT[0].col; push('rich', 'err', pg, c.v ? '黑字是 RGB 黑' : '黑字用了四色黑', `${l ? quote(l.u) : ''}用色 ${c.v ? 'RGB ' + c.v.map(v => Math.round(v * 255)).join(' ') : inkStr(c)}，四塊版稍有套印偏差，字就會模糊`, merge(richT.map(m => m.b))); }
+    const richO = vis.filter(m => m.t === 'fill' && m.n > 9 && (dark(m.col) || rk(m.col)) && m.b[3] - m.b[1] < 5 * u); if (richO.length > 4) push('rich', 'err', pg, '細小圖形用了四色黑', `${richO.length} 個，用色 ${richO[0].col.v ? 'RGB 黑' : inkStr(richO[0].col)}，很可能是轉外框的黑字`, merge(richO.map(m => m.b)));
+    const vr = vis.filter(m => m.t !== 'img' && m.col && (m.col.kind === 'rgb' || m.col.kind === 'lab') && !white(m) && !richT.includes(m) && !richO.includes(m)); if (vr.length) push('rgb', 'err', pg, '文字或圖形是 RGB 模式', `共 ${vr.length} 個物件${vr[0].col.v ? `，例如 RGB ${vr[0].col.v.map(v => Math.round(v * 255)).join(' ')}` : ''}`, merge(vr.map(m => cut(m.b, full))));
+    /* 特別色 */
+    const sp = {}; for (const m of vis) for (const k of m.t === 'img' && !m.mask ? m.spots || [] : m.col && m.col.s ? Object.keys(m.col.s) : []) if (k !== 'All') (sp[k] ||= []).push(m.b);
+    const te = Object.keys(sp).filter(k => TECH.test(k) && !okSpot.includes(k.toLowerCase())); for (const k in sp) if (!te.includes(k) && !okSpot.includes(k.toLowerCase())) push('spot', 'err', pg, `使用了特別色「${k}」`, '工單是四色印刷，這個顏色會多出一塊版', merge(sp[k].map(b => cut(b, full))));
+    if (te.length) push('spot', 'adv', pg, '含有刀線或加工用專色', te.join('、'), merge(te.flatMap(k => sp[k]).map(b => cut(b, full))), '確認這些圖層是刀模、燙金或上光用途，並設為疊印、另外輸出。');
+    /* 疊印 */
+    const wo = vis.filter(m => m.o && m.t !== 'img' && white(m)), hard = wo.filter(m => m.o === 2 || m.col.kind === 'sep'); if (wo.length) { const m = (hard[0] || wo[0]), l = m.t === 'text' && d.lines.find(q => q.ms.includes(m)); push('over', hard.length ? 'err' : 'adv', pg, `白色${m.t === 'text' ? '文字' : '物件'}設成疊印`, `${l ? quote(l.u) : ''}${hard.length ? '白色疊印等於沒有印，上機後會消失' : '部分輸出設備會讓它消失'}`, merge(wo.map(m => m.b))); }
+    const under = m => { const x = (m.b[0] + m.b[2]) / 2, y = (m.b[1] + m.b[3]) / 2, ix = d.marks.indexOf(m); for (let k = ix - 1; k >= 0; k--) { const q = d.marks[k]; if (q.t === 'text' || q.t === 'line') continue; if (q.b[0] <= x && q.b[2] >= x && q.b[1] <= y && q.b[3] >= y) return q.t === 'img' || q.t === 'sh' ? q : tot(q.col) - q.col.p[3] > .1 ? q : null; } return null; };
+    const kt = tx.filter(m => m.col.p[3] > .95 && m.col.p[0] + m.col.p[1] + m.col.p[2] < .01 && m.size * f.uu <= 14 && !m.o && !m.col.v).filter((m, j) => j < 400 && under(m)); if (kt.length) push('over', 'adv', pg, '彩色底上的黑色小字沒有疊印', `${kt.length} 段文字會挖空底色，套印稍偏時字邊會露白`, merge(kt.map(m => m.b)), '在「屬性」面板勾選「疊印填色」；InDesign 預設黑色會疊印。多數印刷廠 RIP 也會自動處理。');
+    const co = vis.filter(m => m.o && (m.t === 'fill' || m.t === 'text') && !white(m) && !tech(m) && m.col && !m.col.any && !(m.col.s && m.col.s.All) && tot(m.col) - m.col.p[3] > .05 && under(m)); if (co.length) push('over', 'adv', pg, '彩色物件設成疊印', `用色 ${inkStr(co[0].col)}，會和底色混成另一個顏色`, merge(co.map(m => cut(m.b, full))));
+    /* 細線、小字 */
+    const hl = vis.filter(m => (m.t === 'line' && m.w * f.uu < job.line - .01 && !tech(m) && !white(m)) || (m.t === 'fill' && !white(m) && m.n === 4 && Math.min(m.b[2] - m.b[0], m.b[3] - m.b[1]) * f.uu < job.line - .01 && Math.max(m.b[2] - m.b[0], m.b[3] - m.b[1]) > 3)); if (hl.length) push('line', 'err', pg, '線條太細', `最細 ${+Math.min(...hl.map(m => m.t === 'line' ? m.w * f.uu : Math.min(m.b[2] - m.b[0], m.b[3] - m.b[1]) * f.uu)).toFixed(2)} pt，需要 ${job.line} pt 以上，共 ${hl.length} 條`, merge(hl.map(m => [m.b[0], m.b[1] - 1, m.b[2], m.b[3] + 1])));
+    const st = tx.filter(m => m.size * f.uu < job.text - .05), rv = tx.filter(m => tot(m.col) < .06 && m.size * f.uu < job.rev - .05 && !st.includes(m)); if (st.length) { const m = st.reduce((a, b) => a.size < b.size ? a : b), l = d.lines.find(q => q.ms.includes(m)); push('small', 'err', pg, '文字太小', `${l ? quote(l.u) : ''}${r1(m.size * f.uu)} pt，需要 ${job.text} pt 以上`, merge(st.map(m => m.b))); } if (rv.length) { const l = d.lines.find(q => q.ms.includes(rv[0])); push('small', 'err', pg, '反白字太小', `${l ? quote(l.u) : ''}${r1(rv[0].size * f.uu)} pt，反白字需要 ${job.rev} pt 以上，否則容易糊掉`, merge(rv.map(m => m.b))); }
+    /* 字型 */
+    const nf = d.fonts.filter(q => !q.emb); if (nf.length) { const ns = new Set(nf.map(q => q.name)), b = tx.filter(m => ns.has(m.f)); if (b.length) push('font', 'err', pg, '字型沒有嵌入', `${[...ns].map(s => s.replace(/^[A-Z]{6}\+/, '')).join('、')}，換一台電腦開啟字型會被替換`, merge(b.map(m => m.b))); }
+    /* 總墨量、畫面出血（由分色畫面量測） */
+    if (d.ras) { const T = tacAreas(d.ras, job.tac, full); if (T) { const big = [...vis].reverse().find(m => m.t === 'fill' && m.col && !m.col.any && tot(m.col) * 100 > job.tac && m.b[0] <= T.at[0] && m.b[2] >= T.at[0] && m.b[1] <= T.at[1] && m.b[3] >= T.at[1]); push('tac', 'err', pg, '總墨量超過上限', `最高 ${T.max}%${big ? `（${inkStr(big.col)}）` : ''}，上限 ${job.tac}%，約占版面 ${T.area < 1 ? '不到 1' : Math.round(T.area)}%`, T.boxes); }
+      if (!lack.length) { const e = edge(d.ras, t, bl, u, P.media); if (e.length) push('bleed', 'adv', pg, '畫面在裁切線外變成空白', e.map(q => `${sideName(q.s, f.rot)}側約 ${Math.round(q.len / u)} mm 長`).join('、') + '，請確認是否需要出血', e.map(q => q.b)); }
+      if (d.ras.sum < .0005) push('extra', 'adv', pg, '這一頁是空白頁', '請確認是刻意留白', [t], '刻意留白就維持原樣；若內容遺失，請重新輸出。'); }
+    /* 文字提醒 */
+    for (const l of d.lines) {
+      for (const m of l.u.matchAll(/(?:(20\d\d)\s*[年./-]\s*)?(\d{1,2})\s*[月./-]\s*(\d{1,2})\s*日?\s*[（(]\s*(?:星期|週|周)?\s*([一二三四五六日天])\s*[)）]/g)) { const y = +m[1] || year; if (!y) continue; const q = new Date(y, m[2] - 1, +m[3]); if (q.getMonth() !== m[2] - 1) { push('word', 'err', pg, `日期「${m[2]} 月 ${m[3]} 日」不存在`, quote(l.u), [l.b]); continue; } const w = '日一二三四五六'[q.getDay()]; if (w !== m[4].replace('天', '日')) push('word', 'err', pg, `${+m[2]} 月 ${+m[3]} 日的星期不對`, `稿面寫（${m[4]}），${y} 年這一天是星期${w}`, [l.b]); }
+      for (const m of l.u.matchAll(/([\u4e00-\u9fff]{2})\1/g)) if (!/研究|討論|考慮|運動|休息|學習|參考|整理/.test(m[1])) push('word', 'adv', pg, `「${m[0]}」疑似重複`, quote(l.u.slice(Math.max(0, m.index - 6), m.index + 10)), [l.b]);
+    }
+  });
+  if (doc.layersOff) push('extra', 'adv', 0, 'PDF 內有隱藏圖層', `共 ${doc.layersOff} 個圖層設為不顯示，本次檢查略過隱藏內容`);
+  return out.sort((a, b) => a.page - b.page || (a.level === b.level ? ORDER.indexOf(a.rule) - ORDER.indexOf(b.rule) : a.level === 'err' ? -1 : 1));
+}
+/* 併框：相鄰的框合成一塊，畫面才清楚 */
+function merge(bs) { let a = bs.map(b => [...b]); if (a.length > 600) return [a.reduce(uni)]; for (let go = true; go;) { go = false; for (let i = 0; i < a.length; i++) for (let j = a.length - 1; j > i; j--) { const g = 9, x = a[i], y = a[j]; if (inter([x[0] - g, x[1] - g, x[2] + g, x[3] + g], y)) { a[i] = uni(x, y); a.splice(j, 1); go = true; } } } return a.sort((p, q) => (q[2] - q[0]) * (q[3] - q[1]) - (p[2] - p[0]) * (p[3] - p[1])); }
+const cut = (a, b) => [Math.max(a[0], b[0]), Math.max(a[1], b[1]), Math.min(a[2], b[2]), Math.min(a[3], b[3])];
+
+/* 總墨量：約 1 mm 見方取平均，找出超標區域。ras 以未旋轉的頁面座標存放 */
+function tacAreas(R, lim, full) {
+  if (R.memo && R.memo.k === lim + '|' + full) return R.memo.v; const c = R.cell, hot = []; let max = 0, at = 0, n = 0, all = 0; const val = new Float32Array(R.gw * R.gh);
+  for (let y = 0; y < R.gh; y++) for (let x = 0; x < R.gw; x++) { const X = R.x0 + (x + .5) * c, Y = R.y1 - (y + .5) * c; if (X < full[0] || X > full[2] || Y < full[1] || Y > full[3]) continue; all++; const v = R.tac[y * R.gw + x]; if (v > lim + 1.5) { n++; val[y * R.gw + x] = v; if (v > max) { max = v; at = [X, Y]; } } }
+  let v = null; if (n >= 6) { const seen = new Uint8Array(val.length), bx = []; for (let i = 0; i < val.length; i++) if (val[i] && !seen[i]) { const st = [i]; seen[i] = 1; let x0 = 1e9, x1 = 0, y0 = 1e9, y1 = 0, k = 0; while (st.length) { const p = st.pop(), x = p % R.gw, y = p / R.gw | 0; k++; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); for (const q of [x && p - 1, x < R.gw - 1 && p + 1, p - R.gw, p + R.gw]) if (q > 0 && val[q] && !seen[q]) { seen[q] = 1; st.push(q); } } if (k > 3) bx.push([R.x0 + x0 * c, R.y1 - (y1 + 1) * c, R.x0 + (x1 + 1) * c, R.y1 - y0 * c]); } if (bx.length) v = { max: Math.round(max), at, area: n / all * 100, boxes: merge(bx) }; }
+  R.memo = { k: lim + '|' + full, v }; return v;
+}
+/* 畫面檢查：裁切線內有墨、線外空白，且連續 8 mm 以上 */
+function edge(R, t, bl, u, media) {
+  const c = R.cell, at = (X, Y) => { const x = Math.floor((X - R.x0) / c), y = Math.floor((R.y1 - Y) / c); return x < 0 || y < 0 || x >= R.gw || y >= R.gh ? 0 : R.tac[y * R.gw + x]; }, out = [];
+  for (let s = 0; s < 4; s++) { const ax = s & 1, sg = s < 2 ? -1 : 1, e = t[s], lo = t[1 - ax] + 2 * u, hi = t[3 - ax] - 2 * u; let run = 0, from = 0, best = [0, 0]; if ((s < 2 ? t[s] - media[s] : media[s] - t[s]) < bl * .5) continue; for (let p = lo; p <= hi; p += c) { const g = d => ax ? at(p, e + sg * d) : at(e + sg * d, p), hit = g(-1.6 * c) > 12 && g(-2.6 * c) > 12 && g(Math.min(bl - .6 * c, 2 * u)) < 1; if (hit) { if (!run) from = p; run += c; if (run > best[0]) best = [run, from]; } else run = 0; } if (best[0] > 8 * u) { const a = best[1], b = a + best[0]; out.push({ s, len: best[0], b: ax ? [a, Math.min(e, e + sg * bl), b, Math.max(e, e + sg * bl)] : [Math.min(e, e + sg * bl), a, Math.max(e, e + sg * bl), b] }); } }
+  return out;
+}
+
+/* ===== 內嵌字形：PDF 文字免裝字型、可搜尋複製（Type 3）===== */
+let FONT = null; const F3 = v => String(+(+v).toFixed(3));
+const glyph = c => c === '\u3000' ? [250, ''] : /\s/.test(c) ? [56, ''] : FONT && (FONT[c] || FONT['□']) || [140, ''], textW = (s, z) => [...String(s)].reduce((a, c) => a + glyph(c)[0], 0) * z / 250;
+const GC = new Map();
+function glyphOps(d) {
+  if (GC.has(d)) return GC.get(d); const o = []; let x = 0, y = 0;
+  for (const m of d.matchAll(/([mlqcz])([^mlqcz]*)/g)) { const v = m[2] ? m[2].trim().split(/[ ,]+/).map(Number) : [], q = [], a = x, b = y; for (let i = 0; i < v.length; i += 2) { x += v[i]; y += v[i + 1]; q.push(x, y); } if (m[1] === 'z') o.push('h'); else if (m[1] === 'q') o.push([a + (q[0] - a) * 2 / 3, b + (q[1] - b) * 2 / 3, q[2] + (q[0] - q[2]) * 2 / 3, q[3] + (q[1] - q[3]) * 2 / 3, q[2], q[3]].map(n => +n.toFixed(2)).join(' ') + ' c'); else o.push(q.join(' ') + ' ' + m[1]); }
+  const s = o.join(' '); GC.set(d, s); return s;
+}
+class Typer {
+  constructor(doc) { this.cx = doc.context; this.code = new Map(); }
+  /* 單位 pt；a：0 左、.5 中、1 右 */
+  text(s, x, y, size, color, a = 0) { s = String(s); if (!s) return ''; let o = '', f = -1; for (const ch of s) { if (!this.code.has(ch)) this.code.set(ch, this.code.size); const i = this.code.get(ch), k = Math.floor(i / 220); if (k !== f) { o += `${f < 0 ? '' : '> Tj '}/T${k} ${F3(size)} Tf <`; f = k; } o += (i % 220 + 32).toString(16).padStart(2, '0'); } return `${color} BT ${F3(x - textW(s, size) * a)} ${F3(y)} Td ${o}> Tj ET`; }
+  fonts() {
+    const { PDFName } = PDFLib, N = s => PDFName.of(s), cx = this.cx, all = [...this.code.keys()], out = {}, h2 = v => v.toString(16).padStart(2, '0'), u16 = c => [...Array(c.length).keys()].map(i => c.charCodeAt(i).toString(16).padStart(4, '0')).join('');
+    for (let f = 0; f * 220 < all.length; f++) {
+      const set = all.slice(f * 220, f * 220 + 220), procs = {}, wid = []; set.forEach((c, i) => { const g = glyph(c), d = glyphOps(g[1]); wid.push(g[0]); procs['g' + i] = cx.register(cx.flateStream(`${g[0]} 0 -60 -80 320 260 d1 ${d}${d ? ' f' : ''}`)); });
+      const cm = `/CIDInit /ProcSet findresource begin 12 dict begin begincmap /CMapName /U def /CMapType 2 def 1 begincodespacerange <00> <FF> endcodespacerange\n` + Array.from({ length: Math.ceil(set.length / 100) }, (_, k) => { const p = set.slice(k * 100, k * 100 + 100); return `${p.length} beginbfchar\n${p.map((c, i) => `<${h2(k * 100 + i + 32)}> <${u16(c)}>`).join('\n')}\nendbfchar\n`; }).join('') + 'endcmap CMapName currentdict /CMap defineresource pop end end';
+      out['T' + f] = cx.register(cx.obj({ Type: 'Font', Subtype: 'Type3', FontBBox: [-60, -80, 320, 260], FontMatrix: [.004, 0, 0, .004, 0, 0], CharProcs: procs, Encoding: { Type: 'Encoding', Differences: [32, ...set.map((_, i) => N('g' + i))] }, FirstChar: 32, LastChar: 31 + set.length, Widths: wid, Resources: {}, ToUnicode: cx.register(cx.flateStream(cm)) }));
+    } return out;
+  }
+}
+const wrap = (s, z, w) => { const o = []; for (const ln of String(s).split('\n')) { let b = ''; for (const c of ln.match(/[A-Za-z0-9.,%#/_\-×]+|[\s\S]/g) || []) { if (textW(b + c, z) > w && b && !'，。、；：）」'.includes(c)) { o.push(b); b = ''; if (textW(c, z) > w) { for (const q of c) { if (textW(b + q, z) > w) { o.push(b); b = ''; } b += q; } continue; } } b += c; } o.push(b); } return o; };
+
+/* ===== 示範稿：四頁 A5，在瀏覽器內即時產生，刻意埋入常見問題 ===== */
+async function demoPDF() {
+  const { PDFDocument, PDFName } = PDFLib, doc = await PDFDocument.create(), cx = doc.context, N = s => PDFName.of(s), T = new Typer(doc), W = 154 * MM, H = 216 * MM, n = (...v) => v.map(a => F3(a * MM)).join(' '), pages = [];
+  doc.setTitle('校園印刷週 示範稿'); doc.setCreator('示範稿'); doc.setProducer('pdf-lib');
+  const K = '0 0 0 1 k', Wt = '0 0 0 0 k', t = (s, x, y, z, c = K, a = 0) => T.text(s, x * MM, y * MM, z, c, a), box = (x, y, w, h, c) => `${c} ${n(x, y, w, h)} re f`;
+  const ring = (x, y, r, c) => { const k = r * .5523; return `${c} ${n(x + r, y)} m ${n(x + r, y + k, x + k, y + r, x, y + r)} c ${n(x - k, y + r, x - r, y + k, x - r, y)} c ${n(x - r, y - k, x - k, y - r, x, y - r)} c ${n(x + k, y - r, x + r, y - k, x + r, y)} c f`; };
+  const img = (w, h, cs, f) => { const c = cs === 'DeviceRGB' ? 3 : 4, d = new Uint8Array(w * h * c); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = f(x / w, y / h); for (let i = 0; i < c; i++) d[(y * w + x) * c + i] = v[i] * 255; } return cx.register(cx.flateStream(d, { Type: 'XObject', Subtype: 'Image', Width: w, Height: h, BitsPerComponent: 8, ColorSpace: cs })); };
+  const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), hill = (x, k) => .5 + .06 * k + .07 * Math.sin(x * 5 + k * 2) + .04 * Math.sin(x * 11 + k * 5), land = pal => (x, y) => { if (Math.hypot(x - .72, (y - .28) * .62) < .075) return pal[1]; for (let k = 4; k >= 0; k--) if (y > hill(x, k * 1.5)) return pal[2 + k]; return mix(pal[0], pal[1], y * 1.1 > 1 ? 1 : y * 1.1); };
+  const im1 = img(1500, 930, 'DeviceRGB', land([[.16, .44, .86], [1, .86, .5], [.2, .62, .72], [.12, .5, .6], [.08, .38, .5], [.05, .26, .38], [.03, .16, .26]])), im2 = img(200, 124, 'DeviceCMYK', land([[0, .55, .8, 0], [0, .1, .5, 0], [.1, .7, .7, .1], [.2, .8, .6, .25], [.35, .85, .5, .4], [.5, .8, .4, .55], [.6, .7, .4, .7]]));
+  const add = o => pages.push(o), body = (a, x, y, z, c, lead) => a.map((s, i) => t(s, x, y - i * lead, z, c)).join('\n');
+  /* 封面 */
+  add([`/MU gs`, ring(46, 146, 51, '1 0 0 0 k'), `q ${n(0, 0, 152, 216)} re W n`, ring(112, 128, 50, '0 1 0 0 k'), 'Q', ring(70, 90, 50, '0 0 1 0 k'), '/NO gs', t('校園印刷週', 13, 30, 39), t('三個圓相疊，長出七種顏色', 13.4, 20.5, 12.5), t('2027.4.12（一）－4.16（五）', 13.4, 13, 9.5), ring(131, 28, 12, K), `/OP gs`, t('免費入場', 131, 26.4, 11, Wt, .5), '/NO gs']);
+  /* 內頁一 */
+  add([t('清晨的油墨', 13, 193, 24), `q ${n(128, 0, 0, 79.4, 13, 104)} cm /I1 Do Q`, t('圖 1　海岸線，原檔仍是 RGB', 13, 99, 7.5), body(['平版印刷利用油水互斥的原理，讓圖文區吸附油墨、', '非圖文區保持濕潤。墨與水取得平衡，網點才會乾淨。'], 13, 87, 10.5, K, 6.4), body(['展場備有放大鏡，歡迎靠近紙面，看見青、洋紅、黃、黑', '四種墨點如何排列成一張照片。'], 13, 70, 10.5, '0.75 0.68 0.67 0.9 k', 6.4), `0 0 0 1 K 0.1 w ${n(13, 54)} m ${n(141, 54)} l S`, t('展出地點　圖書館一樓大廳', 13, 45, 10.5), t('2', 13, 12, 9)]);
+  /* 內頁二 */
+  add([box(0, 156, 154, 60, '0.9 0.8 0.75 0.95 k'), t('動手印一張', 13, 178, 28, Wt), t('四堂工作坊，帶走自己的作品', 13.4, 167, 11.5, Wt), ...[['4 月 12 日（一）', '網版印刷帆布袋'], ['4 月 13 日（二）', '活字排版明信片'], ['4 月 14 日（四）', '凹版小品與手工紙'], ['4 月 15 日（四）', '孔版雙色海報']].flatMap(([a, b], i) => [t(a, 13, 137 - i * 14, 11.5), t(b, 62, 137 - i * 14, 11.5), `0 0 0 1 K 0.5 w ${n(13, 131.5 - i * 14)} m ${n(141, 131.5 - i * 14)} l S`]), `q ${n(62, 0, 0, 38.4, 13, 34)} cm /I2 Do Q`, t('圖 2　暮色，學生作品', 80, 66, 7.5), body(['每場 20 人，', '四月一日起線上報名。'], 80, 56, 11.5, K, 7), t('材料費由系學會補助，未成年參加者請由家長陪同。', 80, 37, 4.5), t('3', 141, 12, 9, K, 1)]);
+  /* 封底 */
+  add([box(0, 0, 154, 216, '0 0.12 1 0 k'), '/MU gs', ring(77, 128, 34, '1 0 0 0 k'), ring(77, 128, 17, '0 1 0 0 k'), '/NO gs', `/SP cs 1 scn ${n(0, 62, 154, 9)} re f`, t('靠近一點，看見網點', 77, 44, 19, K, .5), t('主辦　校園印刷週籌備小組（示範資料）', 77, 34, 9, K, .5), t('洽詢　(02) 5550-0127', 77, 27, 9, K, .5)]);
+  const FT = T.fonts(), gs = o => cx.register(cx.obj({ Type: 'ExtGState', ...o })), G = { MU: gs({ BM: 'Multiply', op: false, OP: false }), NO: gs({ BM: 'Normal', op: false, OP: false }), OP: gs({ op: true, OP: true, OPM: 1 }) }, sp = cx.obj([]); sp.push(N('Separation')); sp.push(N('PANTONE 877 C')); sp.push(N('DeviceCMYK')); sp.push(cx.obj({ FunctionType: 2, Domain: [0, 1], C0: [0, 0, 0, 0], C1: [.3, .22, .22, .1], N: 1 }));
+  for (const o of pages) { const p = doc.addPage([W, H]), b = 3 * MM; p.setTrimBox(b, b, W - 2 * b, H - 2 * b); p.setBleedBox(0, 0, W, H); p.node.set(N('Resources'), cx.obj({ Font: FT, ExtGState: G, ColorSpace: { SP: sp }, XObject: { I1: im1, I2: im2 } })); p.node.set(N('Contents'), cx.register(cx.flateStream(o.join('\n')))); }
+  return doc.save();
+}
+
+/* ===== 輸出：修改通知 PDF、標註稿件、文字版 ===== */
+const pageName = p => p ? `第 ${p} 頁` : '整份稿件', ymd = d => d.getFullYear() + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + String(d.getDate()).padStart(2, '0');
+const exportSteps = j => [`輸出格式選 PDF/X-4，每頁單獨輸出，取消「跨頁」。`, `標記與出血：勾選「使用文件出血設定」，四邊 ${r1(j.bleed)} mm。`, `圖片維持原始解析度，成品上至少 ${j.ppi} ppi。`, `顏色維持 CMYK，字型全部嵌入。`, `檔名加上版次與日期，方便核對。`];
+async function noticePDF(q) { /* q：{job,file,issues,thumbs(page)->{jpg,w,h,map},want} */
+  const { PDFDocument, PDFName } = PDFLib, doc = await PDFDocument.create(), cx = doc.context, N = s => PDFName.of(s), T = new Typer(doc), n = (...v) => v.map(a => F3(a * MM)).join(' '), C = { k: '0 0 0 1 k', g: '0 0 0 0.62 k', w: '0 0 0 0 k', m: '0.05 1 0.1 0 k', c: '0.95 0.35 0.1 0.1 k' }, X0 = 16, X1 = 194, pages = [], X = {}; let ops = [], y = 0;
+  doc.setTitle(`稿件修改通知 ${q.job.name || q.file}`); doc.setCreator('圖文系印前檢查'); doc.setProducer('pdf-lib');
+  const t = (s, x, yy, z, c = 'k', a = 0) => { ops.push(T.text(s, x * MM, yy * MM, z * MM, C[c], a)); }, rect = (x, yy, w, h, c) => ops.push(`${C[c] || c} ${n(x, yy, w, h)} re f`), rule = (yy, w = .25, x = X0) => ops.push(`0 0 0 0.3 K ${F3(w * MM)} w ${n(x, yy)} m ${n(X1, yy)} l S`);
+  const dot = (x, yy, i, lv, r = 2.7) => { const k = r * .5523; ops.push(`${lv === 'err' ? C.m : C.c} ${n(x + r, yy)} m ${n(x + r, yy + k, x + k, yy + r, x, yy + r)} c ${n(x - k, yy + r, x - r, yy + k, x - r, yy)} c ${n(x - r, yy - k, x - k, yy - r, x, yy - r)} c ${n(x + k, yy - r, x + r, yy - k, x + r, yy)} c f`); t(i, x, yy - r * .43, r * 1.25, 'w', .5); };
+  const flush = () => { pages.push(ops); ops = []; y = 280; }, err = q.issues.filter(i => i.level === 'err').length, adv = q.issues.length - err;
+  rect(0, 255, 210, 42, 'm'); t('稿件修改通知', X0, 274, 12.5, 'w'); t(err ? `${err} 處需要修改${adv ? `，${adv} 處請確認` : ''}` : adv ? `${adv} 處請確認` : '檢查通過，沒有需要修改的地方', X0, 263, 5.4, 'w'); t(ymd(new Date()), X1, 280, 3.6, 'w', 1); if (q.job.due) t(`希望回稿 ${q.job.due.replace(/-/g, '/')}`, X1, 273.5, 4.2, 'w', 1);
+  y = 245; const meta = [['客戶', q.job.client], ['案名', q.job.name], ['稿件', q.file], ['規格', q.spec], ['聯絡', q.job.from]].filter(r => r[1]); for (const [a, b] of meta) { t(a, X0, y, 3.3, 'g'); for (const s of wrap(b, 3.9, X1 - X0 - 16)) { t(s, X0 + 16, y, 3.9); y -= 6; } } y -= 3;
+  const groups = []; for (const i of q.issues) { const g = groups[groups.length - 1]; if (g && g.p === i.page) g.a.push(i); else groups.push({ p: i.page, a: [i] }); }
+  for (const g of groups) {
+    const th = g.p ? await q.thumb(g.p) : null, tw = 50, thh = th ? tw * th.h / th.w : 0, lx = th ? X0 + tw + 9 : X0, items = g.a.map(i => ({ i, ev: wrap(i.ev || '', 3.4, X1 - lx - 12), fx: i.fix ? wrap('修改方式：' + i.fix, 3.4, X1 - lx - 12) : [] })), hh = it => 6.6 + (it.ev[0] ? it.ev.length * 5 : 0) + it.fx.length * 5 + 3.4;
+    if (y - Math.max(12 + Math.min(thh, 110), 12 + hh(items[0])) < 20) flush(); rule(y, .5); y -= 7; t(pageName(g.p), X0, y, 5); y -= 5; const top = y, pg = pages.length;
+    if (th) { const s = tw / th.w, id = 'P' + g.p; const im = await doc.embedJpg(th.jpg); X[id] = im.ref; ops.push(`q ${F3(tw * MM)} 0 0 ${F3(thh * MM)} ${n(X0, top - thh)} cm /${id} Do Q 0 0 0 0.35 K 0.5 w ${n(X0, top - thh, tw, thh)} re S`); for (const i of g.a) i.boxes.slice(0, 8).forEach((b, k) => { const r = th.map(b), x = X0 + r[0] * s, w = Math.max(1, (r[2] - r[0]) * s), h = Math.max(1, (r[3] - r[1]) * s), yy = top - r[1] * s - h; ops.push(`${i.level === 'err' ? '0.05 1 0.1 0 K' : '0.95 0.35 0.1 0.1 K'} 1.1 w ${n(x, yy, w, h)} re S`); if (!k) i.at = [Math.min(X0 + tw - 1, Math.max(X0 + 1, x)), Math.min(top - 1, Math.max(top - thh + 1, yy + h))]; }); const used = []; for (const i of g.a) if (i.at) { while (used.some(u => Math.hypot(u[0] - i.at[0], u[1] - i.at[1]) < 3.6)) i.at[0] += 3.7; used.push(i.at); dot(i.at[0], i.at[1], i.no, i.level, 1.9); } }
+    let yy = top - 3.5; for (const it of items) { if (yy - hh(it) < 17) { flush(); yy = y; t(`${pageName(g.p)}（續）`, X0, yy, 4.2, 'g'); yy -= 8; } dot(lx + 2.7, yy + 1.2, it.i.no, it.i.level); t(it.i.title + (it.i.level === 'err' ? '' : '（請確認）'), lx + 8, yy, 4.3); yy -= 5.8; for (const s of it.ev) if (s) { t(s, lx + 8, yy, 3.4, 'g'); yy -= 5; } for (const s of it.fx) { t(s, lx + 8, yy, 3.4); yy -= 5; } yy -= 4; }
+    y = (pages.length === pg ? Math.min(yy, top - thh - 3) : yy) - 2;
+  }
+  if (q.issues.length) { const st = exportSteps(q.job); if (y - 16 - st.length * 6 < 20) flush(); const h = 13 + st.length * 6; rect(X0, y - h, X1 - X0, h, '0 0.1 0.9 0 k'); t('重新輸出 PDF 的設定', X0 + 6, y - 8, 4.8); st.forEach((s, i) => t(`${i + 1}. ${s}`, X0 + 6, y - 15.5 - i * 6, 3.7)); y -= h + 6; }
+  if (y < 26) flush(); t('本次為檔案規格檢查。錯字、人名、電話與日期等內容，請另行逐字校對。', X0, y, 3.4, 'g'); flush();
+  pages.forEach((o, i) => { ops = []; t(`${i + 1} / ${pages.length}`, X1, 10, 3.2, 'g', 1); o.push(...ops); }); const FT = T.fonts(); for (const o of pages) { const p = doc.addPage([210 * MM, 297 * MM]); p.node.set(N('Resources'), cx.obj({ Font: FT, XObject: X })); p.node.set(N('Contents'), cx.register(cx.flateStream(o.join('\n')))); }
+  return doc.save();
+}
+/* 在客戶原檔上加註解框，Acrobat 註解面板可逐條檢視 */
+async function markedPDF(bytes, issues, frames) {
+  const { PDFDocument, PDFName, PDFHexString, PDFArray } = PDFLib, doc = await PDFDocument.load(bytes, { updateMetadata: false }), cx = doc.context, N = s => PDFName.of(s);
+  for (const i of issues) { const pg = doc.getPage(Math.max(0, i.page - 1)), t = frames[Math.max(0, i.page - 1)].t; (i.boxes.length ? i.boxes : [[t[0] + 10, t[3] - 40, t[0] + 40, t[3] - 10]]).slice(0, 12).forEach((b, k) => { const m = frames[Math.max(0, i.page - 1)].media; b = [Math.max(b[0], m[0] + 3), Math.max(b[1], m[1] + 3), Math.min(b[2], m[2] - 3), Math.min(b[3], m[3] - 3)]; if (b[2] <= b[0] || b[3] <= b[1]) return; const c = i.level === 'err' ? [.84, 0, .435] : [0, .47, .66], r = [b[0] - 1.5, b[1] - 1.5, b[2] + 1.5, b[3] + 1.5].map(v => +v.toFixed(2)), w = r[2] - r[0], h = r[3] - r[1], ap = cx.register(cx.stream(`${c.join(' ')} RG 1.5 w .75 .75 ${F3(w - 1.5)} ${F3(h - 1.5)} re S`, { Type: 'XObject', Subtype: 'Form', BBox: [0, 0, w, h], Resources: {} })); let an = pg.node.lookup(N('Annots')); if (!(an instanceof PDFArray)) { an = cx.obj([]); pg.node.set(N('Annots'), an); } an.push(cx.register(cx.obj({ Type: 'Annot', Subtype: 'Square', Rect: r, C: c, BS: { W: 1.5 }, F: 0, T: PDFHexString.fromText('印前檢查'), Contents: PDFHexString.fromText(`${i.no}. ${i.title}\n${i.ev || ''}${i.fix ? '\n修改方式：' + i.fix : ''}`), AP: { N: ap } }))); }); }
+  return doc.save();
+}
+function noticeText(q) {
+  const e = q.issues.filter(i => i.level === 'err').length, o = [`${q.job.client ? q.job.client + ' 您好：' : '您好：'}`, '', q.issues.length ? `「${q.job.name || q.file}」的稿件已檢查完成，${e ? `有 ${e} 處需要修改` : ''}${q.issues.length - e ? `${e ? '，' : '有 '}${q.issues.length - e} 處請您確認` : ''}。` : `「${q.job.name || q.file}」的稿件已檢查完成，檔案規格符合印刷需求。`]; let p = -1;
+  for (const i of q.issues) { if (i.page !== p) { o.push('', `【${pageName(i.page)}】`); p = i.page; } o.push(`${i.no}. ${i.title}${i.level === 'err' ? '' : '（請確認）'}${i.ev ? '：' + i.ev : ''}`); if (i.fix) o.push(`   修改方式：${i.fix}`); }
+  if (q.issues.length) o.push('', '重新輸出 PDF 的設定：', ...exportSteps(q.job).map((s, i) => `${i + 1}. ${s}`)); if (q.job.due) o.push('', `希望於 ${q.job.due.replace(/-/g, '/')} 前收到修改後的檔案，謝謝您。`); if (q.job.from) o.push('', q.job.from); return o.join('\n');
+}
+
+/* ===== 介面 ===== */
+const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const KEY = 'gca-preflight-1', load = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+let J = { ...JOB0 }, D = null, token = 0, page = 0, mode = 'art', zoom = 1, sel = null, only = null, notes = [], off = {}, issues = [], inkOn = {}, view = null, drawing = false, ready = false;
+const say = s => { $('say').textContent = s; };
+
+/* ---------- 背景執行緒 ---------- */
+let W, wid = 0; const wait = new Map();
+function ask(cmd, arg) {
+  if (!W) { const src = `importScripts('${GCA.url('pdf-lib-45ad811f.js')}')` + '\n;' + `importScripts('${GCA.url('lib-jpeg-0c9952ae.js')}')` + '\n;' + `importScripts('${GCA.url('lib-scan-1283a607.js')}')`; W = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' }))); W.onmessage = e => { const { id, r, err } = e.data, w = wait.get(id); wait.delete(id); if (w) err ? w[1](new Error(err)) : w[0](r); }; W.onerror = e => { for (const w of wait.values()) w[1](new Error(e.message || 'worker')); wait.clear(); }; }
+  return new Promise((a, b) => { const id = ++wid; wait.set(id, [a, b]); W.postMessage({ id, cmd, arg }); });
+}
+pdfjsLib.GlobalWorkerOptions.workerSrc = GCA.url('pdf-worker-e583321c.js');
+const openJs = b => pdfjsLib.getDocument({ data: b, isEvalSupported: false, verbosity: 0 }).promise;
+
+/* ---------- 描繪 ---------- */
+async function draw(pdf, n, scale, rotation) { const p = await pdf.getPage(n), vp = p.getViewport({ scale, ...(rotation === undefined ? {} : { rotation }) }), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(vp.width)); c.height = Math.max(1, Math.round(vp.height)); await p.render({ canvasContext: c.getContext('2d', { willReadFrequently: true }), viewport: vp, annotationMode: 0, background: '#fff' }).promise; return { c, vp }; }
+/* 各版描繪後取出墨量（0–255） */
+async function plates(d, scale, rotation) {
+  const out = { ch: {}, w: 0, h: 0 }; for (const k in d.plates) { const js = await openJs(d.plates[k].slice()); try { const { c } = await draw(js, 1, scale, rotation), a = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, n = c.width * c.height; out.w = c.width; out.h = c.height; const put = (id, o) => { const v = out.ch[id] = new Uint8Array(n); for (let i = 0; i < n; i++) v[i] = 255 - a[i * 4 + o]; }; if (k === 'CMY') { put('C', 0); put('M', 1); put('Y', 2); } else put(k, 0); } finally { js.destroy(); } } return out;
+}
+const isTech = k => TECH.test(k), totalAt = (ch, i, names) => { let v = 0; for (const k of names) v += ch[k][i]; return v / 2.55; };
+function raster(pl, view, scale) { /* 每格約 1 mm 的平均墨量 */
+  const cell = MM, gw = Math.ceil((view[2] - view[0]) / cell), gh = Math.ceil((view[3] - view[1]) / cell), s = new Float32Array(gw * gh), k = new Uint32Array(gw * gh), nm = Object.keys(pl.ch).filter(x => !isTech(x)); let sum = 0;
+  for (let y = 0; y < pl.h; y++) { const gy = Math.min(gh - 1, y / scale / cell | 0) * gw; for (let x = 0; x < pl.w; x++) { const g = gy + Math.min(gw - 1, x / scale / cell | 0); s[g] += totalAt(pl.ch, y * pl.w + x, nm); k[g]++; } }
+  for (let i = 0; i < s.length; i++) { s[i] /= k[i] || 1; sum += s[i]; } return { gw, gh, cell, x0: view[0], y1: view[3], tac: s, sum: sum / s.length / 100 };
+}
+function cmykRGB(c, m, y, k) { return [255 + c * (-4.387332384609988 * c + 54.48615194189176 * m + 18.82290502165302 * y + 212.25662451639585 * k - 285.2331026137004) + m * (1.7149763477362134 * m - 5.6096736904047315 * y - 17.873870861415444 * k - 5.497006427196366) + y * (-2.5217340131683033 * y - 21.248923337353073 * k + 17.5119270841813) + k * (-21.86122147463605 * k - 189.48180835922747), 255 + c * (8.841041422036149 * c + 60.118027045597366 * m + 6.871425592049007 * y + 31.159100130055922 * k - 79.2970844816548) + m * (-15.310361306967817 * m + 17.575251261109482 * y + 131.35250912493976 * k - 190.9453302588951) + y * (4.444339102852739 * y + 9.8632861493405 * k - 24.86741582555878) + k * (-20.737325471181034 * k - 187.80453709719578), 255 + c * (.8842522430003296 * c + 8.078677503112928 * m + 30.89978309703729 * y - .23883238689178934 * k - 14.183576799673286) + m * (10.49593273432072 * m + 63.02378494754052 * y + 50.606957656360734 * k - 112.23884253719248) + y * (.03296041114873217 * y + 115.60384449646641 * k - 193.58209356861505) + k * (-22.33816807309886 * k - 180.12613974708367)]; }
+const spotRGB = k => cmykRGB(...(D.data[page] && D.data[page].spots[k] || [0, 0, 0, .5])).map(v => Math.max(0, Math.min(255, v)) / 255);
+function compose(pl) { /* 分色或墨量畫面 */
+  const c = document.createElement('canvas'); c.width = pl.w; c.height = pl.h; const g = c.getContext('2d'), im = g.createImageData(pl.w, pl.h), o = im.data, n = pl.w * pl.h, nm = Object.keys(pl.ch), Z = new Uint8Array(n);
+  if (mode === 'tac') { const use = nm.filter(k => !isTech(k)), ramp = [[0, 255, 255, 255], [.4, 255, 233, 138], [.8, 233, 161, 59], [1, 122, 74, 18]]; const lut = Array.from({ length: 101 }, (_, i) => { const t = i / 100, b = ramp.findIndex(r => r[0] >= t) || 1, p = ramp[Math.max(1, b) - 1], q = ramp[Math.max(1, b)], u = (t - p[0]) / (q[0] - p[0]); return [1, 2, 3].map(j => p[j] + (q[j] - p[j]) * u); }); for (let i = 0; i < n; i++) { const v = totalAt(pl.ch, i, use), r = v > J.tac + 1.5 ? [214, 0, 111] : lut[Math.min(100, v / J.tac * 100 | 0)]; o[i * 4] = r[0]; o[i * 4 + 1] = r[1]; o[i * 4 + 2] = r[2]; o[i * 4 + 3] = 255; } }
+  else { const f = k => inkOn[k] === false ? Z : pl.ch[k] || Z, C = f('C'), M = f('M'), Y = f('Y'), K = f('K'), on = ['C', 'M', 'Y', 'K'].filter(k => inkOn[k] !== false), sp = nm.filter(k => !'CMYK'.includes(k) && inkOn[k] !== false).map(k => [pl.ch[k], spotRGB(k)]), memo = new Map(); for (let i = 0; i < n; i++) { const key = C[i] * 16777216 + M[i] * 65536 + Y[i] * 256 + K[i]; let r = memo.get(key); if (!r) { r = cmykRGB(C[i] / 255, M[i] / 255, Y[i] / 255, K[i] / 255); if (memo.size < 2e5) memo.set(key, r); } let a = r[0], b = r[1], d = r[2]; for (const [v, s] of sp) if (v[i]) { const t = v[i] / 255; a *= 1 - t * (1 - s[0]); b *= 1 - t * (1 - s[1]); d *= 1 - t * (1 - s[2]); } o[i * 4] = a; o[i * 4 + 1] = b; o[i * 4 + 2] = d; o[i * 4 + 3] = 255; } }
+  g.putImageData(im, 0, 0); return c;
+}
+
+/* ---------- 開檔與逐頁檢查 ---------- */
+async function take(bytes, name, demo) {
+  const me = ++token; if (D && D.js) D.js.destroy(); D = null; issues = []; notes = []; off = {}; sel = null; only = null; page = 0; zoom = 1; view = null; ready = false; say(''); $('fname').textContent = '讀取中'; status(); list();
+  try {
+    const doc = await ask('open', bytes); if (me !== token) return; const js = await openJs(bytes.slice()); if (me !== token) return;
+    D = { bytes, name, demo, js, doc, data: doc.pages.map(() => null), thumbs: [] }; $('fname').innerHTML = `<b>${esc(name)}</b>${doc.pages.length} 頁，${(bytes.length / 1048576).toFixed(1)} MB`; strip(); show();
+    for (let i = 0; i < doc.pages.length; i++) {
+      const d = await getPage(i); if (me !== token) return; const p = await js.getPage(i + 1), v = p.view, s = Math.min(1.4, 2400 / Math.max(v[2] - v[0], v[3] - v[1])); try { d.ras = raster(await plates(d, s, 0), v, s); } catch (e) { console.warn(e); d.ras = null; }
+      const big = Math.max(v[2] - v[0], v[3] - v[1]); try { D.thumbs[i] = (await draw(js, i + 1, 170 / big)).c.toDataURL('image/jpeg', .85); } catch (e) {} if (me !== token) return; trim(i); evalAll(); strip(); if (i === page) show(); $('prog').firstChild.style.width = (i + 1) / doc.pages.length * 100 + '%'; await new Promise(r => setTimeout(r));
+    }
+    ready = true; evalAll();
+  } catch (e) { if (me !== token) return; console.error(e); D = null; $('fname').innerHTML = `<b>${esc(name)}</b>`; const m = /encrypt|password/i.test(e.message || '') ? '這份 PDF 有加密保護，請客戶提供未加密的版本。' : '這個檔案無法讀取，請改用 PDF；AI 檔存檔時請勾選「建立 PDF 相容檔案」。'; status(m); list(); strip(); $('pno').textContent = '—'; $('ov').innerHTML = ''; }
+}
+async function getPage(i) { let d = D.data[i]; if (d && d.plates) return d; const r = await ask('scan', i); if (!d) d = D.data[i] = r; else d.plates = r.plates; return d; }
+const trim = i => { const has = D.data.map((d, k) => d && d.plates ? k : -1).filter(k => k >= 0 && k !== i && k !== page); while (has.length > 10) D.data[has.shift()].plates = null; };
+
+function evalAll() {
+  if (!D) return; issues = [...evaluate(D.doc, D.data, J), ...notes].sort((a, b) => a.page - b.page || (a.level === 'err' ? 0 : 1) - (b.level === 'err' ? 0 : 1)); let k = 0; for (const i of issues) { i.on = !off[i.id]; i.no = i.on ? ++k : 0; }
+  if (sel && !issues.some(i => i.id === sel)) sel = null; status(); list(); overlay();
+}
+const active = () => issues.filter(i => i.on);
+function status(err) {
+  const a = active(), e = a.filter(i => i.level === 'err').length, w = a.length - e, done = D ? D.data.filter(d => d && d.ras !== undefined).length : 0, n = D ? D.doc.pages.length : 0; $('sum').className = ready && !e ? 'ok' : ''; $('prog').hidden = ready || !D;
+  $('vt').textContent = err ? '檔案沒有開啟' : !D ? '正在讀取稿件' : ready ? D.demo ? '示範稿檢查結果' : '檢查結果' : `正在檢查，已完成 ${done} / ${n} 頁`;
+  $('big').innerHTML = err ? esc(err) : !D ? '' : e || !ready ? `<strong>${e}</strong>處需要修改${w ? `，${w} 處請確認` : ''}` : w ? `<strong>${w}</strong>處請確認，其餘符合標準` : '<strong>通過</strong>檔案規格符合標準'; for (const b of ['dln', 'dla', 'copy']) $(b).disabled = !ready;
+}
+function list() {
+  $('rules').innerHTML = !D ? '' : ORDER.filter(r => r !== 'note' || notes.length).map(r => { const x = issues.filter(i => i.rule === r && i.on), e = x.some(i => i.level === 'err'); return `<button type="button" data-r="${r}" aria-pressed="${only === r}" ${x.length ? '' : 'disabled style="opacity:1;cursor:default"'}>${RULES[r][0]}${x.length ? `<b class="${e ? '' : 'a'}">${x.length}</b>` : `<span>${ready ? '通過' : '檢查中'}</span>`}</button>`; }).join('');
+  let p = -1; const L = issues.filter(i => !only || i.rule === only); $('list').innerHTML = L.map(i => { const h = i.page !== p ? `<h3>${pageName(i.page)}</h3>` : ''; p = i.page; return `${h}<div class="is ${i.level} ${i.on ? '' : 'off'}" data-i="${esc(i.id)}" aria-current="${sel === i.id}"><button class="n" type="button" aria-label="在頁面上顯示">${i.on ? i.no : '–'}</button><div><h4>${esc(i.title)}</h4><p>${esc(i.ev || '')}</p>${i.fix ? `<p class="fx">${esc(i.fix)}</p>` : ''}</div><input type="checkbox" ${i.on ? 'checked' : ''} aria-label="列入通知" title="列入通知"></div>`; }).join('') || (D && ready ? '<p id="none">沒有找到規格問題。錯字、電話與日期仍請逐字校對，發現時可用「加註」加入清單。</p>' : '');
+  if (!D) { $('info').innerHTML = ''; return; } const o = D.doc, f = new Map(), sp = new Set(); let tr = 0, ap = 0; for (const d of D.data) if (d) { d.fonts.forEach(x => f.set(x.name, x)); Object.keys(d.spots).forEach(s => sp.add(s)); tr |= !!d.flags.trans; ap |= !!d.flags.approx; } const F = frames(o, J), w = [...new Set(F.list.map(q => `${r1(q.w)} × ${r1(q.h)}`))];
+  $('info').innerHTML = [['成品框', w.slice(0, 3).join('、') + ' mm' + (F.list.some(q => q.guess) ? '（稿件未設定，依工單置中推算）' : o.pages.some(q => !q.trim) ? '（稿件未設定，以頁面尺寸判斷）' : '')], ['PDF', [o.ver && '版本 ' + o.ver, o.pdfx].filter(Boolean).join('，') || '—'], ['輸出意圖', o.intent || '未指定'], ['透明效果', tr ? '有，建議以 PDF/X-4 輸出' : '沒有'], ['專色', [...sp].join('、') || '沒有'], ['字型', f.size ? `${f.size} 套` : '沒有（文字已轉外框）'], ['製作軟體', o.creator || o.producer || '—'], ...(ap ? [['分色畫面', '部分影像或漸層以近似方式顯示']] : [])].map(([a, b]) => `<div>${a}　<b>${esc(b)}</b></div>`).join('') + '<div>右側核取方塊取消後，該項不列入通知。</div>';
+}
+
+/* ---------- 看稿台 ---------- */
+let busy = 0;
+async function show() {
+  if (!D) return; const me = ++busy, i = page, T = token; $('pno').textContent = `第 ${i + 1} / ${D.doc.pages.length} 頁`; $('prev').disabled = !i; $('next').disabled = i >= D.doc.pages.length - 1; [...$('strip').children].forEach((b, k) => b.setAttribute('aria-current', k === i)); inks(); meter();
+  const p = await D.js.getPage(i + 1), v1 = p.getViewport({ scale: 1 }), box = $('view'), fit = Math.min((box.clientWidth - (box.clientWidth > 700 ? 164 : 36)) / v1.width, (box.clientHeight - 22) / v1.height), s = Math.max(.05, fit * zoom), dpr = Math.min(2, devicePixelRatio || 1), sc = Math.min(s * dpr, 5000 / Math.max(v1.width, v1.height)); if (me !== busy) return;
+  const sh = $('sheet'); sh.style.width = v1.width * s + 'px'; sh.style.height = v1.height * s + 'px'; view = { ...view, i: i, v1, s, pl: view && view.i === i && view.sc === sc ? view.pl : null, sc }; overlay();
+  const put = c => { const cv = $('cv'); cv.width = c.width; cv.height = c.height; cv.getContext('2d').drawImage(c, 0, 0); };
+  try {
+    if (mode === 'art') { const { c } = await draw(D.js, i + 1, sc); if (me !== busy || T !== token) return; put(c); }
+    if (!D.data[i]) return; if (!view.pl) { const d = await getPage(i), pl = await plates(d, sc); if (me !== busy || T !== token) return; view.pl = pl; } inks(); if (mode !== 'art') put(compose(view.pl)); meter();
+  } catch (e) { if (T === token) console.warn(e); }
+}
+function inks() {
+  $('inks').hidden = mode !== 'sep'; $('heat').hidden = mode !== 'tac'; $('lim').textContent = J.tac + '%'; const sp = D && D.data[page] ? Object.keys(D.data[page].spots) : [], col = { C: ['#26b4ec', '#141414'], M: ['#d6006f', '#fff'], Y: ['#ffd800', '#141414'], K: ['#141414', '#fff'] };
+  $('inks').innerHTML = ['C', 'M', 'Y', 'K', ...sp].map(k => { const c = col[k] || (() => { const r = spotRGB(k).map(v => Math.round(v * 255)); return [`rgb(${r})`, r[0] * .3 + r[1] * .6 + r[2] * .1 > 130 ? '#141414' : '#fff']; })(); return `<button type="button" data-k="${esc(k)}" style="--ic:${c[0]};--it:${c[1]}" aria-pressed="${inkOn[k] !== false}" aria-label="${esc(k)} 版">${esc(k)}</button>`; }).join('');
+}
+const vrect = b => { const r = view.v1.convertToViewportRectangle(b); return [Math.min(r[0], r[2]), Math.min(r[1], r[3]), Math.max(r[0], r[2]), Math.max(r[1], r[3])]; };
+function overlay() {
+  const o = $('ov'); if (!D || !view) { o.innerHTML = ''; return; } const { v1, s } = view, f = frames(D.doc, J).list[page], t = f.t, u = f.u, R = (b, st) => { const r = vrect(b); return `<rect x="${r[0]}" y="${r[1]}" width="${r[2] - r[0]}" height="${r[3] - r[1]}" ${st}/>`; }, z = 1 / s; o.setAttribute('viewBox', `0 0 ${v1.width} ${v1.height}`);
+  let h = R([t[0] - J.bleed * u, t[1] - J.bleed * u, t[2] + J.bleed * u, t[3] + J.bleed * u], 'fill="none" stroke="#f08300" stroke-width="1"') + R(t, 'fill="none" stroke="#fff" stroke-width="3" opacity=".6"') + R(t, 'fill="none" stroke="#141414" stroke-width="1.2"') + R([t[0] + J.safe * u, t[1] + J.safe * u, t[2] - J.safe * u, t[3] - J.safe * u], 'fill="none" stroke="#2f9e2f" stroke-width="1" stroke-dasharray="5 4"'); const used = [];
+  for (const i of active().filter(q => q.page === page + 1 && (!only || q.rule === only)).sort((a, b) => (a.id === sel) - (b.id === sel))) {
+    const bs = i.boxes.map(vrect), a = bs[0]; if (!a) continue; let x = Math.min(v1.width - 12 * z, Math.max(12 * z, a[0] - 9 * z)), y = Math.min(v1.height - 12 * z, Math.max(12 * z, a[1] - 9 * z)); for (let k = 0; k < 20 && used.some(q => Math.hypot(q[0] - x, q[1] - y) < 25 * z); k++) x + 40 * z < v1.width ? x += 26 * z : (x = 12 * z, y += 26 * z); used.push([x, y]);
+    h += `<g class="g ${i.level} ${i.id === sel ? 'on' : ''}" data-i="${esc(i.id)}">${bs.map(b => { const p = 2 * z; return `<rect class="bx" stroke-width="2" x="${b[0] - p}" y="${b[1] - p}" width="${b[2] - b[0] + 2 * p}" height="${b[3] - b[1] + 2 * p}"/>`; }).join('')}<circle class="tg" cx="${x}" cy="${y}" r="${12 * z}"/><text class="tn" x="${x}" y="${y}" font-size="${14 * z}">${i.no}</text></g>`;
+  } o.innerHTML = h;
+}
+function meter(e) {
+  const m = $('meter'); if (!D) { m.textContent = ''; return; } const pl = view && view.i === page && view.pl; if (e && pl) { const r = $('cv').getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height; if (x >= 0 && y >= 0 && x < 1 && y < 1) { const i = (y * pl.h | 0) * pl.w + (x * pl.w | 0), nm = Object.keys(pl.ch), tt = Math.round(totalAt(pl.ch, i, nm.filter(k => !isTech(k)))); m.innerHTML = nm.map(k => `<span>${esc(k)} <b>${Math.round(pl.ch[k][i] / 2.55)}</b></span>`).join('') + `<span class="${tt > J.tac + 1 ? 'hot' : ''}">總墨量 <b>${tt}%</b></span>`; return; } }
+  m.innerHTML = '<span style="color:#ffb35c">橘線 出血</span><span>黑線 裁切</span><span style="color:#8fe08f">綠虛線 安全範圍</span><span>游標移到畫面上可讀取網點</span>';
+}
+function strip() { const n = D ? D.doc.pages.length : 0, by = {}; for (const i of active()) (by[i.page] ||= [0, 0])[i.level === 'err' ? 0 : 1]++; $('strip').innerHTML = Array.from({ length: n }, (_, i) => { const b = by[i + 1]; return `<button type="button" data-p="${i}" aria-label="第 ${i + 1} 頁" aria-current="${i === page}">${b ? `<em class="${b[0] ? '' : 'a'}">${b[0] || b[1]}</em>` : ''}${D.thumbs[i] ? `<img class="th" alt="" src="${D.thumbs[i]}">` : '<div class="th"></div>'}${i + 1}</button>`; }).join(''); }
+function go(i, keep) { if (!D || i < 0 || i >= D.doc.pages.length) return; page = i; view = null; if (!keep) sel = null; show(); const b = $('strip').children[i]; if (b) $('strip').scrollTo({ left: b.offsetLeft - $('strip').clientWidth / 2 }); }
+function pick(id, scroll) { const i = issues.find(q => q.id === id); if (!i) return; sel = id; if (i.page && i.page - 1 !== page) go(i.page - 1, true); overlay(); for (const el of $('list').querySelectorAll('.is')) { const on = el.dataset.i === id; el.setAttribute('aria-current', on); if (on && scroll) { const r = $('res'); if (r.scrollHeight > r.clientHeight + 4) r.scrollTo({ top: el.offsetTop - r.offsetTop - 60, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); } } if (!scroll && innerWidth < 1180) $('desk').scrollIntoView({ block: 'start' }); }
+
+/* ---------- 工單 ---------- */
+const NUMS = ['w', 'h', 'bleed', 'safe', 'ppi', 'tac', 'text', 'rev', 'line'], LIMIT = { w: [10, 3000], h: [10, 3000], bleed: [0, 50], safe: [0, 50], ppi: [30, 2400], tac: [100, 400], text: [1, 30], rev: [1, 30], line: [.01, 5] };
+$('j-size').innerHTML = Object.entries(SIZES).map(([k, v]) => `<option value="${k}">${v[0]}${v[1] ? ` ${v[1]} × ${v[2]}` : ''}</option>`).join(''); $('j-paper').innerHTML = PAPERS.map(p => `<option value="${p[0]}">${p[1]}</option>`).join('');
+function fill() { for (const k in J) { const e = $('j-' + k); if (e) { e.value = J[k]; e.removeAttribute('aria-invalid'); } } $('wh').hidden = J.size !== 'custom'; }
+let tm; $('panel').addEventListener('input', e => {
+  const k = e.target.id.slice(2); if (!e.target.id.startsWith('j-')) return; let v = e.target.value; if (NUMS.includes(k)) { const x = parseFloat(v), ok = v.trim() !== '' && x >= LIMIT[k][0] && x <= LIMIT[k][1]; e.target.setAttribute('aria-invalid', !ok); if (!ok) return; v = x; } J[k] = v;
+  if (k === 'paper') { const p = PAPERS.find(q => q[0] === v); J.tac = p[2]; $('j-tac').value = p[2]; } if (k === 'size') $('wh').hidden = v !== 'custom'; store(KEY, J); clearTimeout(tm); tm = setTimeout(() => { evalAll(); strip(); if (mode === 'tac') { inks(); if (view && view.pl) show(); } }, 250);
+});
+$('reset').onclick = () => { for (const k of ['bleed', 'safe', 'ppi', 'text', 'rev', 'line']) J[k] = JOB0[k]; J.tac = PAPERS.find(q => q[0] === J.paper)[2]; fill(); store(KEY, J); evalAll(); strip(); };
+const read = async f => { if (!f) return; if (f.size > 4e8) return status('檔案超過 400 MB，請分冊後再檢查。'); take(new Uint8Array(await f.arrayBuffer()), f.name); };
+$('file').onchange = e => { read(e.target.files[0]); e.target.value = ''; };
+let dg = 0; addEventListener('dragenter', e => { e.preventDefault(); dg++; $('drop').hidden = false; }); addEventListener('dragover', e => e.preventDefault()); addEventListener('dragleave', () => { if (--dg <= 0) { dg = 0; $('drop').hidden = true; } }); addEventListener('drop', e => { e.preventDefault(); dg = 0; $('drop').hidden = true; read(e.dataTransfer.files[0]); });
+$('demo').onclick = async () => take(await demoPDF(), '校園印刷週_示範稿.pdf', true);
+
+/* ---------- 操作 ---------- */
+$('prev').onclick = () => go(page - 1); $('next').onclick = () => go(page + 1); $('strip').onclick = e => { const b = e.target.closest('[data-p]'); if (b) go(+b.dataset.p); };
+addEventListener('keydown', e => { if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || $('dlg').open) return; if (e.key === 'ArrowLeft' || e.key === 'PageUp') { go(page - 1); e.preventDefault(); } else if (e.key === 'ArrowRight' || e.key === 'PageDown') { go(page + 1); e.preventDefault(); } else if (e.key === 'Escape' && drawing) setDraw(false); });
+$('mode').onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; mode = b.dataset.m; for (const x of $('mode').children) x.setAttribute('aria-pressed', x === b); inks(); show(); };
+$('inks').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; inkOn[b.dataset.k] = inkOn[b.dataset.k] === false; b.setAttribute('aria-pressed', inkOn[b.dataset.k]); show(); };
+const setZoom = z => { const b = $('view'), cx = (b.scrollLeft + b.clientWidth / 2) / b.scrollWidth, cy = (b.scrollTop + b.clientHeight / 2) / b.scrollHeight; zoom = Math.min(8, Math.max(1, z)); show(); requestAnimationFrame(() => requestAnimationFrame(() => { b.scrollLeft = cx * b.scrollWidth - b.clientWidth / 2; b.scrollTop = cy * b.scrollHeight - b.clientHeight / 2; })); };
+$('zin').onclick = () => setZoom(zoom * 1.5); $('zout').onclick = () => setZoom(zoom / 1.5); $('fit').onclick = () => setZoom(1); $('view').addEventListener('wheel', e => { if (e.ctrlKey || e.metaKey) { e.preventDefault(); setZoom(zoom * (e.deltaY < 0 ? 1.25 : .8)); } }, { passive: false });
+$('rules').onclick = e => { const b = e.target.closest('[data-r]'); if (!b) return; only = only === b.dataset.r ? null : b.dataset.r; const f = issues.find(i => i.on && i.rule === only); list(); if (f) pick(f.id); overlay(); };
+$('list').onclick = e => { const el = e.target.closest('.is'); if (!el) return; if (e.target.type === 'checkbox') { const id = el.dataset.i; if (e.target.checked) delete off[id]; else off[id] = 1; evalAll(); strip(); return; } pick(el.dataset.i); };
+/* 加註：在頁面上拉框 */
+const setDraw = v => { drawing = v; $('mark').setAttribute('aria-pressed', v); $('mark').textContent = v ? '拉框' : '加註'; $('sheet').classList.toggle('draw', v); }; let d0 = null, nb = null;
+$('mark').onclick = () => D && setDraw(!drawing); const at = e => { const r = $('ov').getBoundingClientRect(); return [(e.clientX - r.left) / r.width * view.v1.width, (e.clientY - r.top) / r.height * view.v1.height]; };
+$('ov').addEventListener('pointerdown', e => { if (drawing && view) { d0 = at(e); $('ov').setPointerCapture(e.pointerId); e.preventDefault(); } });
+$('ov').addEventListener('pointermove', e => { if (!d0) return; const p = at(e); let r = $('ov').querySelector('#tmp'); if (!r) { r = document.createElementNS('http://www.w3.org/2000/svg', 'rect'); r.id = 'tmp'; r.setAttribute('class', 'bx'); r.setAttribute('stroke-width', 2); $('ov').append(r); } r.setAttribute('x', Math.min(p[0], d0[0])); r.setAttribute('y', Math.min(p[1], d0[1])); r.setAttribute('width', Math.abs(p[0] - d0[0])); r.setAttribute('height', Math.abs(p[1] - d0[1])); });
+$('ov').addEventListener('pointerup', e => { if (!d0) return; let p = at(e), q = d0; d0 = null; if (Math.abs(p[0] - q[0]) < 4 && Math.abs(p[1] - q[1]) < 4) { q = [p[0] - 14, p[1] - 9]; p = [p[0] + 14, p[1] + 9]; } const a = view.v1.convertToPdfPoint(...q), b = view.v1.convertToPdfPoint(...p); nb = [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])]; setDraw(false); $('nt').value = ''; $('dlg').showModal(); $('nt').focus(); });
+$('ov').addEventListener('click', e => { const g = e.target.closest('.g'); if (g && !drawing) pick(g.dataset.i, true); }); $('nx').onclick = () => $('dlg').close(); $('dlg').addEventListener('close', overlay);
+$('nf').onsubmit = e => { e.preventDefault(); const s = $('nt').value.trim(); if (s) { const id = 'note|' + Date.now(); notes.push({ id, rule: 'note', level: 'err', page: page + 1, title: s, ev: '', boxes: [nb], fix: '' }); evalAll(); strip(); pick(id, true); } $('dlg').close(); };
+$('desk').addEventListener('pointermove', e => meter(e)); $('desk').addEventListener('pointerleave', () => meter());
+
+/* ---------- 存檔 ---------- */
+let dl; const inHost = !!(window.claude && window.claude.use); if (inHost) window.claude.use('downloads').then(v => { dl = v; }, () => { dl = null; });
+async function give(filename, data, type) {
+  const blob = new Blob([data], { type }); if (inHost) { if (!dl) return say(dl === undefined ? '存檔功能載入中，請再按一次' : '目前檢視方式無法存檔，請改用離線版 HTML'); try { await dl.save({ filename, data: blob }); say(`已存檔 ${filename}`); } catch (e) { say('這次沒有存檔，再按一次即可重新下載'); } }
+  else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 8000); say(`已下載 ${filename}`); }
+}
+const base = () => (J.name || D.name.replace(/\.[^.]+$/, '')).replace(/[\\/:*?"<>|\s]+/g, '_'), report = () => { const F = frames(D.doc, J); return { job: J, file: D.name, spec: `成品 ${r1(F.want[0])} × ${r1(F.want[1])} mm，出血 ${r1(J.bleed)} mm，${D.doc.pages.length} 頁，${PAPERS.find(p => p[0] === J.paper)[1]}`, issues: active().map(i => ({ ...i })), thumb: async n => { const p = await D.js.getPage(n), v = p.getViewport({ scale: 1 }), s = 760 / Math.max(v.width, v.height), { c, vp } = await draw(D.js, n, s); return { jpg: Uint8Array.from(atob(c.toDataURL('image/jpeg', .86).split(',')[1]), q => q.charCodeAt(0)), w: c.width, h: c.height, map: b => { const r = vp.convertToViewportRectangle(b); return [Math.max(0, Math.min(r[0], r[2])), Math.max(0, Math.min(r[1], r[3])), Math.min(c.width, Math.max(r[0], r[2])), Math.min(c.height, Math.max(r[1], r[3]))]; } }; } }; };
+const work = (id, f) => { $(id).onclick = async () => { $(id).disabled = true; say('產生中'); try { await f(); } catch (e) { console.error(e); say('產生檔案時發生問題，請再試一次'); } $(id).disabled = !ready; }; };
+work('dln', async () => give(`修改通知_${base()}.pdf`, await noticePDF(report()), 'application/pdf')); work('dla', async () => give(`標註_${base()}.pdf`, await markedPDF(D.bytes, active(), frames(D.doc, J).list), 'application/pdf'));
+work('copy', async () => { const s = noticeText(report()); try { await navigator.clipboard.writeText(s); say('已複製，可貼到 LINE 或電子郵件'); } catch (e) { const t = document.createElement('textarea'); t.value = s; document.body.append(t); t.select(); const ok = document.execCommand('copy'); t.remove(); say(ok ? '已複製，可貼到 LINE 或電子郵件' : '瀏覽器擋下了複製，請改用下載通知單'); } });
+
+/* ---------- 啟動 ---------- */
+let rz; new ResizeObserver(() => { clearTimeout(rz); rz = setTimeout(() => D && show(), 120); }).observe($('view'));
+async function start(s) { const o = s && s.J || load(KEY); if (o) for (const k in JOB0) if (typeof o[k] === typeof JOB0[k]) J[k] = o[k]; if (!SIZES[J.size]) J.size = 'auto'; if (!PAPERS.some(p => p[0] === J.paper)) J.paper = 'coated'; fill(); status();  FONT = await GCA.font('glyphs'); if (!token) take(await demoPDF(), '校園印刷週_示範稿.pdf', true); }
+const hot = window.claude && window.claude.hot; if (hot && hot.snapshot) hot.snapshot(() => ({ J })); hot && hot.ready ? hot.ready(start) : start(hot && hot.data);
+window.__t = { take, get issues() { return issues; }, get ready() { return ready; }, J, notice: () => noticePDF(report()), marked: () => markedPDF(D.bytes, active(), frames(D.doc, J).list), text: () => noticeText(report()), demoPDF, go, evalAll, get D() { return D; } };
+}</script>
+</body>
+</html>

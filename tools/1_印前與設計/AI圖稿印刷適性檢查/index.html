@@ -1,0 +1,1524 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<title>圖文系AI圖稿印刷適性檢查</title>
+<meta name="claude:search" content="AI 生成圖的送印前檢查工具：載入圖片並選擇成品尺寸與印刷條件，檢查可印尺寸、實際細節、色域、細線、暗部、總墨量、亮部淺網與壓縮痕跡，在圖上標出位置，列出修正步驟與重新生成的提示詞，並輸出 CMYK 送印稿與檢查報告。首頁以綠、黃、紅整片色塊顯示判定。印前檢查、preflight、解析度檢查。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,500..900&family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<script>/* 共用檔載入：字形與大型資料放在 tools/lib/，各工具共用，看過一次就留在瀏覽器裡 */
+window.GCA = (() => {
+const base = new URL('../../lib/', document.currentScript ? document.baseURI : location.href).href, NAME = 'gca-lib', R = {}, P = {}, F = {};
+let bar, busy = 0;
+const tip = (t, bad) => { if (!document.body) return; if (!bar) { bar = document.createElement('div'); bar.id = 'gca-load'; bar.setAttribute('role', 'status'); document.body.append(bar); } bar.className = bad ? 'bad' : ''; bar.textContent = t; if (bad) { const b = document.createElement('button'); b.type = 'button'; b.textContent = '重新載入'; b.onclick = () => location.reload(); bar.append(b); } };
+const get = f => F[f] ||= (async () => {
+let c = null; try { c = await caches.open(NAME); const h = await c.match(base + f); if (h) return await h.blob(); } catch (e) { /* 無法使用快取時直接下載 */ }
+const timer = setTimeout(() => tip('第一次開啟，正在下載字型與資料…'), 700); busy++;
+try {
+for (let k = 0; ; k++) try { const r = await fetch(base + f); if (!r.ok) throw Error(r.status); const t = await r.blob(); if (c) c.put(base + f, new Response(t)).then(async () => { const n = f.replace(/-\w+\.\w+$/, '-'); for (const q of await c.keys()) if (q.url.startsWith(base + n) && q.url !== base + f && !/-/.test(q.url.slice((base + n).length))) c.delete(q); }).catch(() => {}); return t; }
+catch (e) { if (k > 1) throw e; await new Promise(z => setTimeout(z, 600 * (k + 1))); }
+} catch (e) { tip('字型或資料沒有下載完整，請確認網路後再試一次。', 1); throw e; }
+finally { clearTimeout(timer); if (!--busy && bar && !bar.className) { bar.remove(); bar = null; } }
+})();
+/* 字形檔：字、字寬、指令、橫向與縱向座標分開壓縮，解開後還原成 { 字: [字寬, 路徑] } */
+const glyphs = async f => {
+const u = new Uint8Array(await new Response((await get(f)).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+const n = u.indexOf(10), h = JSON.parse(new TextDecoder().decode(u.subarray(0, n))), K = Array.from(h.k), D = {}; let o = n + 1, x = o + h.o, y = x + h.x;
+const X = () => { let v = 0, b; do v += b = u[x++]; while (b === 255); return v & 1 ? -(v + 1) / 2 : v / 2; }, Y = () => { let v = 0, b; do v += b = u[y++]; while (b === 255); return v & 1 ? -(v + 1) / 2 : v / 2; };
+for (let i = 0; i < K.length; i++) {
+let p = '', c; while ((c = u[o++]) !== 32) { const s = String.fromCharCode(c), l = s.toLowerCase(); p += s; if (l === 'q' || l === 's') p += X() + ',' + Y() + ' ' + X() + ',' + Y(); else if (l === 'c') p += X() + ',' + Y() + ' ' + X() + ',' + Y() + ' ' + X() + ',' + Y(); else if (l === 'h') p += X(); else if (l === 'v') p += Y(); else if (l !== 'z') p += X() + ',' + Y(); }
+D[K[i]] = [h.w[i], p];
+if (i % 1500 === 1499) await new Promise(z => setTimeout(z)); /* 讓手機畫面保持可以操作 */
+}
+return D;
+};
+return {
+/* lazy：用到時才下載 */
+set(o, lazy) { Object.assign(R, o); if (!lazy) for (const k in o) for (const f of R[k].t ? R[k].t.flatMap(q => q[1]) : [R[k]]) get(f).catch(() => {}); },
+text: async id => (await get(R[id])).text(),
+/* 字表：t 的每一列是 [位置, 共用字形檔, 直接寫在頁面的字]，j 是其餘設定 */
+font: id => P[id] ||= (async () => {
+let J = R[id].j; for (const [at, F, more] of R[id].t) { const d = Object.assign({}, ...await Promise.all(F.map(glyphs)), more); if (!at.length) return d; let o = J; for (const k of at.slice(0, -1)) o = o[k]; o[at[at.length - 1]] = d; }
+return J;
+})(),
+has: id => !!(R[id] && R[id].t),
+url: f => base + f
+};
+})();
+GCA.set({"glyphs":{"t":[[["h"],["glyph1a-230c50c3.bin"],{}]],"j":{"h":0,"n":{" ":[50,""],"!":[67,"m22,62l-3,110q0,1 1,1q1,1 1,0l23,0q1,0 1,-1q1,-1 0,-1l-3,-110q0,-1 -1,-1q0,-1 -2,0l-17,0q-1,0 -1,1q-1,1 0,1zm-6,-44q0,8 5,5q5,5 8,0q8,0 4,-5q5,-5 0,-8q0,-8 -5,-4q-5,-6 -7,0q-8,0 -5,6q-5,4 0,8z"],"\"":[76,"m7,122l-3,49q0,3 3,0l22,0q3,0 0,-3l-3,-49q0,-1 -1,-1q-1,-1 -1,0l-16,0q-1,0 -1,1q-1,1 0,1zm40,0l-3,49q0,3 3,0l22,0q3,0 0,-3l-3,-49q0,-1 -1,-1q-1,-1 -1,0l-16,0q-1,0 -1,1q-1,1 0,1z"],"#":[152,"m138,103l-15,0q-1,0 0,-1l-5,-30q0,-1 1,0l12,0q1,0 1,-1q1,-1 0,-1l0,-19q0,-1 -1,-1q-1,-1 -1,0l-16,0q-1,0 0,-1l-5,-37q0,-2 -4,0l-22,0q-4,0 1,3l5,36q0,1 -1,0l-26,0q-2,0 0,-1l-5,-37q0,-2 -3,0l-23,0q-3,0 0,3l5,36q0,1 -1,0l-11,0q-2,0 -1,1q-1,1 0,1l0,19q0,1 1,1q1,1 2,0l15,0q1,0 0,1l5,30q0,1 -1,0l-12,0q-1,0 -1,1q-1,1 0,1l0,19q0,1 1,1q1,1 1,0l16,0q1,0 0,2l5,36q0,2 4,0l22,0q4,0 -1,-3l-5,-35q0,-2 1,0l26,0q2,0 0,2l5,36q0,2 3,0l23,0q3,0 0,-3l-5,-35q0,-2 1,0l11,0q2,0 0,-1q1,-1 0,-1l0,-19q0,-1 -1,-1q0,-1 -2,0zm-50,-31l4,30q0,1 0,0l-27,0q-1,0 0,-1l-4,-30q0,-1 0,0l27,0q1,0 0,1z"],"$":[108,"m66,-1q-1,0 0,-1l1,-15q0,-1 -1,-1q-1,-1 -2,0l-15,0q-1,0 -1,1q-1,1 0,1l0,15q0,1 -1,0q-16,3 -9,12q-10,12 0,17l0,7q0,1 1,1q1,1 2,0l22,0q2,0 0,-1q1,-1 0,-1l0,-5q0,-10 5,-6q5,-6 8,0q7,0 6,6q4,5 0,10q0,6 -2,5q-3,5 -5,4q-5,4 -11,8q-12,9 -8,7q-8,7 -5,10q-5,10 0,13q0,18 9,11q9,12 16,3q2,0 0,2l0,16q0,1 0,1q1,1 1,0l16,0q1,0 1,-1q1,-1 0,-1l-1,-17q0,-1 2,0q15,-4 9,-12q10,-12 0,-18l0,-6q0,-1 -1,-1q-1,-1 -1,0l-23,0q-1,0 -1,1q-1,1 0,1l0,6q0,10 -5,6q-4,6 -8,0q-8,0 -5,-5q-5,-6 0,-9q0,-9 6,-7q5,-6 15,-11q15,-11 8,-7q7,-7 5,-9q4,-8 0,-12q0,-18 -9,-12q-10,-13 -16,-3z"],"%":[193,"m14,139q0,11 4,8q6,9 8,5q9,5 10,0q10,0 9,-5q8,-5 5,-9q5,-8 0,-11q0,-10 -5,-9q-5,-9 -8,-5q-9,-5 -10,0q-10,0 -9,5q-8,5 -6,9q-4,9 0,10zm26,-135l92,169q0,2 3,0l15,0q2,0 0,-1q0,-1 0,-1l-91,-170q-1,-2 -3,0l-15,0q-1,0 -1,1q0,1 0,2zm32,135q0,9 -6,7q-6,7 -9,0q-9,0 -6,-7q-6,-6 0,-10q0,-9 6,-7q6,-7 9,0q9,0 6,7q6,7 0,9zm33,-103q0,10 5,9q5,9 8,5q9,5 10,0q10,0 9,-5q8,-5 5,-9q5,-9 0,-10q0,-10 -5,-9q-5,-9 -8,-5q-9,-5 -10,0q-10,0 -9,5q-8,5 -5,9q-5,9 0,10zm59,0q0,10 -7,6q-6,6 -9,0q-9,0 -6,-6q-7,-6 0,-10q0,-10 7,-6q6,-7 9,0q9,0 6,7q7,6 0,10z"],"&":[145,"m136,2q0,-2 -3,0l-25,0q-2,0 -2,2l-7,10q-1,0 0,0q-18,-14 -24,0q-21,0 -13,11q-12,11 0,21q0,16 8,12q7,11 13,11q1,1 -1,0q-12,17 -3,8q-4,8 0,9q0,20 12,11q11,12 20,0q12,0 10,-5q10,-6 6,-10q6,-9 0,-13q0,-16 -8,-11q-8,-11 -13,-10q-1,-1 0,-1q2,-1 8,-12l13,-17q1,-1 0,0q0,0 1,1q6,8 5,10q2,3 2,-1l18,-10q2,-2 -2,-2q-8,-16 -9,-12q-1,-1 1,-1q6,-8 14,-18q1,-1 0,-1zm-90,131q0,-5 2,-5q2,-4 7,-11q1,-1 1,1q8,6 4,6q4,6 0,8q0,7 -4,5q-4,5 -7,0q-6,0 -4,-5q-4,-5 0,-8zm34,-101q1,1 -1,1l-9,12l-17,23q-1,1 -1,-1q-15,-13 0,-13q0,-9 5,-6q6,-5 9,0q11,0 12,9z"],"'":[38,"m7,123l-3,49q0,3 3,0l23,0q3,0 0,-3l-3,-49q0,-1 0,-1q-2,-1 -1,0l-17,0q-1,0 -1,1q-1,1 0,1z"],"(":[70,"m26,-22q-12,19 -7,27q-7,26 0,32q0,33 7,27q7,27 12,19q1,2 2,0l23,0q2,0 0,-1q1,-1 -1,-2q-9,-20 -6,-26q-7,-27 0,-31q0,-30 7,-26q6,-26 9,-20q0,-1 0,-1q0,-1 0,0q-1,-1 -1,0l-23,0q-3,0 0,2z"],")":[70,"m44,188q12,-19 7,-27q7,-26 0,-32q0,-32 -7,-28q-7,-27 -12,-19q-1,-2 -3,0l-22,0q-2,0 0,1q-1,1 1,2q9,20 6,27q6,26 0,31q0,30 -6,26q-6,26 -9,20q0,1 0,1q0,2 2,0l23,0q2,0 1,-2z"],"*":[90,"m37,102l0,24q0,0 -1,0q0,1 -1,-1l-20,-12q-1,0 0,0q-2,0 -1,2l-5,9q-1,1 0,1q0,1 2,1l21,13q0,0 0,1q0,0 0,1l-21,12q-3,1 2,3l5,10q1,1 1,1q1,0 1,-1l20,-12q1,-1 0,1q1,0 0,1l0,24q0,1 1,1q0,0 2,0l11,0q1,0 1,0q1,-1 0,-1l0,-24q0,-1 0,0q0,-1 1,1l20,12q1,1 0,0q2,0 1,-2l5,-10q1,-1 0,-1q0,-1 -1,-1l-22,-12q0,-1 0,0q0,-1 0,0l22,-13q2,-1 -1,-3l-6,-10q-1,-1 -1,0q-1,-1 -1,1l-20,12q-1,1 0,-1q0,0 0,0l0,-24q0,-2 -1,0q-1,-1 -1,0l-11,0q-2,0 0,1q-1,0 0,2z"],"+":[110,"m103,86l0,-16q0,-1 -1,-1q0,0 -2,0l-33,0q-1,0 0,-2l0,-33q0,-1 -1,-1q-1,-1 -1,0l-16,0q-1,0 -1,1q-1,1 0,1l0,33q0,2 -1,0l-33,0q-2,0 0,0q-1,1 0,1l0,16q0,2 1,1q0,1 2,0l33,0q1,0 0,1l0,33q0,1 1,1q1,1 1,0l16,0q1,0 1,-1q1,-1 0,-1l0,-33q0,-1 1,0l33,0q2,0 0,-1q1,-1 0,-2z"],",":[50,"m8,-20l7,56q0,3 3,0l20,0q3,0 -1,-3l-12,-56q0,-3 -3,0l-14,0q-1,0 -1,1q-1,1 0,1z"],"-":[81,"m7,66l0,19q0,1 1,1q0,1 2,0l62,0q1,0 1,-1q0,-1 0,-1l0,-19q0,-2 0,0q-1,-1 -1,0l-62,0q-2,0 0,1q-1,0 0,2z"],".":[53,"m9,17q0,8 5,5q5,5 7,0q8,0 5,-5q5,-5 0,-8q0,-7 -5,-6q-5,-4 -8,0q-7,0 -5,4q-5,6 0,7z"],"/":[96,"m5,4l51,168q1,3 3,0l23,0q1,0 1,-1q1,-1 -1,-1l-51,-170q-1,-2 -2,0l-23,0q-2,0 0,1q-1,1 0,2z"],"0":[112,"m10,46l0,83q0,22 12,13q13,14 21,0q21,0 13,-14q13,-13 0,-22l0,-83q0,-22 -13,-13q-13,-14 -21,0q-21,0 -13,14q-12,13 0,22zm64,-2l0,87q0,10 -5,6q-5,5 -8,0q-8,0 -5,-5q-5,-6 0,-10l0,-87q0,-10 5,-6q5,-6 8,0q8,0 5,6q5,6 0,10z"],"1":[68,"m30,175l24,0q2,0 1,-1q1,-1 0,-1l0,-169q0,-1 -1,-1q-1,-1 -2,0l-22,0q-2,0 -1,1q-1,1 0,1l0,141q0,0 0,1q0,1 -1,-1l-20,-4l-1,0q-3,0 0,3l-1,17q0,2 2,1l23,10q1,1 2,0z"],"2":[106,"m43,25l55,0q1,0 1,-1q1,-1 0,-1l0,-19q0,-1 -1,-1q-1,-1 -1,0l-87,0q-1,0 -1,1q-1,1 0,1l0,20q0,2 1,2l10,13q9,13 10,13q9,14 7,11q14,24 0,15q0,10 -4,6q-4,6 -8,0q-7,0 -4,-6q-5,-5 1,-9l0,-10q0,-2 -1,0q-1,-1 -1,0l-24,0q-1,0 -1,1q-1,0 0,2l0,10q1,20 13,13q13,12 20,0q19,0 12,-13q13,-13 0,-21q0,-12 -5,-12q-4,-13 -9,-14q-6,-10 -9,-12q-9,-12 -2,-3q-8,-10 -4,-6q0,0 0,0q0,-1 1,0z"],"3":[106,"m97,54q0,-12 -2,-8q-3,-18 -11,-9q-10,-9 -19,0q-18,0 -12,10q-12,10 -2,18q0,5 -1,11q0,3 3,0l23,0q3,0 0,-3q0,-9 1,-4q1,-8 4,-4q4,-4 6,0q6,0 4,4q4,4 2,7q1,8 0,12q0,12 -2,9q-1,6 -4,4q-4,3 -6,0q-3,0 -3,-2q-2,-1 0,0q-1,0 -1,1l-12,12q-1,1 0,1q0,1 1,1l31,43q0,0 0,1q-1,0 0,0l-48,0q-1,0 -1,1q-1,1 0,1l0,19q0,1 1,1q1,1 1,0l81,0q1,0 1,-1q1,-1 0,-1l0,-20q0,-2 -1,-2l-29,-38q0,-2 1,0q10,-2 8,-8q7,-8 2,-13q3,-10 0,-13z"],"4":[115,"m111,69l0,-21q0,-1 -1,-1q-1,0 -1,0l-8,0q-1,0 0,-2l0,-41q0,-1 -1,-1q-1,-1 -1,0l-23,0q-1,0 -1,1q-1,1 0,1l0,41q0,2 -1,0l-62,0q-1,0 -1,0q-1,1 0,1l0,17q0,2 1,1l35,104q0,3 3,0l25,0q1,0 1,-1q1,-1 -1,-1l-32,-99q0,-1 1,0l30,0q1,0 0,1l0,30q0,1 1,1q1,1 1,0l23,0q1,0 1,-1q1,-1 0,-1l0,-30q0,-1 1,0l8,0q1,0 1,-1q1,-1 0,-1z"],"5":[107,"m100,54q0,-10 -1,-8q-1,-18 -12,-10q-12,-10 -19,0q-19,0 -11,10q-12,9 -2,19l-1,7q0,3 3,0l23,0q3,0 0,-3q0,-1 1,-4q3,-15 12,0q6,0 4,4q4,4 1,7q1,6 0,10q0,10 -1,6q-2,7 -4,3q-4,4 -5,0q-12,0 -4,-12q-1,-2 -2,0l-23,0q-1,0 -1,1q-1,1 0,1l0,99q0,1 1,1q1,1 1,0l81,0q2,0 0,-1q1,-1 0,-1l0,-19q0,-1 -1,-1q0,-1 -2,0l-54,0q-1,0 0,-1l0,-49q0,-1 0,0q1,0 0,1q4,4 7,3q6,2 7,0q14,0 10,-9q9,-10 1,-18q2,-7 0,-11z"],"6":[107,"m100,54q0,-6 0,-10q-2,-19 -11,-11q-12,-10 -20,0q-18,0 -12,10q-11,9 -2,19q-2,7 0,9l0,81q0,20 12,12q12,12 21,0q19,0 12,-12q12,-12 0,-20l0,-6q0,-1 -1,-1q-1,-1 -1,0l-23,0q-2,0 0,1q-1,1 0,1l0,5q0,8 -4,6q-5,5 -5,0q-7,0 -5,-5q-4,-6 0,-8l0,-26q0,-1 1,0q0,-1 0,1q8,7 10,0q18,0 10,-11q11,-11 2,-18q1,-9 0,-9zm-29,2q0,6 -1,12q-3,14 -12,0q-6,0 -4,-4q-4,-4 -1,-7q-1,-9 0,-8q0,-7 1,-10q1,-8 4,-4q4,-4 6,0q6,0 4,4q4,5 1,8q1,9 0,7z"],"7":[98,"m22,3l42,145q0,2 -1,0l-34,0q-1,0 0,-1l0,-9q0,-2 -1,0q-1,-1 -1,0l-18,0q-1,0 -1,1q-1,0 0,2l0,32q0,1 1,1q1,1 1,0l85,0q1,0 1,-1q1,-1 0,-1l0,-20q0,-1 -1,-3l-41,-146q-1,-2 -3,0l-24,0q-3,0 0,3z"],"8":[108,"m81,91q9,-5 4,-10q5,-11 0,-15q0,-13 -4,-10q-5,-14 -11,-7q-10,-8 -15,0q-14,0 -11,8q-11,7 -5,13q-3,11 0,13q0,15 4,10q4,10 9,6q1,1 -1,0q-8,6 -5,9q-4,11 0,13q0,14 4,10q6,11 10,6q10,6 14,0q14,0 10,-6q10,-6 6,-11q5,-10 0,-14q0,-13 -5,-11q-4,-9 -9,-5q-1,-1 1,-1zm-41,49q-2,-5 0,-7q0,-7 2,-7q2,-5 4,-3q3,-3 5,0q5,0 4,3q3,3 2,6q2,6 0,7q0,9 -2,5q-2,5 -4,3q-3,3 -5,0q-4,0 -4,-3q-3,-2 -2,-5zm29,-91q0,9 -2,7q-2,6 -3,3q-4,3 -5,0q-5,0 -4,-3q-3,-3 -2,-7q-2,-7 0,-8q0,-8 2,-6q1,-7 4,-4q3,-4 6,0q6,0 4,4q4,4 1,7q1,7 0,7z"],"9":[106,"m96,42q0,-20 -12,-12q-13,-12 -20,0q-19,0 -12,12q-12,12 0,20l0,6q0,2 1,0q1,1 1,0l23,0q1,0 1,-1q1,0 0,-2l0,-4q0,-9 4,-6q4,-5 6,0q7,0 4,5q5,6 0,9l0,25q0,1 -1,0q0,0 -1,0q-7,-7 -11,0q-17,0 -11,11q-11,11 -1,19q-1,8 0,9q0,9 0,7q1,19 12,11q12,10 20,0q18,0 11,-10q12,-9 2,-19q2,-7 0,-9zm-29,-4q0,7 -1,10q-3,16 -12,0q-6,0 -4,-4q-4,-5 -1,-8q-1,-6 0,-10q0,-9 1,-9q2,-7 3,-4q4,-3 6,0q6,0 4,4q4,3 1,8q1,9 0,8z"],":":[63,"m14,101q0,8 5,5q5,5 8,0q8,0 5,-5q5,-5 0,-8q0,-8 -6,-5q-4,-5 -8,0q-8,0 -5,5q-5,5 0,8zm0,-83q0,8 5,5q5,5 8,0q8,0 5,-5q5,-5 0,-8q0,-8 -6,-4q-4,-6 -8,0q-8,0 -5,6q-5,4 0,8z"],";":[54,"m9,101q0,7 5,6q6,6 7,0q7,0 6,-6q6,-6 0,-7q0,-9 -6,-5q-5,-6 -8,0q-8,0 -5,6q-5,5 0,9zm1,-120l5,55q0,2 3,0l20,0q3,0 -1,-3l-10,-55q0,-2 -4,0l-13,0q-1,0 -1,1q-1,1 0,1z"],"<":[110,"m100,15l-91,42q-2,1 0,3l0,20q0,3 2,0l91,43q1,1 0,0q2,0 0,-3l0,-21q0,-2 -2,-2l-65,-28q-1,-1 1,-1l65,-28q2,-1 0,-3l0,-21q0,-2 -1,0q-1,-1 -1,1z"],"=":[110,"m7,96l0,16q0,1 1,1q0,1 2,0l90,0q2,0 0,-1q1,-1 0,-1l0,-16q0,-1 -1,-1q0,-1 -2,0l-90,0q-2,0 0,1q-1,1 0,1zm0,-48l0,16q0,2 1,0q0,1 2,0l90,0q2,0 0,-1q1,0 0,-2l0,-16q0,-1 -1,-1q0,-1 -2,0l-90,0q-2,0 0,1q-1,1 0,1z"],">":[110,"m9,14q-2,0 0,3l0,21q0,3 2,1l65,28q1,1 -1,1l-65,28q-2,2 0,2l0,21q0,2 1,0q1,1 1,-1l91,-43q2,0 0,-3l0,-20q0,-3 -2,-1l-91,-42q-1,-1 0,0z"],"?":[103,"m34,56l0,11q0,12 4,7q5,7 9,9q8,7 4,6q4,6 0,9q0,9 -4,6q-4,6 -8,0q-8,0 -5,-6q-5,-6 0,-10l0,-5q0,-3 -3,0l-23,1q-1,0 -1,1q-1,1 0,1l0,4q0,14 6,11q6,11 11,6q11,7 14,0q20,0 13,-13q12,-13 0,-22q0,-11 -3,-8q-3,-7 -4,-6q-5,-4 -7,-7q-6,-6 -4,-5q-3,-4 0,-7l0,-9q0,-1 -1,-1q-1,0 -1,0l-23,0q-1,0 -1,0q-1,1 0,1zm-3,-38q0,7 5,5q4,5 8,0q8,0 5,-5q5,-5 0,-7q0,-8 -5,-5q-5,-5 -8,0q-8,0 -4,5q-5,5 0,8z"],"@":[190,"m180,88q0,-6 0,-7q-4,-24 -12,-14q-13,-13 -19,0q-16,0 -8,10q-1,0 -1,0q-4,-6 -5,-2q-6,-2 -5,0q-13,0 -7,7q-8,7 0,12q0,4 2,8l0,9q1,6 1,10q5,28 25,0q3,0 4,-1q3,-1 3,-3q2,-1 0,1l0,1q0,3 3,0l14,0q3,0 0,-4l-6,-46q0,-1 0,-3q0,-8 4,-5q4,-5 6,0q9,0 6,10q6,9 2,15q1,6 0,4q0,17 -7,13q-7,12 -12,7q-13,7 -16,0q-18,0 -16,-10q-16,-9 -10,-17q-11,-16 -3,-21q0,-6 0,-6q0,-18 7,-13q8,-13 12,-7q12,-7 14,0q19,0 15,11q1,0 1,0q1,0 1,-1l7,-11q0,0 0,-2q0,-1 -1,-1q-9,-6 -12,-4q-12,-4 -14,0q-20,0 -16,10q-16,9 -9,17q-9,16 0,23q0,8 0,7q4,26 13,21q14,20 20,12q21,11 24,0q22,0 16,-9q18,-9 9,-16q9,-16 0,-22zm-80,-35l1,5l0,3l3,21l0,4q1,5 -3,4q-2,3 -5,0q-5,0 -4,-3q-3,-4 -1,-5l0,-6q-2,-9 0,-2l-2,-16q0,-6 2,-3q3,-4 5,0q4,0 4,4q3,3 1,6z"],"A":[114,"m81,3l-5,26q0,1 -1,0l-37,0q-1,0 0,-1l-5,-26q0,-3 -3,0l-23,0q-3,0 1,3l36,169q1,3 3,0l26,0q3,0 1,-3l36,-169l0,-1q0,-2 -2,0l-24,0q-2,0 -1,3zm-38,50l27,0q2,0 0,1l-15,79q0,1 -1,0q0,0 0,-1l-14,-79q-1,-1 2,0z"],"B":[116,"m60,0l-44,0q-1,0 -1,1q0,1 0,1l0,169q0,1 0,1q1,1 1,0l40,0q24,0 13,-12q14,-12 0,-23q0,-26 -19,-11q-1,-1 1,0q10,-6 5,-11q6,-11 0,-14q0,-23 -14,-13q-13,-12 -22,0zm-18,149l0,-47q0,-1 2,0l12,0q11,0 5,6q6,7 0,11q0,12 -6,7q-5,6 -11,0l-12,0q-2,0 0,-1zm38,-97q0,13 -6,7q-6,8 -10,0l-14,0q-2,0 0,-2l0,-52q0,-1 2,0l14,0q10,0 6,7q6,7 0,13z"],"C":[114,"m10,45l0,85q0,22 13,12q13,13 22,0q21,0 13,-13q13,-12 0,-22l0,-3q0,-1 -1,-1q-1,-1 -1,0l-23,-1q-3,0 0,3l0,6q0,9 -5,5q-5,6 -8,0q-8,0 -6,-6q-4,-5 0,-9l0,-89q0,-9 4,-6q6,-5 8,0q8,0 5,5q5,6 0,9l0,6q0,1 1,1q1,1 1,0l23,-1q1,0 1,-1q1,-1 0,-1l0,-3q0,-21 -13,-13q-13,-13 -21,0q-22,0 -13,13q-13,13 0,21z"],"D":[118,"m14,3l0,169q0,1 0,1q1,1 1,0l43,0q22,0 13,-13q12,-13 0,-22l0,-79q0,-22 -12,-13q-13,-13 -22,0l-43,0q-1,0 -1,1q0,1 0,1zm30,22l15,0q8,0 5,7q5,6 1,12l0,76q0,11 -6,6q-5,7 -9,0l-14,0q-2,0 0,-1l0,-123q0,-1 2,0z"],"E":[109,"m98,150l-54,0q-2,0 0,-1l0,-47q0,-2 2,0l32,0q1,0 1,-1q1,-1 0,-1l0,-19q0,-1 -1,-1q-1,-1 -1,0l-32,0q-2,0 0,-1l0,-48q0,-1 2,0l54,0q1,0 1,-1q1,-1 0,-1l0,-19q0,-1 -1,-1q-1,-1 -1,0l-82,0q-1,0 -1,1q0,1 0,1l0,169q0,1 0,1q1,1 1,0l82,0q1,0 1,-1q1,-1 0,-1l0,-19q0,-1 -1,-1q-1,-1 -1,0z"],"F":[104,"m98,150l-54,0q-2,0 0,-1l0,-47q0,-2 2,0l32,0q1,0 1,-1q0,-1 0,-1l0,-19q0,-1 0,-1q-1,-1 -1,0l-32,0q-2,0 0,-1l0,-71q0,-1 0,-1q-1,-1 -1,0l-24,0q-1,0 -1,1q0,1 0,1l0,169q0,1 0,1q1,1 1,0l82,0q1,0 1,-1q0,-1 0,-1l0,-19q0,-1 0,-1q-1,-1 -1,0z"],"G":[116,"m10,43l0,89q0,20 13,13q13,12 22,0q21,0 13,-12q13,-13 0,-20l0,-10q0,-2 -1,0q-1,-1 -1,0l-23,0q-1,0 -1,1q-1,0 0,2l0,10q0,9 -5,5q-5,6 -8,0q-9,0 -5,-6q-5,-5 0,-9l0,-89q0,-9 5,-6q5,-5 9,0q8,0 5,5q5,6 0,9l0,24q0,1 -1,0l-15,0q-2,0 -1,1q-1,1 0,1l0,19q0,1 1,1q1,0 2,0l42,0q1,0 1,0q1,-1 0,-1l0,-47q0,-20 -13,-13q-13,-12 -21,0q-22,0 -13,12q-13,13 0,20z"],"H":[119,"m80,175l23,0q1,0 1,-1q1,-1 0,-1l0,-169q0,-1 -1,-1q-1,-1 -1,0l-23,0q-2,0 0,1q-1,1 0,1l0,71q0,1 -1,0l-32,0q-2,0 0,-1l0,-71q0,-1 0,-1q-1,-1 -1,0l-24,0q-1,0 -1,1q0,1 0,1l0,169q0,1 0,1q1,1 1,0l24,0q1,0 1,-1q0,-1 0,-1l0,-70q0,-2 2,0l32,0q1,0 0,2l0,70q0,1 1,1q0,1 2,0z"],"I":[56,"m14,3l0,169q0,1 0,1q1,1 1,0l24,0q1,0 1,-1q0,-1 0,-1l0,-169q0,-1 0,-1q-1,-1 -1,0l-24,0q-1,0 -1,1q0,1 0,1z"],"J":[111,"m4,43l0,19q0,1 1,1q1,1 1,0l23,0q2,0 0,-1q1,-1 0,-1l0,-19q0,-9 5,-6q5,-5 7,0q8,0 5,5q5,6 0,9l0,129q0,1 1,1q1,1 1,0l23,0q1,0 1,-1q1,-1 0,-1l0,-129q0,-20 -13,-13q-13,-12 -21,0q-20,0 -13,12q-13,13 0,20z"],"K":[119,"m14,3l0,169q0,1 0,1q1,1 1,0l24,0q1,0 1,-1q0,-1 0,-1l0,-69q0,-1 1,0q1,0 0,0l38,71q1,2 2,0l25,0q2,0 0,-1q1,-1 -1,-1l-38,-71q0,-1 0,0l41,-96q0,-1 0,-1q0,-2 -3,0l-24,0q-3,0 -1,2l-29,72q-1,1 0,0q0,0 -1,-1l-10,-16q-1,-1 0,-1l0,-53q0,-1 0,-1q-1,-1 -1,0l-24,0q-1,0 -1,1q0,1 0,1z"],"L":[104,"m14,3l0,169q0,1 0,1q1,1 1,0l24,0q1,0 1,-1q0,-1 0,-1l0,-146q0,-1 2,0l54,0q1,0 1,-1q1,-1 0,-1l0,-19q0,-1 -1,-1q-1,-1 -1,0l-82,0q-1,0 -1,1q0,1 0,1z"],"M":[134,"m96,175l23,0q1,0 1,-1q1,-1 0,-1l0,-169q0,-1 -1,-1q-1,-1 -1,0l-23,0q-2,0 0,1q-1,1 0,1l0,118q0,1 -1,0q0,0 -1,-1l-21,-39q-2,-2 -1,0q-1,0 -1,2l-22,39q0,1 -1,0q0,0 0,-1l0,-118q0,-1 -1,-1q-1,-1 -1,0l-23,0q-2,0 0,1q-1,1 0,1l0,169q0,1 1,1q0,1 2,0l23,0q2,0 1,-2l25,-43q1,-1 0,1l24,43q1,2 3,0z"],"N":[127,"m88,175l22,0q2,0 0,-1q1,-1 0,-1l0,-169q0,-1 -1,-1q0,-1 -2,0l-26,0q-2,0 -1,2l-37,106q-1,1 0,0q-1,0 0,-1l0,-105q0,-1 -1,-1q-1,-1 -1,0l-23,0q-1,0 -1,1q0,1 0,1l0,169q0,1 0,1q1,1 1,0l26,0q3,0 1,-3l37,-105q0,-1 1,1q0,0 0,1l0,104q0,1 1,1q1,1 2,0z"],"O":[117,"m10,46l0,84q0,21 14,13q13,13 21,0q22,0 13,-13q13,-13 0,-21l0,-84q0,-22 -13,-13q-13,-13 -22,0q-21,0 -13,13q-14,13 0,22zm67,-2l0,87q0,9 -5,6q-5,6 -9,0q-8,0 -5,-6q-5,-6 0,-9l0,-87q0,-9 5,-6q5,-6 8,0q9,0 5,6q5,6 0,9z"],"P":[114,"m108,124q0,-23 -12,-13q-12,-14 -19,0l-21,0q-2,0 0,-2l0,-69q0,-1 -1,-1q-1,-1 -1,0l-23,0q-1,0 -1,1q-1,1 0,1l0,169q0,2 1,0q1,1 1,0l47,0q13,0 11,-6q10,-7 5,-12q6,-11 0,-15zm-29,-1q0,13 -6,7q-5,7 -10,0l-14,0q-2,0 0,-1l0,-51q0,-2 2,0l14,0q10,0 5,8q6,7 0,12z"],"Q":[114,"m103,128l0,-81q0,-17 -8,-13q-8,-12 -15,-5q-1,0 0,-1l0,-22q0,-1 -1,-1q0,-1 -2,0l-23,0q-1,0 -1,1q-1,1 0,1l0,22q0,1 -1,0q-14,5 -8,12q-9,13 0,17l0,81q0,22 13,14q13,13 21,0q21,0 12,-13q13,-14 0,-22zm-29,3q0,9 -5,6q-5,6 -7,0q-8,0 -5,-6q-4,-6 0,-9l0,-87q0,-10 4,-5q5,-6 8,0q7,0 5,6q5,5 0,10z"],"R":[115,"m80,2l-22,72q0,1 -1,0l-13,0q-2,0 0,-1l0,-71q0,-1 0,-1q-1,-1 -1,0l-24,0q-1,0 -1,1q0,1 0,1l0,169q0,1 0,1q1,1 1,0l48,0q13,0 10,-6q10,-7 6,-11q5,-12 0,-15q0,-16 -6,-11q-6,-11 -10,-6q-2,0 1,-1l24,-75q1,-1 0,-1q0,-2 -3,0l-24,0q-3,0 0,2zm-38,147l0,-50q0,-1 2,0l15,0q9,0 6,7q5,7 0,12q0,12 -5,7q-6,7 -9,0l-15,0q-2,0 0,-1z"],"S":[108,"m8,43l0,7q0,1 1,1q1,1 2,0l22,0q2,0 0,-1q1,-1 0,-1l0,-5q0,-10 5,-6q5,-6 8,0q7,0 6,6q4,5 0,10q0,6 -2,5q-3,5 -5,4q-5,4 -11,8q-12,9 -8,7q-8,7 -5,10q-5,10 0,13q0,20 12,13q13,12 21,0q20,0 13,-13q13,-13 0,-21l0,-6q0,-1 -1,-1q-1,-1 -1,0l-23,0q-1,0 -1,1q-1,1 0,1l0,6q0,10 -5,6q-4,6 -8,0q-8,0 -5,-5q-5,-6 0,-9q0,-9 6,-7q5,-6 15,-11q15,-11 8,-7q7,-7 5,-9q4,-8 0,-12q0,-21 -13,-13q-12,-13 -21,0q-21,0 -13,12q-13,13 0,20z"],"T":[113,"m106,172l0,-19q0,-1 -1,-1q-1,-1 -1,0l-31,0q-2,0 0,-1l0,-146q0,-1 -1,-1q-1,-1 -1,0l-23,0q-1,0 -1,1q-1,1 0,1l0,146q0,1 -1,0l-30,0q-1,0 -1,1q-1,1 0,1l0,19q0,1 1,1q1,1 1,0l93,0q1,0 1,-1q1,-1 0,-1z"],"U":[120,"m12,48l0,124q0,1 1,1q1,1 2,0l22,0q2,0 1,-1q1,-1 0,-1l0,-126q0,-10 4,-7q6,-6 8,0q8,0 5,6q5,7 0,10l0,126q0,1 1,1q1,1 1,0l23,0q1,0 1,-1q1,-1 0,-1l0,-124q0,-22 -13,-14q-13,-14 -21,0q-22,0 -13,14q-13,14 0,22z"],"V":[118,"m43,3l-36,169l0,1q0,2 3,0l25,0q3,0 0,-3l21,-120q0,-1 1,0q0,0 0,1l20,120q1,3 3,0l24,0q4,0 -1,-3l-36,-169q-1,-3 -2,0l-26,0q-3,0 0,3z"],"W":[166,"m39,3l-33,169l0,1q0,2 2,0l24,0q4,0 0,-3l17,-104q1,-1 0,0q0,0 1,1l15,104q1,3 3,0l20,0q3,0 0,-3l17,-104q0,-1 1,0q0,0 1,1l15,104q1,3 2,0l24,0q3,0 -1,-3l-31,-169q-1,-3 -2,0l-22,0q-3,0 0,3l-17,106q0,1 0,0q-1,0 0,-1l-16,-106q0,-3 -3,0l-22,0q-2,0 -1,3z"],"X":[115,"m8,4l34,83q0,1 0,0l-34,84q0,0 0,1q0,2 2,0l24,0q2,0 1,-3l20,-54q0,0 1,0q0,0 0,0l20,54q1,3 3,0l23,0q2,0 0,-1q1,-1 -1,-1l-34,-84q0,0 0,-1l34,-83q1,-1 0,-1q0,-2 -3,0l-23,0q-3,0 -1,2l-20,54q0,1 0,0q-1,0 0,-1l-20,-54q-1,-2 -2,0l-24,0q-2,0 0,1q-1,1 1,2z"],"Y":[114,"m42,3l0,69l0,1l-34,99q-1,0 0,1q0,2 3,0l24,0q3,0 1,-3l18,-64q0,0 1,0q1,0 0,0l18,64q1,3 3,0l24,0q2,0 0,-1q1,-1 -1,-1l-34,-99l0,-1l0,-69q0,-1 -1,-1q-1,-1 -2,0l-22,0q-2,0 -1,1q-1,1 0,1z"],"Z":[102,"m6,3l0,20q0,2 1,2l56,121q0,1 0,1q0,0 -1,0l-53,0q-1,0 -1,1q-1,1 0,1l0,19q0,1 1,1q1,1 1,0l82,0q1,0 1,-1q1,-1 0,-1l0,-20q0,-2 0,-2l-56,-122q-1,0 1,0q0,-1 0,0l53,0q1,0 1,-1q1,-1 0,-1l0,-19q0,-1 -1,-1q-1,-1 -1,0l-82,0q-1,0 -1,1q-1,1 0,1z"],"[":[82,"m7,-32l0,227q0,1 1,1q0,1 2,0l46,0q2,0 0,-1q1,-1 0,-1l0,-19q0,-2 -1,0q0,-1 -2,0l-19,0q-1,0 0,-1l0,-180q0,-1 1,0l19,0q2,0 0,-1q1,-1 0,-1l0,-20q0,-1 -1,-1q0,0 -2,0l-46,0q-2,0 0,0q-1,1 0,1z"],"\\":[96,"m92,2q0,-2 -3,0l-23,0q-2,0 -1,2l-51,170l-1,0q0,3 3,0l23,0q3,0 0,-3l52,-168z"],"]":[82,"m72,-34l-46,0q-1,0 -1,0q-1,1 0,1l0,20q0,1 1,1q1,1 1,0l19,0q1,0 0,1l0,180q0,1 -1,0l-19,0q-1,0 -1,1q-1,0 0,2l0,19q0,1 1,1q1,1 1,0l46,0q2,0 1,-1q1,-1 0,-1l0,-227q0,-1 -1,-1q-1,0 -2,0z"],"^":[103,"m8,79l30,93q1,3 3,0l19,0q3,0 0,-3l32,-93q0,-1 0,0q0,-3 -3,0l-19,0q-2,0 -1,3l-19,64q0,0 0,0q-1,0 0,0l-19,-64q-1,-3 -2,0l-19,0q-1,0 -1,1q-1,1 1,2z"],"_":[101,"m4,3l0,16q0,1 1,1q1,1 1,0l87,0q1,0 1,-1q1,-1 0,-1l0,-16q0,-1 -1,-1q-1,-1 -1,0l-87,0q-1,0 -1,1q-1,1 0,1z"],"`":[52,"m46,146q0,-2 -3,0l-15,0q-2,0 -1,2l-18,25q-1,1 0,1q0,2 3,0l18,0q3,0 0,-2l15,-26z"],"a":[108,"m99,88l0,-85q0,-1 -1,-1q0,-1 -2,0l-23,0q-1,0 -1,1q-1,1 0,1l0,5q0,0 0,1q-1,0 0,-1q-9,-10 -17,0q-14,0 -11,8q-11,8 0,22q0,22 13,10q14,9 22,0l13,0q1,0 0,1l0,7q0,9 -4,5q-5,6 -7,0q-5,0 -3,-4q-4,-3 0,-6q-1,-3 -3,0l-24,0q-3,0 0,3q1,17 13,11q12,10 18,0q20,0 12,-12q12,-11 0,-19zm-29,-48l0,14q0,2 -1,0l-13,0q-8,0 -6,-5q-5,-5 0,-8q0,-8 4,-4q4,-4 6,0q8,0 5,5q6,5 0,8z"],"b":[109,"m100,89l0,-51q0,-18 -10,-11q-9,-11 -17,0q-13,0 -9,9q0,0 -1,0q-1,0 0,-1l0,-3q0,-1 0,-1q-1,-1 -1,0l-24,0q-1,0 -1,1q0,1 0,1l0,169q0,1 0,1q1,1 1,0l24,0q1,0 1,-1q0,-1 0,-1l0,-50q0,-1 1,0q1,-1 0,2q5,4 6,2q6,2 5,0q17,0 9,-11q10,-11 0,-19zm-44,16q-6,0 -4,-4q-4,-4 -2,-7l0,-53q2,-6 4,-4q4,-4 6,0q6,0 5,5q4,5 0,8l0,46q0,8 -4,5q-5,5 -6,0z"],"c":[106,"m10,39l0,50q0,19 11,11q12,11 21,0q20,0 12,-11q12,-11 0,-17l0,-3q0,-2 -1,0q-1,-1 -1,0l-23,-1q-3,0 0,3l0,2q0,7 -4,4q-5,5 -6,0q-7,0 -4,-5q-5,-5 0,-8l0,-46q0,-8 5,-5q4,-5 7,0q6,0 5,5q4,4 0,7l0,2q0,1 1,1q1,1 1,0l23,0q1,0 1,-1q1,-1 0,-1l0,-5q0,-17 -12,-10q-12,-11 -20,0q-21,0 -12,11q-11,11 0,19z"],"d":[109,"m72,175l23,0q1,0 1,-1q1,-1 0,-1l0,-169q0,-1 -1,-1q-1,-1 -1,0l-23,0q-2,0 0,1q-1,1 0,1l0,3q0,1 -1,0q0,0 -1,0q-9,-9 -13,0q-17,0 -9,11q-9,11 0,18l0,51q0,19 9,11q9,11 17,0q5,0 6,-2q6,-2 5,-5q1,-1 0,0q1,1 0,1l0,50q0,1 1,1q0,1 2,0zm-3,-138l0,53q-1,7 -4,4q-4,4 -6,0q-7,0 -5,-5q-4,-5 0,-8l0,-46q0,-8 4,-5q5,-5 7,0q6,0 4,4q4,4 1,6z"],"e":[106,"m95,53l-55,0q-2,0 0,-1l0,-11q0,-8 5,-5q4,-5 7,0q6,0 4,4q4,3 1,6q1,2 2,0l22,0q2,0 1,-1q1,-1 -1,-2q-1,-17 -12,-10q-10,-9 -20,0q-21,0 -12,11q-11,11 0,18l0,51q0,19 11,11q12,11 21,0q20,0 12,-11q12,-11 0,-19l0,-33q0,-1 -1,-1q-1,-1 -1,0zm-57,34l0,-11q0,-2 2,0l28,0q1,0 0,2l0,11q0,8 -4,5q-4,5 -7,0q-7,0 -4,-5q-5,-5 0,-8z"],"f":[73,"m66,125l0,-15q0,-1 -1,-1q-1,-1 -1,0l-15,0q-2,0 0,-1l0,-103q0,-1 0,-1q-1,-1 -1,0l-23,0q-1,0 -1,1q-1,1 0,1l0,103q0,1 -2,0l-8,0q-1,0 -1,1q0,1 0,1l0,15q0,1 0,1q1,1 1,0l8,0q2,0 0,1l0,6q0,23 10,9q10,9 23,0l2,0q1,0 1,-1q1,-1 0,-1l-1,-17q0,-1 -1,-1q0,-1 -2,0l-1,0q-7,0 -4,-5q-4,-4 0,-10l0,-5q0,-1 2,0l15,0q1,0 1,-1q1,-1 0,-1z"],"g":[108,"m72,128l23,0q1,0 1,-1q1,-1 0,-1l0,-120q0,-27 -12,-15q-13,-15 -31,0q-6,0 -2,1q-4,0 0,3l0,19q0,3 4,0q14,0 8,4q7,3 3,7q3,8 0,12l0,2q0,1 -1,0q0,0 -1,-1q-8,-10 -15,0q-17,0 -9,11q-8,11 0,18l0,49q0,19 8,11q9,11 17,0q15,0 8,-11q1,-1 0,0q1,0 0,1l0,6q0,1 1,1q0,1 2,0zm-3,-86l0,45q0,8 -4,5q-5,5 -6,0q-7,0 -4,-5q-5,-5 0,-8l0,-45q0,-8 5,-4q4,-5 7,0q6,0 5,5q4,4 0,8z"],"h":[110,"m99,88l0,-85q0,-1 -1,-1q0,-1 -2,0l-23,0q-1,0 -1,1q-1,1 0,1l0,83q0,9 -4,5q-3,5 -7,0q-8,0 -4,-5q-4,-6 0,-9l0,-82q0,-1 0,-1q-1,-1 -1,0l-24,0q-1,0 -1,1q0,1 0,1l0,169q0,1 0,1q1,1 1,0l24,0q1,0 1,-1q0,-1 0,-1l0,-52q0,-1 1,0q1,0 0,1q9,10 15,0q16,0 9,-11q8,-11 0,-20z"],"i":[54,"m9,163q0,8 5,5q5,5 8,0q7,0 5,-5q5,-5 0,-8q0,-8 -5,-5q-5,-5 -7,0q-8,0 -5,5q-5,5 0,8zm3,-160l0,122q0,1 1,1q1,1 2,0l22,0q2,0 1,-1q1,-1 0,-1l0,-122q0,-1 -1,-1q-1,-1 -2,0l-22,0q-2,0 -1,1q-1,1 0,1z"],"j":[53,"m8,163q0,8 5,5q5,5 8,0q8,0 5,-5q5,-5 0,-8q0,-8 -6,-5q-4,-5 -8,0q-8,0 -5,5q-5,5 0,8zm-20,-211l0,18q0,4 3,0q11,0 5,6q5,5 0,11l0,129q0,1 0,1q1,1 1,0l24,0q1,0 1,-1q0,-1 0,-1l0,-129q0,-17 -3,-10q-3,-9 -11,-6q-11,-6 -21,1q-3,0 0,3z"],"k":[108,"m12,3l0,169q0,1 0,1q1,1 1,0l24,0q1,0 1,-1q0,-1 0,-1l0,-89q0,-1 1,0q1,0 0,1l27,43q1,2 3,0l24,0q1,0 1,-1q1,-1 -2,-2l-26,-39q0,-1 0,-1l30,-79q0,-1 0,-1q0,-2 -2,0l-24,0q-2,0 -1,2l-19,57q0,1 0,0q-1,0 0,-1l-12,-17q-1,-1 0,-1l0,-37q0,-1 0,-1q-1,-1 -1,0l-24,0q-1,0 -1,1q0,1 0,1z"],"l":[50,"m10,3l0,169q0,1 1,1q1,1 2,0l22,0q2,0 1,-1q1,-1 0,-1l0,-169q0,-1 -1,-1q-1,-1 -2,0l-22,0q-2,0 -1,1q-1,1 0,1z"],"m":[166,"m156,87l0,-84q0,-1 -1,-1q-1,-1 -1,0l-23,0q-1,0 -1,1q-1,1 0,1l0,82q0,9 -4,6q-3,5 -7,0q-7,0 -4,-5q-4,-6 0,-9l0,-82q0,-1 -1,-1q-1,-1 -1,0l-23,0q-1,0 -1,1q-1,1 0,1l0,82q0,9 -4,6q-3,5 -7,0q-7,0 -4,-5q-4,-6 0,-9l0,-82q0,-1 -1,-1q-1,-1 -1,0l-23,0q-1,0 -1,1q0,1 0,1l0,122q0,1 0,1q1,1 1,0l23,0q1,0 1,-1q1,-1 0,-1l0,-4q0,-1 1,0q0,0 1,0q5,5 6,3q6,2 6,0q19,0 8,-16q1,-1 2,2q5,8 7,3q8,4 8,0q16,0 8,-12q9,-11 0,-20z"],"n":[110,"m99,88l0,-85q0,-1 -1,-1q0,-1 -2,0l-23,0q-1,0 -1,1q-1,1 0,1l0,83q0,9 -4,5q-3,5 -7,0q-8,0 -4,-5q-4,-6 0,-9l0,-82q0,-1 0,-1q-1,-1 -1,0l-24,0q-1,0 -1,1q0,1 0,1l0,122q0,1 0,1q1,1 1,0l24,0q1,0 1,-1q0,-1 0,-1l0,-5q0,-1 1,0q1,0 0,1q9,10 15,0q16,0 9,-11q8,-11 0,-20z"],"o":[108,"m10,39l0,50q0,19 12,11q12,11 20,0q21,0 12,-11q12,-11 0,-19l0,-50q0,-19 -12,-11q-12,-11 -21,0q-21,0 -12,11q-11,11 0,19zm60,2l0,46q0,8 -5,5q-4,5 -7,0q-7,0 -4,-5q-5,-5 0,-8l0,-46q0,-8 5,-5q4,-5 7,0q7,0 4,5q5,5 0,8z"],"p":[110,"m101,89l0,-50q0,-19 -9,-11q-10,-11 -16,0q-6,0 -6,2q-6,2 -5,5q-1,1 0,-1q0,0 0,-1l0,-50q0,-2 -1,0q-1,-1 -2,0l-22,0q-2,0 -1,1q-1,0 0,2l0,169q0,1 1,1q1,1 2,0l22,0q2,0 1,-1q1,-1 0,-1l0,-3q0,-1 0,0q1,0 1,1q8,8 14,0q16,0 10,-11q9,-11 0,-19zm-45,16q-6,0 -4,-5q-4,-5 0,-8l0,-46q0,-8 4,-5q4,-5 6,0q8,0 4,5q4,5 0,8l0,46q0,8 -4,5q-4,5 -8,0z"],"q":[110,"m72,128l23,0q1,0 1,-1q1,-1 0,-1l0,-169q0,-2 -1,0q-1,-1 -1,0l-23,0q-2,0 0,1q-1,0 0,2l0,50q0,1 -1,0q0,1 -1,-1q-5,-5 -6,-2q-6,-2 -5,0q-17,0 -9,11q-9,11 0,19l0,50q0,19 9,11q9,11 17,0q13,0 9,-9q1,-1 0,1q1,0 0,1l0,3q0,1 1,1q0,1 2,0zm-3,-91l0,53q-1,7 -4,4q-4,4 -6,0q-7,0 -5,-5q-4,-5 0,-8l0,-46q0,-8 4,-5q5,-5 7,0q6,0 4,4q4,4 1,6z"],"r":[78,"m74,127q2,-1 0,-3l-4,-23q0,-3 -4,1q-3,1 -3,0q-3,0 -3,-1q-7,-1 -4,-7q-5,-6 0,-10l0,-71q0,-1 0,-1q-1,-1 -1,0l-24,0q-1,0 -1,1q0,1 0,1l0,122q0,1 0,1q1,1 1,0l24,0q1,0 1,-1q0,-1 0,-1l0,-12q0,-1 1,0q1,0 0,1q6,16 16,0q6,0 4,-2z"],"s":[100,"m8,34l0,2q0,1 0,1q1,0 1,0l22,0q1,0 1,0q1,-1 0,-1l0,-2q0,-6 5,-4q4,-4 7,0q7,0 3,4q4,4 0,6q0,4 -3,4q-4,3 -3,2q-4,2 -10,4q-14,5 -9,9q-9,8 0,17q0,18 11,9q11,10 19,0q20,0 11,-10q11,-11 0,-17q0,-1 -1,-1q-1,-1 -1,0l-21,0q-1,0 -1,1q-1,1 0,1l0,1q0,6 -4,4q-4,4 -6,0q-7,0 -4,-4q-4,-4 0,-6q0,-4 4,-4q2,-3 4,-2q4,-1 9,-4q10,-4 7,-5q8,-4 5,-7q5,-8 0,-11q0,-17 -12,-10q-11,-10 -20,0q-20,0 -12,10q-11,10 0,16z"],"t":[70,"m62,107l-16,0q-1,0 0,-1l0,-66q0,-8 3,-4q4,-3 6,0l2,0q1,0 1,-1q1,0 0,-2l0,-19q0,-1 -1,-1q-1,-1 -1,0l-8,0q-18,0 -8,6q-9,6 0,18l0,76q0,1 -1,0l-9,0q-1,0 -1,1q-1,1 0,1l0,15q0,1 1,1q1,1 1,0l9,0q1,0 0,1l0,27q0,2 1,1q1,1 1,0l22,0q2,0 0,-1q1,-1 0,-2l0,-27q0,-1 1,0l16,0q1,0 1,-1q1,-1 0,-1l0,-15q0,-1 -1,-1q-1,-1 -1,0z"],"u":[110,"m72,128l23,0q1,0 1,-1q1,-1 0,-1l0,-122q0,-1 -1,-1q-1,-1 -1,0l-23,0q-1,0 -1,1q-1,1 0,1l0,5q0,1 0,1q-1,0 0,-1q-8,-11 -16,0q-15,0 -9,9q-10,9 0,20l0,89q0,1 1,1q1,1 2,0l22,0q2,0 1,-1q1,-1 0,-1l0,-83q0,-19 14,0q7,0 4,5q4,6 0,9l0,82q0,1 1,1q1,1 1,0z"],"v":[104,"m35,2l-30,123l0,1q0,2 3,0l25,0q3,0 0,-3l15,-77q1,-1 0,0q0,0 1,1l15,77q0,3 3,0l25,0q4,0 -1,-4l-30,-122q-1,-2 -3,0l-26,0q-3,0 -1,2z"],"w":[148,"m32,3l-27,122l0,1q0,2 3,0l22,0q2,0 1,-3l13,-77q0,-1 0,0q1,0 0,1l14,77q0,3 3,0l20,0q3,0 0,-3l14,-78q0,-1 1,0q0,0 0,1l14,78q0,3 3,0l22,0q3,0 -1,-4l-27,-121q0,-3 -3,0l-22,0q-3,0 0,3l-14,73q0,0 0,0q-1,0 0,0l-13,-73q0,-3 -4,0l-21,0q-3,0 0,3z"],"x":[104,"m5,4l29,59q0,1 0,1l-29,59q-1,1 0,1q0,2 3,0l25,0q3,0 1,-2l15,-34q1,-2 1,2l15,34q2,2 2,0l25,0q2,0 0,-1q1,-1 -1,-2l-29,-59q0,-1 0,-1l29,-59q1,-2 0,0q0,-2 -3,0l-25,0q-2,0 -2,2l-15,35q-1,1 -1,-1l-15,-35q-1,-2 -3,0l-25,0q-1,0 -1,1q-1,1 1,2z"],"y":[101,"m8,-47l0,18q0,1 1,1q1,1 1,0q8,0 5,2q5,2 3,6q2,5 2,10l0,2l-32,124l0,1q0,2 3,0l24,0q3,0 0,-3l16,-83q0,0 0,0q1,0 0,0l15,83q0,3 3,0l25,0q4,0 -1,-4l-34,-131q-5,-18 -5,-9q-5,-8 -10,-4q-9,-4 -18,0l-1,0q0,0 -1,1q-1,1 0,1z"],"z":[92,"m6,3l0,21q0,2 1,2l43,72q1,2 -2,0l-39,0q-1,0 -1,0q-1,1 0,1l0,21q0,1 1,1q1,1 1,0l72,0q2,0 0,-1q1,-1 0,-1l0,-21q0,-2 -1,-2l-44,-72q-1,-2 2,0l43,0q1,0 1,-1q0,-1 0,-1l0,-20q0,-1 0,-1q-1,-1 -1,0l-75,0q-1,0 -1,1q-1,1 0,1z"],"{":[80,"m23,-4l0,52q0,20 -13,3q-3,0 0,3l0,17q0,3 3,0q13,2 0,20l0,52q0,14 8,8q7,8 14,0l18,0q1,0 1,-1q1,-1 0,-1l0,-19q0,-2 -1,0q-1,-1 -1,0l-5,0q-6,0 -3,-5q-4,-4 0,-8l0,-43q0,-23 -13,-7q-1,-1 1,0q13,-8 0,-22l0,-44q0,-8 4,-5q3,-4 6,0l5,0q1,0 1,-1q1,-1 0,-1l0,-20q0,-1 -1,-1q-1,0 -1,0l-18,0q-14,0 -7,7q-8,8 0,15z"],"|":[43,"m7,-17l0,204q0,1 1,1q0,1 2,0l23,0q1,0 1,-1q1,-1 0,-1l0,-204q0,-1 -1,-1q-1,-1 -1,0l-23,0q-2,0 0,1q-1,1 0,1z"],"}":[80,"m10,-34q-2,0 0,0q-1,1 0,1l0,20q0,1 1,1q0,1 2,0l5,0q6,0 3,4q4,5 0,8l0,44q0,22 12,8q2,0 -2,1q-12,7 0,23l0,43q0,8 -4,4q-4,5 -5,0l-5,0q-2,0 0,1q-1,0 0,2l0,19q0,1 1,1q0,1 2,0l18,0q14,0 7,-8q7,-8 0,-14l0,-52q0,-20 14,-2q3,0 0,-3l0,-17q0,-3 -3,0q-7,-1 -3,-6q-4,-6 0,-10l0,-52q0,-15 -7,-8q-7,-7 -14,0z"],"~":[120,"m60,60q-7,4 -3,2q-4,2 -4,0q-10,0 -7,-10q-1,-2 -3,1l-12,8q-2,1 1,3q4,11 8,6q9,7 11,0q5,0 5,-2q4,-1 5,-4q7,-4 4,-2q4,-2 6,0q4,0 3,3q3,2 4,5q1,2 3,-2l13,-8q2,-2 -1,-2q-6,-10 -8,-6q-7,-7 -10,0q-6,0 -4,2q-5,2 -6,3z"]}}},"profs":"profs-d24079c7.js"});</script>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#161616);--ink:light-dark(#111,#f3f3f3);--mut:light-dark(#555,#b8b8b8);--line:light-dark(#d4d4d4,#404040);--fld:light-dark(#f0f0f0,#262626);--st:light-dark(#9d9d9d,#444);--on:light-dark(#111,#f3f3f3);--ont:light-dark(#fff,#111);--ok:#1fc98a;--warn:#ffd400;--err:#ff5a3c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+h1,h2,h3,p,ul,ol,dl,dd{margin:0;padding:0}ul,ol{list-style:none}button,input,select{font:inherit;color:inherit}button{cursor:pointer}button:disabled{opacity:.4}
+:focus-visible{outline:3px solid #0a6cff;outline-offset:2px}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+header{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center;padding:14px 24px}h1{font-size:25px;font-weight:900;line-height:1.2}header p{font-size:14px;color:var(--mut)}header .go{margin-left:auto}
+.b{border:1px solid currentColor;background:none;min-height:44px;border-radius:4px;padding:0 16px;font-size:15px;font-weight:500}.go{background:var(--on);color:var(--ont);border-color:var(--on);font-weight:700}
+#cond{display:flex;flex-wrap:wrap;gap:10px 14px;padding:0 24px 16px;align-items:end}label{display:grid;gap:3px;font-size:14px;font-weight:500}select,input[type=number]{width:100%;min-height:44px;background:var(--fld);border:1px solid var(--line);border-radius:4px;padding:6px 10px;font-size:16px}#cond input{width:92px}#cond details{flex-basis:100%}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:15px;font-weight:500;width:max-content;max-width:100%;text-decoration:underline;text-underline-offset:4px}#adv{display:flex;flex-wrap:wrap;gap:10px 14px}
+#verdict{background:var(--c,#ccc);color:#111;display:grid;grid-template-columns:minmax(0,1fr);gap:22px;padding:26px 24px}#verdict[data-l="0"]{--c:var(--ok)}#verdict[data-l="1"]{--c:var(--warn)}#verdict[data-l="2"]{--c:var(--err)}
+#verdict h2{font-size:clamp(32px,4.4vw,56px);font-weight:900;line-height:1.12;text-wrap:balance}#verdict>div:first-child p{font-size:18px;font-weight:500;margin-top:10px;max-width:34em}#verdict .meta{font-size:15px!important}
+#cells{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}#cells button{border:0;background:#fff;color:#111;text-align:left;padding:10px 12px 9px;display:grid;gap:0;align-content:space-between;min-height:98px;position:relative}#cells button[aria-pressed=true]{background:#111;color:#fff}
+#cells b{font-size:30px;font-weight:800;line-height:1.05;font-stretch:80%;font-variant-numeric:tabular-nums}#cells small{font-size:15px;font-weight:600;margin-left:2px}#cells span{font-size:15px;font-weight:700;line-height:1.25;padding-right:26px}#cells svg{position:absolute;right:9px;top:10px;width:22px;height:22px}
+.work{display:grid;grid-template-columns:minmax(0,1fr)}.stage{background:var(--st);display:grid;grid-template-rows:auto minmax(0,1fr) auto auto}.tb{display:flex;flex-wrap:wrap;gap:4px 14px;padding:8px 14px;justify-content:space-between}
+.seg{display:flex;gap:4px;flex-wrap:wrap}.seg button{border:0;background:none;min-height:44px;padding:0 13px;border-radius:4px;font-size:15px;font-weight:600;color:light-dark(#111,#fff)}.seg [aria-pressed=true]{background:light-dark(#111,#fff);color:light-dark(#fff,#111)}
+#cvw{position:relative;height:min(74vh,720px);overflow:hidden;touch-action:none;cursor:grab}#cvw canvas{position:absolute;inset:0;width:100%;height:100%}
+#lg{padding:7px 16px;min-height:44px;font-size:14px;font-weight:500;color:light-dark(#111,#fff);display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center}#lg i{display:inline-block;width:18px;height:12px;margin-right:6px;vertical-align:-1px}
+#film{display:flex;gap:10px;overflow-x:auto;padding:12px 16px;background:light-dark(#858585,#333);scrollbar-width:thin}#film button{border:0;padding:0;background:none;flex:none;width:104px;text-align:left;font-size:13px;line-height:1.35;font-weight:600;color:light-dark(#fff,#fff);display:grid;gap:5px;align-content:start}#film i{display:block;height:104px;background:light-dark(#b5b5b5,#555) center/cover;position:relative;border-bottom:8px solid var(--c,#0000)}#film [aria-pressed=true] i{outline:4px solid #fff}#film span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#film .l0{--c:var(--ok)}#film .l1{--c:var(--warn)}#film .l2{--c:var(--err)}
+#pane{padding:22px 24px 30px;display:grid;gap:18px;align-content:start}#pane h2{font-size:25px;font-weight:900;line-height:1.3}
+.figs{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px}.figs dt{font-size:14px;color:var(--mut)}.figs dd{font-size:24px;font-weight:800;line-height:1.15;font-stretch:85%;font-variant-numeric:tabular-nums}
+.rg{display:flex;flex-wrap:wrap;gap:6px}.rg button{width:44px;height:44px;border-radius:50%;border:0;background:#111;color:#fff;font-weight:800;font-size:17px;outline-offset:3px}:root[data-theme=dark] .rg button{background:#fff;color:#111}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .rg button{background:#fff;color:#111}}
+.cols{display:grid;gap:6px}.cols li{display:grid;grid-template-columns:52px 52px minmax(0,1fr);min-height:48px;align-items:stretch;font-size:14px;line-height:1.35}.cols p{padding:4px 0 4px 12px;align-self:center}
+.hint{font-size:14px;color:var(--mut)}.acts{display:flex;flex-wrap:wrap;gap:8px}#pane .out{border-top:1px solid var(--line);padding-top:18px;display:grid;gap:10px}h3{font-size:17px;font-weight:900}
+.sec{padding:44px 24px}.sec .in>h2{font-size:32px;font-weight:900;line-height:1.2;margin-bottom:22px}.in{max-width:1240px;margin:auto}
+#steps{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr));gap:30px 44px}#steps li{display:grid;grid-template-columns:52px minmax(0,1fr);gap:0 12px}#steps li>b{font-size:44px;font-weight:900;line-height:.95;font-stretch:78%}#steps h3{font-size:20px;line-height:1.3;margin-bottom:6px}#steps p{margin-bottom:5px;max-width:38em}#steps .k{font-size:15px;font-weight:700;border-top:1px solid var(--line);padding-top:7px;margin-top:9px}#steps label{display:flex;gap:8px;align-items:center;min-height:44px;font-size:15px;width:max-content}#steps .done{opacity:.45}input[type=checkbox]{width:21px;height:21px;accent-color:var(--on);flex:none}
+.sz{background:var(--fld)}.sz .in{display:grid;grid-template-columns:minmax(0,1fr);gap:26px 48px}.sz h2{font-size:32px;font-weight:900;line-height:1.2;margin-bottom:12px}#szv{width:100%;display:block}
+#szl li button{display:grid;grid-template-columns:62px minmax(0,1fr) 84px;gap:12px;align-items:center;width:100%;border:0;border-bottom:1px solid var(--line);background:none;min-height:46px;padding:0;text-align:left}#szl b{font-size:17px}#szl span{height:20px;position:relative}#szl i{display:block;height:100%;background:var(--c);max-width:100%}#szl em{font-style:normal;font-weight:800;text-align:right;font-variant-numeric:tabular-nums}#szl [aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--ink);padding:0 8px;background:var(--bg)}.l0{--c:var(--ok)}.l1{--c:var(--warn)}.l2{--c:var(--err)}
+.two{display:grid;grid-template-columns:minmax(0,1fr);gap:44px 48px}.two h2{font-size:28px;font-weight:900;line-height:1.2;margin-bottom:14px}#pr{display:grid;gap:4px;margin-bottom:14px}#pr div{padding:12px 16px;color:#111}#pr div:nth-child(1){background:#5cc8ee}#pr div:nth-child(2){background:#f48fbc}#pr div:nth-child(3){background:#ffe45c}#pr div:nth-child(4){background:#d9d9d9}#pr p{white-space:pre-line;font-size:15px}
+#man li{border-top:1px solid var(--line)}#man label{display:grid;grid-template-columns:22px minmax(0,1fr);gap:2px 14px;padding:11px 0;align-items:center;font-size:16px;cursor:pointer}#man b{font-weight:700}#man span{grid-column:2;color:var(--mut);font-size:15px;font-weight:400}
+footer{border-top:1px solid var(--line);padding:10px 24px 50px;font-size:14px;color:var(--mut)}footer li{max-width:88ch;padding:3px 0}footer summary{color:var(--ink);font-weight:700}a{color:inherit}
+#say{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#111;color:#fff;border:1px solid #777;padding:11px 18px;border-radius:4px;z-index:50;font-size:15px;max-width:92vw;width:max-content}#say:empty{display:none}.drop::after{content:"放開即可檢查";position:fixed;inset:12px;border:4px dashed #fff;background:#111d;color:#fff;display:grid;place-items:center;font-size:32px;font-weight:900;z-index:60}
+@media(min-width:1040px){#verdict{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:center;gap:40px}.work{grid-template-columns:minmax(0,1fr) 400px}.sz .in{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(max-width:640px){header,#cond,#verdict,#pane,.sec,footer{padding-inline:16px}h1{font-size:22px}header .go{margin:0;width:100%}#cells{grid-template-columns:repeat(2,minmax(0,1fr))}#cells button{min-height:84px}#cvw{height:min(62vh,480px)}.seg{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.seg button{flex:none}.sec{padding-block:34px}#cond label{flex:1 1 130px}#cond input{width:100%}}
+</style>
+<style id="gca-mobile">#gca-load{position:fixed;z-index:99999;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));margin:auto;max-width:460px;padding:12px 16px;border-radius:10px;background:#17191c;color:#fff;font:15px/1.6 system-ui,"Noto Sans TC",sans-serif;box-shadow:0 6px 24px #0005;text-align:center}#gca-load button{margin-left:12px;min-height:40px;padding:0 14px;border:0;border-radius:7px;background:#fff;color:#17191c;font:inherit;font-weight:700}@media print{#gca-load{display:none}}
+@media (max-width:820px),(pointer:coarse){
+button.lk,button.lnk,.seg>button,.tg>button,ul.pl button.b,.pick>button{min-height:44px!important}
+button.lk,button.lnk{min-width:40px!important}
+label.chk{min-height:44px!important}
+input[type=range]{min-height:44px!important;touch-action:pan-y}
+td>input[type=checkbox],li>input[type=checkbox],.rw>input[type=checkbox]{width:28px!important;height:28px!important;margin:7px!important;flex:none}
+details>summary{padding-block:10px!important}
+ul.src>li>a,ul.ck>li>a,.chk>a{display:inline-block!important;padding-block:10px!important}
+}</style>
+</head>
+<body>
+<header><div><h1>圖文系AI圖稿印刷適性檢查</h1><p>國立臺灣藝術大學 圖文傳播藝術學系</p></div><button class="b go" type="button" data-a="open">載入 AI 圖稿</button></header>
+<div id="cond"></div>
+<main>
+<section id="verdict" aria-live="polite"><div><h2>載入描述檔中</h2></div></section>
+<div class="work"><div class="stage"><div class="tb"><div class="seg" id="lay" role="group" aria-label="顯示內容"></div><div class="seg"><button type="button" data-a="zo" aria-label="縮小">−</button><button type="button" data-a="fit">全圖</button><button type="button" data-a="zi" aria-label="放大">＋</button><button type="button" data-a="tour">逐格巡視</button></div></div><div id="cvw" tabindex="0" aria-label="看稿台，可拖曳與放大"><canvas id="cv" role="img" aria-label="圖稿、裁切線與問題位置"></canvas></div><div id="lg"></div><div id="film"></div></div><aside id="pane"></aside></div>
+<section class="sec"><div class="in"><h2 id="sth">送印前的修正步驟</h2><ol id="steps"></ol></div></section>
+<section class="sec sz"><div class="in"><div><h2 id="szh"></h2><svg id="szv" role="img" aria-label="各種成品尺寸的相對大小與解析度"></svg></div><ul id="szl"></ul></div></section>
+<section class="sec"><div class="in two"><div><h2>重新生成時的提示詞</h2><div id="pr"></div><button class="b" type="button" data-a="copy">複製提示詞</button></div><div><h2>需要用眼睛看的六件事</h2><ul id="man"></ul></div></div></section>
+</main>
+<input type="file" id="u-img" class="sr" tabindex="-1" multiple accept=".jpg,.jpeg,.png,.tif,.tiff,.webp" aria-label="圖檔"><input type="file" id="u-icc" class="sr" tabindex="-1" accept=".icc,.icm" aria-label="ICC 描述檔">
+<footer><details><summary>判定標準、限制與授權</summary><ul>
+<li>解析度、出血、墨量與線寬的起始值，與印前檢查、完稿須知產生器相同，可在「調整標準」修改，並以印刷廠的要求為準。解析度達需求的 83%（300 ppi 對應 250 ppi）為需要確認，低於這個值為需要修正。</li>
+<li>實際細節由影像頻譜推估：高頻能量比低頻的走勢少一個數量級以上，就視為沒有細節。放大四倍的圖容易認出，放大兩倍以內或帶有顆粒的圖可能判斷偏高，請以 100% 檢視確認。</li>
+<li>淡色線由網點組成，寬度小於兩個網點時容易斷續，因此門檻隨網線數變動。髮絲、草葉等自然紋理也會被標示，請依畫面判斷。</li>
+<li>暗部比較每個小區塊在印刷前後的明度起伏，剩下不到六成即標示。色域以 ΔE00 大於 3 標示，與色彩轉換與軟打樣相同，採感知式與黑點補償。UV、展板與帆布暫以銅版紙描述檔估算，請載入該機台的 ICC 描述檔。</li>
+<li>「送印稿 TIFF」會裁切並補出血、提亮暗部、轉成 CMYK、限制總墨量，像素數維持原樣；解析度、細線、文字與畫面內容需要依步驟另外處理。</li>
+<li>檔案中的 AI 標記會在轉檔或截圖後消失，因此沒有標記只代表檔案裡找不到紀錄。</li>
+<li>圖稿只在這台裝置的瀏覽器內處理。內建描述檔：<a href="https://registry.color.org/profile-registry/JapanColor2011Coated" target="_blank" rel="noopener">Japan Color 2011 Coated</a>（JPMA 提供，X-Rite 著作，可使用、內嵌、交換與分享，修改與販售需取得書面同意）；FOGRA39L、FOGRA28L、FOGRA47L、IFRA26S 與 GRACoL TR006 取自 <a href="https://www.freedesktop.org/software/colord/" target="_blank" rel="noopener">colord</a>（CC0）。JPEG 解碼改自 jpeg-js（Apache-2.0／BSD-3-Clause），PDF 以 pdf-lib（MIT）產生，內嵌字型為 Noto Sans TC（SIL OFL 1.1）。示範圖以程式繪製。</li></ul></details></footer>
+<p id="say" role="status"></p>
+<script type="application/octet-stream" id="glyphs"></script>
+<script type="application/octet-stream" id="profs"></script>
+<script src="../../lib/pdf-lib-45ad811f.js"></script>
+<script>/* jpeg-js */
+/* JPEG 解碼：改自 jpeg-js 0.4.4（Apache-2.0／BSD-3-Clause，原作 notmasteryet、Eugene Ware） */
+/* -*- tab-width: 2; indent-tabs-mode: nil; c-basic-offset: 2 -*- /
+/* vim: set shiftwidth=2 tabstop=2 autoindent cindent expandtab: */
+/*
+   Copyright 2011 notmasteryet
+
+   Licensed under the Apache License, Version 2.0 (the "License");
+   you may not use this file except in compliance with the License.
+   You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+   Unless required by applicable law or agreed to in writing, software
+   distributed under the License is distributed on an "AS IS" BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   See the License for the specific language governing permissions and
+   limitations under the License.
+*/
+
+// - The JPEG specification can be found in the ITU CCITT Recommendation T.81
+//   (www.w3.org/Graphics/JPEG/itu-t81.pdf)
+// - The JFIF specification can be found in the JPEG File Interchange Format
+//   (www.w3.org/Graphics/JPEG/jfif3.pdf)
+// - The Adobe Application-Specific JPEG markers in the Supporting the DCT Filters
+//   in PostScript Level 2, Technical Note #5116
+//   (partners.adobe.com/public/developer/en/ps/sdk/5116.DCT_Filter.pdf)
+
+var JpegImage = (function jpegImage() {
+  "use strict";
+  var dctZigZag = new Int32Array([
+     0,
+     1,  8,
+    16,  9,  2,
+     3, 10, 17, 24,
+    32, 25, 18, 11, 4,
+     5, 12, 19, 26, 33, 40,
+    48, 41, 34, 27, 20, 13,  6,
+     7, 14, 21, 28, 35, 42, 49, 56,
+    57, 50, 43, 36, 29, 22, 15,
+    23, 30, 37, 44, 51, 58,
+    59, 52, 45, 38, 31,
+    39, 46, 53, 60,
+    61, 54, 47,
+    55, 62,
+    63
+  ]);
+
+  var dctCos1  =  4017   // cos(pi/16)
+  var dctSin1  =   799   // sin(pi/16)
+  var dctCos3  =  3406   // cos(3*pi/16)
+  var dctSin3  =  2276   // sin(3*pi/16)
+  var dctCos6  =  1567   // cos(6*pi/16)
+  var dctSin6  =  3784   // sin(6*pi/16)
+  var dctSqrt2 =  5793   // sqrt(2)
+  var dctSqrt1d2 = 2896  // sqrt(2) / 2
+
+  function constructor() {
+  }
+
+  function buildHuffmanTable(codeLengths, values) {
+    var k = 0, code = [], i, j, length = 16;
+    while (length > 0 && !codeLengths[length - 1])
+      length--;
+    code.push({children: [], index: 0});
+    var p = code[0], q;
+    for (i = 0; i < length; i++) {
+      for (j = 0; j < codeLengths[i]; j++) {
+        p = code.pop();
+        p.children[p.index] = values[k];
+        while (p.index > 0) {
+          if (code.length === 0)
+            throw new Error('Could not recreate Huffman Table');
+          p = code.pop();
+        }
+        p.index++;
+        code.push(p);
+        while (code.length <= i) {
+          code.push(q = {children: [], index: 0});
+          p.children[p.index] = q.children;
+          p = q;
+        }
+        k++;
+      }
+      if (i + 1 < length) {
+        // p here points to last code
+        code.push(q = {children: [], index: 0});
+        p.children[p.index] = q.children;
+        p = q;
+      }
+    }
+    return code[0].children;
+  }
+
+  function decodeScan(data, offset,
+                      frame, components, resetInterval,
+                      spectralStart, spectralEnd,
+                      successivePrev, successive, opts) {
+    var precision = frame.precision;
+    var samplesPerLine = frame.samplesPerLine;
+    var scanLines = frame.scanLines;
+    var mcusPerLine = frame.mcusPerLine;
+    var progressive = frame.progressive;
+    var maxH = frame.maxH, maxV = frame.maxV;
+
+    var startOffset = offset, bitsData = 0, bitsCount = 0;
+    function readBit() {
+      if (bitsCount > 0) {
+        bitsCount--;
+        return (bitsData >> bitsCount) & 1;
+      }
+      bitsData = data[offset++];
+      if (bitsData == 0xFF) {
+        var nextByte = data[offset++];
+        if (nextByte) {
+          throw new Error("unexpected marker: " + ((bitsData << 8) | nextByte).toString(16));
+        }
+        // unstuff 0
+      }
+      bitsCount = 7;
+      return bitsData >>> 7;
+    }
+    function decodeHuffman(tree) {
+      var node = tree, bit;
+      while ((bit = readBit()) !== null) {
+        node = node[bit];
+        if (typeof node === 'number')
+          return node;
+        if (typeof node !== 'object')
+          throw new Error("invalid huffman sequence");
+      }
+      return null;
+    }
+    function receive(length) {
+      var n = 0;
+      while (length > 0) {
+        var bit = readBit();
+        if (bit === null) return;
+        n = (n << 1) | bit;
+        length--;
+      }
+      return n;
+    }
+    function receiveAndExtend(length) {
+      var n = receive(length);
+      if (n >= 1 << (length - 1))
+        return n;
+      return n + (-1 << length) + 1;
+    }
+    function decodeBaseline(component, zz) {
+      var t = decodeHuffman(component.huffmanTableDC);
+      var diff = t === 0 ? 0 : receiveAndExtend(t);
+      zz[0]= (component.pred += diff);
+      var k = 1;
+      while (k < 64) {
+        var rs = decodeHuffman(component.huffmanTableAC);
+        var s = rs & 15, r = rs >> 4;
+        if (s === 0) {
+          if (r < 15)
+            break;
+          k += 16;
+          continue;
+        }
+        k += r;
+        var z = dctZigZag[k];
+        zz[z] = receiveAndExtend(s);
+        k++;
+      }
+    }
+    function decodeDCFirst(component, zz) {
+      var t = decodeHuffman(component.huffmanTableDC);
+      var diff = t === 0 ? 0 : (receiveAndExtend(t) << successive);
+      zz[0] = (component.pred += diff);
+    }
+    function decodeDCSuccessive(component, zz) {
+      zz[0] |= readBit() << successive;
+    }
+    var eobrun = 0;
+    function decodeACFirst(component, zz) {
+      if (eobrun > 0) {
+        eobrun--;
+        return;
+      }
+      var k = spectralStart, e = spectralEnd;
+      while (k <= e) {
+        var rs = decodeHuffman(component.huffmanTableAC);
+        var s = rs & 15, r = rs >> 4;
+        if (s === 0) {
+          if (r < 15) {
+            eobrun = receive(r) + (1 << r) - 1;
+            break;
+          }
+          k += 16;
+          continue;
+        }
+        k += r;
+        var z = dctZigZag[k];
+        zz[z] = receiveAndExtend(s) * (1 << successive);
+        k++;
+      }
+    }
+    var successiveACState = 0, successiveACNextValue;
+    function decodeACSuccessive(component, zz) {
+      var k = spectralStart, e = spectralEnd, r = 0;
+      while (k <= e) {
+        var z = dctZigZag[k];
+        var direction = zz[z] < 0 ? -1 : 1;
+        switch (successiveACState) {
+        case 0: // initial state
+          var rs = decodeHuffman(component.huffmanTableAC);
+          var s = rs & 15, r = rs >> 4;
+          if (s === 0) {
+            if (r < 15) {
+              eobrun = receive(r) + (1 << r);
+              successiveACState = 4;
+            } else {
+              r = 16;
+              successiveACState = 1;
+            }
+          } else {
+            if (s !== 1)
+              throw new Error("invalid ACn encoding");
+            successiveACNextValue = receiveAndExtend(s);
+            successiveACState = r ? 2 : 3;
+          }
+          continue;
+        case 1: // skipping r zero items
+        case 2:
+          if (zz[z])
+            zz[z] += (readBit() << successive) * direction;
+          else {
+            r--;
+            if (r === 0)
+              successiveACState = successiveACState == 2 ? 3 : 0;
+          }
+          break;
+        case 3: // set value for a zero item
+          if (zz[z])
+            zz[z] += (readBit() << successive) * direction;
+          else {
+            zz[z] = successiveACNextValue << successive;
+            successiveACState = 0;
+          }
+          break;
+        case 4: // eob
+          if (zz[z])
+            zz[z] += (readBit() << successive) * direction;
+          break;
+        }
+        k++;
+      }
+      if (successiveACState === 4) {
+        eobrun--;
+        if (eobrun === 0)
+          successiveACState = 0;
+      }
+    }
+    function decodeMcu(component, decode, mcu, row, col) {
+      var mcuRow = (mcu / mcusPerLine) | 0;
+      var mcuCol = mcu % mcusPerLine;
+      var blockRow = mcuRow * component.v + row;
+      var blockCol = mcuCol * component.h + col;
+      // If the block is missing and we're in tolerant mode, just skip it.
+      if (component.blocks[blockRow] === undefined && opts.tolerantDecoding)
+        return;
+      decode(component, component.blocks[blockRow][blockCol]);
+    }
+    function decodeBlock(component, decode, mcu) {
+      var blockRow = (mcu / component.blocksPerLine) | 0;
+      var blockCol = mcu % component.blocksPerLine;
+      // If the block is missing and we're in tolerant mode, just skip it.
+      if (component.blocks[blockRow] === undefined && opts.tolerantDecoding)
+        return;
+      decode(component, component.blocks[blockRow][blockCol]);
+    }
+
+    var componentsLength = components.length;
+    var component, i, j, k, n;
+    var decodeFn;
+    if (progressive) {
+      if (spectralStart === 0)
+        decodeFn = successivePrev === 0 ? decodeDCFirst : decodeDCSuccessive;
+      else
+        decodeFn = successivePrev === 0 ? decodeACFirst : decodeACSuccessive;
+    } else {
+      decodeFn = decodeBaseline;
+    }
+
+    var mcu = 0, marker;
+    var mcuExpected;
+    if (componentsLength == 1) {
+      mcuExpected = components[0].blocksPerLine * components[0].blocksPerColumn;
+    } else {
+      mcuExpected = mcusPerLine * frame.mcusPerColumn;
+    }
+    if (!resetInterval) resetInterval = mcuExpected;
+
+    var h, v;
+    while (mcu < mcuExpected) {
+      // reset interval stuff
+      for (i = 0; i < componentsLength; i++)
+        components[i].pred = 0;
+      eobrun = 0;
+
+      if (componentsLength == 1) {
+        component = components[0];
+        for (n = 0; n < resetInterval; n++) {
+          decodeBlock(component, decodeFn, mcu);
+          mcu++;
+        }
+      } else {
+        for (n = 0; n < resetInterval; n++) {
+          for (i = 0; i < componentsLength; i++) {
+            component = components[i];
+            h = component.h;
+            v = component.v;
+            for (j = 0; j < v; j++) {
+              for (k = 0; k < h; k++) {
+                decodeMcu(component, decodeFn, mcu, j, k);
+              }
+            }
+          }
+          mcu++;
+
+          // If we've reached our expected MCU's, stop decoding
+          if (mcu === mcuExpected) break;
+        }
+      }
+
+      if (mcu === mcuExpected) {
+        // Skip trailing bytes at the end of the scan - until we reach the next marker
+        do {
+          if (data[offset] === 0xFF) {
+            if (data[offset + 1] !== 0x00) {
+              break;
+            }
+          }
+          offset += 1;
+        } while (offset < data.length - 2);
+      }
+
+      // find marker
+      bitsCount = 0;
+      marker = (data[offset] << 8) | data[offset + 1];
+      if (marker < 0xFF00) {
+        throw new Error("marker was not found");
+      }
+
+      if (marker >= 0xFFD0 && marker <= 0xFFD7) { // RSTx
+        offset += 2;
+      }
+      else
+        break;
+    }
+
+    return offset - startOffset;
+  }
+
+  /* 改寫：直接在 DCT 係數上縮小輸出（每個 8×8 區塊輸出 N×N），速度快且等同平均取樣 */
+  function buildComponentData(frame, component, N) {
+    var W = component.blocksPerLine * N, H = component.blocksPerColumn * N, out = new Uint8Array(W * H), qt = component.quantizationTable, T = [], x, u;
+    for (x = 0; x < N; x++) for (u = 0; u < N; u++) T.push((u ? Math.sqrt(2 / N) : Math.sqrt(1 / N)) * Math.cos((2 * x + 1) * u * Math.PI / 2 / N));
+    var s = N / 8, tmp = new Float32Array(N * N), v, y, a;
+    for (var r = 0; r < component.blocksPerColumn; r++) for (var c = 0; c < component.blocksPerLine; c++) {
+      var z = component.blocks[r][c], o = r * N * W + c * N;
+      for (v = 0; v < N; v++) for (x = 0; x < N; x++) { a = 0; for (u = 0; u < N; u++) { var q = z[v * 8 + u]; if (q) a += q * qt[v * 8 + u] * T[x * N + u]; } tmp[v * N + x] = a; }
+      for (y = 0; y < N; y++) for (x = 0; x < N; x++) { a = 0; for (v = 0; v < N; v++) a += tmp[v * N + x] * T[y * N + v]; a = a * s + 128.5; out[o + y * W + x] = a < 0 ? 0 : a > 255 ? 255 : a; }
+    }
+    return { data: out, w: W, h: H };
+  }
+
+  constructor.prototype = {
+    load: function load(path) {
+      var xhr = new XMLHttpRequest();
+      xhr.open("GET", path, true);
+      xhr.responseType = "arraybuffer";
+      xhr.onload = (function() {
+        // TODO catch parse error
+        var data = new Uint8Array(xhr.response || xhr.mozResponseArrayBuffer);
+        this.parse(data);
+        if (this.onload)
+          this.onload();
+      }).bind(this);
+      xhr.send(null);
+    },
+    parse: function parse(data) {
+      var maxResolutionInPixels = this.opts.maxResolutionInMP * 1000 * 1000;
+      var offset = 0, length = data.length;
+      function readUint16() {
+        var value = (data[offset] << 8) | data[offset + 1];
+        offset += 2;
+        return value;
+      }
+      function readDataBlock() {
+        var length = readUint16();
+        var array = data.subarray(offset, offset + length - 2);
+        offset += array.length;
+        return array;
+      }
+      function prepareComponents(frame) {
+        // According to the JPEG standard, the sampling factor must be between 1 and 4
+        // See https://github.com/libjpeg-turbo/libjpeg-turbo/blob/9abeff46d87bd201a952e276f3e4339556a403a3/libjpeg.txt#L1138-L1146
+        var maxH = 1, maxV = 1;
+        var component, componentId;
+        for (componentId in frame.components) {
+          if (frame.components.hasOwnProperty(componentId)) {
+            component = frame.components[componentId];
+            if (maxH < component.h) maxH = component.h;
+            if (maxV < component.v) maxV = component.v;
+          }
+        }
+        var mcusPerLine = Math.ceil(frame.samplesPerLine / 8 / maxH);
+        var mcusPerColumn = Math.ceil(frame.scanLines / 8 / maxV);
+        for (componentId in frame.components) {
+          if (frame.components.hasOwnProperty(componentId)) {
+            component = frame.components[componentId];
+            var blocksPerLine = Math.ceil(Math.ceil(frame.samplesPerLine / 8) * component.h / maxH);
+            var blocksPerColumn = Math.ceil(Math.ceil(frame.scanLines  / 8) * component.v / maxV);
+            var blocksPerLineForMcu = mcusPerLine * component.h;
+            var blocksPerColumnForMcu = mcusPerColumn * component.v;
+            var blocksToAllocate = blocksPerColumnForMcu * blocksPerLineForMcu;
+            var blocks = [];
+
+            // Each block is a Int32Array of length 64 (4 x 64 = 256 bytes)
+            requestMemoryAllocation(blocksToAllocate * 256);
+
+            for (var i = 0; i < blocksPerColumnForMcu; i++) {
+              var row = [];
+              for (var j = 0; j < blocksPerLineForMcu; j++)
+                row.push(new Int16Array(64));
+              blocks.push(row);
+            }
+            component.blocksPerLine = blocksPerLine;
+            component.blocksPerColumn = blocksPerColumn;
+            component.blocks = blocks;
+          }
+        }
+        frame.maxH = maxH;
+        frame.maxV = maxV;
+        frame.mcusPerLine = mcusPerLine;
+        frame.mcusPerColumn = mcusPerColumn;
+      }
+      var jfif = null;
+      var adobe = null;
+      var pixels = null;
+      var frame, resetInterval;
+      var quantizationTables = [], frames = [];
+      var huffmanTablesAC = [], huffmanTablesDC = [];
+      var fileMarker = readUint16();
+      var malformedDataOffset = -1;
+      this.comments = [];
+      if (fileMarker != 0xFFD8) { // SOI (Start of Image)
+        throw new Error("SOI not found");
+      }
+
+      fileMarker = readUint16();
+      while (fileMarker != 0xFFD9) { // EOI (End of image)
+        var i, j, l;
+        switch(fileMarker) {
+          case 0xFF00: break;
+          case 0xFFE0: // APP0 (Application Specific)
+          case 0xFFE1: // APP1
+          case 0xFFE2: // APP2
+          case 0xFFE3: // APP3
+          case 0xFFE4: // APP4
+          case 0xFFE5: // APP5
+          case 0xFFE6: // APP6
+          case 0xFFE7: // APP7
+          case 0xFFE8: // APP8
+          case 0xFFE9: // APP9
+          case 0xFFEA: // APP10
+          case 0xFFEB: // APP11
+          case 0xFFEC: // APP12
+          case 0xFFED: // APP13
+          case 0xFFEE: // APP14
+          case 0xFFEF: // APP15
+          case 0xFFFE: // COM (Comment)
+            var appData = readDataBlock();
+
+            if (fileMarker === 0xFFFE) {
+              var comment = String.fromCharCode.apply(null, appData);
+              this.comments.push(comment);
+            }
+
+            if (fileMarker === 0xFFE0) {
+              if (appData[0] === 0x4A && appData[1] === 0x46 && appData[2] === 0x49 &&
+                appData[3] === 0x46 && appData[4] === 0) { // 'JFIF\x00'
+                jfif = {
+                  version: { major: appData[5], minor: appData[6] },
+                  densityUnits: appData[7],
+                  xDensity: (appData[8] << 8) | appData[9],
+                  yDensity: (appData[10] << 8) | appData[11],
+                  thumbWidth: appData[12],
+                  thumbHeight: appData[13],
+                  thumbData: appData.subarray(14, 14 + 3 * appData[12] * appData[13])
+                };
+              }
+            }
+            // TODO APP1 - Exif
+            if (fileMarker === 0xFFE1) {
+              if (appData[0] === 0x45 &&
+                appData[1] === 0x78 &&
+                appData[2] === 0x69 &&
+                appData[3] === 0x66 &&
+                appData[4] === 0) { // 'EXIF\x00'
+                this.exifBuffer = appData.subarray(5, appData.length);
+              }
+            }
+
+            if (fileMarker === 0xFFEE) {
+              if (appData[0] === 0x41 && appData[1] === 0x64 && appData[2] === 0x6F &&
+                appData[3] === 0x62 && appData[4] === 0x65 && appData[5] === 0) { // 'Adobe\x00'
+                adobe = {
+                  version: appData[6],
+                  flags0: (appData[7] << 8) | appData[8],
+                  flags1: (appData[9] << 8) | appData[10],
+                  transformCode: appData[11]
+                };
+              }
+            }
+            break;
+
+          case 0xFFDB: // DQT (Define Quantization Tables)
+            var quantizationTablesLength = readUint16();
+            var quantizationTablesEnd = quantizationTablesLength + offset - 2;
+            while (offset < quantizationTablesEnd) {
+              var quantizationTableSpec = data[offset++];
+              requestMemoryAllocation(64 * 4);
+              var tableData = new Int32Array(64);
+              if ((quantizationTableSpec >> 4) === 0) { // 8 bit values
+                for (j = 0; j < 64; j++) {
+                  var z = dctZigZag[j];
+                  tableData[z] = data[offset++];
+                }
+              } else if ((quantizationTableSpec >> 4) === 1) { //16 bit
+                for (j = 0; j < 64; j++) {
+                  var z = dctZigZag[j];
+                  tableData[z] = readUint16();
+                }
+              } else
+                throw new Error("DQT: invalid table spec");
+              quantizationTables[quantizationTableSpec & 15] = tableData;
+            }
+            break;
+
+          case 0xFFC0: // SOF0 (Start of Frame, Baseline DCT)
+          case 0xFFC1: // SOF1 (Start of Frame, Extended DCT)
+          case 0xFFC2: // SOF2 (Start of Frame, Progressive DCT)
+            readUint16(); // skip data length
+            frame = {};
+            frame.extended = (fileMarker === 0xFFC1);
+            frame.progressive = (fileMarker === 0xFFC2);
+            frame.precision = data[offset++];
+            frame.scanLines = readUint16();
+            frame.samplesPerLine = readUint16();
+            frame.components = {};
+            frame.componentsOrder = [];
+
+            var pixelsInFrame = frame.scanLines * frame.samplesPerLine;
+            if (pixelsInFrame > maxResolutionInPixels) {
+              var exceededAmount = Math.ceil((pixelsInFrame - maxResolutionInPixels) / 1e6);
+              throw new Error(`maxResolutionInMP limit exceeded by ${exceededAmount}MP`);
+            }
+
+            var componentsCount = data[offset++], componentId;
+            var maxH = 0, maxV = 0;
+            for (i = 0; i < componentsCount; i++) {
+              componentId = data[offset];
+              var h = data[offset + 1] >> 4;
+              var v = data[offset + 1] & 15;
+              var qId = data[offset + 2];
+
+              if ( h <= 0 || v <= 0 ) {
+                throw new Error('Invalid sampling factor, expected values above 0');
+              }
+
+              frame.componentsOrder.push(componentId);
+              frame.components[componentId] = {
+                h: h,
+                v: v,
+                quantizationIdx: qId
+              };
+              offset += 3;
+            }
+            prepareComponents(frame);
+            frames.push(frame);
+            break;
+
+          case 0xFFC4: // DHT (Define Huffman Tables)
+            var huffmanLength = readUint16();
+            for (i = 2; i < huffmanLength;) {
+              var huffmanTableSpec = data[offset++];
+              var codeLengths = new Uint8Array(16);
+              var codeLengthSum = 0;
+              for (j = 0; j < 16; j++, offset++) {
+                codeLengthSum += (codeLengths[j] = data[offset]);
+              }
+              requestMemoryAllocation(16 + codeLengthSum);
+              var huffmanValues = new Uint8Array(codeLengthSum);
+              for (j = 0; j < codeLengthSum; j++, offset++)
+                huffmanValues[j] = data[offset];
+              i += 17 + codeLengthSum;
+
+              ((huffmanTableSpec >> 4) === 0 ?
+                huffmanTablesDC : huffmanTablesAC)[huffmanTableSpec & 15] =
+                buildHuffmanTable(codeLengths, huffmanValues);
+            }
+            break;
+
+          case 0xFFDD: // DRI (Define Restart Interval)
+            readUint16(); // skip data length
+            resetInterval = readUint16();
+            break;
+
+          case 0xFFDC: // Number of Lines marker
+            readUint16() // skip data length
+            readUint16() // Ignore this data since it represents the image height
+            break;
+            
+          case 0xFFDA: // SOS (Start of Scan)
+            var scanLength = readUint16();
+            var selectorsCount = data[offset++];
+            var components = [], component;
+            for (i = 0; i < selectorsCount; i++) {
+              component = frame.components[data[offset++]];
+              var tableSpec = data[offset++];
+              component.huffmanTableDC = huffmanTablesDC[tableSpec >> 4];
+              component.huffmanTableAC = huffmanTablesAC[tableSpec & 15];
+              components.push(component);
+            }
+            var spectralStart = data[offset++];
+            var spectralEnd = data[offset++];
+            var successiveApproximation = data[offset++];
+            var processed = decodeScan(data, offset,
+              frame, components, resetInterval,
+              spectralStart, spectralEnd,
+              successiveApproximation >> 4, successiveApproximation & 15, this.opts);
+            offset += processed;
+            break;
+
+          case 0xFFFF: // Fill bytes
+            if (data[offset] !== 0xFF) { // Avoid skipping a valid marker.
+              offset--;
+            }
+            break;
+          default:
+            if (data[offset - 3] == 0xFF &&
+                data[offset - 2] >= 0xC0 && data[offset - 2] <= 0xFE) {
+              // could be incorrect encoding -- last 0xFF byte of the previous
+              // block was eaten by the encoder
+              offset -= 3;
+              break;
+            }
+            else if (fileMarker === 0xE0 || fileMarker == 0xE1) {
+              // Recover from malformed APP1 markers popular in some phone models.
+              // See https://github.com/eugeneware/jpeg-js/issues/82
+              if (malformedDataOffset !== -1) {
+                throw new Error(`first unknown JPEG marker at offset ${malformedDataOffset.toString(16)}, second unknown JPEG marker ${fileMarker.toString(16)} at offset ${(offset - 1).toString(16)}`);
+              }
+              malformedDataOffset = offset - 1;
+              const nextOffset = readUint16();
+              if (data[offset + nextOffset - 2] === 0xFF) {
+                offset += nextOffset - 2;
+                break;
+              }
+            }
+            throw new Error("unknown JPEG marker " + fileMarker.toString(16));
+        }
+        fileMarker = readUint16();
+      }
+      if (frames.length != 1)
+        throw new Error("only single frame JPEGs supported");
+
+      // set each frame's components quantization table
+      for (var i = 0; i < frames.length; i++) {
+        var cp = frames[i].components;
+        for (var j in cp) {
+          cp[j].quantizationTable = quantizationTables[cp[j].quantizationIdx];
+          delete cp[j].quantizationIdx;
+        }
+      }
+
+      this.width = frame.samplesPerLine;
+      this.height = frame.scanLines;
+      this.jfif = jfif;
+      this.adobe = adobe;
+      this.components = [];
+      for (var i = 0; i < frame.componentsOrder.length; i++) {
+        var component = frame.components[frame.componentsOrder[i]];
+        this.components.push({
+          lines: buildComponentData(frame, component, this.opts.N || 8),
+          scaleX: component.h / frame.maxH,
+          scaleY: component.v / frame.maxV
+        });
+      }
+    },
+  };
+
+  // We cap the amount of memory used by jpeg-js to avoid unexpected OOMs from untrusted content.
+  var totalBytesAllocated = 0;
+  var maxMemoryUsageBytes = 0;
+  function requestMemoryAllocation(increaseAmount = 0) {
+    var totalMemoryImpactBytes = totalBytesAllocated + increaseAmount;
+    if (totalMemoryImpactBytes > maxMemoryUsageBytes) {
+      var exceededAmount = Math.ceil((totalMemoryImpactBytes - maxMemoryUsageBytes) / 1024 / 1024);
+      throw new Error(`maxMemoryUsageInMB limit exceeded by at least ${exceededAmount}MB`);
+    }
+
+    totalBytesAllocated = totalMemoryImpactBytes;
+  }
+
+  constructor.resetMaxMemoryUsage = function (maxMemoryUsageBytes_) {
+    totalBytesAllocated = 0;
+    maxMemoryUsageBytes = maxMemoryUsageBytes_;
+  };
+
+  constructor.getBytesAllocated = function () {
+    return totalBytesAllocated;
+  };
+
+  constructor.requestMemoryAllocation = requestMemoryAllocation;
+
+  return constructor;
+})();
+
+
+</script>
+<script>{
+/* ===== ICC 描述檔解析與轉換。裝置值一律 0–1，PCS 一律為相對於紙白的 Lab（D50） ===== */
+const D50 = [.9642, 1, .8249], clamp = (v, a, b) => v < a ? a : v > b ? b : v, INTENT = ['感知式', '相對色度', '飽和度', '絕對色度'];
+const fL = t => t > 216 / 24389 ? Math.cbrt(t) : (24389 / 27 * t + 16) / 116, gL = t => t > 6 / 29 ? t * t * t : (116 * t - 16) * 27 / 24389;
+const xyz2lab = (X, Y, Z) => { const x = fL(X / D50[0]), y = fL(Y), z = fL(Z / D50[2]); return [116 * y - 16, 500 * (x - y), 200 * (y - z)]; };
+const lab2xyz = (L, a, b) => { const y = (L + 16) / 116; return [D50[0] * gL(y + a / 500), gL(y), D50[2] * gL(y - b / 200)]; };
+
+/* ---------- 內插：三維用四面體法，四維在第一軸做線性 ---------- */
+function clut(g, no, T) {
+  const ni = g.length, st = []; let s = no; for (let i = ni - 1; i >= 0; i--) { st[i] = s; s *= g[i]; }
+  const tet = (base, o, x, y, z, out) => {
+    const gx = g[o] - 1, gy = g[o + 1] - 1, gz = g[o + 2] - 1; let X = x * gx, Y = y * gy, Z = z * gz, i = X | 0, j = Y | 0, k = Z | 0; if (i >= gx) i = gx - 1; if (j >= gy) j = gy - 1; if (k >= gz) k = gz - 1; X -= i; Y -= j; Z -= k;
+    const a = st[o], b = st[o + 1], c = st[o + 2], p = base + i * a + j * b + k * c, q = p + a + b + c; let m, n, w0, w1, w2, w3;
+    if (X >= Y) { if (Y >= Z) { m = p + a; n = m + b; w0 = 1 - X; w1 = X - Y; w2 = Y - Z; w3 = Z; } else if (X >= Z) { m = p + a; n = m + c; w0 = 1 - X; w1 = X - Z; w2 = Z - Y; w3 = Y; } else { m = p + c; n = m + a; w0 = 1 - Z; w1 = Z - X; w2 = X - Y; w3 = Y; } }
+    else if (Z >= Y) { m = p + c; n = m + b; w0 = 1 - Z; w1 = Z - Y; w2 = Y - X; w3 = X; } else if (Z >= X) { m = p + b; n = m + c; w0 = 1 - Y; w1 = Y - Z; w2 = Z - X; w3 = X; } else { m = p + b; n = m + a; w0 = 1 - Y; w1 = Y - X; w2 = X - Z; w3 = Z; }
+    for (let e = 0; e < no; e++) out[e] = w0 * T[p + e] + w1 * T[m + e] + w2 * T[n + e] + w3 * T[q + e];
+  };
+  const t1 = new Float64Array(no), t2 = new Float64Array(no);
+  if (ni === 3) return (v, out) => tet(0, 0, clamp(v[0], 0, 1), clamp(v[1], 0, 1), clamp(v[2], 0, 1), out);
+  if (ni === 4) return (v, out) => { const n = g[0] - 1; let X = clamp(v[0], 0, 1) * n, i = X | 0; if (i >= n) i = n - 1; X -= i; const y = clamp(v[1], 0, 1), z = clamp(v[2], 0, 1), w = clamp(v[3], 0, 1); tet(i * st[0], 1, y, z, w, t1); if (X < 1e-9) { for (let e = 0; e < no; e++) out[e] = t1[e]; return; } tet((i + 1) * st[0], 1, y, z, w, t2); for (let e = 0; e < no; e++) out[e] = t1[e] + (t2[e] - t1[e]) * X; };
+  if (ni === 1) return (v, out) => { const n = g[0] - 1; let X = clamp(v[0], 0, 1) * n, i = Math.min(n - 1, X | 0); X -= i; for (let e = 0; e < no; e++) out[e] = T[i * no + e] * (1 - X) + T[(i + 1) * no + e] * X; };
+  throw Error('不支援 ' + ni + ' 個色版的描述檔');
+}
+const lin1 = T => { const n = T.length - 1; return x => { x = clamp(x, 0, 1) * n; const i = Math.min(n - 1, x | 0); return T[i] + (T[i + 1] - T[i]) * (x - i); }; };
+
+/* ---------- 解析 ---------- */
+function parseICC(buf, file = '') {
+  const u = buf instanceof Uint8Array ? buf : new Uint8Array(buf), d = new DataView(u.buffer, u.byteOffset, u.byteLength), s4 = o => String.fromCharCode(...u.subarray(o, o + 4)), fx = o => d.getInt32(o) / 65536;
+  if (u.length < 132 || s4(36) !== 'acsp') throw Error('這份檔案不是 ICC 描述檔');
+  const p = { bytes: u, file, ver: u[8] + (u[9] >> 4) / 10, cls: s4(12), space: s4(16).trim(), pcs: s4(20).trim(), tags: {}, n: { RGB: 3, CMYK: 4, GRAY: 1 }[s4(16).trim()] };
+  const N = d.getUint32(128); if (N > 200) throw Error('描述檔的標籤表損毀'); for (let i = 0; i < N; i++) { const o = 132 + 12 * i, a = d.getUint32(o + 4), l = d.getUint32(o + 8); if (a + l <= u.length) p.tags[s4(o)] = { o: a, l }; }
+  if (!p.n) throw Error(`目前支援 RGB、CMYK 與灰階描述檔，這份是 ${p.space}`); if (!/^(Lab|XYZ)$/.test(p.pcs)) throw Error('裝置連結描述檔請改用一般的輸入或輸出描述檔');
+  const txt = k => { const t = p.tags[k]; if (!t) return ''; const ty = s4(t.o); if (ty === 'text') return String.fromCharCode(...u.subarray(t.o + 8, t.o + Math.min(t.l, 600))).replace(/\0.*$/s, ''); if (ty === 'desc') { const n = d.getUint32(t.o + 8); return String.fromCharCode(...u.subarray(t.o + 12, t.o + 12 + Math.min(n, 400))).replace(/\0.*$/s, ''); } if (ty === 'mluc') { const l = d.getUint32(t.o + 20), o = d.getUint32(t.o + 24); let r = ''; for (let i = 0; i < Math.min(l, 800); i += 2) r += String.fromCharCode(d.getUint16(t.o + o + i)); return r; } return ''; };
+  const XYZ = k => { const t = p.tags[k]; return t && [fx(t.o + 8), fx(t.o + 12), fx(t.o + 16)]; };
+  p.name = txt('desc').trim() || file || '未命名描述檔'; p.cprt = txt('cprt').trim();
+  /* 螢幕類描述檔的白點一律視為 D50，與常用色彩引擎相同 */
+  p.wt = p.cls === 'mntr' || p.n !== 4 ? D50 : XYZ('wtpt') || D50;
+  const curve = o => {
+    const ty = s4(o);
+    if (ty === 'curv') { const n = d.getUint32(o + 8); if (!n) return { f: x => x, z: 12 }; if (n === 1) { const g = d.getUint16(o + 12) / 256; return { f: x => Math.pow(Math.max(0, x), g), z: 14 }; } const T = new Float64Array(n); for (let i = 0; i < n; i++) T[i] = d.getUint16(o + 12 + 2 * i) / 65535; return { f: lin1(T), z: 12 + 2 * n }; }
+    if (ty === 'para') { const k = d.getUint16(o + 8), n = [1, 3, 4, 5, 7][k], q = []; for (let i = 0; i < n; i++) q.push(fx(o + 12 + 4 * i)); const [g, a = 1, b = 0, c = 0, e = 0, m = 0, h = 0] = q, P = x => Math.pow(Math.max(0, a * x + b), g); return { f: [P, x => x >= -b / a ? P(x) : 0, x => x >= -b / a ? P(x) + c : c, x => x >= e ? P(x) : c * x, x => x >= e ? P(x) + m : c * x + h][k], z: 12 + 4 * n }; }
+    throw Error('描述檔的階調曲線格式無法辨識');
+  };
+  const curves = (o, n) => { const r = []; for (let i = 0; i < n; i++) { const c = curve(o); r.push(c.f); o += c.z + 3 & ~3; } return r; };
+  /* 讀一張 LUT，回傳 (輸入, 輸出) 的函式；輸入輸出皆 0–1 */
+  const lut = t => {
+    const o = t.o, ty = s4(o), ni = u[o + 8], no = u[o + 9];
+    if (ty === 'mft1' || ty === 'mft2') {
+      const w = ty === 'mft2', g = u[o + 10], a = w ? d.getUint16(o + 48) : 256, b = w ? d.getUint16(o + 50) : 256, rd = w ? (q, i) => d.getUint16(q + 2 * i) / 65535 : (q, i) => u[q + i] / 255, z = w ? 2 : 1; let q = o + (w ? 52 : 48);
+      const tab = (n, c) => { const r = []; for (let i = 0; i < c; i++) { const T = new Float64Array(n); for (let j = 0; j < n; j++) T[j] = rd(q, j); q += n * z; r.push(lin1(T)); } return r; }, A = tab(a, ni), nT = g ** ni * no, T = new Float32Array(nT); for (let i = 0; i < nT; i++) T[i] = rd(q, i); q += nT * z; const B = tab(b, no), C = clut(Array(ni).fill(g), no, T), v = new Float64Array(ni);
+      return { enc: w ? 'v2' : 'l8', f: (x, y) => { for (let i = 0; i < ni; i++) v[i] = A[i](x[i]); C(v, y); for (let i = 0; i < no; i++) y[i] = B[i](y[i]); } };
+    }
+    if (ty === 'mAB ' || ty === 'mBA ') {
+      const [bo, mo, Mo, co, ao] = [12, 16, 20, 24, 28].map(k => d.getUint32(o + k)), ab = ty === 'mAB ', n3 = ab ? no : ni, nA = ab ? ni : no, B = curves(o + bo, n3), M = Mo ? curves(o + Mo, n3) : null, A = ao ? curves(o + ao, nA) : null; let X = null, C = null;
+      if (mo) { X = []; for (let i = 0; i < 12; i++) X.push(fx(o + mo + 4 * i)); }
+      if (co) { const g = [...u.subarray(o + co, o + co + ni)], w = u[o + co + 16], n = g.reduce((a, b) => a * b, no), T = new Float32Array(n); for (let i = 0; i < n; i++) T[i] = w === 2 ? d.getUint16(o + co + 20 + 2 * i) / 65535 : u[o + co + 20 + i] / 255; C = clut(g, no, T); }
+      const v = new Float64Array(8), cv = (c, x) => { if (c) for (let i = 0; i < c.length; i++) x[i] = c[i](x[i]); }, mx = x => { if (!X) return; const [a, b, c] = x; for (let i = 0; i < 3; i++) x[i] = X[3 * i] * a + X[3 * i + 1] * b + X[3 * i + 2] * c + X[9 + i]; };
+      return { enc: 'v4', f: ab ? (x, y) => { for (let i = 0; i < ni; i++) v[i] = x[i]; cv(A, v); if (C) C(v, y); else for (let i = 0; i < no; i++) y[i] = v[i]; cv(M, y); mx(y); cv(B, y); } : (x, y) => { for (let i = 0; i < ni; i++) v[i] = x[i]; cv(B, v); mx(v); cv(M, v); if (C) C(v, y); else for (let i = 0; i < no; i++) y[i] = v[i]; cv(A, y); } };
+    }
+    throw Error('描述檔的轉換表格式無法辨識');
+  };
+  const cache = {}, pick = (k, i) => p.tags[k + i] ? k + i : p.tags[k + 0] ? k + 0 : p.tags[k + 1] ? k + 1 : p.tags[k + 2] ? k + 2 : null, get = k => cache[k] ||= lut(p.tags[k]);
+  const dec = (e, y) => { if (p.pcs === 'XYZ') { const r = xyz2lab(y[0] * 1.99997, y[1] * 1.99997, y[2] * 1.99997); y[0] = r[0]; y[1] = r[1]; y[2] = r[2]; } else if (e === 'v2') { y[0] *= 65535 / 652.8; y[1] = y[1] * 65535 / 256 - 128; y[2] = y[2] * 65535 / 256 - 128; } else { y[0] *= 100; y[1] = y[1] * 255 - 128; y[2] = y[2] * 255 - 128; } };
+  const enc = (e, l, v) => { if (p.pcs === 'XYZ') { const r = lab2xyz(l[0], l[1], l[2]); for (let i = 0; i < 3; i++) v[i] = clamp(r[i] / 1.99997, 0, 1); } else if (e === 'v2') { v[0] = clamp(l[0] * 652.8 / 65535, 0, 1); v[1] = clamp((l[1] + 128) * 256 / 65535, 0, 1); v[2] = clamp((l[2] + 128) * 256 / 65535, 0, 1); } else { v[0] = clamp(l[0] / 100, 0, 1); v[1] = clamp((l[1] + 128) / 255, 0, 1); v[2] = clamp((l[2] + 128) / 255, 0, 1); } };
+  /* 裝置 → Lab、Lab → 裝置；意圖 3（絕對）使用相對色度的表 */
+  p.toLab = (it = 1) => {
+    const k = pick('A2B', it === 3 ? 1 : it); if (k) { const L = get(k); return (x, y) => { L.f(x, y); dec(L.enc, y); }; }
+    if (p.n === 3 && p.tags.rXYZ) { const c = ['r', 'g', 'b'], T = c.map(q => curve(p.tags[q + 'TRC'].o).f), m = c.map(q => XYZ(q + 'XYZ')); return (x, y) => { const r = T[0](x[0]), g = T[1](x[1]), b = T[2](x[2]), v = xyz2lab(...[0, 1, 2].map(i => r * m[0][i] + g * m[1][i] + b * m[2][i])); y[0] = v[0]; y[1] = v[1]; y[2] = v[2]; }; }
+    if (p.n === 1 && p.tags.kTRC) { const T = curve(p.tags.kTRC.o).f; return (x, y) => { y[0] = 116 * fL(T(x[0])) - 16; y[1] = y[2] = 0; }; }
+    throw Error('描述檔缺少轉換到 Lab 的資料');
+  };
+  p.canOut = !!pick('B2A', 1); p.isLut = !!pick('A2B', 1);
+  p.toDev = (it = 1) => { const k = pick('B2A', it === 3 ? 1 : it); if (!k) throw Error('這份描述檔沒有輸出方向的轉換表'); const L = get(k), v = new Float64Array(3); return (l, y) => { enc(L.enc, l, v); L.f(v, y); }; };
+  if (p.n === 4 && !p.isLut) throw Error('這份 CMYK 描述檔缺少轉換表'); p.toLab(1)([0, 0, 0, 0], [0, 0, 0]); return p;
+}
+
+/* 常用 RGB 空間直接以公式建立 */
+function rgbSpace(id, name, prim, wp, trc) {
+  /* 色度座標 → XYZ，再以 Bradford 轉到 D50 */
+  const inv = m => { const [a, b, c, d, e, f, g, h, i] = m, D = a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g); return [e * i - f * h, c * h - b * i, b * f - c * e, f * g - d * i, a * i - c * g, c * d - a * f, d * h - e * g, b * g - a * h, a * e - b * d].map(v => v / D); }, mul = (A, B) => { const r = []; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) r.push(A[3 * i] * B[j] + A[3 * i + 1] * B[3 + j] + A[3 * i + 2] * B[6 + j]); return r; }, app = (A, v) => [0, 1, 2].map(i => A[3 * i] * v[0] + A[3 * i + 1] * v[1] + A[3 * i + 2] * v[2]);
+  const c = prim.map(([x, y]) => [x / y, 1, (1 - x - y) / y]), P = [0, 1, 2].flatMap(i => c.map(v => v[i])), W = [wp[0] / wp[1], 1, (1 - wp[0] - wp[1]) / wp[1]], S = app(inv(P), W), B = [.8951, .2664, -.1614, -.7502, 1.7135, .0367, .0389, -.0685, 1.0296], a = app(B, W), b = app(B, D50), Cd = mul(inv(B), mul([b[0] / a[0], 0, 0, 0, b[1] / a[1], 0, 0, 0, b[2] / a[2]], B)), M = mul(Cd, P.map((v, i) => v * S[i % 3])), I = inv(M);
+  return { id, name, n: 3, space: 'RGB', ver: 4, cls: 'mntr', wt: D50, M, I, dec: trc[0], enc: trc[1], toLab: () => (x, y) => { const r = trc[0](x[0]), g = trc[0](x[1]), b = trc[0](x[2]), v = xyz2lab(M[0] * r + M[1] * g + M[2] * b, M[3] * r + M[4] * g + M[5] * b, M[6] * r + M[7] * g + M[8] * b); y[0] = v[0]; y[1] = v[1]; y[2] = v[2]; } };
+}
+const sT = [x => x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4, x => x <= .0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - .055], D65 = [.3127, .329], gam = g => [x => x ** g, x => x ** (1 / g)];
+const RGBS = {
+  srgb: rgbSpace('srgb', 'sRGB', [[.64, .33], [.3, .6], [.15, .06]], D65, sT), argb: rgbSpace('argb', 'Adobe RGB (1998) 相容', [[.64, .33], [.21, .71], [.15, .06]], D65, gam(563 / 256)),
+  p3: rgbSpace('p3', 'Display P3', [[.68, .32], [.265, .69], [.15, .06]], D65, sT), eci: rgbSpace('eci', 'eciRGB v2 相容', [[.67, .33], [.21, .71], [.14, .08]], [.34567, .3585], [x => gL((100 * x + 16) / 116), x => (116 * fL(x) - 16) / 100])
+};
+/* Lab → 螢幕 RGB（未截切，負值保留正負號） */
+function lab2disp(sp, L, a, b, out) { const y = (L + 16) / 116, X = D50[0] * gL(y + a / 500), Y = gL(y), Z = D50[2] * gL(y - b / 200), I = sp.I; for (let i = 0; i < 3; i++) { const v = I[3 * i] * X + I[3 * i + 1] * Y + I[3 * i + 2] * Z; out[i] = v < 0 ? -sp.enc(-v) : sp.enc(v); } return out; }
+
+function dE00(L1, a1, b1, L2, a2, b2) {
+  const r = Math.PI / 180, C1 = Math.hypot(a1, b1), C2 = Math.hypot(a2, b2), c7 = ((C1 + C2) / 2) ** 7, G = .5 * (1 - Math.sqrt(c7 / (c7 + 6103515625))), p = a1 * (1 + G), q = a2 * (1 + G), c1 = Math.hypot(p, b1), c2 = Math.hypot(q, b2), H = (b, a) => { const h = Math.atan2(b, a) / r; return h < 0 ? h + 360 : h; }, h1 = c1 ? H(b1, p) : 0, h2 = c2 ? H(b2, q) : 0, z = c1 * c2 === 0;
+  let dh = z ? 0 : h2 - h1; if (dh > 180) dh -= 360; else if (dh < -180) dh += 360; const dL = L2 - L1, dC = c2 - c1, dH = 2 * Math.sqrt(c1 * c2) * Math.sin(dh / 2 * r); let h = h1 + h2; if (!z) h = Math.abs(h1 - h2) <= 180 ? h / 2 : h < 360 ? (h + 360) / 2 : (h - 360) / 2;
+  const L = (L1 + L2) / 2 - 50, C = (c1 + c2) / 2, T = 1 - .17 * Math.cos((h - 30) * r) + .24 * Math.cos(2 * h * r) + .32 * Math.cos((3 * h + 6) * r) - .2 * Math.cos((4 * h - 63) * r), k7 = C ** 7, R = -2 * Math.sqrt(k7 / (k7 + 6103515625)) * Math.sin(60 * Math.exp(-(((h - 275) / 25) ** 2)) * r), sl = dL / (1 + .015 * L * L / Math.sqrt(20 + L * L)), sc = dC / (1 + .045 * C), sh = dH / (1 + .015 * C * T);
+  return Math.sqrt(Math.max(0, sl * sl + sc * sc + sh * sh + R * sc * sh));
+}
+
+/* ===== 轉換鏈：原稿 → Lab →（黑點補償）→ CMYK → Lab → 螢幕 ===== */
+const PBK = [.00336, .0034731, .00287];  /* ICC v4 感知式參考黑點 */
+const yL = L => { const v = gL((clamp(L, 0, 50) + 16) / 116); return D50.map(w => w * v); };
+/* 黑點：只取明度，a、b 視為 0 */
+function blackOut(p) { if (p._bk) return p._bk; const c = [0, 0, 0, 0], l = [0, 0, 0]; p.toDev(1)([0, 0, 0], c); p.toLab(1)(c, l); return p._bk = yL(l[0]); }
+function blackIn(p, it) { if (p.n === 4) { if (it !== 1 && p.ver >= 4) return PBK; return p.canOut ? blackOut(p) : yL(0); } if (p.isLut && it !== 1 && p.ver >= 4) return PBK; const l = [0, 0, 0]; p.toLab(1)([0, 0, 0], l); return yL(l[0]); }
+const scaleBP = (i, o) => { if (Math.abs(i[1] - o[1]) < 1e-7) return null; const k = [], b = []; for (let j = 0; j < 3; j++) { const t = i[j] - D50[j]; k[j] = (o[j] - D50[j]) / t; b[j] = -D50[j] * (o[j] - i[j]) / t; } return l => { const x = lab2xyz(l[0], l[1], l[2]), r = xyz2lab(x[0] * k[0] + b[0], x[1] * k[1] + b[1], x[2] * k[2] + b[2]); l[0] = r[0]; l[1] = r[1]; l[2] = r[2]; }; };
+const scaleW = w => w.every((v, i) => Math.abs(v - D50[i]) < 1e-4) ? null : l => { const x = lab2xyz(l[0], l[1], l[2]), r = xyz2lab(x[0] * w[0] / D50[0], x[1] * w[1], x[2] * w[2] / D50[2]); l[0] = r[0]; l[1] = r[1]; l[2] = r[2]; };
+
+/* 色域距離：由轉換表的答案出發，再以最小平方法找出印得到的最近色。誤差拆成明度、彩度、色相並依 CIE94 加權，與 ΔE00 的感受接近 */
+function nearest(p) {
+  const f = p.toLab(1), g = p.toDev(1), c = new Float64Array(4), t = new Float64Array(4), l = [0, 0, 0], q = [0, 0, 0], J = Array.from({ length: 4 }, () => [0, 0, 0]);
+  return (L, a, b, out) => {
+    const C = Math.hypot(a, b), ux = C ? a / C : 1, uy = C ? b / C : 0, sc = 1 / (1 + .045 * C), sh = 1 / (1 + .015 * C), W = (x, y, z) => [x, (y * ux + z * uy) * sc, (z * ux - y * uy) * sh], er = l => { const w = W(l[0] - L, l[1] - a, l[2] - b); return w[0] * w[0] + w[1] * w[1] + w[2] * w[2]; };
+    g([L, a, b], c); f(c, l); const d0 = dE00(L, a, b, l[0], l[1], l[2]); let e = er(l), lam = 1e-3;
+    for (let it = 0; it < 14 && e > .25; it++) {
+      const r = W(L - l[0], a - l[1], b - l[2]);
+      for (let j = 0; j < 4; j++) { const h = c[j] > .5 ? -.02 : .02; t.set(c); t[j] += h; f(t, q); J[j] = W((q[0] - l[0]) / h, (q[1] - l[1]) / h, (q[2] - l[2]) / h); }
+      /* 固定已頂到邊界且仍想往外的色版 */
+      const gr = J.map(v => v[0] * r[0] + v[1] * r[1] + v[2] * r[2]), on = [0, 1, 2, 3].filter(j => !(c[j] <= 1e-6 && gr[j] < 0 || c[j] >= 1 - 1e-6 && gr[j] > 0)); if (!on.length) break;
+      let ok = false; for (let s = 0; s < 4 && !ok; s++) {
+        const n = on.length, A = on.map((i, x) => [...on.map((j, y) => J[i][0] * J[j][0] + J[i][1] * J[j][1] + J[i][2] * J[j][2] + (x === y ? lam * 1e4 + 1 : 0)), gr[i]]);
+        for (let i = 0; i < n; i++) for (let k = i + 1; k < n; k++) { const m = A[k][i] / A[i][i]; for (let j = i; j <= n; j++) A[k][j] -= m * A[i][j]; } const x = []; for (let i = n - 1; i >= 0; i--) { let v = A[i][n]; for (let j = i + 1; j < n; j++) v -= A[i][j] * x[j]; x[i] = v / A[i][i]; }
+        t.set(c); on.forEach((j, i) => { t[j] = clamp(c[j] + x[i], 0, 1); }); f(t, q); const e2 = er(q);
+        if (e2 < e - 1e-4) { ok = true; if (e - e2 < e * .002) it = 99; e = e2; c.set(t); l[0] = q[0]; l[1] = q[1]; l[2] = q[2]; lam /= 4; } else lam *= 8;
+      } if (!ok) break;
+    }
+    if (out) { out.lab = [...l]; out.cmyk = [...c]; } return e < .25 ? 0 : Math.min(d0, dE00(L, a, b, l[0], l[1], l[2]));
+  };
+}
+
+/* 建立一組轉換；o：{src,dst,it,bpc,paper,ink,keep,disp} */
+function makeChain(o) {
+  const { src, dst, it } = o, same = src === dst, keep = o.keep && src.n === 4, sL = src.toLab(it), sR = src.toLab(1), dD = dst.toDev(it), dR = dst.toLab(1), near = nearest(dst);
+  const bi = blackIn(src, it), bo = blackOut(dst); let bp = null; if (it === 1 && o.bpc) bp = scaleBP(bi, bo); else if ((it === 0 || it === 2)) { const i = src.isLut && src.ver >= 4 ? PBK : null, d = dst.ver >= 4 ? PBK : null; if (i || d) bp = scaleBP(i || [0, 0, 0], d || [0, 0, 0]); }
+  const lb = o.bpc ? 116 * fL(bo[1]) - 16 : 0, li = o.bpc ? 116 * fL(blackIn(src, 1)[1]) - 16 : 0, wIn = it === 3 ? scaleW(D50.map((v, i) => src.wt[i] / dst.wt[i] * v)) : null;
+  const pap = o.paper ? scaleW(dst.wt) : null, inkOff = !o.ink && !o.paper ? scaleBP(bo, [0, 0, 0]) : null;
+  const l = [0, 0, 0], c = [0, 0, 0, 0], P = [0, 0, 0], S = [0, 0, 0];
+  /* r：{ s 原稿 Lab、c CMYK、p 印刷 Lab（相對）、v 顯示用 Lab、d 色域外距離 } */
+  return (x, r = {}) => {
+    sR(x, S); if (keep) { for (let i = 0; i < 4; i++) c[i] = clamp(x[i], 0, 1); }
+    else { sL(x, l); if (bp) bp(l); if (wIn) wIn(l); dD(l, c); for (let i = 0; i < 4; i++) c[i] = clamp(c[i], 0, 1); }
+    dR(c, P); 
+    const v = [P[0], P[1], P[2]]; if (pap) pap(v); else if (inkOff) inkOff(v);
+    r.s = S; r.c = c; r.p = P; r.v = v; if (r.gam !== false) { /* 先看原色能否直接印出；暗部另允許明度隨這種紙的最黑提高，彩度與色相照原稿，取兩者較近的距離 */ r.d = keep && same ? 0 : near(S[0], S[1], S[2]); if (r.d && o.bpc && S[0] < 70) r.d = Math.min(r.d, near(100 - (100 - S[0]) * (100 - lb) / (100 - li), S[1], S[2])); } r.e = dE00(S[0], S[1], S[2], P[0], P[1], P[2]); if (r.d > r.e) r.d = r.e; return r;
+  };
+}
+
+/* ---------- 影像用查找表：每個節點 12 個值 ---------- */
+const CH = 12; /* 0–3 CMYK、4–6 印刷顯示色、7–9 原稿顯示色、10 色域外距離、11 色差 */
+function bakeLUT(o, gam = true) {
+  const f = makeChain(o), n = o.src.n, g = n === 4 ? 17 : n === 1 ? 256 : 33, N = g ** n, T = new Float32Array(N * CH), x = [0, 0, 0, 0], r = { gam }, a = [0, 0, 0];
+  for (let i = 0; i < N; i++) { let k = i; for (let j = n - 1; j >= 0; j--) { x[j] = (k % g) / (g - 1); k = k / g | 0; } f(x, r); const q = i * CH; T[q] = r.c[0]; T[q + 1] = r.c[1]; T[q + 2] = r.c[2]; T[q + 3] = r.c[3]; lab2disp(o.disp, ...r.v, a); T[q + 4] = a[0]; T[q + 5] = a[1]; T[q + 6] = a[2]; lab2disp(o.disp, r.s[0], r.s[1], r.s[2], a); T[q + 7] = a[0]; T[q + 8] = a[1]; T[q + 9] = a[2]; T[q + 10] = r.d || 0; T[q + 11] = r.e; }
+  return { n, g, T, f: clut(Array(n).fill(g), CH, T) };
+}
+/* 逐像素套用；cb(像素序, 12 個值)。相同顏色連續出現時沿用前一個結果 */
+function run(im, lut, cb) { if (lut.im === im) { const R = lut.R, o = new Float64Array(CH), N = im.w * im.h; for (let i = 0, k = 0; i < N; i++) { for (let j = 0; j < CH; j++) o[j] = R[k++]; cb(i, o); } return; } const d = im.d, n = im.n, N = im.w * im.h, v = [0, 0, 0, 0], o = new Float64Array(CH); let last = -1; for (let i = 0, k = 0; i < N; i++, k += n) { const key = n === 4 ? (d[k] << 24 | d[k + 1] << 16 | d[k + 2] << 8 | d[k + 3]) >>> 0 : n === 3 ? d[k] << 16 | d[k + 1] << 8 | d[k + 2] : d[k]; if (key !== last) { last = key; for (let j = 0; j < n; j++) v[j] = d[k + j] / 255; lut.f(v, o); } cb(i, o); } }
+/* 先存下整張結果，之後切換圖層不必重算 */
+function hold(im, lut) { const R = new Float32Array(im.w * im.h * CH); run(im, lut, (i, o) => { R.set(o, i * CH); }); lut.R = R; lut.im = im; }
+/* 縮圖：面積平均 */
+function shrink(im, max) {
+  const s = Math.min(1, max / Math.max(im.w, im.h)); if (s === 1) return im; const w = Math.max(1, Math.round(im.w * s)), h = Math.max(1, Math.round(im.h * s)), n = im.n, d = new Uint8Array(w * h * n), a = [0, 0, 0, 0];
+  for (let y = 0; y < h; y++) { const y0 = y * im.h / h | 0, y1 = Math.max(y0 + 1, (y + 1) * im.h / h | 0), sy = Math.max(1, (y1 - y0) / 4 | 0); for (let x = 0; x < w; x++) { const x0 = x * im.w / w | 0, x1 = Math.max(x0 + 1, (x + 1) * im.w / w | 0), sx = Math.max(1, (x1 - x0) / 4 | 0); let c = 0; a[0] = a[1] = a[2] = a[3] = 0; for (let Y = y0; Y < y1; Y += sy) for (let X = x0; X < x1; X += sx) { const k = (Y * im.w + X) * n; for (let j = 0; j < n; j++) a[j] += im.d[k + j]; c++; } for (let j = 0; j < n; j++) d[(y * w + x) * n + j] = Math.round(a[j] / c); } }
+  return { ...im, w, h, d };
+}
+/* 統計：超出比例、色差、墨量、最受影響的顏色 */
+function stats(im, lut, thr, tac) {
+  const N = im.w * im.h, H = new Uint32Array(200), B = new Map(); let out = 0, se = 0, mt = 0, ov = 0;
+  run(im, lut, (i, o) => { const t = (o[0] + o[1] + o[2] + o[3]) * 100; se += o[11]; H[Math.min(199, o[11] * 4 | 0)]++; if (t > mt) mt = t; if (t > tac + .5) ov++; if (o[10] > thr) { out++; const k = i * im.n, d = im.d; let q = 0; for (let j = 0; j < im.n; j++) q = q << 4 | d[k + j] >> 4; let b = B.get(q); if (!b) B.set(q, b = { n: 0, s: [0, 0, 0, 0], d: 0 }); b.n++; b.d += o[10]; for (let j = 0; j < im.n; j++) b.s[j] += d[k + j]; } });
+  let c = 0, p95 = 0; for (let i = 0; i < 200; i++) { c += H[i]; if (c >= N * .95) { p95 = (i + 1) / 4; break; } }
+  /* 挑出面積大、偏離多且彼此有差別的代表色 */
+  const L = [...B.values()].map(b => ({ x: b.s.slice(0, im.n).map(v => Math.round(v / b.n)), n: b.n, d: b.d / b.n, w: Math.sqrt(b.n) * b.d / b.n })).sort((a, b) => b.w - a.w), top = []; for (const b of L) { if (top.length > 5) break; if (b.n < N * .0004) continue; if (top.every(t => Math.hypot(...t.x.map((v, i) => v - b.x[i])) > 62)) top.push(b); }
+  return { out: out / N, avg: se / N, p95, tac: mt, over: ov / N, top };
+}
+/* 描述檔實際的最大總墨量（掃描輸出表） */
+function maxTAC(p) { if (p._tac) return p._tac; let m = 0; const c = [0, 0, 0, 0]; for (const it of [0, 1]) { const f = p.toDev(it); for (let L = 0; L <= 100; L += 5) for (let a = -100; a <= 100; a += 20) for (let b = -100; b <= 100; b += 20) { f([L, a, b], c); const t = c[0] + c[1] + c[2] + c[3]; if (t > m) m = t; } } return p._tac = Math.round(m * 100); }
+
+/* ===== 影像讀取與寫出：JPEG、PNG、WebP、TIFF 進；CMYK TIFF、PNG 出 ===== */
+const cat = L => { const n = L.reduce((a, b) => a + b.length, 0), r = new Uint8Array(n); let o = 0; for (const b of L) { r.set(b, o); o += b.length; } return r; };
+const pump = async (u, f, D = DecompressionStream) => new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new D(f))).arrayBuffer()), asc = (u, o, n) => String.fromCharCode(...u.subarray(o, o + n));
+const MAXPX = 1.2e8;
+
+function jpegInfo(u) {
+  const r = { icc: [], dpi: 0, n: 3, ad: null }; let o = 2;
+  while (o + 4 < u.length) { if (u[o] !== 255) { o++; continue; } const m = u[o + 1]; if (m === 255) { o++; continue; } if (m === 0xDA) break; if (m >= 0xD0 && m <= 0xD9 || m === 1) { o += 2; continue; } const l = u[o + 2] << 8 | u[o + 3], q = o + 4; if (m === 0xE2 && asc(u, q, 11) === 'ICC_PROFILE') r.icc[u[q + 12]] = u.subarray(q + 14, o + 2 + l); else if (m === 0xE0 && asc(u, q, 4) === 'JFIF') { const x = u[q + 8] << 8 | u[q + 9]; r.dpi = u[q + 7] === 1 ? x : u[q + 7] === 2 ? x * 2.54 : 0; } else if (m === 0xEE && asc(u, q, 5) === 'Adobe') r.ad = u[q + 11]; else if (m >= 0xC0 && m <= 0xCF && ![0xC4, 0xC8, 0xCC].includes(m)) { r.n = u[q + 5]; r.h = u[q + 1] << 8 | u[q + 2]; r.w = u[q + 3] << 8 | u[q + 4]; } o += 2 + l; }
+  r.icc = r.icc.filter(Boolean); r.icc = r.icc.length ? cat(r.icc) : null; return r;
+}
+function jpegCMYK(u, info) {
+  const j = new JpegImage(); j.opts = { N: 8, maxResolutionInMP: 100, tolerantDecoding: true }; JpegImage.resetMaxMemoryUsage(2 ** 31); j.parse(u); const w = j.width, h = j.height, d = new Uint8Array(w * h * 4);
+  j.components.forEach((c, i) => { const q = c.lines; for (let y = 0, p = i; y < h; y++) { const r = Math.min(q.h - 1, y * c.scaleY | 0) * q.w; for (let x = 0; x < w; x++, p += 4) d[p] = q.data[r + (x * c.scaleX | 0)]; } });
+  const C = v => v < 0 ? 0 : v > 255 ? 255 : v; if (info.ad === 2) for (let p = 0; p < d.length; p += 4) { const Y = d[p], b = d[p + 1] - 128, r = d[p + 2] - 128; d[p] = C(Y + 1.402 * r); d[p + 1] = C(Y - .344136 * b - .714136 * r); d[p + 2] = C(Y + 1.772 * b); d[p + 3] = 255 - d[p + 3]; } else if (info.ad !== null) for (let p = 0; p < d.length; p++) d[p] = 255 - d[p];
+  return { w, h, n: 4, d };
+}
+async function pngInfo(u) { const d = new DataView(u.buffer, u.byteOffset, u.byteLength), r = { icc: null, dpi: 0 }; let o = 8; while (o + 8 < u.length) { const l = d.getUint32(o), t = asc(u, o + 4, 4), q = o + 8; if (t === 'IDAT') break; if (t === 'iCCP') { let e = q; while (u[e]) e++; r.icc = await pump(u.subarray(e + 2, q + l), 'deflate').catch(() => null); } if (t === 'pHYs' && u[q + 8] === 1) r.dpi = d.getUint32(q) * .0254; o += 12 + l; } return r; }
+/* 以瀏覽器解碼，並保留檔案裡的原始數值 */
+async function viaBrowser(blob) { const b = await createImageBitmap(blob, { colorSpaceConversion: 'none' }); if (b.width * b.height > MAXPX) throw Error('影像超過 1.2 億像素，請先縮小'); const c = new OffscreenCanvas(b.width, b.height), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(b, 0, 0); const A = x.getImageData(0, 0, b.width, b.height).data; let t = 0, h = 0; for (let i = 3; i < A.length; i += 4) if (A[i] < 8) t++; else if (A[i] < 248) h++; if (t || h) { x.globalCompositeOperation = 'destination-over'; x.fillStyle = '#fff'; x.fillRect(0, 0, b.width, b.height); } const r = fromRGBA(t || h ? x.getImageData(0, 0, b.width, b.height) : { width: b.width, height: b.height, data: A }); r.alpha = t || h ? [t * 4 / A.length, h * 4 / A.length] : null; return r; }
+const fromRGBA = g => { const n = g.width * g.height, d = new Uint8Array(n * 3), s = g.data; for (let i = 0, a = 0, b = 0; i < n; i++, a += 4, b += 3) { d[b] = s[a]; d[b + 1] = s[a + 1]; d[b + 2] = s[a + 2]; } return { w: g.width, h: g.height, n: 3, d }; };
+
+async function readTIFF(u) {
+  const D = new DataView(u.buffer, u.byteOffset, u.byteLength), le = u[0] === 73, u2 = o => D.getUint16(o, le), u4 = o => D.getUint32(o, le); if (u2(2) !== 42) throw Error('這種 TIFF（BigTIFF）請另存為一般 TIFF');
+  const T = {}, i0 = u4(4), SZ = { 1: 1, 2: 1, 3: 2, 4: 4, 5: 8, 7: 1 }; for (let i = 0; i < u2(i0); i++) { const o = i0 + 2 + 12 * i, ty = u2(o + 2), n = u4(o + 4), z = (SZ[ty] || 1) * n, q = z <= 4 ? o + 8 : u4(o + 8); T[u2(o)] = ty === 7 || ty === 1 ? u.subarray(q, q + n) : ty === 5 ? [u4(q) / u4(q + 4)] : Array.from({ length: Math.min(n, 1e6) }, (_, k) => ty === 3 ? u2(q + 2 * k) : ty === 4 ? u4(q + 4 * k) : u[q + k]); }
+  const g = (k, d) => T[k] ? T[k][0] : d, w = g(256), h = g(257), bits = g(258, 1), cp = g(259, 1), ph = g(262), spp = g(277, 1), pl = g(284, 1), pred = g(317, 1), n = ph === 5 ? 4 : ph === 2 ? 3 : 1;
+  if (w * h > MAXPX) throw Error('影像超過 1.2 億像素，請先縮小'); if (![8, 16].includes(bits) || ![0, 1, 2, 5].includes(ph) || g(339, 1) !== 1) throw Error('TIFF 支援 8 與 16 位元的 RGB、CMYK、灰階'); if (![1, 5, 8, 32946, 32773].includes(cp)) throw Error('TIFF 請使用不壓縮、LZW 或 ZIP 壓縮');
+  const tiled = !!T[322], tw = tiled ? g(322) : w, th = tiled ? g(323) : g(278, h), off = T[324] || T[273], len = T[325] || T[279], B = bits / 8, ps = pl === 2 ? 1 : spp, d = new Uint8Array(w * h * n), across = Math.ceil(w / tw), per = across * Math.ceil(h / th);
+  for (let s = 0; s < off.length; s++) {
+    const pi = pl === 2 ? s / per | 0 : 0, k = pl === 2 ? s % per : s; if (pi >= n) break; const X = (k % across) * tw, Y = (k / across | 0) * th, rows = tiled ? th : Math.min(th, h - Y), row = tw * ps * B; let b = u.subarray(off[s], off[s] + len[s]);
+    if (cp === 5) b = unlzw(b, row * rows); else if (cp === 8 || cp === 32946) b = await pump(b, 'deflate'); else if (cp === 32773) b = unpack(b, row * rows); else if (pred === 2) b = b.slice();
+    if (pred === 2) for (let y = 0; y < rows; y++) { const r = y * row; if (B === 1) for (let i = ps; i < row; i++) b[r + i] += b[r + i - ps]; else for (let i = ps * 2; i < row; i += 2) { const a = r + i, c = a - ps * 2, hi = le ? 1 : 0, v = (b[a + hi] << 8 | b[a + 1 - hi]) + (b[c + hi] << 8 | b[c + 1 - hi]); b[a + hi] = v >> 8; b[a + 1 - hi] = v; } }
+    const hi = B === 2 && le ? 1 : 0; for (let y = 0; y < rows && Y + y < h; y++) for (let x = 0; x < tw && X + x < w; x++) { const q = ((Y + y) * w + X + x) * n, p = y * row + x * ps * B + hi; if (pl === 2) d[q + pi] = b[p]; else for (let c = 0; c < n; c++) d[q + c] = b[p + c * B]; }
+  }
+  if (ph === 0) for (let i = 0; i < d.length; i++) d[i] = 255 - d[i]; const un = g(296, 2), xr = g(282, 0); return { w, h, n, d, icc: T[34675] || null, dpi: un === 2 ? xr : un === 3 ? xr * 2.54 : 0 };
+}
+function unpack(b, n) { const o = new Uint8Array(n); let i = 0, p = 0; while (i < b.length && p < n) { const c = b[i++]; if (c < 128) { for (let k = 0; k <= c; k++) o[p++] = b[i++]; } else if (c > 128) { const v = b[i++]; for (let k = 0; k < 257 - c; k++) o[p++] = v; } } return o; }
+function unlzw(b, n) {
+  const o = new Uint8Array(n), P = new Uint32Array(4096), Ln = new Uint32Array(4096); let bit = 0, z = 9, nx = 258, p = 0, old = -1;
+  while (p < n) { const q = bit >> 3; if (q >= b.length) break; const c = ((b[q] << 16 | (b[q + 1] || 0) << 8 | (b[q + 2] || 0)) >> (24 - (bit & 7) - z)) & ((1 << z) - 1); bit += z; if (c === 257) break; if (c === 256) { z = 9; nx = 258; old = -1; continue; }
+    const s = p; if (c < 256) o[p++] = c; else if (c < nx) { for (let i = 0, a = P[c], l = Ln[c]; i < l; i++) o[p++] = o[a + i]; } else { const a = old < 256 ? s - 1 : P[old], l = old < 256 ? 1 : Ln[old]; for (let i = 0; i < l; i++) o[p++] = o[a + i]; o[p++] = o[a]; }
+    if (old >= 0 && nx < 4096) { const l = old < 256 ? 1 : Ln[old]; P[nx] = s - l; Ln[nx] = l + 1; nx++; } old = c; z = nx >= 2047 ? 12 : nx >= 1023 ? 11 : nx >= 511 ? 10 : 9; }
+  return o;
+}
+/* 檔案內的生成標記：C2PA 內容憑證、IPTC 來源類型、常見生成軟體的文字欄位。只看檔頭與檔尾 */
+const MARKS = [[/trainedAlgorithmicMedia/i, 'IPTC 來源類型標示為 AI 生成'], [/c2pa/, 'C2PA 內容憑證'], [/(?:tEXt|iTXt)parameters\0|Negative prompt:/, 'Stable Diffusion 生成參數'], [/"class_type"\s*:/, 'ComfyUI 工作流程'], [/Midjourney/i, 'Midjourney'], [/DALL.?E|OpenAI/i, 'OpenAI'], [/Adobe[ _]Firefly/i, 'Adobe Firefly'], [/Made with Google AI|Imagen|Gemini/, 'Google AI']];
+function aiMark(u) { const n = 6e5, t = new TextDecoder('latin1').decode(u.length > 2 * n ? cat([u.subarray(0, n), u.subarray(u.length - n)]) : u); return MARKS.filter(m => m[0].test(t)).map(m => m[1]); }
+async function readImage(blob, name) {
+  const u = new Uint8Array(await blob.arrayBuffer()); let im, icc = null, dpi = 0;
+  if (u[0] === 255 && u[1] === 216) { const i = jpegInfo(u); icc = i.icc; dpi = i.dpi; if (i.w * i.h > MAXPX) throw Error('影像超過 1.2 億像素，請先縮小'); im = i.n === 4 ? jpegCMYK(u, i) : await viaBrowser(blob); }
+  else if (u[0] === 137 && asc(u, 1, 3) === 'PNG') { const i = await pngInfo(u); icc = i.icc; dpi = i.dpi; im = await viaBrowser(blob); }
+  else if (['II', 'MM'].includes(asc(u, 0, 2))) { im = await readTIFF(u); icc = im.icc; dpi = im.dpi; }
+  else if (asc(u, 0, 4) === '%PDF') throw Error('PDF 請先匯出成 TIFF 或 JPEG，再放進來看色彩'); else im = await viaBrowser(blob).catch(() => { throw Error('這種檔案無法讀取，請使用 JPEG、PNG、TIFF 或 WebP'); });
+  let prof = null, bad = ''; if (icc) try { prof = parseICC(icc.slice(), '內嵌描述檔'); if (prof.n !== im.n && !(prof.n === 1 && im.n === 3)) { bad = `內嵌描述檔是 ${prof.space}，與影像色彩模式不同，已改用預設`; prof = null; } else if (prof.n === 1 && im.n === 3) prof = null; } catch (e) { bad = '內嵌描述檔讀取失敗，已改用預設：' + e.message; }
+  /* 灰階影像以同值 RGB 處理 */
+  if (im.n === 1) { const d = new Uint8Array(im.w * im.h * 3); for (let i = 0; i < im.d.length; i++) d[3 * i] = d[3 * i + 1] = d[3 * i + 2] = im.d[i]; im = { ...im, n: 3, d }; prof = null; }
+  return { w: im.w, h: im.h, n: im.n, d: im.d, dpi: Math.round(dpi) || 0, prof, bad, name, alpha: im.alpha || null, mark: aiMark(u) };
+}
+/* CMYK TIFF（ZIP 壓縮、水平差分），內嵌目的描述檔 */
+async function writeTIFF(w, h, d, icc, dpi) {
+  const row = w * 4, rps = Math.max(1, Math.min(h, 2 ** 22 / row | 0)), S = []; for (let y = 0; y < h; y += rps) { const b = d.slice(y * row, Math.min(h, y + rps) * row); for (let r = 0; r < b.length; r += row) for (let i = row - 1; i >= 4; i--) b[r + i] -= b[r + i - 4]; S.push(await pump(b, 'deflate', CompressionStream)); }
+  const n = S.length, E = []; let ext = 8 + 2 + 15 * 12 + 4; const X = [], put = (b) => { const o = ext; X.push(b); ext += b.length; if (ext & 1) { X.push(new Uint8Array(1)); ext++; } return o; }, a2 = v => new Uint8Array(new Uint16Array(v).buffer), a4 = v => new Uint8Array(new Uint32Array(v).buffer);
+  const bps = put(a2([8, 8, 8, 8])), res = put(a4([Math.round((dpi || 300) * 100), 100])), io = put(icc), so = n > 1 ? put(a4(Array(n).fill(0))) : 0, sc = n > 1 ? put(a4(S.map(s => s.length))) : 0, st = []; let o = ext; for (const s of S) { st.push(o); o += s.length; }
+  E.push([254, 4, 1, 0], [256, 4, 1, w], [257, 4, 1, h], [258, 3, 4, bps], [259, 3, 1, 8], [262, 3, 1, 5], [273, 4, n, n > 1 ? so : st[0]], [277, 3, 1, 4], [278, 4, 1, rps], [279, 4, n, n > 1 ? sc : S[0].length], [282, 5, 1, res], [283, 5, 1, res], [296, 3, 1, 2], [317, 3, 1, 2], [34675, 7, icc.length, io]);
+  const H = new DataView(new ArrayBuffer(8 + 2 + 15 * 12 + 4)); H.setUint16(0, 0x4949); H.setUint16(2, 42, true); H.setUint32(4, 8, true); H.setUint16(8, 15, true); E.forEach(([t, y, c, v], i) => { const q = 10 + 12 * i; H.setUint16(q, t, true); H.setUint16(q + 2, y, true); H.setUint32(q + 4, c, true); y === 3 && c === 1 ? H.setUint16(q + 8, v, true) : H.setUint32(q + 8, v, true); });
+  const ex = cat(X); if (n > 1) ex.set(a4(st), so - 194); return new Blob([H.buffer, ex, ...S], { type: 'image/tiff' });
+}
+
+/* ===== 字形與路徑。長度單位 mm，y 向下 ===== */
+const PT = 25.4 / 72, MM = 72 / 25.4, N2 = v => String(+(+v).toFixed(3));
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), mm1 = v => String(+(+v).toFixed(1)), mm2 = v => (+v).toFixed(2);
+
+/* ---------- 字形：h 黑體、n 窄體英數 ---------- */
+let FONT = { h: {}, n: {} };
+const GC = new Map();
+function parseGlyph(d) {
+  const out = []; let x = 0, y = 0;
+  for (const m of d.matchAll(/([mlqcz])([^mlqcz]*)/g)) {
+    const v = m[2] ? m[2].trim().split(/[ ,]+/).map(Number) : [], q = [], a = x, b = y;
+    for (let i = 0; i < v.length; i += 2) { x += v[i]; y += v[i + 1]; q.push(x, y); }
+    if (m[1] === 'z') out.push(['Z']);
+    else if (m[1] === 'q') out.push(['C', a + (q[0] - a) * 2 / 3, b + (q[1] - b) * 2 / 3, q[2] + (q[0] - q[2]) * 2 / 3, q[3] + (q[1] - q[3]) * 2 / 3, q[2], q[3]]);
+    else out.push([m[1].toUpperCase(), ...q]);
+  }
+  return out;
+}
+function gly(f, c) {
+  const key = f + c; let g = GC.get(key); if (g) return g;
+  if (c === '\u3000') g = { w: 250, o: [] };
+  else {
+    for (const k of new Set([f, 'h'])) { const v = FONT[k][c]; if (v) { g = { w: v[0], o: parseGlyph(v[1]) }; break; } }
+    if (!g) g = { w: 250, o: parseGlyph('m30,-20l190,0l0,220l-190,0zm14,-206l0,192l162,0l0,-192z'), miss: true };
+  }
+  GC.set(key, g); return g;
+}
+const missing = (f, s) => [...new Set([...s].filter(c => !/\s/.test(c) && gly(f, c).miss))];
+const textW = (s, f, z, ls = 0) => { let a = 0, n = 0; for (const c of s) { a += gly(f, c).w; n++; } return (a / 250 + Math.max(0, n - 1) * ls) * z * PT; };
+/* 文字轉外框：x,y 為基線起點，z 為 pt，al 0 左 .5 中 1 右 */
+function textSegs(s, x, y, z, f = 'h', al = 0, ls = 0) {
+  const k = z * PT / 250, o = []; x -= textW(s, f, z, ls) * al;
+  for (const c of s) { const g = gly(f, c); for (const q of g.o) { const r = [q[0]]; for (let i = 1; i < q.length; i += 2) r.push(x + q[i] * k, y - q[i + 1] * k); o.push(r); } x += g.w * k + ls * z * PT; }
+  return o;
+}
+
+/* ---------- 路徑工具：[['M',x,y],['L',x,y],['C',…],['Z']] ---------- */
+const K4 = .5522847;
+const rectSegs = (x, y, w, h, r = 0) => {
+  if (r <= 0) return [['M', x, y], ['L', x + w, y], ['L', x + w, y + h], ['L', x, y + h], ['Z']];
+  r = Math.min(r, w / 2, h / 2); const c = r * (1 - K4);
+  return [['M', x + r, y], ['L', x + w - r, y], ['C', x + w - c, y, x + w, y + c, x + w, y + r], ['L', x + w, y + h - r], ['C', x + w, y + h - c, x + w - c, y + h, x + w - r, y + h], ['L', x + r, y + h], ['C', x + c, y + h, x, y + h - c, x, y + h - r], ['L', x, y + r], ['C', x, y + c, x + c, y, x + r, y], ['Z']];
+};
+const pathD = s => s.map(q => q[0] + q.slice(1).map(v => +v.toFixed(3)).join(' ')).join('');
+
+/* ===== 適性檢查：可印尺寸、實際細節、色域、細線、暗部、亮部與壓縮痕跡 ===== */
+/* line 深色線、rline 反白線（pt）；lpi 為網線數，0 代表噴墨類的隨機網點；數值與完稿須知產生器、印前檢查一致 */
+const CONDS = {
+  offset: { n: '平版印刷，銅版紙', prof: 'jc2011', ppi: 300, bleed: 3, safe: 5, tac: 320, line: .25, rline: .5, lpi: 175 },
+  uncoat: { n: '平版印刷，模造紙', prof: 'fogra47', ppi: 300, bleed: 3, safe: 5, tac: 280, line: .25, rline: .5, lpi: 150 },
+  digital: { n: '數位印刷，銅版紙', prof: 'jc2011', ppi: 300, bleed: 3, safe: 5, tac: 280, line: .25, rline: .5, lpi: 200 },
+  news: { n: '新聞紙', prof: 'ifra26', ppi: 200, bleed: 3, safe: 5, tac: 240, line: .5, rline: 1, lpi: 100 },
+  uv: { n: 'UV 平台列印', prof: 'jc2011', ppi: 300, bleed: 1, safe: 1, tac: 250, line: .5, rline: .75, lpi: 0 },
+  board: { n: '展板、壁貼', prof: 'jc2011', ppi: 150, bleed: 3, safe: 20, tac: 250, line: 1, rline: 2, lpi: 0 },
+  banner: { n: '戶外帆布', prof: 'jc2011', ppi: 50, bleed: 30, safe: 30, tac: 250, line: 3, rline: 5, lpi: 0 }
+};
+const SIZES = [['名片', 54, 90], ['A6', 105, 148], ['A5', 148, 210], ['B5', 182, 257], ['A4', 210, 297], ['A3', 297, 420], ['A2', 420, 594], ['B2', 515, 728], ['A1', 594, 841], ['A0', 841, 1189]];
+const LV = { ok: 0, warn: 1, err: 2 }, PTMM = 25.4 / 72;
+
+/* ---------- 尺寸與裁切 ---------- */
+function layout(im, o) {
+  const b = o.mode === 'mirror' ? 0 : o.bleed, bw = o.w + 2 * b, bh = o.h + 2 * b, ppi = Math.min(im.w / bw, im.h / bh) * 25.4, cw = bw / 25.4 * ppi, ch = bh / 25.4 * ppi;
+  return { ppi, cw, ch, x: (im.w - cw) * o.px, y: (im.h - ch) * o.py, b, bw, bh, loss: Math.max(0, 1 - cw * ch / im.w / im.h), need: [Math.ceil(bw / 25.4 * o.ppi - 1e-6), Math.ceil(bh / 25.4 * o.ppi - 1e-6)] };
+}
+/* 每一種常用尺寸能得到的解析度；方向跟著圖走 */
+function sizeTable(im, o) { return SIZES.map(([n, a, b]) => { const [w, h] = im.w > im.h ? [b, a] : [a, b], L = layout(im, { ...o, w, h }); return { n, w, h, ppi: L.ppi, lv: ppiLv(L.ppi, o.ppi) }; }); }
+const ppiLv = (p, need) => p >= need - .5 ? 0 : p >= need * 250 / 300 - .5 ? 1 : 2;
+/* 視力 1.0（1 分視角）剛好看不出像素的距離 mm */
+const farMM = ppi => 25.4 / (ppi * Math.tan(Math.PI / 10800));
+
+/* ---------- 明度 ---------- */
+function lightness(im, src) {
+  const N = im.w * im.h, L = new Uint8Array(N), d = im.d;
+  if (im.n === 3 && src.M) { const T = Float64Array.from({ length: 256 }, (_, i) => src.dec(i / 255)), G = new Uint8Array(4097); for (let i = 0; i < 4097; i++) G[i] = clamp((116 * fL(i / 4096) - 16) * 2.55, 0, 255) + .5; const [r, g, b] = [src.M[3], src.M[4], src.M[5]]; for (let i = 0, k = 0; i < N; i++, k += 3) L[i] = G[clamp((r * T[d[k]] + g * T[d[k + 1]] + b * T[d[k + 2]]) * 4096, 0, 4096) | 0]; return L; }
+  const f = src.toLab(1), x = [0, 0, 0, 0], y = [0, 0, 0], M = new Map(); for (let i = 0, k = 0; i < N; i++, k += im.n) { let q = 0; for (let j = 0; j < im.n; j++) { x[j] = (d[k + j] & 252) / 252; q = q * 64 + (d[k + j] >> 2); } let v = M.get(q); if (v === undefined) { f(x, y); v = clamp(y[0] * 2.55, 0, 255) + .5 | 0; M.set(q, v); } L[i] = v; } return L;
+}
+/* 面積平均縮小明度圖，k > 1 */
+function reduce(L, w, h, k) { const W = Math.max(1, w / k | 0), H = Math.max(1, h / k | 0), o = new Uint8Array(W * H); for (let y = 0; y < H; y++) { const a = y * k | 0, b = Math.max(a + 1, Math.min(h, (y + 1) * k | 0)); for (let x = 0; x < W; x++) { const c = x * k | 0, e = Math.max(c + 1, Math.min(w, (x + 1) * k | 0)); let s = 0; for (let Y = a; Y < b; Y++) for (let X = c, q = Y * w; X < e; X++) s += L[q + X]; o[y * W + x] = s / (b - a) / (e - c) + .5; } } return { L: o, w: W, h: H }; }
+
+/* ---------- 實際細節：放大過的圖在高頻處沒有內容 ---------- */
+function fft(re, im, n) { for (let i = 1, j = 0; i < n; i++) { let b = n >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b; if (i < j) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } } for (let l = 2; l <= n; l <<= 1) { const a = -2 * Math.PI / l, wr = Math.cos(a), wi = Math.sin(a); for (let i = 0; i < n; i += l) { let c = 1, s = 0; for (let k = 0; k < l / 2; k++) { const p = i + k, q = p + l / 2, x = re[q] * c - im[q] * s, y = re[q] * s + im[q] * c; re[q] = re[p] - x; im[q] = im[p] - y; re[p] += x; im[p] += y; const t = c * wr - s * wi; s = c * wi + s * wr; c = t; } } } }
+function spectrum(L, w, h) {
+  const n = Math.min(256, 2 ** Math.floor(Math.log2(Math.min(w, h)))); if (n < 64) return null; const T = [], nx = Math.max(1, Math.min(10, w / n * 1.5 | 0)), ny = Math.max(1, Math.min(10, h / n * 1.5 | 0));
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const X = nx > 1 ? (w - n) * i / (nx - 1) | 0 : w - n >> 1, Y = ny > 1 ? (h - n) * j / (ny - 1) | 0 : h - n >> 1; let e = 0; for (let y = 1; y < n; y += 2) for (let x = 1, q = (Y + y) * w + X; x < n; x += 2) e += Math.min(40, Math.abs(L[q + x] - L[q + x - 1])) + Math.min(40, Math.abs(L[q + x] - L[q + x - w])); T.push([e, X, Y]); }
+  T.sort((a, b) => b[0] - a[0]); const H = Float64Array.from({ length: n }, (_, i) => .5 - .5 * Math.cos(2 * Math.PI * (i + .5) / n)), P = new Float64Array(n / 2 + 1), re = new Float64Array(n * n), im = new Float64Array(n * n), a = new Float64Array(n), b = new Float64Array(n), C = new Float64Array(n / 2 + 1), use = T.slice(0, 8).filter(t => t[0] > T[0][0] * .15);
+  for (const [, X, Y] of use) { let m = 0; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) m += L[(Y + y) * w + X + x]; m /= n * n; for (let y = 0; y < n; y++) { for (let x = 0; x < n; x++) { a[x] = (L[(Y + y) * w + X + x] - m) * H[x] * H[y]; b[x] = 0; } fft(a, b, n); re.set(a, y * n); im.set(b, y * n); }
+    for (let x = 0; x <= n / 2; x++) { for (let y = 0; y < n; y++) { a[y] = re[y * n + x]; b[y] = im[y * n + x]; } fft(a, b, n); for (let y = 0; y < n; y++) { const r = Math.round(Math.hypot(x, y > n / 2 ? y - n : y)); if (r <= n / 2) { P[r] += a[y] * a[y] + b[y] * b[y]; C[r]++; } } } }
+  /* 整數明度本身的捨入雜訊 */
+  let w2 = 0; for (const v of H) w2 += v * v; return { n, S: Array.from(P, (v, i) => Math.log10(v / Math.max(1, C[i]) + 1e-9)), q: Math.log10(w2 * w2 / 12) };
+}
+function detail(L, w, h) {
+  const s = spectrum(L, w, h); if (!s) return 1; const n = s.n, S = s.S, at = f => S[Math.round(f * n)], floor = s.q + .35; if (at(.05) < floor + 1) return 1; /* 幾乎沒有紋理的圖無從推估 */
+  /* 以低頻段推估斜率，往高頻外推；實際能量長時間低於推估 1 個數量級（或只剩捨入雜訊），就視為細節終點 */
+  const X = [], Y = []; for (let k = Math.round(.02 * n); k <= Math.round(.09 * n); k++) { X.push(Math.log10(k / n)); Y.push(S[k]); } const mx = X.reduce((a, b) => a + b) / X.length, my = Y.reduce((a, b) => a + b) / Y.length; let sl = X.reduce((a, x, i) => a + (x - mx) * (Y[i] - my), 0) / X.reduce((a, x) => a + (x - mx) ** 2, 0); sl = clamp(sl, -3.2, -1.6);
+  let cut = n / 2; for (let k = n / 2 - 1; k > n * .05; k--) { const v = (S[k - 1] + S[k] + S[k + 1]) / 3, e = my + sl * (Math.log10(k / n) - mx); if (v > e - 1 && v > floor) break; cut = k; } return clamp(cut / (n / 2), .1, 1);
+}
+/* JPEG 8×8 區塊的痕跡：格線處的落差與其他位置相比 */
+function blocky(L, w, h) { let a = 0, na = 0, b = 0, nb = 0; const st = Math.max(1, h / 500 | 0); for (let y = 3; y < h; y += st) for (let x = 2, q = y * w; x < w - 2; x++) { const d = Math.abs(L[q + x] - L[q + x - 1]), s = Math.abs(L[q + x - 1] - L[q + x - 2]) + Math.abs(L[q + x + 1] - L[q + x]); if (s > 12) continue; if (x % 8) { b += d; nb++; } else { a += d; na++; } } return na && nb ? (a / na + .02) / (b / nb + .02) : 1; }
+
+/* ---------- 細線：沿四個方向量半高寬（反差降到一半的寬度） ----------
+   ink(i) 回傳該像素的 CMYK，判斷是實地、反白或由網點組成 */
+function thinLines(L0, w0, h0, ppi, o, ink) {
+  const cell = o.lpi ? 2 * 25.4 / o.lpi : 0, lim = { solid: o.line * PTMM, rev: o.rline * PTMM, tint: Math.max(cell, o.line * PTMM), rtint: Math.max(cell, o.rline * PTMM) }, big = Math.max(...Object.values(lim)); let k = 1, L = L0, w = w0, h = h0; const T0 = big / 25.4 * ppi; if (T0 > 9) { k = T0 / 7; ({ L, w, h } = reduce(L0, w0, h0, k)); }
+  const mm = 25.4 / ppi * k, T = big / mm, R = Math.ceil(T) + 3, W = new Float32Array(w * h), Q1 = new Float32Array(w * h), Q2 = new Uint8Array(w * h), K = new Uint8Array(w * h), CT = 31, D = [[1, 1], [w, 1], [w + 1, Math.SQRT2], [w - 1, Math.SQRT2]];
+  if (Math.min(w, h) < 4 * R) return { k, mm, w, h, W, K, comps: [], len: 0, lim };
+  for (let y = R; y < h - R; y++) for (let x = R; x < w - R; x++) {
+    const p = y * w + x, v = L[p]; let best = 0, kind = 0, area = 0, peak = 0;
+    for (const [s, l] of D) {
+      const a = L[p - s], b = L[p + s], dark = v <= a && v <= b, lite = v >= a && v >= b; if (!dark && !lite || v === a && v === b && (L[p - 2 * s] === v || L[p + 2 * s] === v)) continue; const g = dark ? 1 : -1, r = Math.min(R, Math.ceil(T / l) + 3);
+      let A = 0, B = 0; for (let i = 1; i <= r; i++) { const m = (L[p - i * s] - v) * g, n = (L[p + i * s] - v) * g; if (m > A) A = m; if (n > B) B = n; } if (A < CT || B < CT) continue;
+      const hf = Math.min(A, B) / 2; let u = 0, z = 0; for (let i = 1, q = 0; i <= r; i++) { const m = (L[p - i * s] - v) * g; if (m >= hf) { u = i - 1 + (hf - q) / (m - q); break; } q = m; } for (let i = 1, q = 0; i <= r; i++) { const m = (L[p + i * s] - v) * g; if (m >= hf) { z = i - 1 + (hf - q) / (m - q); break; } q = m; }
+      const f = (u + z) * l; if (u && z && (!best || f < best)) { best = f; kind = dark ? 1 : 2; peak = Math.min(A, B); let s1 = peak; for (const e of [-1, 1]) for (let i = 1; i <= r; i++) { const c = peak - (L[p + e * i * s] - v) * g; if (c < peak * .08) break; s1 += Math.min(peak, c); } area = s1 * l; }
+    }
+    /* 落在兩個像素之間的線，單點寬度會多出約一像素；先放寬收進來，連成線後再判定 */ if (best && best * mm < big * 1.04 + 1.3 * mm) { W[p] = best * mm; Q1[p] = area * mm; Q2[p] = peak; K[p] = kind; }
+  }
+  /* 連成線段，短小的雜點排除；整條線取中位數寬度 */
+  const seen = new Uint8Array(w * h), out = [], st = []; const minL = Math.max(9, 1.5 / mm);
+  for (let p = 0; p < w * h; p++) if (K[p] && !seen[p]) {
+    const kd = K[p], Q = []; st.push(p); seen[p] = 1; let x0 = 1e9, x1 = 0, y0 = 1e9, y1 = 0; while (st.length) { const q = st.pop(), X = q % w, Y = q / w | 0; Q.push(q); if (X < x0) x0 = X; if (X > x1) x1 = X; if (Y < y0) y0 = Y; if (Y > y1) y1 = Y; for (let dy = -1; dy < 2; dy++) for (let dx = -1; dx < 2; dx++) { const r = q + dy * w + dx; if (K[r] === kd && !seen[r]) { seen[r] = 1; st.push(r); } } }
+    const ext = Math.hypot(x1 - x0 + 1, y1 - y0 + 1), kill = () => { for (const q of Q) K[q] = 0; }; if (ext < minL) { kill(); continue; }
+    /* 細於 2 像素的線，半高寬會偏大；改以面積除以整條線的最大反差估計，取較小者 */ const sr = f => Q.map(f).sort((a, b) => a - b), md = Math.max(mm, Math.min(sr(q => W[q])[Q.length >> 1], sr(q => Q1[q])[Q.length >> 1] / sr(q => Q2[q])[Q.length * .9 | 0])); /* 點陣線至少一個像素寬 */ if (ext < 4 * md / mm) { kill(); continue; }
+    let tint = 0, m = 0; for (let i = 0; i < Q.length; i += Math.max(1, Q.length / 24 | 0)) { const c = ink((Q[i] % w + .5) * k / w0, ((Q[i] / w | 0) + .5) * k / h0); m++; if (kd === 1 ? Math.max(...c) < .85 : c[0] + c[1] + c[2] + c[3] > .15) tint++; }
+    const t = tint > m / 2, lm = kd === 1 ? t ? lim.tint : lim.solid : t ? lim.rtint : lim.rev; if (md >= lm * 1.02) { kill(); continue; }
+    out.push({ kind: kd, tint: t, w: md, lim: lm, len: Math.max(ext, Q.length / 1.6) * mm, b: [x0 / w, y0 / h, (x1 + 1) / w, (y1 + 1) / h], n: Q.length });
+  }
+  return { k, mm, w, h, W, K, comps: out, len: out.reduce((a, c) => a + c.len, 0), lim };
+}
+/* 把鄰近的問題合成最多 n 個區域。C：[{b, s 權重}]，座標 0–1 */
+function regions(C, asp, n = 5) {
+  const G = 14, gx = asp > 1 ? G : Math.max(4, Math.round(G * asp)), gy = asp > 1 ? Math.max(4, Math.round(G / asp)) : G, V = new Float64Array(gx * gy), B = [];
+  for (const c of C) { const u = clamp((c.b[0] + c.b[2]) / 2 * gx | 0, 0, gx - 1), v = clamp((c.b[1] + c.b[3]) / 2 * gy | 0, 0, gy - 1), i = v * gx + u; V[i] += c.s; const b = B[i]; B[i] = b ? [Math.min(b[0], c.b[0]), Math.min(b[1], c.b[1]), Math.max(b[2], c.b[2]), Math.max(b[3], c.b[3])] : [...c.b]; }
+  const mx = Math.max(...V, 0), ok = [...V].map(v => v > mx * .08), seen = [], out = []; for (let i = 0; i < V.length; i++) { if (!ok[i] || seen[i]) continue; const st = [i]; seen[i] = 1; let s = 0, b = [1, 1, 0, 0]; while (st.length) { const q = st.pop(), x = q % gx, y = q / gx | 0; s += V[q]; b = [Math.min(b[0], B[q][0]), Math.min(b[1], B[q][1]), Math.max(b[2], B[q][2]), Math.max(b[3], B[q][3])]; for (const [a, c] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + a, Y = y + c, r = Y * gx + X; if (X >= 0 && Y >= 0 && X < gx && Y < gy && ok[r] && !seen[r]) { seen[r] = 1; st.push(r); } } } out.push({ b, s }); }
+  return out.sort((a, b) => b.s - a.s).slice(0, n);
+}
+
+/* ---------- 暗部：每個小區塊比較原稿與印刷後的明度起伏 ----------
+   PV 為預覽圖，lut 為轉換表，lift 為暗部提亮量 */
+const lift = (v, s) => v + s * v * (1 - v) ** 6;
+function liftIm(im, s) { if (!s || im.n !== 3) return im; const T = Uint8Array.from({ length: 256 }, (_, i) => Math.round(lift(i / 255, s) * 255)); return { ...im, d: im.d.map(v => T[v]) }; }
+function shadows(PV, lut, L, tac, s = 0) {
+  const w = PV.w, h = PV.h, B = 8, gw = w / B | 0, gh = h / B | 0, P = new Float32Array(w * h), T = new Float32Array(w * h), im = liftIm(PV, s); let over = 0, mt = 0, pale = 0; const a = [0, 0, 0];
+  const lab = lut.lab; run(im, lut, (i, o) => { const t = (o[0] + o[1] + o[2] + o[3]) * 100; T[i] = t; if (t > mt) mt = t; if (t > tac + 1.5) over++; if (t > .4 && Math.max(o[0], o[1], o[2], o[3]) < .03) pale++; a[0] = o[0]; P[i] = lab(o); });
+  const map = new Uint8Array(gw * gh); let dark = 0, lost = 0; const C = []; for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) { let s1 = 0, s2 = 0, p1 = 0, p2 = 0; for (let j = 0; j < B; j++) for (let i = 0, q = (y * B + j) * w + x * B; i < B; i++, q++) { const u = L[q] / 2.55, v = P[q]; s1 += u; s2 += u * u; p1 += v; p2 += v * v; } const n = B * B, m = s1 / n, ss = Math.sqrt(Math.max(0, s2 / n - m * m)), sp = Math.sqrt(Math.max(0, p2 / n - (p1 / n) ** 2)); if (m > 26) continue; dark++; const g = y * gw + x; map[g] = 1; if (ss >= .7 && sp < ss * .6) { lost++; map[g] = 2; C.push({ b: [x * B / w, y * B / h, (x + 1) * B / w, (y + 1) * B / h], s: 1 }); } }
+  const N = gw * gh || 1; return { dark: dark / N, lost: lost / N, map, gw, gh, B, C, tac: mt, over: over / (w * h), pale: pale / (w * h), T };
+}
+
+/* ===== 判定、修正步驟與重新生成的提示詞 ===== */
+const pct = v => (v > 0 && v < .1 ? (v * 100).toFixed(1).replace(/\.0$/, '') : Math.round(v * 100)) + '%', cm1 = mm => String(+(mm / 10).toFixed(1)), n0 = v => Math.round(v).toLocaleString('en-US');
+const szName = (w, h) => { const s = SIZES.find(([, a, b]) => Math.abs(Math.min(w, h) - a) < .6 && Math.abs(Math.max(w, h) - b) < .6); return s ? s[0] : `${cm1(w)} × ${cm1(h)} cm`; };
+const HN = [[20, '桃紅'], [45, '紅'], [70, '橙'], [105, '黃'], [150, '綠'], [200, '藍綠'], [250, '青'], [300, '藍'], [330, '紫'], [361, '桃紅']];
+const hueName = l => Math.hypot(l[1], l[2]) < 12 ? l[0] < 30 ? '深灰' : '灰' : HN.find(h => (Math.atan2(l[2], l[1]) * 180 / Math.PI + 360) % 360 < h[0])[1];
+/* 高彩色的安全配方：依色相給出印得穩的 CMYK 起點（同類色的常用網點） */
+const SAFE = { 桃紅: 'M90 Y5', 紅: 'M95 Y90', 橙: 'M60 Y95', 黃: 'M5 Y95', 綠: 'C75 Y95', 藍綠: 'C80 Y40', 青: 'C90 M10', 藍: 'C95 M65', 紫: 'C70 M90' };
+const tick = () => new Promise(r => setTimeout(r));
+
+/* 與印刷條件無關的部分只算一次 */
+async function prep(im) { if (im._p) return im._p; const L = lightness(im, im.prof || (im.n === 4 ? PROF[1] : RGBS.srgb)); await tick(); const PV = shrink(im, 1280), p = { L, PV, LP: PV === im ? L : lightness(PV, im.prof || (im.n === 4 ? PROF[1] : RGBS.srgb)), det: detail(L, im.w, im.h), blk: blocky(L, im.w, im.h) }; await tick(); return im._p = p; }
+let LC = new Map();
+function lutFor(im, dst) { const src = im.prof || (im.n === 4 ? PROF[1] : RGBS.srgb), key = (src.id || src.name) + '|' + dst.id; let l = LC.get(key); if (!l || l.src !== src) { l = bakeLUT({ src, dst, it: 0, bpc: true, paper: false, ink: true, keep: true, disp: RGBS.srgb }); l.src = src; const f = dst.toLab(1), c = [0, 0, 0, 0], q = [0, 0, 0]; l.lab = o => { c[0] = o[0]; c[1] = o[1]; c[2] = o[2]; c[3] = o[3]; f(c, q); return q[0]; }; if (LC.size > 5) LC.clear(); LC.set(key, l); } return { ...l, im: null, R: null }; }
+
+async function evaluate(im, o) {
+  const p = await prep(im), P = PROF.find(q => q.id === o.prof) || PROF[0], lut = lutFor(im, P); await tick(); hold(p.PV, lut);
+  const lay = layout(im, o), st = stats(p.PV, lut, 3, o.tac), sh = shadows(p.PV, lut, p.LP, o.tac); await tick();
+  const x = [0, 0, 0, 0], v = new Float64Array(12), ink = (a, b) => { const k = (Math.min(im.h - 1, b * im.h | 0) * im.w + Math.min(im.w - 1, a * im.w | 0)) * im.n; for (let j = 0; j < im.n; j++) x[j] = im.d[k + j] / 255; lut.f(x, v); return [v[0], v[1], v[2], v[3]]; };
+  const ln = thinLines(p.L, im.w, im.h, lay.ppi, o, ink); await tick();
+  let up = 0, aft = sh; if (im.n === 3 && sh.lost >= .01) for (const s of [.4, .8, 1.2]) { up = s; aft = shadows(p.PV, lut, p.LP, o.tac, s); await tick(); if (aft.lost < Math.max(.01, sh.lost * .25)) break; } if (up && aft.lost > sh.lost * .92) up = 0;
+  /* 色域外的位置 */
+  const B = 16, gw = Math.ceil(p.PV.w / B), G = new Uint16Array(gw * Math.ceil(p.PV.h / B)), GC2 = []; run(p.PV, lut, (i, q) => { if (q[10] > 3) G[(i / p.PV.w / B | 0) * gw + (i % p.PV.w / B | 0)]++; }); G.forEach((c, i) => { if (c > B * B * .4) { const X = i % gw * B, Y = (i / gw | 0) * B; GC2.push({ b: [X / p.PV.w, Y / p.PV.h, Math.min(1, (X + B) / p.PV.w), Math.min(1, (Y + B) / p.PV.h)], s: c }); } });
+  const asp = im.w / im.h, szs = sizeTable(im, o), fit = [...szs].filter(s => s.lv === 0).pop(), worst = c => c.w / c.lim, sev = ln.comps.filter(c => worst(c) < .75).reduce((a, c) => a + c.len, 0);
+  const mx = [im.w, im.h].map(v => Math.max(0, v / o.ppi * 25.4 - 2 * lay.b)), area = (o.w * o.h) / (210 * 297), eff = lay.ppi * p.det, dlt = st.top.map(t => { const r = { gam: true }, f = makeChain({ src: lut.src, dst: P, it: 0, bpc: true, ink: true, keep: true, disp: RGBS.srgb })(t.x.map(q => q / 255), r); return { x: t.x, s: [...f.s], v: [...f.v], c: f.c.map(q => Math.round(q * 100)), d: f.d, n: t.n / p.PV.w / p.PV.h }; });
+  const lv = { size: ppiLv(lay.ppi, o.ppi), det: p.det < .72 && eff < o.ppi * .833 ? 1 : 0, gam: st.out < .01 ? 0 : st.out < .15 ? 1 : 2, line: ln.len < 15 * Math.sqrt(area) ? 0 : sev > 150 * Math.sqrt(area) ? 2 : 1, dark: sh.lost < .01 ? 0 : sh.lost < .08 ? 1 : 2, tac: sh.over < .005 ? 0 : sh.over < .08 ? 1 : 2, pale: sh.pale < .05 ? 0 : 1, jpg: p.blk < 1.5 ? 0 : p.blk < 2.4 ? 1 : 2 };
+  const R = { o: { ...o }, P, lut, PV: p.PV, lay, st, sh, aft, up, ln, szs, fit, eff, det: p.det, blk: p.blk, lv, top: dlt, max: `${cm1(Math.floor(mx[0]))} × ${cm1(Math.floor(mx[1]))} cm`, far: farMM(lay.ppi), minW: ln.comps.length ? ln.comps.reduce((a, c) => c.w < a.w ? c : a) : null, rg: { gam: regions(GC2, asp), line: regions(ln.comps.map(c => ({ b: c.b, s: c.len })), asp), dark: regions(sh.C, asp) }, alpha: im.alpha, mark: im.mark || [], w: im.w, h: im.h, n: im.n, prof: im.prof ? im.prof.name : '', bad: im.bad, name: im.name };
+  R.C = checks(R); R.err = R.C.filter(c => c.lv === 2).length; R.warn = R.C.filter(c => c.lv === 1).length; R.V = verdict(R); R.steps = steps(R); R.prompt = prompt4(R); return R;
+}
+function verdict(R) {
+  const t = szName(R.o.w, R.o.h), can = `現有像素以 ${R.o.ppi} ppi 最大可印 ${R.max}`, big = R.lv.size ? can + '。' : '';
+  if (R.err) return { lv: 2, t: `先修正 ${R.err} 項，再印 ${t}`, s: `${big}${R.warn ? `另有 ${R.warn} 項需要確認。` : ''}` || '修正後重新檢查一次。' };
+  if (R.warn) return { lv: 1, t: `可以印 ${t}，先確認 ${R.warn} 項`, s: big || '確認後即可轉檔送印。' }; return { lv: 0, t: `可以直接印 ${t}`, s: '八項檢查都在標準內，完成人工檢視即可送印。' };
+}
+function checks(R) {
+  const { o, lay, st, sh, ln, lv } = R, m = R.minW, t = szName(o.w, o.h), ws = ln.comps.filter(c => c.kind === 2).length, tn = ln.comps.filter(c => c.tint).length;
+  return [
+    { id: 'size', n: '可印尺寸', v: n0(lay.ppi), u: 'ppi', lv: lv.size, h: lv.size ? `印 ${t} 只有 ${n0(lay.ppi)} ppi` : `印 ${t} 有 ${n0(lay.ppi)} ppi，足夠`, w: `這張圖是 ${n0(R.w)} × ${n0(R.h)} 像素。印 ${t}${o.mode === 'mirror' ? '' : `（含出血 ${o.bleed} mm）`}需要 ${n0(lay.need[0])} × ${n0(lay.need[1])} 像素，才有 ${o.ppi} ppi。以目前的解析度，約在 ${R.far < 1000 ? cm1(R.far) + ' cm' : (R.far / 1000).toFixed(1) + ' m'} 以外看不出像素。`, f: [['需要', `${o.ppi} ppi`], ['還差', lv.size ? `${(o.ppi / lay.ppi).toFixed(1)} 倍` : '已足夠'], ['最大可印', R.max.replace(' cm', '')], ['裁去畫面', pct(lay.loss)]] },
+    { id: 'det', n: '實際細節', v: Math.round(R.det * 100), u: '%', lv: lv.det, h: R.det < .72 ? `細節約只有像素數的 ${Math.round(R.det * 100)}%` : '細節與像素數相符', w: R.blk >= 1.5 && R.det >= .72 ? '壓縮雜訊蓋住了高頻，這項推估只能參考。換回原始檔後會更準確。' : R.det < .72 ? `高頻處沒有內容，這張圖可能放大過，或原本就偏柔。實際細節約等於 ${n0(R.w * R.det)} × ${n0(R.h * R.det)} 像素的圖，印 ${t} 時相當於 ${n0(R.eff)} ppi。` : '由影像頻譜推估，看不出放大過的跡象。', f: [['相當於', `${n0(R.eff)} ppi`], ['原生像素估計', `${n0(R.w * R.det)} × ${n0(R.h * R.det)}`]] },
+    { id: 'gam', n: '色域', v: pct(st.out).slice(0, -1), u: '%', lv: lv.gam, h: st.out < .01 ? '顏色幾乎都印得到' : `${pct(st.out)} 的畫面印不到原色`, w: st.out < .01 ? `以 ${R.P.name} 比對，超出色域的面積不到 1%。` : `以 ${R.P.name} 比對，這些顏色的 ΔE00 超過 3，印出來會變灰、變暗或偏色。左半是螢幕上的顏色，右半是印刷結果。`, f: [['超出面積', pct(st.out)], ['平均色差 ΔE00', st.avg.toFixed(1)]], rg: R.rg.gam },
+    { id: 'line', n: '細線', v: m ? m.w.toFixed(2) : '無', u: m ? 'mm' : '', lv: lv.line, h: lv.line ? `${ln.comps.length} 段線條細到會斷線或糊掉` : m ? '細線很少，影響有限' : '線條粗細都足夠', w: lv.line ? `印 ${t} 時，最細處只有 ${m.w.toFixed(2)} mm（${(m.w / PTMM).toFixed(2)} pt）。${tn ? `其中 ${tn} 段由網點組成${o.lpi ? `，線寬不到兩個 ${o.lpi} 線網點（${ln.lim.tint.toFixed(2)} mm），邊緣會呈鋸齒或中斷` : ''}。` : ''}${ws ? `${ws} 段是深底上的淺色線，油墨擴張後容易填滿。` : ''}` : `實地線 ${o.line} pt、反白線 ${o.rline} pt${o.lpi ? `，以及由網點組成的線 ${ln.lim.tint.toFixed(2)} mm` : ''} 都通過。`, f: [['深色實地線至少', `${ln.lim.solid.toFixed(2)} mm`], ['反白線至少', `${ln.lim.rev.toFixed(2)} mm`], ['淡色線至少', `${ln.lim.tint.toFixed(2)} mm`], ['總長', `${n0(ln.len)} mm`]], rg: R.rg.line },
+    { id: 'dark', n: '暗部', v: pct(sh.lost).slice(0, -1), u: '%', lv: lv.dark, h: sh.lost < .01 ? sh.dark > .02 ? '暗部層次可以保留' : '畫面幾乎沒有深暗部' : `${pct(sh.lost)} 的畫面會失去暗部層次`, w: sh.lost < .01 ? `明度 26 以下的面積占 ${pct(sh.dark)}，印刷後仍看得出起伏。` : `明度 26 以下的面積占 ${pct(sh.dark)}。其中 ${pct(sh.lost)} 在螢幕上看得到細節，印出來的明度起伏剩不到六成，會黏成一片。${R.up ? `依步驟提亮後可降到 ${pct(R.aft.lost)}。` : ''}`, f: [['深暗面積', pct(sh.dark)], ['層次消失', pct(sh.lost)], ...(R.up ? [['提亮後', pct(R.aft.lost)]] : [])], rg: R.rg.dark },
+    { id: 'tac', n: '總墨量', v: Math.round(sh.tac), u: '%', lv: lv.tac, h: lv.tac ? `${pct(sh.over)} 的畫面超過 ${o.tac}%` : `最高 ${Math.round(sh.tac)}%，在上限內`, w: lv.tac ? `最高 ${Math.round(sh.tac)}%。墨量過高會乾燥慢、反印，暗部也更容易糊。` : sh.over > 0 ? `超過 ${o.tac}% 的面積只有 ${pct(sh.over)}，影響有限。` : `轉成 ${R.P.name} 後的四色網點加總，上限為 ${o.tac}%。`, f: [['上限', `${o.tac}%`], ['超過面積', pct(sh.over)]] },
+    { id: 'pale', n: '亮部淺網', v: pct(sh.pale).slice(0, -1), u: '%', lv: lv.pale, h: lv.pale ? `${pct(sh.pale)} 的畫面網點小於 3%` : '亮部網點足夠', w: lv.pale ? '小於 3% 的網點可能印不出來，淺色漸層到白紙的交界會出現一道邊。' : '接近白色的淺網面積很小。', f: [['淺網面積', pct(sh.pale)]] },
+    { id: 'jpg', n: '壓縮痕跡', v: R.blk.toFixed(1), u: '倍', lv: lv.jpg, h: lv.jpg ? '看得到 JPEG 壓縮的格狀痕跡' : '沒有明顯的壓縮痕跡', w: lv.jpg ? `每 8 個像素的格線處，落差是其他位置的 ${R.blk.toFixed(1)} 倍。通訊軟體傳送或多次存檔常造成這種情形，平滑的天空與膚色會最明顯。` : '每 8 個像素的格線處，落差與其他位置相近。', f: [['格線落差', `${R.blk.toFixed(1)} 倍`], ['建議低於', '1.5 倍']] }
+  ];
+}
+/* 送印前的修正步驟；每步：標題、做法（多行）、完成標準 */
+function steps(R) {
+  const { o, lay, lv, st, sh, ln } = R, S = [], t = szName(o.w, o.h), add = (id, n, L, ok) => S.push({ id, n, L: L.filter(Boolean), ok }), mir = o.mode === 'mirror', nd = lay.need;
+  if (lv.jpg) add('jpg', '換回原始檔', ['回到生成平台下載 PNG 或最高品質的原檔。', '以雲端連結或電子郵件附件傳送，保留原始檔案。', lv.jpg === 2 ? '找不到原檔時，用 Photoshop「濾鏡 > Camera Raw 濾鏡 > 細節」降低雜訊，再加少量顆粒。' : ''], '壓縮痕跡低於 1.5 倍');
+  if (R.alpha) add('alpha', '處理透明背景', [`這張圖有 ${pct(R.alpha[0])} 全透明${R.alpha[1] > .002 ? `、${pct(R.alpha[1])} 半透明` : ''}。確認透明處要露出紙色，或補上底色圖層。`, R.o.cond === 'uv' ? '印在透明或深色材質時，依外形另做白墨版，白墨內縮 0.1 到 0.2 mm。' : '半透明的邊緣與陰影，先放在實際底色上合併，再檢查邊緣是否乾淨。'], '背景在白底與實際底色上都正確');
+  if (lv.size) {
+    const k = o.ppi / lay.ppi, f = R.fit; add('size', '補足解析度', [`最穩的做法：成品縮小到 ${R.max} 以內${f ? `（例如${f.n}）` : ''}，現有像素就足夠。`, `要維持 ${t}：回生成平台用原圖放大，或用 Photoshop「影像 > 生成式放大」，目標 ${n0(nd[0])} × ${n0(nd[1])} 像素（約 ${k.toFixed(1)} 倍）。`, k > 4 ? '超過 4 倍時請分兩次放大，每次放大後檢查臉、手與紋理。' : 'AI 放大會補畫細節，請逐區檢查臉、手、紋理與商標。', '文字與標誌留到後面用向量重做，跟著放大會變形。'], `有效解析度 ${o.ppi} ppi，最低 ${Math.round(o.ppi * 250 / 300)} ppi`);
+  }
+  if (lv.det) add('det', '找回真實細節', [`目前的細節約等於 ${n0(R.eff)} ppi。請取得放大前的原圖，或以相同提示詞重新輸出大尺寸。`, `需要柔和質感時可保留，並在 ${t} 實際尺寸列印一張確認。`], '100% 檢視時，主體邊緣與紋理清楚');
+  if (lay.loss > .03 || o.bleed) add('bleed', lay.loss > .03 ? '調整比例並做出血' : '確認出血與安全範圍', [lay.loss > .03 ? `圖的比例與 ${t} 不同，會裁去 ${pct(lay.loss)}。可在看稿台調整裁切位置，或用裁切工具的「生成式擴張」把背景補到 ${nd[0]} × ${nd[1]} 像素的比例。` : '', o.bleed ? mir ? `四邊各以鏡射補上 ${o.bleed} mm。純色與自然背景適合鏡射；有人物、文字或規則圖案時改用生成式擴張。` : `成品 ${cm1(o.w)} × ${cm1(o.h)} cm，檔案做到 ${cm1(lay.bw)} × ${cm1(lay.bh)} cm，四邊含出血 ${o.bleed} mm。` : '', o.safe ? `主角、文字與標誌放在裁切線內 ${o.safe} mm。` : ''], o.bleed ? `四邊都有 ${o.bleed} mm 出血，重點都在安全範圍內` : '重點都在安全範圍內');
+  if (lv.line) add('line', '加粗或重畫細線', [`先處理編號標示的 ${R.rg.line.length} 個區域。`, '標誌、圖示與框線：在 Illustrator 以鋼筆或「影像描圖」重畫成向量，單色線設為單一油墨（例如 K100）。', `線寬做到實地 ${Math.max(ln.lim.solid, .01).toFixed(2)} mm、反白 ${ln.lim.rev.toFixed(2)} mm、淡色 ${ln.lim.tint.toFixed(2)} mm 以上${o.lpi ? '，或把淡色線改成實地色' : ''}。`, '髮絲、草葉等自然紋理：保留主要線條，其餘併成色塊，稍微提高與底色的反差。'], '重新檢查後，細線區域剩下不影響辨識的紋理');
+  add('text', '重做文字與標誌', ['把圖中的字全部修掉，換成排版軟體裡的真實字型。', '內文用 K100，反白字 7 pt 以上，並選筆畫粗一點的字型。', '商標請向客戶索取原始向量檔。'], '放大 400% 時，文字邊緣仍然銳利');
+  if (lv.dark && R.up) { const q = [26, 51, 77].map(v => `輸入 ${v} 輸出 ${Math.round(lift(v / 255, R.up) * 255)}`); add('dark', '提亮暗部', [`Photoshop「圖層 > 新增調整圖層 > 曲線」，在 RGB 色版設三點：${q.join('、')}，並把 128 固定在 ${Math.round(lift(128 / 255, R.up) * 255)}。`, '最黑點維持 0，讓畫面保有穩定的黑。', '只想改局部時，在曲線遮色片上塗出標示的區域。'], `暗部層次消失的面積由 ${pct(sh.lost)} 降到 ${pct(R.aft.lost)} 左右`); }
+  else if (lv.dark) add('dark', '重整暗部', ['用 Camera Raw 濾鏡提高「陰影」，並在主體與背景之間拉開明度。', '層次仍然不足時，把暗部簡化成乾淨的深色塊。'], '主體輪廓在打樣上看得出來');
+  if (lv.gam) { const hs = [...new Set(R.top.map(c => hueName(c.s)))].filter(h => SAFE[h]).slice(0, 3); add('gam', '調整印不到的顏色', [hs.length ? `先處理${hs.join('、')}。色塊與標題可改用穩定的配方：${hs.map(h => `${h} ${SAFE[h]}`).join('、')}。` : '先處理標示的區域。', 'Photoshop「檢視 > 校樣設定 > 自訂」選印刷描述檔，再用「色相／飽和度」逐色降低彩度，讓變化平均。', st.out > .15 ? '霓虹感是主角時，請詢問螢光專色或數位機的螢光墨。' : ''], '在軟打樣下，相鄰顏色仍分得開，主色經客戶確認'); }
+  if (lv.pale) add('pale', '整理亮部淺網', ['要留白的地方拉到純白，讓網點歸零。', '要保留的淺色提高到 4% 以上，漸層末端加少量雜訊。'], '淺網面積低於 5%');
+  add('cmyk', '轉成 CMYK', [`Photoshop「編輯 > 轉換為描述檔」，目的選 ${R.P.name}，方式選感知式並勾選黑點補償。`, lv.tac ? `總墨量壓到 ${o.tac}% 以內：在轉換設定選墨量較低的描述檔，或用「選取顏色」減少黑色中的青、洋紅、黃。` : `總墨量維持在 ${o.tac}% 以內。`], `色彩模式為 CMYK，總墨量不超過 ${o.tac}%`);
+  add('out', '輸出與打樣', ['在 InDesign 或 Illustrator 置入影像，加上向量文字，輸出 PDF/X-4。', '用「印前檢查」檢查 PDF，再印一張原尺寸打樣。', '在看稿燈下核對主色、暗部與最細的線。'], '打樣經簽名確認後才上機'); return S;
+}
+const gcd = (a, b) => b ? gcd(b, a % b) : a;
+function ratio(w, h) { const r = w / h; let b = [1, 1, 9]; for (let q = 1; q <= 16; q++) { const p = Math.round(r * q); if (p < 1 || p > 21) continue; const e = Math.abs(p / q / r - 1); if (e < b[2] - .004) b = [p, q, e]; } return `${b[0]}:${b[1]}`; }
+/* 依檢查結果組成重新生成的提示詞，四個維度，一律正向表述 */
+function prompt4(R) {
+  const { o, lay, lv } = R, W = o.w + 2 * o.bleed, H = o.h + 2 * o.bleed, hs = [...new Set(R.top.map(c => hueName(c.s)))].filter(h => SAFE[h]).slice(0, 3), mn = Math.max(R.ln.lim.tint, R.ln.lim.rev), rel = Math.max(200, Math.floor(W / mn / 50) * 50);
+  return [['角色任務', `你是熟悉印刷製程的插畫設計師，請重新繪製這張圖，讓它適合以「${CONDS[o.cond].n}」印成 ${cm1(o.w)} × ${cm1(o.h)} cm 的成品。`],
+    ['背景資訊', `主題與風格沿用附圖。成品會以 CMYK 四色印刷，檔案含四邊 ${o.bleed} mm 出血，之後由設計師另外加上文字與標誌。`],
+    ['具體指令', [`畫面比例 ${ratio(W, H)}，輸出平台可提供的最大像素${lv.size ? `，目標 ${lay.need[0]} × ${lay.need[1]}` : ''}。`, '主體集中在畫面中央八成的範圍，四周以可延伸的背景填滿到邊緣。', lv.line ? `線條粗度至少為畫面寬度的 1/${rel}，輪廓線使用連續、飽滿的筆畫。` : '輪廓線維持目前的粗細，筆畫連續。', lv.dark ? '暗部使用帶有色相的深色，主體與背景保持清楚的明暗差，陰影裡看得到紋理。' : '明暗層次沿用附圖。', lv.gam && hs.length ? `${hs.join('、')}改用不透明顏料般的沉穩色調，光暈以明暗對比表現。` : '色調沿用附圖，接近印刷品的飽和度。', '預留一塊單純的底色區域，供後續放置文字。'].map((s, i) => `${i + 1}. ${s}`).join('\n')],
+    ['約束條件', '畫面只包含圖像，招牌與包裝表面維持素面。人物保持自然的手部與五官結構。使用原創的角色與圖樣。背景漸層平順，色塊邊緣乾淨。']];
+}
+const MAN = [['text', '圖中的字', '每個字都是正確的真字，或已經修掉'], ['hand', '手與五官', '手指數量、關節、眼睛與牙齒都自然'], ['form', '結構與透視', '物件連接合理，影子與光源方向一致'], ['rep', '重複與接縫', '背景沒有重複貼上的紋理或擴張接縫'], ['edge', '四邊', '主角完整，裁切後的構圖仍然平衡'], ['right', '授權與肖像', '平台條款允許商用，畫面沒有他人商標、角色或真人肖像']];
+/* 送印稿：裁切、補出血、提亮、轉 CMYK 並限制墨量。像素數維持原樣 */
+function capInk(c, lim) { const s = c[0] + c[1] + c[2]; if ((s + c[3]) * 100 > lim && s > 0) { const k = Math.max(0, lim / 100 - c[3]) / s; c[0] *= k; c[1] *= k; c[2] *= k; } return c; }
+function buildCMYK(im, R) {
+  const { lay, o } = R, m = o.mode === 'mirror' ? Math.round(o.bleed / 25.4 * lay.ppi) : 0, cw = Math.min(im.w, Math.round(lay.cw)), ch = Math.min(im.h, Math.round(lay.ch)), x0 = clamp(Math.round(lay.x), 0, im.w - cw), y0 = clamp(Math.round(lay.y), 0, im.h - ch), W = cw + 2 * m, H = ch + 2 * m, D = new Uint8Array(W * H * 4), c = [0, 0, 0, 0], ref = (i, n) => { i = i < 0 ? -1 - i : i >= n ? 2 * n - 1 - i : i; return clamp(i, 0, n - 1); }, row = new Uint8Array(cw * im.n), s = { w: cw, h: 1, n: im.n, d: row }, line = new Uint8Array(cw * 4);
+  const T = Uint8Array.from({ length: 256 }, (_, i) => Math.round(lift(i / 255, im.n === 3 ? R.up : 0) * 255)); let last = -1;
+  for (let y = 0; y < H; y++) { const sy = ref(y - m, ch); if (sy !== last) { last = sy; const k = ((y0 + sy) * im.w + x0) * im.n; for (let i = 0; i < row.length; i++) row[i] = T[im.d[k + i]]; run(s, { f: R.lut.f }, (i, q) => { for (let j = 0; j < 4; j++) c[j] = clamp(q[j], 0, 1); capInk(c, o.tac - .8); for (let j = 0; j < 4; j++) line[4 * i + j] = Math.floor(c[j] * 255 + .5); }); } for (let x = 0; x < W; x++) { const q = ref(x - m, cw) * 4, p = (y * W + x) * 4; D[p] = line[q]; D[p + 1] = line[q + 1]; D[p + 2] = line[q + 2]; D[p + 3] = line[q + 3]; } }
+  return { w: W, h: H, d: D, ppi: lay.ppi };
+}
+
+/* ===== 示範圖：以程式繪製，重現 AI 生成圖常見的狀況 ===== */
+const rng = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const DEMOS = {
+  tea: { n: '月夜茶山', t: '海報：像素不足、霓虹色、暗部與細線都有狀況', set: { cond: 'offset', w: 210, h: 297, mode: 'crop' } },
+  camellia: { n: '山茶花卡', t: '明信片：可以直接送印的例子', set: { cond: 'offset', w: 105, h: 148, mode: 'crop' } },
+  cat: { n: '放大的貓', t: '海報：低解析度圖放大三倍，再存成 JPEG', set: { cond: 'digital', w: 210, h: 297, mode: 'crop' } },
+  line: { n: '線描植物貼紙', t: 'UV 列印貼紙：透明背景與細線', set: { cond: 'uv', w: 150, h: 150, mode: 'crop' } }
+};
+const rad = (x, cx, cy, r, st) => { const g = x.createRadialGradient(cx, cy, 0, cx, cy, r); st.forEach(([o, c]) => g.addColorStop(o, c)); x.fillStyle = g; x.fillRect(cx - r, cy - r, 2 * r, 2 * r); }, linG = (x, y0, y1, st) => { const g = x.createLinearGradient(0, y0, 0, y1); st.forEach(([o, c]) => g.addColorStop(o, c)); return g; };
+function dTea(x, W, H) {
+  const r = rng(7); x.fillStyle = linG(x, 0, H * .62, [[0, '#03122e'], [.5, '#0a3a6b'], [.82, '#0a8f9c'], [1, '#ffb27a']]); x.fillRect(0, 0, W, H);
+  for (let i = 0; i < 240; i++) { x.fillStyle = `rgba(235,245,255,${.25 + r() * .7})`; const s = .6 + r() * 1.5; x.beginPath(); x.arc(r() * W, r() * H * .4, s, 0, 7); x.fill(); }
+  const mx = W * .66, my = H * .21, mr = W * .19; rad(x, mx, my, mr * 2.3, [[0, 'rgba(255,238,190,.55)'], [.45, 'rgba(255,225,170,.2)'], [1, 'rgba(255,225,170,0)']]); const mg = x.createRadialGradient(mx - mr * .3, my - mr * .3, 0, mx, my, mr); mg.addColorStop(0, '#fffbe8'); mg.addColorStop(1, '#ffd98a'); x.fillStyle = mg; x.beginPath(); x.arc(mx, my, mr, 0, 7); x.fill();
+  x.strokeStyle = 'rgba(255,226,150,.9)'; x.lineWidth = 1.1; for (let k = 0; k < 5; k++) { x.beginPath(); x.arc(mx, my, mr * (1.16 + k * .1), .3 + k * .35, 4.2 + k * .35); x.stroke(); }
+  const ridge = (y, a, f, ph, st) => { x.beginPath(); x.moveTo(0, H); for (let i = 0; i <= W; i += 4) x.lineTo(i, y + Math.sin(i / W * f + ph) * a + Math.sin(i / W * f * 2.7 + ph * 2) * a * .3); x.lineTo(W, H); x.closePath(); x.fillStyle = st; x.fill(); };
+  ridge(H * .46, 40, 5, 1, '#12718f'); ridge(H * .52, 46, 6, 3.4, '#0c5276'); ridge(H * .58, 38, 4.2, 5.2, '#083a5c');
+  /* 茶園：沿坡的等高細線 */ for (let b = 0; b < 3; b++) { const y0 = H * (.62 + b * .1); ridge(y0, 44 - b * 8, 3.4 + b, 1.2 + b * 2.1, ['#04624f', '#034a3e', '#02332e'][b]); x.save(); x.clip(); for (let k = 0; k < 30; k++) { x.strokeStyle = ['rgba(30,255,170,.85)', 'rgba(16,210,140,.7)', 'rgba(10,150,110,.6)'][b]; x.lineWidth = 1 + (k > 12 ? .5 : 0); x.beginPath(); for (let i = 0; i <= W; i += 6) { const y = y0 + 10 + k * (9 + k * .32) + Math.sin(i / W * (3.4 + b) + 1.2 + b * 2.1) * (44 - b * 8) + Math.sin(i / W * (3.4 + b) * 2.7 + (1.2 + b * 2.1) * 2) * (13 - b * 2); x[i ? 'lineTo' : 'moveTo'](i, y + Math.sin(i * .21 + k) * 1.4); } x.stroke(); } x.restore(); }
+  /* 前景：近黑的樹叢，螢幕上仍有紋理 */ x.fillStyle = '#020a0d'; x.beginPath(); x.moveTo(0, H); x.lineTo(0, H * .8); for (let i = 0; i <= 40; i++) x.lineTo(i / 40 * W, H * (.86 + .05 * Math.sin(i * .5) - (i < 9 ? (9 - i) * .012 : 0)) + r() * 14); x.lineTo(W, H); x.fill(); x.save(); x.clip(); for (let i = 0; i < 2600; i++) { const X = r() * W, Y = H * .78 + r() * H * .22, s = 5 + r() * 13, v = 9 + r() * 20 | 0; x.fillStyle = `rgb(${v * .5 | 0},${v},${v * .9 | 0})`; x.beginPath(); x.ellipse(X, Y, s, s * .36, r() * 3, 0, 7); x.fill(); } x.restore();
+  /* 茶屋與燈籠 */ const hx = W * .27, hy = H * .69; x.fillStyle = '#071b26'; x.fillRect(hx - 92, hy - 70, 184, 118); x.fillStyle = '#0d2c3c'; x.beginPath(); x.moveTo(hx - 142, hy - 62); x.quadraticCurveTo(hx - 70, hy - 88, hx - 46, hy - 146); x.lineTo(hx + 46, hy - 146); x.quadraticCurveTo(hx + 70, hy - 88, hx + 142, hy - 62); x.closePath(); x.fill(); for (let i = -1; i < 2; i++) { x.fillStyle = linG(x, hy - 48, hy + 30, [[0, '#ffe45c'], [1, '#ff8a00']]); x.fillRect(hx + i * 56 - 21, hy - 46, 42, 76); x.strokeStyle = '#3a1400'; x.lineWidth = 2; x.strokeRect(hx + i * 56 - 21, hy - 46, 42, 76); x.beginPath(); x.moveTo(hx + i * 56, hy - 46); x.lineTo(hx + i * 56, hy + 30); x.moveTo(hx + i * 56 - 21, hy - 8); x.lineTo(hx + i * 56 + 21, hy - 8); x.stroke(); }
+  const lan = [[.07, .5, '#ff0a8a'], [.2, .535, '#ff2f00'], [.36, .53, '#b400ff'], [.5, .5, '#ff0a8a'], [.66, .53, '#00e0ff'], [.82, .56, '#ff2f00'], [.95, .53, '#39ff14']]; x.strokeStyle = '#ffe9a8'; x.lineWidth = 1.2; x.beginPath(); lan.forEach(([a, b], i) => x[i ? 'quadraticCurveTo' : 'moveTo'](...(i ? [(a + lan[i - 1][0]) / 2 * W, (b + .035) * H - 40, a * W, b * H - 36] : [a * W, b * H - 36]))); x.stroke();
+  for (const [a, b, c] of lan) { const X = a * W, Y = b * H, q = c + '00'; rad(x, X, Y, 118, [[0, c + 'b0'], [.4, c + '40'], [1, q]]); x.fillStyle = c; x.beginPath(); x.ellipse(X, Y, 35, 31, 0, 0, 7); x.fill(); x.fillStyle = 'rgba(255,255,255,.62)'; x.beginPath(); x.ellipse(X - 9, Y - 8, 11, 13, .4, 0, 7); x.fill(); x.fillStyle = '#ffd76a'; x.fillRect(X - 14, Y - 36, 28, 7); x.fillRect(X - 14, Y + 28, 28, 6); x.strokeStyle = c; x.lineWidth = 1.4; for (let k = -2; k < 3; k++) { x.beginPath(); x.moveTo(X + k * 4, Y + 34); x.lineTo(X + k * 4.6, Y + 62); x.stroke(); } }
+}
+function dCamellia(x, W, H) {
+  const r = rng(5); x.fillStyle = '#f3c9b4'; x.fillRect(0, 0, W, H); x.fillStyle = '#e9ae96'; x.beginPath(); x.moveTo(0, H * .64); x.bezierCurveTo(W * .3, H * .5, W * .6, H * .78, W, H * .56); x.lineTo(W, H); x.lineTo(0, H); x.fill(); x.fillStyle = '#f7dcc6'; x.beginPath(); x.arc(W * .74, H * .2, W * .19, 0, 7); x.fill();
+  const leaf = (a, b, l, t, c) => { x.save(); x.translate(a, b); x.rotate(t); x.fillStyle = c; x.beginPath(); x.moveTo(0, 0); x.bezierCurveTo(l * .3, -l * .34, l * .8, -l * .28, l, 0); x.bezierCurveTo(l * .8, l * .28, l * .3, l * .34, 0, 0); x.fill(); x.fillStyle = 'rgba(255,255,255,.13)'; x.beginPath(); x.moveTo(0, 0); x.bezierCurveTo(l * .3, -l * .34, l * .8, -l * .28, l, 0); x.fill(); x.restore(); };
+  const flower = (a, b, R, c) => { for (const [k, n, o] of [[1, 7, 0], [.72, 6, .4], [.46, 5, .1]]) for (let i = 0; i < n; i++) { const t = o + i * 2 * Math.PI / n, X = a + Math.cos(t) * R * k * .52, Y = b + Math.sin(t) * R * k * .52; const g = x.createRadialGradient(a, b, R * .1, X, Y, R * k * .7); g.addColorStop(0, c[1]); g.addColorStop(1, c[0]); x.fillStyle = g; x.beginPath(); x.arc(X, Y, R * k * .46, 0, 7); x.fill(); } x.fillStyle = '#e9b94f'; x.beginPath(); x.arc(a, b, R * .19, 0, 7); x.fill(); x.fillStyle = '#c98d2c'; for (let i = 0; i < 12; i++) { x.beginPath(); x.arc(a + Math.cos(i * .524) * R * .13, b + Math.sin(i * .524) * R * .13, R * .032, 0, 7); x.fill(); } };
+  x.strokeStyle = '#7d5a48'; x.lineCap = 'round'; x.lineWidth = W * .017; x.beginPath(); x.moveTo(W * -.02, H * .97); x.bezierCurveTo(W * .3, H * .8, W * .28, H * .5, W * .62, H * .34); x.stroke(); x.beginPath(); x.moveTo(W * .24, H * .74); x.bezierCurveTo(W * .5, H * .78, W * .6, H * .76, W * .8, H * .7); x.stroke();
+  for (const [a, b, l, t, c] of [[.3, .62, .25, -2.5, 0], [.36, .5, .26, .3, 1], [.5, .4, .24, -2.2, 2], [.6, .35, .23, -.5, 0], [.2, .8, .24, -2.9, 1], [.22, .8, .25, .7, 2], [.56, .76, .24, .75, 0], [.68, .74, .22, -.5, 1], [.79, .7, .2, .3, 2]]) leaf(a * W, b * H, l * W, t, ['#4f7a5b', '#6b9470', '#3f6b57'][c]);
+  flower(W * .4, H * .32, W * .225, ['#c8494f', '#a8323e']); flower(W * .74, H * .56, W * .18, ['#f1ded2', '#dcaea0']); flower(W * .25, H * .66, W * .15, ['#d8686a', '#b8434c']); for (let i = 0; i < 26; i++) { x.fillStyle = ['#c8494f', '#f7e4d6', '#d8686a'][i % 3]; x.beginPath(); x.ellipse(r() * W, H * (.78 + r() * .2), W * .014, W * .009, r() * 3, 0, 7); x.fill(); }
+}
+function dCat(x, W, H) {
+  x.fillStyle = linG(x, 0, H, [[0, '#2f7f86'], [1, '#9fc7ae']]); x.fillRect(0, 0, W, H); const r = rng(9); for (let i = 0; i < 30; i++) { x.fillStyle = `rgba(255,240,200,${.08 + r() * .16})`; x.beginPath(); x.arc(r() * W, r() * H * .8, 6 + r() * 34, 0, 7); x.fill(); }
+  const cx = W / 2, cy = H * .47, o = '#dd8a3e', d = '#a95a22', c = '#fbe7cb'; x.fillStyle = o; x.beginPath(); x.ellipse(cx, H * .93, W * .36, H * .29, 0, 0, 7); x.fill(); x.fillStyle = c; x.beginPath(); x.ellipse(cx, H * .92, W * .19, H * .22, 0, 0, 7); x.fill();
+  for (const s of [-1, 1]) { x.fillStyle = o; x.beginPath(); x.moveTo(cx + s * W * .33, cy - H * .02); x.lineTo(cx + s * W * .31, cy - H * .25); x.lineTo(cx + s * W * .07, cy - H * .14); x.fill(); x.fillStyle = '#e9a89a'; x.beginPath(); x.moveTo(cx + s * W * .285, cy - H * .08); x.lineTo(cx + s * W * .275, cy - H * .2); x.lineTo(cx + s * W * .14, cy - H * .13); x.fill(); }
+  x.fillStyle = o; x.beginPath(); x.ellipse(cx, cy, W * .345, H * .19, 0, 0, 7); x.fill(); x.fillStyle = d; for (const [a, l] of [[-.09, .07], [0, .09], [.09, .07]]) { x.beginPath(); x.ellipse(cx + a * W, cy - H * .15, W * .018, H * l * .6, 0, 0, 7); x.fill(); } for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { x.beginPath(); x.ellipse(cx + s * W * .3, cy - H * .01 + i * H * .035, W * .055, H * .009, s * .2, 0, 7); x.fill(); }
+  x.fillStyle = c; x.beginPath(); x.ellipse(cx, cy + H * .09, W * .17, H * .075, 0, 0, 7); x.fill(); for (const s of [-1, 1]) { const X = cx + s * W * .145, Y = cy - H * .005; x.fillStyle = '#f7f3d8'; x.beginPath(); x.ellipse(X, Y, W * .072, H * .046, 0, 0, 7); x.fill(); x.fillStyle = '#5c9a3a'; x.beginPath(); x.arc(X, Y, W * .056, 0, 7); x.fill(); x.fillStyle = '#17130f'; x.beginPath(); x.ellipse(X, Y, W * .026, W * .05, 0, 0, 7); x.fill(); x.fillStyle = '#fff'; x.beginPath(); x.arc(X - W * .015, Y - W * .02, W * .013, 0, 7); x.fill(); }
+  x.fillStyle = '#c9605a'; x.beginPath(); x.moveTo(cx - W * .032, cy + H * .055); x.lineTo(cx + W * .032, cy + H * .055); x.lineTo(cx, cy + H * .078); x.fill(); x.strokeStyle = '#6d3a1c'; x.lineWidth = 2.4; x.lineCap = 'round'; x.beginPath(); x.moveTo(cx, cy + H * .078); x.lineTo(cx, cy + H * .098); x.moveTo(cx - W * .06, cy + H * .1); x.quadraticCurveTo(cx - W * .03, cy + H * .12, cx, cy + H * .098); x.quadraticCurveTo(cx + W * .03, cy + H * .12, cx + W * .06, cy + H * .1); x.stroke(); x.strokeStyle = '#fff6e4'; x.lineWidth = 1.4; for (const s of [-1, 1]) for (let i = -1; i < 2; i++) { x.beginPath(); x.moveTo(cx + s * W * .12, cy + H * (.085 + i * .012)); x.lineTo(cx + s * W * .42, cy + H * (.075 + i * .035)); x.stroke(); }
+}
+function dLine(x, W, H) {
+  const c = W / 2; x.fillStyle = '#ffe08a'; x.beginPath(); x.arc(c, c, W * .43, 0, 7); x.fill(); x.fillStyle = '#ffc9a3'; x.beginPath(); x.arc(c, c, W * .43, .35, 2.8); x.fill(); x.strokeStyle = '#1d3b2f'; x.lineCap = 'round'; x.lineWidth = 2; const L = (a, b, l, t, k) => { x.save(); x.translate(a, b); x.rotate(t); x.fillStyle = k; x.beginPath(); x.moveTo(0, 0); x.bezierCurveTo(l * .3, -l * .3, l * .8, -l * .24, l, 0); x.bezierCurveTo(l * .8, l * .24, l * .3, l * .3, 0, 0); x.fill(); x.lineWidth = 2.2; x.stroke(); x.lineWidth = 1.3; x.beginPath(); x.moveTo(0, 0); x.lineTo(l * .94, 0); for (let i = 1; i < 9; i++) { const q = i / 10 * l; x.moveTo(q, 0); x.lineTo(q + l * .1, -l * .13 * Math.sin(i / 10 * 3)); x.moveTo(q, 0); x.lineTo(q + l * .1, l * .13 * Math.sin(i / 10 * 3)); } x.stroke(); x.restore(); };
+  for (const [t, l, k] of [[-2.7, .33, 0], [-.45, .33, 1], [-2.25, .38, 2], [-.9, .38, 0], [-1.85, .4, 1], [-1.28, .4, 2]]) L(c, W * .67, l * W, t, ['#7fb58a', '#4f9070', '#a8cf95'][k]);
+  x.fillStyle = '#c65b43'; x.beginPath(); x.moveTo(c - W * .16, W * .64); x.lineTo(c + W * .16, W * .64); x.lineTo(c + W * .12, W * .85); x.lineTo(c - W * .12, W * .85); x.closePath(); x.fill(); x.lineWidth = 2.4; x.stroke(); x.lineWidth = 1.2; for (let i = 0; i < 7; i++) { x.beginPath(); x.moveTo(c - W * (.15 - i * .004), W * (.67 + i * .024)); x.lineTo(c + W * (.15 - i * .004), W * (.67 + i * .024)); x.stroke(); } x.strokeStyle = '#1d3b2f'; x.lineWidth = 1.2; x.beginPath(); x.arc(c, c, W * .45, 0, 7); x.stroke(); x.setLineDash([2, 9]); x.beginPath(); x.arc(c, c, W * .465, 0, 7); x.stroke();
+}
+async function demoBlob(k) {
+  const mk = (w, h, f) => { const c = new OffscreenCanvas(w, h); f(c.getContext('2d'), w, h); return c; };
+  if (k === 'cat') { const a = mk(512, 736, dCat), b = new OffscreenCanvas(1536, 2208), x = b.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(a, 0, 0, 1536, 2208); return b.convertToBlob({ type: 'image/jpeg', quality: .8 }); }
+  return (k === 'tea' ? mk(1024, 1536, dTea) : k === 'camellia' ? mk(1360, 1860, dCamellia) : mk(1024, 1024, dLine)).convertToBlob({ type: 'image/png' });
+}
+
+/* ===== 輸出：檢查報告與結果 CSV。影像以 sRGB 呈現，文字為 K100 外框 ===== */
+const pathOps = s => s.map(q => q[0] === 'Z' ? 'h' : q.slice(1).map(v => String(+(+v).toFixed(4))).join(' ') + { M: ' m', L: ' l', C: ' c' }[q[0]]).join('\n');
+const hexU = s => PDFLib.PDFHexString.fromText(s), safeN = s => String(s || 'AI圖稿').replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 60), kf = (c, st) => c.map(N2).join(' ') + (st ? ' K' : ' k');
+const INK = [0, 0, 0, 1], RED = [0, 1, .15, .1], GRY = [0, 0, 0, .62], LIN = [0, 0, 0, .25], WHT = [0, 0, 0, 0], APP = '圖文系AI圖稿印刷適性檢查';
+class Sheet {
+  constructor(W, H) { this.W = W; this.H = H; this.o = []; }
+  path(s, k) { this.o.push(`${kf(k)} ${pathOps(s)} f`); }
+  rect(x, y, w, h, k, r = 0) { this.path(rectSegs(x, y, w, h, r), k); }
+  frame(x, y, w, h, k = INK, lw = .1) { this.o.push(`${kf(k, 1)} ${N2(lw)} w ${pathOps(rectSegs(x, y, w, h))} S`); }
+  line(x, y, X, Y, k = INK, w = .1, d) { this.o.push(`${kf(k, 1)} ${N2(w)} w [${(d || []).join(' ')}] 0 d ${N2(x)} ${N2(y)} m ${N2(X)} ${N2(Y)} l S [] 0 d`); }
+  text(s, x, y, z, k = INK, f = 'h', al = 0, max = 0, r = 0) { s = String(s); if (max) z = Math.min(z, z * max / Math.max(.01, textW(s, f, z))); if (!r) return this.path(textSegs(s, x, y, z, f, al), k); const c = Math.round(Math.cos(r)), n = Math.round(Math.sin(r)); this.o.push(`q ${c} ${n} ${-n} ${c} ${N2(x)} ${N2(y)} cm ${kf(k)} ${pathOps(textSegs(s, 0, 0, z, f, al))} f Q`); }
+  wrap(s, x, y, w, z, lh, k = INK) { let l = ''; for (const u of String(s).match(/[A-Za-z0-9.,%×\-_/]+|[\s\S]/g) || []) { if (l && textW(l + u, 'h', z) > w && !'，。、；：）」'.includes(u)) { this.text(l, x, y, z, k); y += lh; l = u.trim(); } else l += u; } if (l) { this.text(l, x, y, z, k); y += lh; } return y; }
+  add(d, res = {}) { const p = d.addPage([this.W * MM, this.H * MM]), N = PDFLib.PDFName.of; p.node.set(N('Resources'), d.context.obj(res)); p.node.set(N('Contents'), d.context.register(d.context.flateStream(`q ${MM.toFixed(6)} 0 0 ${-MM.toFixed(6)} 0 ${(this.H * MM).toFixed(4)} cm\n${this.o.join('\n')}\nQ`))); return p; }
+}
+const newPDF = async t => { const d = await PDFLib.PDFDocument.create(); d.setTitle(t); d.setCreator(APP); return d; };
+const today = () => { const d = new Date(); return `${d.getFullYear()} 年 ${d.getMonth() + 1} 月 ${d.getDate()} 日`; };
+async function jpg(d, w, h) { const c = new OffscreenCanvas(w, h); c.getContext('2d').putImageData(new ImageData(d, w, h), 0, 0); return new Uint8Array(await (await c.convertToBlob({ type: 'image/jpeg', quality: .92 })).arrayBuffer()); }
+
+const LC4 = [[.7, 0, .6, 0], [0, .15, 1, 0], [0, .78, .8, 0]];
+/* 標示裁切線與問題位置的縮圖 */
+async function marked(R, cur) {
+  const PV = R.PV, w = PV.w, h = PV.h, c = new OffscreenCanvas(w, h), g = c.getContext('2d'), d = new Uint8ClampedArray(w * h * 4), l = R.lay, k = w / R.w; run(PV, R.lut, (i, o) => { d[4 * i] = o[7] * 255; d[4 * i + 1] = o[8] * 255; d[4 * i + 2] = o[9] * 255; d[4 * i + 3] = 255; }); g.putImageData(new ImageData(d, w, h), 0, 0);
+  const u = w / 1000 + h / 1500, b = l.b / 25.4 * l.ppi, x = (l.x + b) * k, y = (l.y + b) * k, W = (l.cw - 2 * b) * k, H = (l.ch - 2 * b) * k; for (const [s, z] of [['#fff', 5], ['#111', 2]]) { g.strokeStyle = s; g.lineWidth = z * u; g.strokeRect(x, y, W, H); }
+  const L = []; for (const [id, n] of [['line', '細線'], ['dark', '暗部'], ['gam', '色域']]) if (R.lv[id]) R.rg[id].slice(0, 3).forEach((r, i) => L.push([n, r.b])); L.forEach(([, r], i) => { const X = r[0] * w, Y = r[1] * h, P = (r[2] - r[0]) * w, Q = (r[3] - r[1]) * h; for (const [s, z] of [['#fff', 7], ['#ff2a00', 3.4]]) { g.strokeStyle = s; g.lineWidth = z * u; g.strokeRect(X, Y, P, Q); } const A = clamp(X, 24 * u, w - 24 * u), B = clamp(Y, 24 * u, h - 24 * u); g.beginPath(); g.arc(A, B, 21 * u, 0, 7); g.fillStyle = '#ff2a00'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 3 * u; g.stroke(); g.fillStyle = '#fff'; g.font = `800 ${26 * u}px Archivo,Arial,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(i + 1, A, B + 1.5 * u); });
+  return { b: new Uint8Array(await (await c.convertToBlob({ type: 'image/jpeg', quality: .9 })).arrayBuffer()), w, h, L };
+}
+async function reportPDF(cur, R) {
+  const d = await newPDF(R.name + ' 印刷適性檢查'), M = await marked(R, cur), im = (await d.embedJpg(M.b)).ref; let s = new Sheet(210, 297), y, first = true; const pages = [s], X = { XObject: { I: im } };
+  s.rect(0, 0, 210, 47, LC4[R.V.lv]); s.text('AI 圖稿印刷適性檢查', 15, 14, 10.5, INK); s.text(today(), 195, 14, 10.5, INK, 'h', 1); s.text(R.V.t, 15, 29, 27, INK, 'h', 0, 180); s.text(R.V.s, 15, 39, 11.5, INK, 'h', 0, 180);
+  s.text(R.name, 15, 55, 11, INK, 'h', 0, 110); s.text(`${n0(R.w)} × ${n0(R.h)} 像素${R.mark.length ? '，' + R.mark.join('、') : ''}`, 195, 55, 9.5, GRY, 'h', 1, 75);
+  s.text(`${CONDS[R.o.cond].n}，${szName(R.o.w, R.o.h)}（${cm1(R.o.w)} × ${cm1(R.o.h)} cm），出血 ${R.o.bleed} mm，描述檔 ${R.P.name}，總墨量上限 ${R.o.tac}%`, 15, 61, 9.5, GRY, 'h', 0, 180);
+  const r = Math.min(84 / M.w, 112 / M.h), W = M.w * r, H = M.h * r; s.o.push(`q ${N2(W)} 0 0 ${N2(-H)} 15 ${N2(67 + H)} cm /I Do Q`); let yi = 67 + H + 5; if (M.L.length) { const by = {}; M.L.forEach(([n], i) => (by[n] ||= []).push(i + 1)); yi = s.wrap(Object.entries(by).map(([n, v]) => `${v.join('、')} ${n}`).join('；'), 15, yi, 84, 9, 4.6, GRY); }
+  y = 67; for (const c of R.C) { s.rect(105, y, 4, 13, LC4[c.lv]); s.text(c.n, 112, y + 4.6, 10.5, INK); s.text(c.v + (c.u === '%' ? '%' : c.u ? ' ' + c.u : ''), 195, y + 4.8, 12, INK, 'h', 1); s.text(c.h, 112, y + 10.6, 9.5, GRY, 'h', 0, 82); y += 16.2; } y = Math.max(y, yi) + 8;
+  const foot = (p, i, n) => { p.line(15, 285, 195, 285, LIN, .2); p.text(APP, 15, 290, 8, GRY); p.text(`第 ${i + 1} 頁，共 ${n} 頁`, 195, 290, 8, GRY, 'h', 1); }, next = t => { s = new Sheet(210, 297); pages.push(s); s.text(t, 15, 22, 15, INK); y = 33; };
+  const meas = (t, w, z) => { let n = 1, l = ''; for (const u of String(t).match(/[A-Za-z0-9.,%×\-_/]+|[\s\S]/g) || []) { if (l && textW(l + u, 'h', z) > w && !'，。、；：）」'.includes(u)) { n++; l = u.trim(); } else l += u; } return n; };
+  s.text('修正步驟', 15, y, 15, INK); y += 9; R.steps.forEach((q, i) => { const need = 6.5 + q.L.reduce((a, t) => a + meas(t, 164, 9.5) * 5, 0) + meas('完成標準：' + q.ok, 164, 9.5) * 5 + 4; if (y + need > 281) next('修正步驟（續）'); s.text(String(i + 1), 21, y + 1.2, 20, INK, 'n', .5); s.text(q.n, 31, y, 11.5, INK); s.frame(190.5, y - 3.6, 4, 4, INK, .25); let v = y + 5.8; for (const t of q.L) v = s.wrap(t, 31, v, 158, 9.5, 5); y = s.wrap('完成標準：' + q.ok, 31, v, 158, 9.5, 5, GRY) + 4; });
+  if (y + 52 > 281) next('人工檢視'); else { y += 3; s.text('人工檢視', 15, y, 15, INK); y += 9; } MAN.forEach(([k, n, t], i) => { s.frame(15, y - 3.4, 4, 4, INK, .25); if (cur.man && cur.man[k]) { s.line(15.7, y - 1.4, 16.8, y - .2, INK, .5); s.line(16.8, y - .2, 18.6, y - 2.8, INK, .5); } s.text(n, 22, y, 10.5, INK); s.text(t, 52, y, 9.5, GRY); y += 6.6; });
+  const pt = R.prompt.map(([a, b]) => [a, b.split('\n')]), nd = 14 + pt.reduce((a, [, L]) => a + 9 + L.reduce((c, t) => c + meas(t, 180, 9.5) * 5, 0), 0) + 24; if (y + nd > 281) next('重新生成時的提示詞'); else { y += 6; s.text('重新生成時的提示詞', 15, y, 15, INK); y += 9; } for (const [a, L] of pt) { s.text(a, 15, y, 10.5, INK); y += 5.4; for (const t of L) y = s.wrap(t, 15, y, 180, 9.5, 5); y += 3; }
+  if (y < 262) for (const [t, x] of [['檢查人', 15], ['主管或老師', 77], ['日期', 139]]) { s.text(t, x, y + 5, 8.5, GRY); s.line(x, y + 17, x + 56, y + 17, INK, .25); }
+  pages.forEach((p, i) => { foot(p, i, pages.length); p.add(d, i ? {} : X); }); return d.save();
+}
+function csvOf(L) { const q = v => /^-?[\d.]+$/.test(v) ? v : `"${String(v).replace(/"/g, '""').replace(/^([=+@-])/, "'$1")}"`, H = ['檔名', '判定', '寬 px', '高 px', '成品寬 mm', '成品高 mm', '印刷條件', '有效 ppi', '最大可印', '實際細節 %', '超出色域 %', '細線段數', '最細 mm', '暗部層次消失 %', '最大總墨量 %', '亮部淺網 %', '壓縮痕跡 倍', '需要修正', '需要確認', 'AI 標記']; return [H, ...L.map(R => [R.name, R.V.t, R.w, R.h, R.o.w, R.o.h, CONDS[R.o.cond].n, Math.round(R.lay.ppi), R.fit ? R.fit.n : '名片以下', Math.round(R.det * 100), (R.st.out * 100).toFixed(1), R.ln.comps.length, R.minW ? R.minW.w.toFixed(2) : '', (R.sh.lost * 100).toFixed(1), Math.round(R.sh.tac), (R.sh.pale * 100).toFixed(1), R.blk.toFixed(2), R.C.filter(c => c.lv === 2).map(c => c.n).join('、'), R.C.filter(c => c.lv === 1).map(c => c.n).join('、'), R.mark.join('、')])].map(r => r.map(q).join(',')).join('\r\n'); }
+
+/* ===== 介面 ===== */
+const $ = i => document.getElementById(i), KEY = 'gca-aifit', LAYS = [['orig', '原稿'], ['print', '印刷模擬'], ['fix', '修正後'], ['gam', '色域'], ['line', '細線'], ['dark', '暗部']], CMAP = { gam: 'gam', line: 'line', dark: 'dark' };
+const NUMS = [['ppi', '需要解析度 ppi', 20, 1200, 10], ['bleed', '出血 mm', 0, 100, 1], ['safe', '安全距離 mm', 0, 200, 1], ['tac', '總墨量上限 %', 150, 400, 5], ['line', '深色線 pt', .1, 10, .05], ['rline', '反白線 pt', .1, 10, .05], ['lpi', '網線數 lpi', 0, 300, 5]];
+const mkS = k => ({ cond: k, w: 210, h: 297, dir: 'auto', mode: 'crop', px: .5, py: .5, ...CONDS[k] });
+let PROF = [], S = mkS('offset'), F = [], cur = null, R = null, sel = 'size', lay = 'orig', hot = -1, Z = { k: 1, x: 0, y: 0 }, BM = {}, T0 = 0, seq = 0, tour = -1, vw = 0, vh = 0, uid = 0;
+const say = t => { $('say').textContent = t; clearTimeout(T0); T0 = setTimeout(() => { $('say').textContent = ''; }, 4200); }, keepS = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+const optsH = (L, v) => L.map(([k, n]) => `<option value="${esc(k)}"${String(k) === String(v) ? ' selected' : ''}>${esc(n)}</option>`).join(''), cssL = l => `rgb(${lab2disp(RGBS.srgb, l[0], l[1], l[2], [0, 0, 0]).map(v => Math.round(clamp(v, 0, 1) * 255)).join(' ')})`;
+/* 成品方向：自動時跟著圖 */
+const optOf = im => { const o = { ...S }, land = S.dir === 'auto' ? im.w > im.h : S.dir === 'l', a = Math.min(S.w, S.h), b = Math.max(S.w, S.h); if (S.dir === 'auto' && im.w === im.h) return o; [o.w, o.h] = land ? [b, a] : [a, b]; return o; };
+const mk = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, w); c.height = Math.max(1, h); return c; };
+
+function condBar() {
+  const std = SIZES.find(([, a, b]) => a === Math.min(S.w, S.h) && b === Math.max(S.w, S.h)), open = $('adv') && $('adv').parentNode.open;
+  $('cond').innerHTML = `<label style="flex:1 1 210px;max-width:290px">印刷條件<select id="s-cond">${optsH(Object.entries(CONDS).map(([k, c]) => [k, c.n]), S.cond)}</select></label><label>成品尺寸<select id="s-size">${optsH([...SIZES.map(([n, a, b]) => [n, `${n}　${cm1(a)} × ${cm1(b)} cm`]), ['', '自訂']], std ? std[0] : '')}</select></label><label>寬 mm<input id="s-w" type="number" min="10" max="10000" value="${S.w}"></label><label>高 mm<input id="s-h" type="number" min="10" max="10000" value="${S.h}"></label><label>方向<select id="s-dir">${optsH([['auto', '跟著圖'], ['p', '直式'], ['l', '橫式']], S.dir)}</select></label><label>出血做法<select id="s-mode">${optsH([['crop', '由圖面裁出'], ['mirror', '四邊鏡射補上']], S.mode)}</select></label><details${open ? ' open' : ''}><summary>調整標準：${S.ppi} ppi、出血 ${S.bleed} mm、墨量 ${S.tac}%、${esc((PROF.find(p => p.id === S.prof) || PROF[0]).name)}</summary><div id="adv"><label style="flex:1 1 220px;max-width:300px">印刷描述檔<select id="s-prof">${optsH(PROF.map(p => [p.id, p.name]), S.prof)}</select></label><button class="b" type="button" data-a="icc" style="align-self:end">載入 ICC</button>${NUMS.map(([k, n, a, b, s]) => `<label>${n}<input id="s-${k}" data-num="${k}" type="number" min="${a}" max="${b}" step="${s}" value="${S[k]}"></label>`).join('')}<button class="b" type="button" data-a="reset" style="align-self:end">恢復起始值</button></div></details>`;
+}
+const GL = ['<path d="M3 12l6 6L20 5" fill="none" stroke="#1fc98a" stroke-width="4"/>', '<path d="M11 2L21 20H1z" fill="#ffd400"/><path d="M11 8v6M11 16v2" stroke="#111" stroke-width="2.4"/>', '<circle cx="11" cy="11" r="10" fill="#ff5a3c"/><path d="M7 7l8 8M15 7l-8 8" stroke="#111" stroke-width="2.6"/>'], LN = ['通過', '需要確認', '需要修正'];
+function vVerdict() {
+  const V = R.V, m = R.mark.length ? `檔案標記：${R.mark.join('、')}` : '';
+  $('verdict').dataset.l = V.lv; $('verdict').innerHTML = `<div><h2>${esc(V.t)}</h2><p>${esc(V.s)}</p><p class="meta">${esc(R.name)}，${n0(R.w)} × ${n0(R.h)} 像素${R.n === 4 ? '，CMYK' : R.prof ? '，' + esc(R.prof) : ''}${m ? '。' + esc(m) : ''}${R.bad ? '。' + esc(R.bad) : ''}</p></div><div id="cells">${R.C.map(c => `<button type="button" id="c-${c.id}" data-c="${c.id}" aria-pressed="${sel === c.id}"><span>${c.n}</span><svg viewBox="0 0 22 22" role="img" aria-label="${LN[c.lv]}">${GL[c.lv]}</svg><div><b>${c.v}</b><small>${c.u}</small></div></button>`).join('')}</div>`;
+}
+function vPane() {
+  const c = R.C.find(q => q.id === sel), im = R.lay;
+  $('pane').innerHTML = `<h2>${esc(c.h)}</h2><p>${esc(c.w)}</p><dl class="figs">${c.f.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>${c.lv && c.rg && c.rg.length ? `<div class="rg" role="group" aria-label="問題區域">${c.rg.map((_, i) => `<button type="button" data-rg="${i}" aria-label="放大第 ${i + 1} 區">${i + 1}</button>`).join('')}</div>` : ''}${c.id === 'gam' && c.lv ? `<ul class="cols">${R.top.map(t => `<li><i style="background:${cssL(t.s)}"></i><i style="background:${cssL(t.v)}"></i><p><b>${hueName(t.s)}</b>　印成 C${t.c[0]} M${t.c[1]} Y${t.c[2]} K${t.c[3]}<br>偏離 ${t.d.toFixed(1)}</p></li>`).join('')}</ul>` : ''}${c.id === 'size' && im.loss > .01 ? `<label>裁切位置<input id="s-pos" type="range" min="0" max="100" value="${Math.round((R.w - im.cw > R.h - im.ch ? S.px : S.py) * 100)}"></label>` : ''}<div class="out"><h3>輸出</h3><div class="acts"><button class="b go" type="button" data-a="pdf">檢查報告 PDF</button><button class="b" type="button" data-a="tiff">送印稿 CMYK TIFF</button><button class="b" type="button" data-a="csv">${F.filter(f => f.R).length > 1 ? '全部結果 CSV' : '結果 CSV'}</button></div><p class="hint">送印稿已補出血${R.up ? '、提亮暗部' : ''}並限制墨量，解析度維持 ${n0(im.ppi)} ppi。${R.lv.size || R.lv.line ? '尺寸與細線請先依步驟處理。' : ''}</p></div>`;
+}
+function vSteps() {
+  const f = cur; f.done ||= {}; $('sth').textContent = `送印前的 ${R.steps.length} 個步驟`; $('steps').innerHTML = R.steps.map((s, i) => `<li class="${f.done[s.id] ? 'done' : ''}"><b>${i + 1}</b><div><h3>${esc(s.n)}</h3>${s.L.map(t => `<p>${esc(t)}</p>`).join('')}<p class="k">完成標準：${esc(s.ok)}</p><label><input type="checkbox" id="d-${s.id}" data-done="${s.id}"${f.done[s.id] ? ' checked' : ''}>已完成</label></div></li>`).join('');
+  $('pr').innerHTML = R.prompt.map(([a, b]) => `<div><h3>${a}</h3><p>${esc(b)}</p></div>`).join(''); f.man ||= {}; $('man').innerHTML = MAN.map(([k, n, t]) => `<li><label><input type="checkbox" id="m-${k}" data-man="${k}"${f.man[k] ? ' checked' : ''}><b>${n}</b><span>${t}</span></label></li>`).join('');
+}
+function vSizes() {
+  const T = R.szs, nm = szName(S.w, S.h), a = R.fit, b = [...T].filter(s => s.lv === 1).pop(); $('szh').textContent = a ? `${b && T.indexOf(b) > T.indexOf(a) ? `${a.n}印得清楚，${b.n} 勉強可用` : `${a.n}以內印得清楚`}` : b ? `${b.n} 勉強可用，再大需要更多像素` : '目前的像素，名片大小也不足';
+  $('szl').innerHTML = T.map(s => `<li><button type="button" class="l${s.lv}" data-sz="${s.n}" aria-pressed="${s.n === nm}"><b>${s.n}</b><span><i style="width:${Math.min(100, s.ppi / S.ppi * 100)}%"></i></span><em>${n0(s.ppi)} ppi</em></button></li>`).join('');
+  const v = $('szv'), W = v.clientWidth || 600, i = Math.max(T.findIndex(s => s.n === nm) + 1, 5), L = T.slice(1, Math.min(T.length, i + 1)), M = L[L.length - 1], H = Math.min(520, W * M.h / M.w), k = Math.min((W - 4) / M.w, (H - 4) / M.h), col = ['var(--ok)', 'var(--warn)', 'var(--err)'], x0 = 2; v.setAttribute('viewBox', `0 0 ${W} ${H}`); v.setAttribute('height', H);
+  const tw = R.o.w * k, th = R.o.h * k; v.innerHTML = [...L].reverse().map(s => `<rect x="${x0}" y="${H - 2 - s.h * k}" width="${s.w * k}" height="${s.h * k}" fill="${col[s.lv]}" stroke="#111" stroke-width="1.5"/>${s.w * k > 34 && s.h * k > 22 ? `<text x="${x0 + s.w * k - 8}" y="${H - 2 - s.h * k + 19}" text-anchor="end" font-size="15" font-weight="800" fill="#111">${s.n}</text>` : ''}`).join('') + (tw <= W && th <= H + 2 ? `<rect x="${x0 + 1}" y="${H - 1 - th}" width="${tw - 2}" height="${th - 2}" fill="none" stroke="#111" stroke-width="5"/>` : '');
+}
+function vFilm() { $('film').innerHTML = F.map(f => `<button type="button" data-f="${f.id}" aria-pressed="${f === cur}" class="${f.R ? 'l' + f.R.V.lv : ''}" title="${esc(f.name)}"><i style="background-image:url(${f.th || ''})"></i><span>${esc(f.name)}</span></button>`).join(''); }
+function vLay() { $('lay').innerHTML = LAYS.map(([k, n]) => `<button type="button" data-lay="${k}" aria-pressed="${lay === k}">${n}</button>`).join(''); const c = (k, t) => `<span><i style="background:${k}"></i>${t}</span>`; $('lg').innerHTML = { orig: `<span>實線為裁切線${R.o.bleed ? '，外圈為出血' : ''}${R.o.safe ? '，虛線為安全範圍' : ''}；滾輪可放大</span>`, print: `<span>印在 ${esc(R.P.name)} 的預估結果</span>`, fix: `<span>${R.up ? '提亮暗部後再轉成 CMYK 的預估結果，切到「印刷模擬」可比較' : '這張圖不需要提亮，結果與印刷模擬相同'}</span>`, gam: c('#ff1493', '印不到的顏色，愈濃偏離愈多'), line: c('#ff2a00', '深色細線') + c('#00c8ff', '反白與淺色細線'), dark: c('#ff2a00', '印刷後層次會消失') + c('#ffd400', '深暗但層次保留') }[lay]; }
+
+/* ---------- 看稿台 ---------- */
+function bitmap(im, o) { const c = mk(im.w, im.h), d = new Uint8ClampedArray(im.w * im.h * 4), n = im.n; if (o) o(d); else for (let i = 0, k = 0; i < d.length; i += 4, k += n) { d[i] = im.d[k]; d[i + 1] = im.d[k + 1]; d[i + 2] = im.d[k + 2]; d[i + 3] = 255; } c.getContext('2d').putImageData(new ImageData(d, im.w, im.h), 0, 0); return c; }
+function layer(k) {
+  if (BM[k]) return BM[k]; const im = cur.im, PV = R.PV, L = R.lut, put = (d, q, a, b, c) => { d[q] = a * 255; d[q + 1] = b * 255; d[q + 2] = c * 255; d[q + 3] = 255; };
+  if (k === 'orig') return BM.orig = im.n === 3 && !im.prof && im.w * im.h < 3e7 ? bitmap(im) : bitmap(PV, d => run(PV, L, (i, o) => put(d, i * 4, o[7], o[8], o[9])));
+  if (k === 'print') return BM.print = bitmap(PV, d => run(PV, L, (i, o) => put(d, i * 4, o[4], o[5], o[6])));
+  if (k === 'fix') { const q = liftIm(PV, R.up); return BM.fix = bitmap(q, d => run(q, L, (i, o) => put(d, i * 4, o[4], o[5], o[6]))); }
+  if (k === 'gam') return BM.gam = bitmap(PV, d => run(PV, L, (i, o) => { const y = .25 + .7 * clamp(.35 * o[7] + .55 * o[8] + .1 * o[9], 0, 1); if (o[10] > 3) { const t = clamp(.6 + o[10] / 40, 0, 1); put(d, i * 4, t + (1 - t) * y, .08 * t + (1 - t) * y, .576 * t + (1 - t) * y); } else put(d, i * 4, y, y, y); }));
+  const g = bitmap(PV, d => run(PV, L, (i, o) => { const y = (k === 'line' ? .5 : .3) + (k === 'line' ? .42 : .6) * clamp(.35 * o[7] + .55 * o[8] + .1 * o[9], 0, 1); put(d, i * 4, y, y, y); }));
+  if (k === 'line') { const n = R.ln, s = Math.min(1, 2600 / Math.max(n.w, n.h)), c = mk(n.w * s, n.h * s), x = c.getContext('2d'); x.drawImage(g, 0, 0, c.width, c.height); const z = Math.max(2.4, c.width / 520); for (let p = 0; p < n.K.length; p++) if (n.K[p]) { x.fillStyle = n.K[p] === 1 ? '#ff2a00' : '#00c8ff'; x.fillRect((p % n.w + .5) * s - z / 2, ((p / n.w | 0) + .5) * s - z / 2, z, z); } return BM.line = c; }
+  const x = g.getContext('2d'), h = R.sh; h.map.forEach((v, i) => { if (!v) return; x.fillStyle = v === 2 ? 'rgba(255,42,0,.86)' : 'rgba(255,212,0,.55)'; x.fillRect(i % h.gw * h.B, (i / h.gw | 0) * h.B, h.B, h.B); }); return BM.dark = g;
+}
+/* 畫面座標：以整張圖（加鏡射出血）為範圍 */
+function rects() { const im = cur.im, l = R.lay, pp = l.ppi / 25.4, m = S.mode === 'mirror' ? S.bleed * pp : 0, W = im.w + 2 * m, H = im.h + 2 * m, s = Math.min((vw - 44) / W, (vh - 44) / H) * Z.k; return { s, m, pp, x: vw / 2 - im.w * s / 2 + Z.x, y: vh / 2 - im.h * s / 2 + Z.y }; }
+function draw() {
+  if (!R || !cur) return; const box = $('cvw'), cv = $('cv'), d = Math.min(2, devicePixelRatio || 1); vw = box.clientWidth; vh = box.clientHeight; cv.width = vw * d; cv.height = vh * d; const g = cv.getContext('2d'), im = cur.im, l = R.lay, q = rects(), B = layer(lay), X = u => q.x + u * q.s, Y = v => q.y + v * q.s; g.setTransform(d, 0, 0, d, 0, 0); g.imageSmoothingQuality = 'high'; g.imageSmoothingEnabled = q.s * im.w / B.width < 4;
+  g.drawImage(B, X(0), Y(0), im.w * q.s, im.h * q.s); const cx = l.x, cy = l.y, cw = l.cw, ch = l.ch, bl = (S.mode === 'mirror' ? 0 : S.bleed) * q.pp;
+  if (q.m) { const k = B.width / im.w, M = q.m; for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) { if (!i && !j) continue; const sx = i < 0 ? cx : cx + cw - M, sy = j < 0 ? cy : cy + ch - M, sw = i ? M : cw, sh = j ? M : ch; g.save(); g.translate(X(i < 0 ? cx - M : i ? cx + cw : cx), Y(j < 0 ? cy - M : j ? cy + ch : cy)); g.scale(i ? -1 : 1, j ? -1 : 1); g.drawImage(B, (i ? sx : cx) * k, (j ? sy : cy) * k, sw * k, sh * k, i ? -sw * q.s : 0, j ? -sh * q.s : 0, sw * q.s, sh * q.s); g.restore(); } }
+  /* 出血以外變暗 */ g.fillStyle = 'rgba(70,70,70,.72)'; g.beginPath(); g.rect(0, 0, vw, vh); g.rect(X(cx - q.m), Y(cy - q.m), (cw + 2 * q.m) * q.s, (ch + 2 * q.m) * q.s); if (l.loss > .002) g.fill('evenodd');
+  const tx = X(cx + bl), ty = Y(cy + bl), tw = (cw - 2 * bl) * q.s, th = (ch - 2 * bl) * q.s, rc = (a, dash, c, w) => { g.setLineDash(dash); g.strokeStyle = c; g.lineWidth = w; g.strokeRect(tx + a, ty + a, tw - 2 * a, th - 2 * a); g.setLineDash([]); }; rc(0, [], '#fff', 4); rc(0, [], '#111', 1.6); if (S.safe) { const a = S.safe * q.pp * q.s; rc(a, [7, 6], '#fff', 2.4); rc(a, [7, 6], '#111', 1); }
+  const c = R.C.find(c => c.id === sel); if (c && c.lv && c.rg) c.rg.forEach((r, i) => { const [a, b, e, f] = r.b, x = X(a * im.w) - 5, y = Y(b * im.h) - 5, w = (e - a) * im.w * q.s + 10, h = (f - b) * im.h * q.s + 10; g.strokeStyle = '#fff'; g.lineWidth = i === hot ? 7 : 5; g.strokeRect(x, y, w, h); g.strokeStyle = '#111'; g.lineWidth = i === hot ? 4 : 2.2; g.strokeRect(x, y, w, h); const u = clamp(x, 18, vw - 18), v = clamp(y, 18, vh - 18); g.beginPath(); g.arc(u, v, 15, 0, 7); g.fillStyle = '#111'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke(); g.fillStyle = '#fff'; g.font = '800 16px Archivo,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(i + 1, u, v + 1); });
+}
+const zoomTo = (b, max = 10) => { const im = cur.im; Z = { k: 1, x: 0, y: 0 }; const q = rects(), w = Math.max(.05, b[2] - b[0]) * im.w * q.s, h = Math.max(.05, b[3] - b[1]) * im.h * q.s; const k = clamp(Math.min(vw / w, vh / h) * .82, 1, max); Z = { k, x: ((.5 - (b[0] + b[2]) / 2) * im.w * q.s) * k, y: ((.5 - (b[1] + b[3]) / 2) * im.h * q.s) * k }; draw(); };
+function zoom(f, x = vw / 2, y = vh / 2) { const k = clamp(Z.k * f, 1, 40), r = k / Z.k; Z.x = (Z.x + vw / 2 - x) * r + x - vw / 2; Z.y = (Z.y + vh / 2 - y) * r + y - vh / 2; Z.k = k; if (k === 1) Z.x = Z.y = 0; draw(); }
+{ const b = $('cvw'), P = new Map(); let d = null; const pos = e => { const r = b.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }, two = () => { const [p, q] = [...P.values()]; return [Math.hypot(p[0] - q[0], p[1] - q[1]), (p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; };
+  b.onpointerdown = e => { b.setPointerCapture(e.pointerId); P.set(e.pointerId, pos(e)); d = P.size === 2 ? { l: two()[0] } : { p: pos(e), x: Z.x, y: Z.y }; }; b.onpointermove = e => { if (!P.has(e.pointerId) || !d) return; P.set(e.pointerId, pos(e)); if (P.size === 2 && d.l) { const [l, x, y] = two(); zoom(l / d.l, x, y); d.l = l; } else if (d.p && Z.k > 1) { const p = pos(e); Z.x = d.x + p[0] - d.p[0]; Z.y = d.y + p[1] - d.p[1]; draw(); } }; b.onpointerup = b.onpointercancel = e => { P.delete(e.pointerId); d = null; };
+  b.addEventListener('wheel', e => { if (!e.ctrlKey && Z.k === 1 && e.deltaY > 0) return; e.preventDefault(); zoom(Math.exp(-e.deltaY * .0016), ...pos(e)); }, { passive: false }); b.onkeydown = e => { const m = { ArrowLeft: [60, 0], ArrowRight: [-60, 0], ArrowUp: [0, 60], ArrowDown: [0, -60] }[e.key]; if (m && Z.k > 1) { e.preventDefault(); Z.x += m[0]; Z.y += m[1]; draw(); } else if (e.key === '+' || e.key === '=') zoom(1.4); else if (e.key === '-') zoom(1 / 1.4); }; }
+
+/* ---------- 流程 ---------- */
+function paint() { vVerdict(); vLay(); vPane(); vSteps(); vSizes(); vFilm(); draw(); }
+async function getIm(f) { if (!f.im) f.im = await readImage(f.blob, f.name); return f.im; }
+const thumb = im => { const t = shrink(im, 220), c = bitmap(t.n === 3 ? t : { ...t, n: 3, d: (() => { const d = new Uint8Array(t.w * t.h * 3); for (let i = 0; i < t.w * t.h; i++) for (let j = 0; j < 3; j++) d[3 * i + j] = (255 - t.d[4 * i + j]) * (255 - t.d[4 * i + 3]) / 255; return d; })() }); return c.toDataURL('image/jpeg', .82); };
+/* 同時只保留最近兩張原圖，其餘留檔案本身 */
+const drop = () => { const L = F.filter(f => f.im && f !== cur); while (L.length > 1) { const f = L.shift(); f.im = null; if (f.R) { f.R.PV = null; f.R.lut = null; f.R.ln.W = f.R.ln.K = null; } } };
+async function show(f, reset = true) { const me = ++seq; cur = f; $('verdict').setAttribute('aria-busy', true); say('檢查中'); await tick(); const im = await getIm(f); if (me !== seq) return; f.th ||= thumb(im); const r = await evaluate(im, optOf(im)); if (me !== seq) return; f.R = R = r; BM = {}; if (reset) { const w = R.C.filter(c => c.lv === 2), v = w.length ? w : R.C.filter(c => c.lv === 1); sel = (v[0] || R.C[0]).id; lay = CMAP[sel] || 'orig'; Z = { k: 1, x: 0, y: 0 }; hot = tour = -1; } drop(); paint(); $('verdict').removeAttribute('aria-busy'); $('say').textContent = ''; }
+async function redo() { keepS(); for (const f of F) if (f !== cur) f.R = null; condBar(); if (cur) await show(cur, false); }
+async function addFiles(L) {
+  if (!F.some(f => !f.demo)) { try { const o = JSON.parse(localStorage.getItem(KEY)); if (o && CONDS[o.cond]) { const d = mkS(o.cond); for (const k of Object.keys(d)) if (typeof o[k] === typeof d[k] && o[k] === o[k]) d[k] = o[k]; if (!PROF.some(p => p.id === d.prof)) d.prof = CONDS[d.cond].prof; S = d; condBar(); } } catch (e) {} }
+  const ok = []; for (const b of L.slice(0, 40)) { const f = { id: 'f' + ++uid, name: b.name, blob: b }; try { say(`檢查 ${b.name}`); await show(f); ok.push(f); F.unshift(f); vFilm(); } catch (e) { console.error(e); say(`${b.name}：${e.message}`); await new Promise(r => setTimeout(r, 900)); } }
+  if (ok.length) { if (cur !== ok[0]) await show(ok[0]); vFilm(); say(`已檢查 ${ok.length} 張`); } else if (F.length) await show(F.find(f => f.R) || F[0]);
+}
+let dl; const inHost = !!(window.claude && window.claude.use); if (inHost) window.claude.use('downloads').then(v => { dl = v; }, () => { dl = null; });
+async function save(data, filename, type) { const blob = data instanceof Blob ? data : new Blob([data], { type }); if (inHost) { if (!dl) return say(dl === null ? '目前檢視方式無法存檔，請改用離線版 HTML' : '存檔功能載入中，請再按一次'); try { await dl.save({ filename, data: blob }); say(`已存檔 ${filename}`); } catch (e) { say('這次沒有存檔，再按一次即可重新下載'); } } else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9e3); } }
+const base = () => (cur.name.replace(/\.(jpe?g|png|tiff?|webp)$/i, '') || 'AI圖稿').replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 60), busy = async (t, f) => { say(t); await new Promise(r => setTimeout(r, 40)); try { await f(); } catch (e) { console.error(e); say('輸出失敗：' + e.message); } };
+/* 換圖或改條件後、結果出來前，畫面仍是上一張的判定，先擋下輸出與勾選 */
+const checking = () => $('verdict').hasAttribute('aria-busy');
+const DO = {
+  open: () => $('u-img').click(), icc: () => $('u-icc').click(), fit: () => { Z = { k: 1, x: 0, y: 0 }; hot = tour = -1; draw(); }, zi: () => zoom(1.5), zo: () => zoom(1 / 1.5), reset: () => { S = { ...S, ...CONDS[S.cond] }; redo(); },
+  tour: () => { const n = cur.im.w > cur.im.h ? [4, 3] : [3, 4]; tour = (tour + 1) % 12; const x = tour % n[0], y = tour / n[0] | 0; lay = 'orig'; hot = -1; vLay(); zoomTo([x / n[0], y / n[1], (x + 1) / n[0], (y + 1) / n[1]]); say(`第 ${tour + 1} 格，共 12 格`); },
+  copy: async () => { const t = R.prompt.map(([a, b]) => `【${a}】\n${b}`).join('\n\n'); try { await navigator.clipboard.writeText(t); } catch (e) { const a = document.createElement('textarea'); a.value = t; document.body.append(a); a.select(); document.execCommand('copy'); a.remove(); } say('已複製，貼到生成工具並附上原圖即可'); },
+  pdf: () => busy('製作報告中', async () => save(await reportPDF(cur, R), base() + '_印刷適性檢查.pdf', 'application/pdf')), tiff: () => busy('製作送印稿中', async () => { const o = buildCMYK(cur.im, R); await save(await writeTIFF(o.w, o.h, o.d, R.P.bytes, o.ppi), base() + '_送印稿_CMYK.tif', 'image/tiff'); }),
+  csv: () => { const L = F.filter(f => f.R); save('\ufeff' + csvOf(L.map(f => f.R)), L.length > 1 ? 'AI圖稿印刷適性檢查.csv' : base() + '_印刷適性檢查.csv', 'text/csv'); }
+};
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; const d = b.dataset; if (d.a) { if (d.a !== 'open' && d.a !== 'icc') { if (!R) return; if (checking()) return say('檢查中，完成後再按一次'); } return DO[d.a](); }
+  if (d.c) { sel = d.c; hot = -1; lay = CMAP[sel] || 'orig'; vVerdict(); vPane(); vLay(); draw(); return $('c-' + sel).focus(); } if (d.lay) { lay = d.lay; vLay(); return draw(); } if (d.rg) { hot = +d.rg; return zoomTo(R.C.find(c => c.id === sel).rg[hot].b); }
+  if (d.sz) { const s = SIZES.find(q => q[0] === d.sz); S.w = s[1]; S.h = s[2]; return redo(); } if (d.f) { const f = F.find(q => q.id === d.f); if (f.demo) { S = { ...mkS(f.demo.set.cond), ...f.demo.set }; for (const q of F) q.R = null; condBar(); } show(f).then(() => f.demo && say(f.demo.t)); }
+});
+document.addEventListener('change', async e => {
+  const t = e.target; if (t.type === 'file') { const L = [...t.files]; t.value = ''; if (t.id === 'u-icc') { if (!L[0]) return; try { const p = parseICC(await L[0].arrayBuffer(), L[0].name); if (p.n !== 4 || !p.canOut) throw Error('請選擇 CMYK 輸出描述檔'); p.id = 'u' + ++uid; PROF.push(p); S.prof = p.id; say(`已載入 ${p.name}`); redo(); } catch (x) { say(x.message); } return; } return addFiles(L); }
+  if ((t.dataset.done || t.dataset.man) && checking()) { t.checked = !t.checked; return say('檢查中，完成後再勾選'); }
+  if (t.dataset.done) { cur.done[t.dataset.done] = t.checked; t.closest('li').classList.toggle('done', t.checked); return; } if (t.dataset.man) { cur.man[t.dataset.man] = t.checked; return; }
+  const v = t.value; switch (t.id) { case 's-cond': S = { ...S, cond: v, ...CONDS[v] }; break; case 's-size': { const s = SIZES.find(q => q[0] === v); if (!s) return $('s-w').focus(); S.w = s[1]; S.h = s[2]; break; } case 's-w': S.w = clamp(+v || 210, 10, 1e4); break; case 's-h': S.h = clamp(+v || 297, 10, 1e4); break; case 's-dir': S.dir = v; break; case 's-mode': S.mode = v; break; case 's-prof': S.prof = v; break; case 's-pos': S.px = S.py = +v / 100; break; default: { const n = NUMS.find(q => 's-' + q[0] === t.id); if (!n) return; S[n[0]] = v === '' || isNaN(+v) ? CONDS[S.cond][n[0]] : clamp(+v, n[2], n[3]); } }
+  const id = t.id; await redo(); $(id) && $(id).focus();
+});
+document.addEventListener('dragover', e => { e.preventDefault(); document.body.classList.add('drop'); }); document.addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('drop'); }); document.addEventListener('drop', e => { e.preventDefault(); document.body.classList.remove('drop'); const L = [...e.dataTransfer.files]; if (L.length) addFiles(L); });
+addEventListener('paste', e => { const L = [...(e.clipboardData ? e.clipboardData.files : [])]; if (L.length) addFiles(L); }); addEventListener('resize', () => { if (R) { vSizes(); draw(); } });
+const unz = async s => new Response(new Blob([Uint8Array.from(atob(s.trim()), c => c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
+(async () => {
+  const [f, P] = await Promise.all([GCA.font('glyphs'), unz((await GCA.text('profs')))]); FONT = f; $('glyphs').textContent = $('profs').textContent = ''; PROF = P.map(p => Object.assign(parseICC(Uint8Array.from(atob(p.b), c => c.charCodeAt(0))), { id: p.id, name: p.name, short: p.short }));
+  for (const [k, d] of Object.entries(DEMOS)) { const f = { id: 'd-' + k, name: '示範：' + d.n, demo: d, blob: await demoBlob(k) }; f.th = await new Promise(async r => r(thumb(await getIm(f)))); if (k !== 'tea') f.im = null; F.push(f); }
+  S = { ...mkS('offset'), ...DEMOS.tea.set }; condBar(); await show(F[0]);
+})().catch(e => { console.error(e); $('verdict').innerHTML = '<div><h2>無法啟動</h2><p>請使用較新版的 Chrome、Edge 或 Safari 開啟。</p></div>'; });
+}</script>
+</body>
+</html>

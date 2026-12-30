@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<title>圖文系網點與錯網模擬</title>
+<meta name="claude:search" content="印刷網點教學工具：轉動 CMYK 網角、調整線數與網點形狀，即時觀察玫瑰斑、錯網與網點擴大，也能模擬絹印網布錯網與掃描印刷品的花紋，並輸出向量網點樣張、轉盤教具與學習單 PDF。大面積放大鏡視野搭配量角盤。Halftone screen angle, rosette and moiré simulator, dot gain, AM and FM screening for print education.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@88,500..800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<script>/* 共用檔載入：字形與大型資料放在 tools/lib/，各工具共用，看過一次就留在瀏覽器裡 */
+window.GCA = (() => {
+const base = new URL('../../lib/', document.currentScript ? document.baseURI : location.href).href, NAME = 'gca-lib', R = {}, P = {}, F = {};
+let bar, busy = 0;
+const tip = (t, bad) => { if (!document.body) return; if (!bar) { bar = document.createElement('div'); bar.id = 'gca-load'; bar.setAttribute('role', 'status'); document.body.append(bar); } bar.className = bad ? 'bad' : ''; bar.textContent = t; if (bad) { const b = document.createElement('button'); b.type = 'button'; b.textContent = '重新載入'; b.onclick = () => location.reload(); bar.append(b); } };
+const get = f => F[f] ||= (async () => {
+let c = null; try { c = await caches.open(NAME); const h = await c.match(base + f); if (h) return await h.blob(); } catch (e) { /* 無法使用快取時直接下載 */ }
+const timer = setTimeout(() => tip('第一次開啟，正在下載字型與資料…'), 700); busy++;
+try {
+for (let k = 0; ; k++) try { const r = await fetch(base + f); if (!r.ok) throw Error(r.status); const t = await r.blob(); if (c) c.put(base + f, new Response(t)).then(async () => { const n = f.replace(/-\w+\.\w+$/, '-'); for (const q of await c.keys()) if (q.url.startsWith(base + n) && q.url !== base + f && !/-/.test(q.url.slice((base + n).length))) c.delete(q); }).catch(() => {}); return t; }
+catch (e) { if (k > 1) throw e; await new Promise(z => setTimeout(z, 600 * (k + 1))); }
+} catch (e) { tip('字型或資料沒有下載完整，請確認網路後再試一次。', 1); throw e; }
+finally { clearTimeout(timer); if (!--busy && bar && !bar.className) { bar.remove(); bar = null; } }
+})();
+/* 字形檔：字、字寬、指令、橫向與縱向座標分開壓縮，解開後還原成 { 字: [字寬, 路徑] } */
+const glyphs = async f => {
+const u = new Uint8Array(await new Response((await get(f)).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+const n = u.indexOf(10), h = JSON.parse(new TextDecoder().decode(u.subarray(0, n))), K = Array.from(h.k), D = {}; let o = n + 1, x = o + h.o, y = x + h.x;
+const X = () => { let v = 0, b; do v += b = u[x++]; while (b === 255); return v & 1 ? -(v + 1) / 2 : v / 2; }, Y = () => { let v = 0, b; do v += b = u[y++]; while (b === 255); return v & 1 ? -(v + 1) / 2 : v / 2; };
+for (let i = 0; i < K.length; i++) {
+let p = '', c; while ((c = u[o++]) !== 32) { const s = String.fromCharCode(c), l = s.toLowerCase(); p += s; if (l === 'q' || l === 's') p += X() + ',' + Y() + ' ' + X() + ',' + Y(); else if (l === 'c') p += X() + ',' + Y() + ' ' + X() + ',' + Y() + ' ' + X() + ',' + Y(); else if (l === 'h') p += X(); else if (l === 'v') p += Y(); else if (l !== 'z') p += X() + ',' + Y(); }
+D[K[i]] = [h.w[i], p];
+if (i % 1500 === 1499) await new Promise(z => setTimeout(z)); /* 讓手機畫面保持可以操作 */
+}
+return D;
+};
+return {
+/* lazy：用到時才下載 */
+set(o, lazy) { Object.assign(R, o); if (!lazy) for (const k in o) for (const f of R[k].t ? R[k].t.flatMap(q => q[1]) : [R[k]]) get(f).catch(() => {}); },
+text: async id => (await get(R[id])).text(),
+/* 字表：t 的每一列是 [位置, 共用字形檔, 直接寫在頁面的字]，j 是其餘設定 */
+font: id => P[id] ||= (async () => {
+let J = R[id].j; for (const [at, F, more] of R[id].t) { const d = Object.assign({}, ...await Promise.all(F.map(glyphs)), more); if (!at.length) return d; let o = J; for (const k of at.slice(0, -1)) o = o[k]; o[at[at.length - 1]] = d; }
+return J;
+})(),
+has: id => !!(R[id] && R[id].t),
+url: f => base + f
+};
+})();
+GCA.set({"glyphs":{"t":[[[],["glyph1a-230c50c3.bin"],{}]],"j":0}});</script>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#121212);--ink:light-dark(#111,#f4f4f4);--mut:light-dark(#595959,#b5b5b5);--line:light-dark(#d2d2d2,#3d3d3d);--fld:light-dark(#f0f0f0,#262626);--hot:light-dark(#c90063,#ff6bb0);--paper:#f8f8f7}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;font-stretch:88%;overflow-x:clip}
+h1,h2,h3,p,ul,ol,dl,dd{margin:0;padding:0}ul,ol{list-style:none}button,input,select{font:inherit;color:inherit}button{cursor:pointer}button:disabled{opacity:.4;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+canvas{display:block;width:100%;background:var(--paper)}
+header{position:relative;height:clamp(104px,13vw,150px);background:var(--paper);color:#111;overflow:hidden}header canvas{position:absolute;inset:0;height:100%}header div{position:relative;padding:20px;display:grid;gap:2px;width:max-content;max-width:100%}h1{font-size:clamp(25px,3.4vw,40px);font-weight:900;line-height:1.1}header p{font-size:15px}
+nav{display:flex;background:#111;color:#fff;border-block:1px solid light-dark(#111,#3d3d3d)}#tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));flex:1;max-width:760px}#tabs button{border:0;background:none;min-height:54px;font-size:18px;font-weight:600;padding:4px}#tabs [aria-selected=true]{background:var(--bg);color:var(--ink);font-weight:800}#undo{margin-left:auto;border:0;background:none;padding:0 20px;min-width:64px}
+#task{background:#ffe600;color:#111;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 18px;padding:12px 20px;align-items:center}#task b{font-size:18px}#task p{font-size:15px}#task .b{border-color:#111}#task.ok{background:#111;color:#fff}#task.ok .b{border-color:#fff}
+.b{border:1px solid currentColor;background:none;min-height:44px;border-radius:2px;padding:0 14px;font-size:15px;font-weight:600;white-space:nowrap}.go{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.hint{font-size:14px;color:var(--mut)}h2{font-size:22px;font-weight:900;line-height:1.25}h3{font-size:16px;font-weight:800}
+label{display:grid;gap:3px;font-size:14px;font-weight:500;align-content:start}
+input[inputmode],select{width:100%;min-height:44px;background:var(--fld);border:0;border-bottom:2px solid var(--mut);padding:6px 8px;font-size:17px;font-weight:600;border-radius:0;font-variant-numeric:tabular-nums}select option{background:var(--bg);color:var(--ink)}input[aria-invalid=true]{background:light-dark(#ffdcec,#4c0f2d);border-color:var(--hot)}input:disabled{opacity:.4}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--ink)}
+.seg{display:flex;background:var(--fld);padding:3px;flex-wrap:wrap}.seg button{flex:1 0 auto;border:0;background:none;min-height:44px;font-size:15px;font-weight:600;padding:0 11px;white-space:nowrap}.seg [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.top{display:grid;grid-template-columns:minmax(0,1fr)}.main{display:grid;grid-template-columns:minmax(0,1fr);align-content:start}.see{position:relative}#loupe,#mcv{height:min(64vh,620px);touch-action:none;cursor:grab}#mcv{cursor:ew-resize}.see .tag{position:absolute;left:0;bottom:0;background:#111;color:#fff;font-size:14px;padding:5px 12px;pointer-events:none}
+.bar{display:flex;flex-wrap:wrap;gap:8px 18px;padding:12px 20px;align-items:center}.bar label{flex:1 1 200px}.bar>.seg{flex:none}
+.side{padding:18px 20px 24px;display:grid;gap:16px;align-content:start}
+#dial{display:block;width:100%;max-width:400px;margin:auto;touch-action:none}#dial text{font-size:12px;fill:var(--mut)}#dial .h{cursor:grab}#dial .h text{font-size:15px;font-weight:800;fill:#fff}#dial .h[data-h=Y] text{fill:#111}#dial .h:focus-visible{outline:none}#dial .h:focus-visible circle{stroke:var(--hot);stroke-width:4}
+.ch{display:grid;grid-template-columns:48px repeat(3,minmax(0,1fr));gap:6px 8px;align-items:center;font-size:14px}.ch input{padding-inline:8px}.ch .k{height:44px;border:2px solid var(--ink);font-weight:800;font-size:18px;padding:0;border-radius:50%;width:44px}.ch .k[aria-pressed=false]{background:none!important;color:var(--mut)!important;border-color:var(--mut);text-decoration:line-through}
+.res{display:grid;grid-template-columns:minmax(0,1fr);gap:0;border-top:1px solid var(--line)}.eye{display:grid;gap:10px;padding:20px;align-content:start}#eye{aspect-ratio:1;max-width:340px}.say{padding:20px;display:grid;gap:14px;align-content:start}.say h2{font-size:clamp(22px,2.4vw,30px)}.warn h2{color:var(--hot)}
+.pr li{display:grid;grid-template-columns:84px 62px 96px minmax(0,1fr);gap:4px 12px;align-items:center;border-top:1px solid var(--line);padding:7px 0;font-variant-numeric:tabular-nums}.pr .d{display:flex;gap:3px}.pr .d i{width:20px;height:20px;border-radius:50%}.pr .t{display:block;height:10px;background:var(--fld);position:relative}.pr .t i{position:absolute;inset:0 auto 0 0;background:var(--ink)}.pr .g2 .t i{background:var(--hot)}.pr small{font-size:13px;color:var(--mut);display:block}.pr .g2 small{color:var(--hot);font-weight:700}
+.big{display:flex;gap:10px 34px;flex-wrap:wrap}.big div{font-size:14px;line-height:1.3}.big b{display:block;font-size:42px;line-height:1.05;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.01em}.big b small{font-size:18px}
+.f2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.f2 .w{grid-column:1/-1}details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700}summary::after{content:'＋';margin-left:10px}details[open]>summary::after{content:'−'}details>div{display:grid;gap:12px;padding-bottom:8px}
+svg text{font-family:inherit;font-size:14px;fill:var(--mut)}svg .kk{fill:var(--ink);font-weight:700}.pic{display:block;width:100%}.wrap{padding:22px 20px;display:grid;gap:12px;border-top:1px solid var(--line);grid-template-columns:minmax(0,1fr)}
+.two .wrap{align-content:start}.two{display:grid;grid-template-columns:minmax(0,1fr)}
+.st button{display:grid;grid-template-columns:118px minmax(0,1fr);width:100%;border:0;border-top:1px solid var(--line);background:none;padding:0;text-align:left;align-items:stretch;min-height:64px}.st button>span{padding:8px 10px 8px 20px;font-weight:700;font-size:16px;line-height:1.25;display:grid;align-content:center}.st small{font-weight:500;font-size:13px;color:var(--mut)}.st canvas{height:88px}.st button{height:89px}.st [aria-pressed=true]>span{background:var(--ink);color:var(--bg)}.st [aria-pressed=true] small{color:inherit}.sc{display:grid;grid-template-columns:repeat(10,1fr);padding-left:118px;font-size:13px;color:var(--mut);text-align:center;padding-block:6px}
+#dcv{aspect-ratio:1.5}.ex li{border-top:1px solid var(--line);padding:18px 20px;display:grid;gap:8px 28px;grid-template-columns:minmax(0,1fr)}.ex canvas{aspect-ratio:420/260;max-width:420px}.ex h3{font-size:21px;font-weight:900}.ex p{max-width:70ch}.ex .done{font-weight:800;color:var(--hot)}.ex .why{border-left:0;font-size:15px;color:var(--mut)}
+.kit{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:24px 34px;padding:24px 20px 30px}.kit div{display:grid;gap:8px;align-content:start;justify-items:start}
+footer{padding:12px 20px 56px;font-size:14px;color:var(--mut);border-top:1px solid var(--line)}footer a{color:inherit}footer li{padding:3px 0;max-width:88ch}footer summary{color:var(--ink)}
+#say{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#111;color:#fff;border:1px solid #fff8;padding:11px 18px;z-index:9;font-size:15px;max-width:92vw;width:max-content}#say:empty{display:none}.vh{position:absolute;opacity:0;width:1px;height:1px}
+@media(min-width:760px){.res{grid-template-columns:320px minmax(0,1fr)}.ex li{grid-template-columns:210px minmax(0,1.2fr) minmax(0,1fr)}.two{grid-template-columns:repeat(2,minmax(0,1fr))}.two>*+*{border-left:1px solid var(--line)}}
+@media(min-width:1060px){.top{grid-template-columns:minmax(0,1fr) 410px}.side{border-left:1px solid var(--line)}}
+@media(max-width:759px){header{height:148px}header canvas{top:84px;height:64px}header div{padding:14px 16px}#loupe,#mcv{height:min(52vh,420px)}#tabs button{font-size:16px}#undo{padding:0 12px;min-width:0}.pr li{grid-template-columns:62px 48px 74px minmax(0,1fr);gap:4px 8px}#task{grid-template-columns:minmax(0,1fr)}.st button{grid-template-columns:96px minmax(0,1fr)}.st button>span{padding-left:12px;font-size:15px}.sc{padding-left:96px}.big b{font-size:34px}}
+</style>
+<style id="gca-mobile">#gca-load{position:fixed;z-index:99999;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));margin:auto;max-width:460px;padding:12px 16px;border-radius:10px;background:#17191c;color:#fff;font:15px/1.6 system-ui,"Noto Sans TC",sans-serif;box-shadow:0 6px 24px #0005;text-align:center}#gca-load button{margin-left:12px;min-height:40px;padding:0 14px;border:0;border-radius:7px;background:#fff;color:#17191c;font:inherit;font-weight:700}@media print{#gca-load{display:none}}
+@media (max-width:820px),(pointer:coarse){
+button.lk,button.lnk,.seg>button,.tg>button,ul.pl button.b,.pick>button{min-height:44px!important}
+button.lk,button.lnk{min-width:40px!important}
+label.chk{min-height:44px!important}
+input[type=range]{min-height:44px!important;touch-action:pan-y}
+td>input[type=checkbox],li>input[type=checkbox],.rw>input[type=checkbox]{width:28px!important;height:28px!important;margin:7px!important;flex:none}
+details>summary{padding-block:10px!important}
+ul.src>li>a,ul.ck>li>a,.chk>a{display:inline-block!important;padding-block:10px!important}
+}
+@media (max-width:820px){.eye>label,.side>label{min-height:44px!important;align-items:center}}</style>
+</head>
+<body>
+<header><canvas id="hd" aria-hidden="true"></canvas><div><h1>圖文系網點與錯網模擬</h1><p>國立臺灣藝術大學 圖文傳播藝術學系</p></div></header>
+<nav><div id="tabs" role="tablist" aria-label="功能"></div><button id="undo" type="button" disabled>復原</button></nav>
+<div id="task" role="status" hidden></div>
+<main id="view"></main>
+<footer><details><summary>計算方法與資料來源</summary><ul>
+<li>每色依線數、角度與網點形狀產生網點，逐點相乘疊印後再縮成螢幕像素，因此畫面上的花紋來自網點本身。墨色為示意色，實際顏色請以打樣為準。</li>
+<li>花紋週期以頻率向量相加求得：f = Σ kᵢ·fᵢ，週期 = 1 ÷ f，強度為各層傅立葉係數相乘。方法取自 <a href="https://lspwww.epfl.ch/publications/moire/aotmitsopl.pdf" target="_blank" rel="noopener">Amidror 與 Hersch（EPFL）</a>。兩色同線數時可簡化為「網點週期 ÷（2 × sin(夾角 ÷ 2)）」。</li>
+<li>可見度等於亮度對比乘上人眼對比敏感度，採半色調研究常用的 Näsänen 模型。4.5 與 9 兩個分級門檻由本工具訂定，用來比較不同設定；計算只看亮度，實際可見度也受紙張、光線與圖像內容影響。</li>
+<li>90° 範圍只容得下三個相隔 30° 的角度，黃版夾在中間、相差 15°。說明見 <a href="https://www.hdm-stuttgart.de/science/science/scienceverzeichnis/468/The_angles_of_AM_screening_FGG_2_2018.pdf" target="_blank" rel="noopener">Dreher，The angles of AM screening</a>。</li>
+<li>網點擴大以「網點邊緣向外推固定微米數」計算實際面積，屬於機械擴大；光學擴大另需以儀器量測。</li>
+<li>掃描模式假設每個像素為正方形取樣孔徑，可見度以螢幕 100% 顯示計算。</li></ul></details></footer>
+<p id="say" role="status"></p>
+<script type="application/octet-stream" id="glyphs"></script>
+<script src="../../lib/pdf-lib-45ad811f.js"></script>
+<script>{
+/* ===== 計算核心：網點、差頻、網點擴大、繪製 ===== */
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v, RAD = Math.PI / 180, IN = 25.4;
+/* 線性 RGB 透過率：把每色墨當成疊在紙上的濾光片，相乘得到疊印色（示意色，非 ICC 色彩管理） */
+const INK = { C: [.01, .32, .68], M: [.62, .035, .2], Y: [1, .84, .03], K: [.02, .02, .02] }, PAPER = [.94, .94, .92], CH = ['C', 'M', 'Y', 'K'];
+const lumOf = t => .2126 * t[0] + .7152 * t[1] + .0722 * t[2];
+
+/* ---------- 網點形狀：由 spot function 排序成門檻磚，任何網點百分比的面積都精確 ---------- */
+const N = 256, tau = 2 * Math.PI;
+const SPOT = {
+  round: ['圓形', (x, y) => -(x * x + y * y)],
+  euclid: ['圓方形', (x, y) => Math.cos(tau * x) + Math.cos(tau * y)],
+  square: ['方形', (x, y) => -(Math.abs(x) + Math.abs(y))],
+  ellipse: ['橢圓鏈形', (x, y) => 1.16 * Math.cos(tau * x) + .84 * Math.cos(tau * y)],
+  line: ['線形', (x, y) => -Math.abs(y)],
+};
+const TL = {};
+function tile(shape) {
+  if (TL[shape]) return TL[shape]; if (shape === 'fm') return TL.fm = { n: 128, t: blueNoise(128) };
+  const f = shape === 'mesh' ? (x, y) => -Math.min(.5 - Math.abs(x), .5 - Math.abs(y)) : SPOT[shape][1], n = N, v = new Float64Array(n * n), id = new Uint32Array(n * n);
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const k = j * n + i; v[k] = f((i + .5) / n - .5, (j + .5) / n - .5) + ((i * 7 + j * 13) % 17) * 1e-9; id[k] = k; }
+  id.sort((a, b) => shape === 'mesh' ? v[a] - v[b] : v[b] - v[a]); const t = new Float32Array(n * n); id.forEach((k, r) => { t[k] = (r + .5) / (n * n); });
+  /* mesh：線徑從格子邊緣往內長，門檻磚的「有墨」代表網線 */
+  if (shape === 'mesh') for (let k = 0; k < t.length; k++) t[k] = 1 - t[k]; return TL[shape] = { n, t };
+}
+/* void-and-cluster 藍雜訊，供調頻（FM）網點使用 */
+function blueNoise(n) {
+  const M = n * n, R = 6, ker = [], e = new Float32Array(M), on = new Uint8Array(M), rank = new Float32Array(M); for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) ker.push([x, y, Math.exp(-(x * x + y * y) / 4.5)]);
+  let sd = 20261224; const rnd = () => (sd = (sd * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff, add = (k, s) => { const X = k % n, Y = (k / n) | 0; for (const [x, y, w] of ker) e[((Y + y + n) % n) * n + (X + x + n) % n] += s * w; on[k] = s > 0 ? 1 : 0; };
+  const pick = (want, hi) => { let b = -1, bv = hi ? -1e9 : 1e9; for (let k = 0; k < M; k++) if (on[k] === want && (hi ? e[k] > bv : e[k] < bv)) { bv = e[k]; b = k; } return b; };
+  const n0 = M >> 4; for (let k = 0; k < n0;) { const p = Math.floor(rnd() * M) % M; if (!on[p]) { add(p, 1); k++; } }
+  for (let g = 0; g < 3000; g++) { const a = pick(1, true); add(a, -1); const b = pick(0, false); add(b, 1); if (a === b) break; }
+  const e0 = e.slice(), on0 = on.slice(); for (let r = n0 - 1; r >= 0; r--) { const a = pick(1, true); rank[a] = r; add(a, -1); } e.set(e0); on.set(on0);
+  for (let r = n0; r < M; r++) { const b = pick(0, false); rank[b] = r; add(b, 1); } for (let k = 0; k < M; k++) rank[k] = (rank[k] + .5) / M; return rank;
+}
+
+/* ---------- 傅立葉係數與差頻 ---------- */
+const FC = new Map();
+function coef(shape, tone, H) { /* 回傳 [h][k] 的振幅，h、k = −H…H */
+  const key = shape + tone.toFixed(4) + '/' + H; if (FC.has(key)) return FC.get(key); const { n, t } = tile(shape), S = 2 * H + 1, re = new Float64Array(S * S), im = new Float64Array(S * S), c = [], s = [];
+  for (let i = 0; i < n; i++) { c.push(Math.cos(tau * (i + .5) / n)); s.push(Math.sin(tau * (i + .5) / n)); }
+  for (let j = 0; j < n; j++) for (let h = -H; h <= H; h++) { let a = 0, b = 0; for (let i = 0; i < n; i++) if (t[j * n + i] < tone) { const q = ((h * (2 * i + 1)) % (2 * n) + 2 * n) % (2 * n), an = Math.PI * q / n; a += COS[q]; b -= SIN[q]; } for (let k = -H; k <= H; k++) { const q = ((k * (2 * j + 1)) % (2 * n) + 2 * n) % (2 * n), C = COS[q], Z = -SIN[q], o = (h + H) * S + k + H; re[o] += a * C - b * Z; im[o] += a * Z + b * C; } }
+  const o = new Float64Array(S * S); for (let i = 0; i < o.length; i++) o[i] = Math.hypot(re[i], im[i]) / (n * n); if (FC.size > 600) FC.clear(); FC.set(key, o); return o;
+}
+const COS = Array.from({ length: 2 * N }, (_, q) => Math.cos(Math.PI * q / N)), SIN = Array.from({ length: 2 * N }, (_, q) => Math.sin(Math.PI * q / N));
+/* 人眼對比敏感度（Näsänen 1984，紙面亮度 100 cd/m²）：f 為週／mm，D 為觀察距離 mm */
+const SEE = (f, D) => 131.6 * 100 ** .3188 * Math.exp(-f * D * RAD / (.525 * Math.log(100) + 3.91));
+/* 一層：{id,shape,tone,f(線/mm),ang,d(亮度吸收 0–1),H} → 諧波清單 */
+function harm(L) { const H = L.H || 2, C = coef(L.shape, L.tone, H), S = 2 * H + 1, c = Math.cos(L.ang * RAD), s = Math.sin(L.ang * RAD), m = 1 - L.d * L.tone, o = []; for (let h = -H; h <= H; h++) for (let k = -H; k <= H; k++) if (h || k) { const a = L.d * C[(h + H) * S + k + H] / m; if (a > 1e-4) o.push([(h * c - k * s) * L.f, (h * s + k * c) * L.f, a, h, k]); } return o; }
+/* 兩層或三層的差頻：f = Σ kᵢ·fᵢ，振幅為各層係數相乘。低於門檻的高頻成分就是玫瑰斑 */
+function beat(Ls, D) {
+  const Hs = Ls.map(harm), fm = Math.min(...Ls.map(l => l.f)); let b = null, all = [];
+  const put = (x, y, a, hs) => { const f = Math.hypot(x, y); if (f > fm * .62 || f < .002) return; const m = 2 * a, idx = m * SEE(f, D); if (!b || idx > b.idx) b = { f, P: 1 / Math.max(f, 1e-9), m, idx, x, y, hs }; all.push(idx); };
+  if (Ls.length === 2) { for (const p of Hs[0]) for (const q of Hs[1]) if (p[2] * q[2] > 5e-5) put(p[0] + q[0], p[1] + q[1], p[2] * q[2], [p, q]); }
+  else { const low = h => h.filter(q => Math.abs(q[3]) + Math.abs(q[4]) < 3), T = Hs.map(low); for (const p of T[0]) for (const q of T[1]) for (const r of T[2]) { const a = p[2] * q[2] * r[2]; if (a > 5e-5) put(p[0] + q[0] + r[0], p[1] + q[1] + r[1], a, [p, q, r]); } }
+  return b;
+}
+const GR = i => i < 4.5 ? 0 : i < 9 ? 1 : 2, GN = ['看不出', '隱約可見', '明顯'];
+
+/* ---------- 網點擴大：把網點邊緣向外推 e µm 後的實際面積 ---------- */
+function dist2(on, n) { /* 週期性歐氏距離平方 */
+  const INF = 1e9, g = new Float64Array(n * n), L = n * 3, v = new Int32Array(L), z = new Float64Array(L + 1), f = new Float64Array(L);
+  const one = (get, set) => { for (let i = 0; i < L; i++) f[i] = get(i % n); let k = 0; v[0] = 0; z[0] = -INF; z[1] = INF; for (let q = 1; q < L; q++) { let s; do { const p = v[k]; s = (f[q] + q * q - f[p] - p * p) / (2 * q - 2 * p); } while (s <= z[k] && --k > -1); k++; v[k] = q; z[k] = k ? s : -INF; z[k + 1] = INF; } k = 0; for (let q = n; q < 2 * n; q++) { while (z[k + 1] < q) k++; set(q - n, (q - v[k]) ** 2 + f[v[k]]); } };
+  for (let x = 0; x < n; x++) one(y => on[y * n + x] ? 0 : 1e7, (y, d) => { g[y * n + x] = d; }); const o = new Float64Array(n * n); for (let y = 0; y < n; y++) one(x => g[y * n + x], (x, d) => { o[y * n + x] = d; }); return o;
+}
+const TV = [0, .02, .05, .1, .15, .2, .25, .3, .35, .4, .45, .5, .55, .6, .65, .7, .75, .8, .85, .9, .95, 1], GC2 = new Map();
+function gainCurve(shape, pitch, e) { /* pitch、e 同單位；FM 的 pitch 為單一網點邊長 */
+  const key = shape + (e / pitch).toFixed(4); if (!e) return TV; if (GC2.has(key)) return GC2.get(key); const { n, t } = tile(shape), fm = shape === 'fm', m = 128, th = new Float32Array(m * m), r = fm ? e / pitch * 4 : e / pitch * m;
+  for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) th[j * m + i] = fm ? t[(j >> 2) * n + (i >> 2)] : t[(j * 2) * n + i * 2]; if (fm) { const s = [...th].sort((a, b) => a - b), at = new Map(); s.forEach((v, i) => { if (!at.has(v)) at.set(v, i); }); for (let k = 0; k < th.length; k++) th[k] = (at.get(th[k]) + 8) / (m * m); }
+  const o = TV.map(a => { if (a <= 0 || a >= 1) return a; const on = new Uint8Array(m * m); let c = 0; for (let k = 0; k < on.length; k++) if (th[k] < a) { on[k] = 1; c++; } if (!c) return a; const d = dist2(on, m); let s = 0; for (let k = 0; k < d.length; k++) s += on[k] ? 1 : clamp(r - Math.sqrt(d[k]) + 1, 0, 1); return clamp(a + (s - c) / (m * m), 0, 1); });
+  if (GC2.size > 300) GC2.clear(); GC2.set(key, o); return o;
+}
+const onCurve = (c, a) => { a = clamp(a, 0, 1); let i = 1; while (i < TV.length - 1 && TV[i] < a) i++; const k = (a - TV[i - 1]) / (TV[i] - TV[i - 1]); return c[i - 1] + (c[i] - c[i - 1]) * k; };
+/* 相鄰網點開始相連的百分比（橫向、縱向） */
+const JN = {}; function joins(shape) {
+  if (shape === 'round') return [Math.PI / 4, Math.PI / 4]; if (JN[shape]) return JN[shape]; const m = 64, { n, t } = tile(shape), s = n / m, T = (x, y) => t[(((y % m + m) % m) * s + (s >> 1)) * n + ((x % m + m) % m) * s + (s >> 1)];
+  const reach = (a, ax) => { const W = 2 * m, seen = new Uint8Array(W * W), st = [[m / 2, m / 2]]; seen[m / 2 * W + m / 2] = 1; while (st.length) { const [x, y] = st.pop(); if ((ax ? y : x) === m + m / 2 && (ax ? x : y) === m / 2) return true; for (const [p, q] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + p, Y = y + q; if (X < 0 || Y < 0 || X >= W || Y >= W || seen[Y * W + X] || T(X, Y) >= a) continue; seen[Y * W + X] = 1; st.push([X, Y]); } } return false; };
+  return JN[shape] = [0, 1].map(ax => { let a = 0, b = 1; for (let i = 0; i < 11; i++) { const c = (a + b) / 2; reach(c, ax) ? b = c : a = c; } return b; });
+}
+
+/* ---------- 繪製 ----------
+   layers：{shape,tone,f,ang,dx,dy(mm),T,map,half}；以 ss×ss 子取樣，先在子像素相乘疊印再平均，避免螢幕格點造成的假花紋 */
+function renderLin(W, H, fov, layers, ss, cx = 0, cy = 0) {
+  const out = new Float32Array(W * H * 3), w = W * ss, st = fov / w, R = new Float32Array(w), G = new Float32Array(w), B = new Float32Array(w), q = 1 / (ss * ss);
+  const Ls = layers.filter(l => l.map || l.tone > 0).map(l => { const { n, t } = tile(l.shape), f = l.shape === 'fm' ? l.f / n : l.f, g = 1 / Math.max(.004, st * f * 2.2), lut = l.map ? null : new Float32Array(n * n), c = Math.cos(l.ang * RAD), s = Math.sin(l.ang * RAD), a = l.tone >= 1 ? 2 : l.tone; if (lut) for (let k = 0; k < t.length; k++) lut[k] = clamp((a - t[k]) * g + .5, 0, 1); return { l, n, t, f, g, lut, c, s, A: 1 - l.T[0], B: 1 - l.T[1], C: 1 - l.T[2] }; });
+  for (let y = 0; y < H; y++) {
+    for (let j = 0; j < ss; j++) {
+      R.fill(1); G.fill(1); B.fill(1); const Y = ((y * ss + j + .5) - H * ss / 2) * st + cy, X0 = (.5 - w / 2) * st + cx;
+      for (const o of Ls) {
+        const { l, n, t, g, lut, A } = o, m = n - 1, dx = X0 - (l.dx || 0), dy = Y - (l.dy || 0), hf = l.half ? 0 : .5; let u = ((dx * o.c - dy * o.s) * o.f + 4096 + hf) * n, v = ((dx * o.s + dy * o.c) * o.f + 4096 + hf) * n; const du = st * o.c * o.f * n, dv = st * o.s * o.f * n, b2 = o.B, c2 = o.C;
+        if (lut) for (let x = 0; x < w; x++) { const c = lut[((v | 0) & m) * n + ((u | 0) & m)]; if (c) { R[x] *= 1 - c * A; G[x] *= 1 - c * b2; B[x] *= 1 - c * c2; } u += du; v += dv; }
+        else { const row = y * W, mp = l.map; for (let x = 0; x < w; x++) { const a = mp[row + (x / ss | 0)]; if (a > .002) { let c = a > .998 ? 1 : (a - t[((v | 0) & m) * n + ((u | 0) & m)]) * g + .5; if (c > 0) { if (c > 1) c = 1; R[x] *= 1 - c * A; G[x] *= 1 - c * b2; B[x] *= 1 - c * c2; } } u += du; v += dv; } }
+      }
+      let p = y * W * 3; for (let x = 0; x < w;) { let r = 0, gg = 0, b = 0; for (let i = 0; i < ss; i++, x++) { r += R[x]; gg += G[x]; b += B[x]; } out[p++] += r * q; out[p++] += gg * q; out[p++] += b * q; }
+    }
+  } return out;
+}
+function blur(a, W, H, sg) { if (sg < .25) return a; const r = Math.ceil(sg * 3), k = []; let s = 0; for (let i = -r; i <= r; i++) { const v = Math.exp(-i * i / (2 * sg * sg)); k.push(v); s += v; } const t = new Float32Array(a.length), o = new Float32Array(a.length), go = (A, B, n, m, sn, sm) => { for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) { let v = 0, ws = 0; for (let q = -r; q <= r; q++) { const x = i + q; if (x < 0 || x >= n) continue; v += A[(j * sm + x * sn) * 3 + c] * k[q + r]; ws += k[q + r]; } B[(j * sm + i * sn) * 3 + c] = v / ws; } }; go(a, t, W, H, 1, W); go(t, o, H, W, W, 1); return o; }
+const meanOf = a => { const m = [0, 0, 0]; for (let i = 0; i < a.length; i += 3) { m[0] += a[i]; m[1] += a[i + 1]; m[2] += a[i + 2]; } return m.map(v => v * 3 / a.length); };
+const GAM = new Uint8ClampedArray(4097); for (let i = 0; i <= 4096; i++) { const v = i / 4096; GAM[i] = Math.round(255 * (v <= .0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - .055)); }
+/* boost：把平均值附近的差異放大，方便投影教學 */
+function toImg(a, W, H, boost = 1, mean) { const d = new Uint8ClampedArray(W * H * 4), m = boost > 1 ? mean || meanOf(a) : [0, 0, 0]; for (let i = 0, j = 0; i < a.length; i += 3, j += 4) { for (let c = 0; c < 3; c++) d[j + c] = GAM[clamp((m[c] + (a[i + c] - m[c]) * boost) * PAPER[c], 0, 1) * 4096 | 0]; d[j + 3] = 255; } return new ImageData(d, W, H); }
+const cssOf = t => `rgb(${t.map((v, c) => GAM[clamp(v * PAPER[c], 0, 1) * 4096 | 0]).join()})`;
+const labLin = m => { const [r, g, b] = m.map((v, c) => v * PAPER[c]), F = v => v > .008856 ? Math.cbrt(v) : 7.787 * v + 16 / 116, x = F((.4124 * r + .3576 * g + .1805 * b) / .9505), y = F(.2126 * r + .7152 * g + .0722 * b), z = F((.0193 * r + .1192 * g + .9505 * b) / 1.089); return [116 * y - 16, 500 * (x - y), 200 * (y - z)]; };
+function de00(p, q) { const [L1, a1, b1] = p, [L2, a2, b2] = q, cb = (Math.hypot(a1, b1) + Math.hypot(a2, b2)) / 2, G = .5 * (1 - Math.sqrt(cb ** 7 / (cb ** 7 + 25 ** 7))), A = a1 * (1 + G), Z = a2 * (1 + G), C1 = Math.hypot(A, b1), C2 = Math.hypot(Z, b2), h = (b, a) => a || b ? (Math.atan2(b, a) / RAD + 360) % 360 : 0, h1 = h(b1, A), h2 = h(b2, Z); let dh = C1 * C2 ? h2 - h1 : 0; if (dh > 180) dh -= 360; if (dh < -180) dh += 360; const dH = 2 * Math.sqrt(C1 * C2) * Math.sin(dh * RAD / 2), L = (L1 + L2) / 2, C = (C1 + C2) / 2; let hm = h1 + h2; if (C1 * C2) hm = Math.abs(h1 - h2) > 180 ? (hm + (hm < 360 ? 360 : -360)) / 2 : hm / 2; const T = 1 - .17 * Math.cos((hm - 30) * RAD) + .24 * Math.cos(2 * hm * RAD) + .32 * Math.cos((3 * hm + 6) * RAD) - .2 * Math.cos((4 * hm - 63) * RAD), SL = 1 + .015 * (L - 50) ** 2 / Math.sqrt(20 + (L - 50) ** 2), SC = 1 + .045 * C, SH = 1 + .015 * C * T, RT = -2 * Math.sqrt(C ** 7 / (C ** 7 + 25 ** 7)) * Math.sin(60 * Math.exp(-(((hm - 275) / 25) ** 2)) * RAD), x = (L2 - L1) / SL, y = (C2 - C1) / SC, z = dH / SH; return Math.sqrt(Math.max(0, x * x + y * y + z * z + RT * y * z)); }
+/* ---------- 掃描：dots → 掃描像素 ---------- */
+function scan(n, m, ppi, L, desc) { const k = 6, W = n * k, H = m * k; let a = renderLin(W, H, n * IN / ppi, [L], 2); if (desc) a = blur(a, W, H, .55 / L.f / (IN / ppi) * k); const o = new Float32Array(n * m * 3); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) for (let c = 0; c < 3; c++) o[((y / k | 0) * n + (x / k | 0)) * 3 + c] += a[(y * W + x) * 3 + c] / (k * k); return o; }
+/* 可見度以 96 ppi 螢幕、100% 顯示、50 cm 觀看計算。
+   掃描的混疊：網點諧波與取樣頻率的差頻，含像素孔徑與去網的衰減 */
+function alias(L, ppi, desc) { const fs = ppi / IN, sn = v => v ? Math.sin(Math.PI * v) / (Math.PI * v) : 1; let b = null; for (const h of harm({ ...L, H: 4 })) { const kx = Math.round(h[0] / fs), ky = Math.round(h[1] / fs), f0 = Math.hypot(h[0], h[1]); if (!kx && !ky) continue; const x = h[0] - kx * fs, y = h[1] - ky * fs, f = Math.hypot(x, y); if (f > Math.min(L.f * .62, fs * .4)) continue; let a = h[2] * Math.abs(sn(h[0] / fs) * sn(h[1] / fs)); if (desc) a *= Math.exp(-2 * (Math.PI * .55 / L.f * f0) ** 2); const m = 2 * a, idx = m * SEE(f * 96 / ppi, 500); if (!b || idx > b.idx) b = { f, P: 1 / Math.max(f, 1e-9), m, idx, x, y, hs: [h, [-kx * fs, -ky * fs]] }; } return b; }
+
+/* ===== 輸出：網點 PDF、學習單。字形內嵌（Type 3），免裝字型且可搜尋、複製 ===== */
+const MM = 72 / 25.4, F3 = v => String(+(+v).toFixed(3)), esc = v => String(v ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+let FONT = null; const GC = new Map();
+/* 內嵌字形補上數學符號 */
+const EXTRA = { 'µ': [146, 'm20,-48l0,174l20,0l0,-78q0,-17 8,-8q8,-8 15,0q16,0 9,9q8,10 0,18l0,74l21,0l0,-97q0,-7 2,-3q2,-3 4,0q1,0 2,0q2,1 3,1l0,-16q-5,-3 -4,-1q-4,-1 -4,0q-8,0 -4,4q-5,5 -2,8q-5,-8 -8,-5q-9,-4 -11,0q-11,0 -8,4q-8,5 -5,8l0,-62z'], '²': [92, 'm30,88l48,0l0,-13l-67,0l0,12q3,4 7,6q39,34 0,11q0,7 -6,5q-6,4 -9,0q-6,0 -7,-2q-7,-1 -8,-4l0,13q9,4 7,1q8,2 6,0q17,0 9,-8q10,-7 0,-12q0,-16 -37,-32q-6,-5 -4,-3z'], '³': [92, 'm59,126q10,-2 6,-6q6,-6 0,-10q0,-14 -11,-7q-11,-8 -20,0q-6,0 -7,2q-7,1 -8,2l0,14q6,-4 7,-1q6,-1 8,0q12,0 7,4q6,4 0,8q0,9 -6,4q-6,4 -12,0l-10,0l0,12l11,0q10,0 6,4q5,3 0,7q0,7 -5,3q-6,3 -11,0q-4,0 -6,-1q-6,-1 -9,-2l0,13q8,2 8,1q7,1 6,0q16,0 10,-7q9,-7 0,-11q0,-7 -5,-6q-5,-5 -9,-2z'], '÷': [193, 'm83,127l27,0l0,-27l-27,0zm0,-56l27,0l0,-27l-27,0zm-59,65l144,0l0,-19l-144,0z'], 'Δ': [160, 'm10,0l62,184l16,0l62,-184zm-112,20l84,0l-42,130z'], '≤': [142, 'm126,176l0,-22l-88,-38l88,-38l0,-22l-110,50l0,20zm0,-84l110,0l0,-20l-110,0z'], '−': [142, 'm16,102l110,0l0,-21l-110,0z'], '≥': [142, 'm16,176l110,-50l0,-20l-110,-50l0,22l88,38l-88,38zm0,-112l110,0l0,-20l-110,0z'], '✓': [220, 'm30,92l18,18l44,-46l96,108l18,-16l-112,-130z'] };
+const glyphs = s => [...String(s)].map(c => /\s/.test(c) ? [c === '\u3000' ? 250 : 56, ''] : (FONT && (FONT[c] || (c === '？' && FONT['?'] ? [250, FONT['?'][1]] : FONT['□']))) || [140, '']), textW = (s, z) => glyphs(s).reduce((a, g) => a + g[0], 0) * z / 250;
+function parseGlyph(d) {
+  if (GC.has(d)) return GC.get(d); const out = []; let x = 0, y = 0;
+  for (const m of d.matchAll(/([mlqcz])([^mlqcz]*)/g)) {
+    const v = m[2] ? m[2].trim().split(/[ ,]+/).map(Number) : [], q = [], a = x, b = y; for (let i = 0; i < v.length; i += 2) { x += v[i]; y += v[i + 1]; q.push(x, y); }
+    if (m[1] === 'z') out.push(['Z']); else if (m[1] === 'q') out.push(['C', a + (q[0] - a) * 2 / 3, b + (q[1] - b) * 2 / 3, q[2] + (q[0] - q[2]) * 2 / 3, q[3] + (q[1] - q[3]) * 2 / 3, q[2], q[3]]); else out.push([m[1].toUpperCase(), ...q]);
+  } GC.set(d, out); return out;
+}
+const ZH_INK = { k: '0 0 0 1', g: '0 0 0 0.6', w: '0 0 0 0', m: '0 1 0 0', l: '0 0 0 0.22' };
+async function sheetDoc(title, PW, PH) {
+  const { PDFDocument, PDFName } = PDFLib, doc = await PDFDocument.create(), cx = doc.context, N = s => PDFName.of(s); doc.setTitle(title); doc.setCreator('圖文系網點與錯網模擬');
+  const code = new Map(), pages = []; let ops = []; const n = (...v) => v.map(a => F3(a * MM)).join(' '), codeOf = c => { if (!code.has(c)) code.set(c, code.size); const i = code.get(c); return [Math.floor(i / 220), i % 220 + 32]; };
+  const D = {
+    y: 0, PW, PH, cx, raw(s) { ops.push(s); }, res: {}, n, T(s, x, z, a = 0, c = 'k', yy = D.y) { s = String(s ?? ''); if (!s) return; const x0 = x - textW(s, z) * a; let o = '', f = -1; for (const ch of s) { const [k, q] = codeOf(ch); if (k !== f) { o += `${f < 0 ? '' : '> Tj '}/T${k} ${F3(z * MM)} Tf <`; f = k; } o += q.toString(16).padStart(2, '0'); } ops.push(`${ZH_INK[c]} k BT ${n(x0, yy)} Td ${o}> Tj ET`); },
+    fit(s, x, z, w, a = 0, c = 'k', yy = D.y) { s = String(s ?? ''); let q = z; while (q > z * .68 && textW(s, q) > w) q -= .1; if (textW(s, q) > w) { while (s && textW(s + '…', q) > w) s = [...s].slice(0, -1).join(''); s += '…'; } D.T(s, x, q, a, c, yy); },
+    wrap(s, z, w) { const o = []; for (const l of String(s).split('\n')) { let b = ''; for (const c of l) { if (textW(b + c, z) > w && b && !'，。、；：）」'.includes(c)) { o.push(b); b = ''; } b += c; } o.push(b); } return o; },
+    line(x, y, X, Y, w = .2, c = 'k') { ops.push(`${ZH_INK[c]} K ${F3(w * MM)} w ${n(x, y)} m ${n(X, Y)} l S`); }, box(x, y, w, h, t = .2) { ops.push(`0 0 0 1 K ${F3(t * MM)} w ${n(x, y, w, h)} re S`); }, rect(x, y, w, h, c) { ops.push(`${c} k ${n(x, y, w, h)} re f`); },
+    lab(v, x, y, w, h) { ops.push(`/CL cs ${v.map(F3).join(' ')} sc ${n(x, y, w, h)} re f`); }, poly(P, w, k, dash) { ops.push(`q ${k} K ${F3(w * MM)} w 1 j ${dash ? '[4 3] 0 d ' : ''}${P.map((p, i) => n(...p) + (i ? ' l' : ' m')).join(' ')} S Q`); }, fill(P, k) { ops.push(`${k} k ${P.map((p, i) => n(...p) + (i ? ' l' : ' m')).join(' ')} h f`); },
+    flush() { pages.push(ops); ops = []; }, get np() { return pages.length; },
+    async save(foot) {
+      for (const c of '0123456789 /') codeOf(c); const tail = pages.map((_, i) => { ops = []; D.T(foot, 12, 2.9, 0, 'g', 7); D.T(`${i + 1} / ${pages.length}`, PW - 12, 2.9, 1, 'g', 7); return ops; });
+      const all = [...code.keys()], F = {}, h2 = v => v.toString(16).padStart(2, '0'), u16 = c => [...Array(c.length).keys()].map(i => c.charCodeAt(i).toString(16).padStart(4, '0')).join('');
+      for (let f = 0; f * 220 < all.length; f++) {
+        const set = all.slice(f * 220, f * 220 + 220), pr = {}, wid = []; set.forEach((c, i) => { const g = glyphs(c)[0], d = parseGlyph(g[1]).map(o => o[0] === 'Z' ? 'h' : o.slice(1).map(v => +v.toFixed(2)).join(' ') + ' ' + { M: 'm', L: 'l', C: 'c' }[o[0]]).join(' '); wid.push(g[0]); pr['g' + i] = cx.register(cx.flateStream(`${g[0]} 0 -60 -80 320 260 d1 ${d}${d ? ' f' : ''}`)); });
+        const cm = `/CIDInit /ProcSet findresource begin 12 dict begin begincmap /CMapName /U def /CMapType 2 def 1 begincodespacerange <00> <FF> endcodespacerange\n` + Array.from({ length: Math.ceil(set.length / 100) }, (_, k) => { const p = set.slice(k * 100, k * 100 + 100); return `${p.length} beginbfchar\n${p.map((c, i) => `<${h2(k * 100 + i + 32)}> <${u16(c)}>`).join('\n')}\nendbfchar\n`; }).join('') + 'endcmap CMapName currentdict /CMap defineresource pop end end';
+        F['T' + f] = cx.register(cx.obj({ Type: 'Font', Subtype: 'Type3', FontBBox: [-60, -80, 320, 260], FontMatrix: [.004, 0, 0, .004, 0, 0], CharProcs: pr, Encoding: { Type: 'Encoding', Differences: [32, ...set.map((_, i) => N('g' + i))] }, FirstChar: 32, LastChar: 31 + set.length, Widths: wid, Resources: {}, ToUnicode: cx.register(cx.flateStream(cm)) }));
+      }
+      pages.forEach((o, i) => { const p = doc.addPage([PW * MM, PH * MM]); p.node.set(N('Resources'), cx.obj({ Font: F, XObject: D.res, ExtGState: { MU: { BM: 'Multiply' } }, ColorSpace: { CL: ['Lab', { WhitePoint: [.9642, 1, .8249], Range: [-128, 127, -128, 127] }] } })); p.node.set(N('Group'), cx.obj({ S: 'Transparency', CS: 'DeviceCMYK' })); p.node.set(N('Contents'), cx.register(cx.flateStream([...o, ...tail[i]].join('\n')))); }); return doc.save();
+    },
+  }; return D;
+}
+
+const Z2 = v => String(v).padStart(2, '0'), ymd = d => `${d.getFullYear()}-${Z2(d.getMonth() + 1)}-${Z2(d.getDate())}`;
+const csvOf = rows => '\ufeff' + rows.map(r => r.map(v => { v = String(v ?? ''); if (/^[=+@\t]/.test(v) || /^-(?!\d)/.test(v)) v = "'" + v; return /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; }).join(',')).join('\r\n');
+const n1 = (v, d = 1) => Number.isFinite(v) ? v.toFixed(d).replace('-', '−') : '—';
+
+
+/* ---------- 網點輪廓：門檻磚的等值線（marching squares），輸出為向量路徑 ---------- */
+const rdp = (p, e = .0035) => { let m = 0, k = 0; const [a, b] = [p[0], p[p.length - 1]], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1e-9; for (let i = 1; i < p.length - 1; i++) { const d = Math.abs((b[0] - a[0]) * (a[1] - p[i][1]) - (a[0] - p[i][0]) * (b[1] - a[1])) / l; if (d > m) { m = d; k = i; } } return m > e ? [...rdp(p.slice(0, k + 1), e), ...rdp(p.slice(k), e).slice(1)] : [a, b]; };
+function outline(shape, tone) {
+  const { n, t } = tile(shape), m = 32, pad = 1, S = m + 2 * pad + 3, at = (x, y) => { x = (x / m) * n - .5; y = (y / m) * n - .5; const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, q = (a, b) => t[(((b % n) + n) % n) * n + ((a % n) + n) % n]; return (q(i, j) * (1 - u) + q(i + 1, j) * u) * (1 - v) + (q(i, j + 1) * (1 - u) + q(i + 1, j + 1) * u) * v; };
+  const V = Array.from({ length: S * S }, (_, k) => { const x = k % S - 1 - pad, y = (k / S | 0) - 1 - pad; return x < -pad || y < -pad || x > m + pad || y > m + pad ? -9 : tone - at(x, y); }), P = (i, j) => [i - 1 - pad, j - 1 - pad], seg = new Map(), mid = (a, b, va, vb) => { let k = va / (va - vb); if (va < -8) k = 1; if (vb < -8) k = 0; return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]; };
+  for (let j = 0; j < S - 1; j++) for (let i = 0; i < S - 1; i++) {
+    const c = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]], v = c.map(([a, b]) => V[b * S + a]), k = v.reduce((s, x, b) => s | (x > 0) << b, 0); if (!k || k === 15) continue; const E = [0, 1, 2, 3].map(e => { const f = (e + 1) % 4, [a, b] = c[e], [p, q] = c[f], id = e % 2 ? `v${Math.max(a, p)},${Math.min(b, q)}` : `h${Math.min(a, p)},${Math.max(b, q)}`; return { id, p: () => mid(P(a, b), P(p, q), v[e], v[f]) }; }), go = (a, b) => seg.set(E[a].id, { p: E[a].p(), to: E[b].id });
+    const pairs = { 1: [[0, 3]], 2: [[1, 0]], 3: [[1, 3]], 4: [[2, 1]], 5: v.reduce((a, b) => a + b) > 0 ? [[0, 1], [2, 3]] : [[0, 3], [2, 1]], 6: [[2, 0]], 7: [[2, 3]], 8: [[3, 2]], 9: [[0, 2]], 10: v.reduce((a, b) => a + b) > 0 ? [[3, 0], [1, 2]] : [[1, 0], [3, 2]], 11: [[1, 2]], 12: [[3, 1]], 13: [[0, 1]], 14: [[3, 0]] }[k]; pairs.forEach(q => go(...q));
+  }
+  const L = []; while (seg.size) { let [id, s] = seg.entries().next().value; const p = []; while (s) { p.push([s.p[0] / m, s.p[1] / m]); seg.delete(id); id = s.to; s = seg.get(id); } if (p.length > 2) { const h = p.length >> 1, q = [...rdp(p.slice(0, h + 1)), ...rdp([...p.slice(h), p[0]]).slice(1, -1)]; if (q.length > 2) L.push(q); } } return L;
+}
+/* 網點版：dot → 16×16 區塊 → 旋轉後鋪滿，再用外框裁切。單位 mm */
+let XN = 0; function screenPlate(D, L) {
+  const { cx } = D, nm = `S${++XN}`, fm = L.shape === 'fm', p = fm ? 128 / L.f : 1 / L.f, F = v => String(+v.toFixed(4)); let body = '', whole = false;
+  if (L.tone >= 1) return null; if (L.tone <= 0) return '';
+  if (fm) { const { n, t } = tile('fm'), d = 1 / n; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) if (t[j * n + i] < L.tone) { let w = 1; while (i + w < n && t[j * n + i + w] < L.tone) w++; body += `${F(i * d)} ${F(1 - (j + 1) * d)} ${F(w * d)} ${F(d)} re `; i += w; } body += 'f'; }
+  else if (L.shape === 'mesh') { const w = 1 - Math.sqrt(1 - L.tone); body = `0 0 1 ${F(w)} re 0 ${F(w)} ${F(w)} ${F(1 - w)} re f`; }
+  else if (L.shape === 'line') body = `-.002 ${F(.5 - L.tone / 2)} 1.004 ${F(L.tone)} re f`;
+  else { const O = outline(L.shape, L.tone); body = ''; for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) body += O.map(q => q.map((v, k) => `${+(v[0] + i).toFixed(3)} ${+(1 - v[1] + j).toFixed(3)} ${k ? 'l' : 'm'}`).join(' ') + ' h ').join(''); body += 'f*'; whole = true; }
+  const form = (s, b, r) => cx.register(cx.flateStream(s, { Type: 'XObject', Subtype: 'Form', BBox: b, Resources: r || {} })), one = form(body, whole ? [-.05, -.05, 16.05, 16.05] : [-.05, -.05, 1.05, 1.05]), grid = n => Array.from({ length: n * n }, (_, k) => `q 1 0 0 1 ${k % n} ${k / n | 0} cm /D Do Q`).join(' '), k = fm ? 1 : 16;
+  D.res[nm] = fm || whole ? one : form(grid(16), [-.05, -.05, 16.05, 16.05], { XObject: { D: one } });
+  const at = (X, Y, R) => { const c = Math.cos(L.ang * RAD), s = Math.sin(L.ang * RAD), u = p * k, m = Math.ceil(R * 1.4143 / u) + 1; let o = `${F(c * MM)} ${F(s * MM)} ${F(-s * MM)} ${F(c * MM)} ${F(X * MM)} ${F(Y * MM)} cm ${F(p)} 0 0 ${F(p)} 0 0 cm 1 0 0 1 ${L.half ? '0 0' : '-.5 -.5'} cm`; for (let j = -m; j < m; j++) for (let i = -m; i < m; i++) if (Math.hypot(i + .5, j + .5) * u < R * 1.4143 + u) o += ` q 1 0 0 1 ${i * k} ${j * k} cm /${nm} Do Q`; return o; }; at.nm = nm; return at;
+}
+const COL = { C: '1 0 0 0', M: '0 1 0 0', Y: '0 0 1 0', K: '0 0 0 1' }, CN = { C: '青', M: '洋紅', Y: '黃', K: '黑' };
+const circle = (n, X, Y, r) => { const k = .5523 * r; return `${n(X + r, Y)} m ${n(X + r, Y + k, X + k, Y + r, X, Y + r)} c ${n(X - k, Y + r, X - r, Y + k, X - r, Y)} c ${n(X - r, Y - k, X - k, Y - r, X, Y - r)} c ${n(X + k, Y - r, X + r, Y - k, X + r, Y)} c`; };
+/* 每版先收成一個群組，再整組以色彩增值疊印，開檔與輸出都比較快 */
+const put = (D, pl, col, X, Y, R, sq) => { if (pl === '') return; const cl = sq ? `${D.n(X - R, Y - R, 2 * R, 2 * R)} re` : circle(D.n, X, Y, R), g = `G${++XN}`; D.res[g] = D.cx.register(D.cx.flateStream(pl === null ? `${col} k ${cl} f` : `${cl} W n ${col} k ${pl(X, Y, R)}`, { Type: 'XObject', Subtype: 'Form', BBox: [(X - R) * MM, (Y - R) * MM, (X + R) * MM, (Y + R) * MM], Group: { S: 'Transparency', CS: 'DeviceCMYK' }, Resources: pl ? { XObject: { [pl.nm]: D.res[pl.nm] } } : {} })); D.raw(`q /MU gs /${g} Do Q`); };
+/* ls：[{k,shape,tone,f,ang,half}] */
+async function platePDF(ls, info) {
+  const D = await sheetDoc('四色網點樣張', 210, 297), P = ls.map(l => ({ l, pl: screenPlate(D, l), big: screenPlate(D, { ...l, f: l.f / 10 }) })), sm = 14, fm = ls[0].shape === 'fm', R = fm ? 9 : Math.min(14, 14 * 175 / IN / Math.max(...ls.map(l => l.f))); D.T('四色網點樣張', 15, 8, 0, 'k', 277); D.T(info, 15, 3.6, 0, 'g', 269);
+  for (const q of P) put(D, q.big, COL[q.l.k], 70, 204, 55, true); D.T('放大 10 倍，四色疊印', 15, 3.4, 0, 'k', 143); P.forEach((q, i) => { const y = 245 - i * 27.33; put(D, q.big, COL[q.l.k], 146, y, sm - .9, true); D.T(`${CN[q.l.k]}版`, 163, 4.4, 0, 'k', y + 3); D.T(q.l.shape === 'fm' ? '調頻' : `${+q.l.ang.toFixed(2)}°`, 163, 4.4, 0, 'g', y - 4); });
+  for (const q of P) put(D, q.pl, COL[q.l.k], 15 + R, 134 - R, R, true); P.forEach((q, i) => put(D, q.pl, COL[q.l.k], 72 + i * 34, 134 - R, R * .62, true)); D.T(`實際尺寸，請用放大鏡觀察。左為四色疊印 ${+(2 * R).toFixed(0)} mm，右為各版`, 15, 3.4, 0, 'k', 128 - 2 * R);
+  const T = [['版別', 15], ['角度', 50], ['線數', 78], ['網點（含擴大）', 108], ['形狀', 150]]; T.forEach(([t, x]) => D.T(t, x, 3.4, 0, 'g', 84)); D.line(15, 81.5, 195, 81.5, .4); ls.forEach((l, i) => { const y = 74 - i * 9; D.rect(15, y - 1, 5, 5, COL[l.k]); [`${CN[l.k]} ${l.k}`, l.shape === 'fm' ? '—' : `${+l.ang.toFixed(2)}°`, l.shape === 'fm' ? `${Math.round(1000 / l.f)} µm 點` : `${+(l.f * IN).toFixed(1)} lpi`, `${(l.tone * 100).toFixed(1)}%`, l.shape === 'fm' ? '調頻' : SPOT[l.shape][0]].forEach((t, k) => D.T(t, T[k][1] + (k ? 0 : 8), 4, 0, 'k', y)); D.line(15, y - 3.5, 195, y - 3.5, .1, 'l'); });
+  D.wrap('網點為 CMYK 向量圖形，請以 100% 尺寸、2400 dpi 以上的 CTP 或數位印刷機輸出，並關閉 RIP 的加網。一般辦公室印表機會再加一次自己的網點，請改用「轉盤教具」的粗線數版本。', 3.4, 180).forEach((t, i) => D.T(t, 15, 3.4, 0, 'g', 30 - i * 5.4)); D.flush(); return D.save('圖文系網點與錯網模擬');
+}
+/* 轉盤教具：底盤量角環＋每色一張圓盤，全部以 0° 製作，轉動圓盤即改變網角 */
+async function wheelPDF(ls, lpi) {
+  const D = await sheetDoc('錯網轉盤教具', 210, 297), X = 105, Y = 158, R = 74, mark = (s, x, y) => D.T(s, x, 3.4, .5, 'k', y);
+  D.T('錯網轉盤教具：底盤', 15, 8, 0, 'k', 277); D.T('這一張印在白紙上，其餘圓盤印在透明片上', 15, 3.8, 0, 'g', 269); D.raw(`0 0 0 1 K ${.35 * MM} w ${circle(D.n, X, Y, R + 3)} S`);
+  for (let a = 0; a < 360; a++) { const c = Math.cos(a * RAD), s = Math.sin(a * RAD), l = a % 15 === 0 ? 7 : a % 5 === 0 ? 4.6 : 2.6; D.line(X + (R + 3) * c, Y + (R + 3) * s, X + (R + 3 + l) * c, Y + (R + 3 + l) * s, a % 5 ? .12 : .3); if (a % 15 === 0) mark(a, X + (R + 14) * c, Y + (R + 14) * s - 1.2); }
+  D.line(X - 5, Y, X + 5, Y, .25); D.line(X, Y - 5, X, Y + 5, .25);
+  ls.forEach(l => { const c = Math.cos(l.ang * RAD), s = Math.sin(l.ang * RAD); D.rect(X + (R - 6) * c - 4, Y + (R - 6) * s - 4, 8, 8, COL[l.k]); D.T(l.k, X + (R - 6) * c, 4.6, .5, l.k === 'Y' ? 'k' : 'w', Y + (R - 6) * s - 1.7); });
+  ['色塊標出目前設定的網角。使用步驟：', '1. 圓盤沿外圈剪下，中心用圖釘或雙腳釘固定在底盤的十字上。', '2. 先放黑版，箭頭對準 0，再疊上另一張圓盤慢慢轉動，觀察花紋由大變小。', '3. 量出花紋的週期，和「網點週期 ÷（2 × sin(夾角 ÷ 2)）」比較。', '4. 依色塊把四張圓盤各自對準角度，退後兩公尺看玫瑰斑消失。'].forEach((t, i) => D.T(t, 15, 3.8, 0, 'k', 54 - i * 6.6)); D.flush();
+  const disc = (l, name, note) => { D.T(name, 15, 8, 0, 'k', 277); D.T(note, 15, 3.8, 0, 'g', 269); const pl = screenPlate(D, l); put(D, pl, l.col, X, Y, R - 1); D.raw(`0 0 0 1 K ${.3 * MM} w ${circle(D.n, X, Y, R + 2)} S`); D.fill([[X + R + 2, Y], [X + R - 5, Y + 3], [X + R - 5, Y - 3]], '0 0 0 1'); D.raw(`q 0 0 0 0 k ${circle(D.n, X, Y, 1.6)} f Q`); D.line(X - 3, Y, X + 3, Y, .2); D.line(X, Y - 3, X, Y + 3, .2); D.T('沿外圈剪下，箭頭是 0° 方向。請以 100% 尺寸列印在透明片上。', 15, 3.8, 0, 'g', 66); D.flush(); };
+  for (const l of ls) disc({ ...l, ang: 0, f: lpi / IN, col: COL[l.k], shape: l.shape === 'fm' ? 'euclid' : l.shape }, `${CN[l.k]}版圓盤`, `${lpi} lpi，網點 ${(l.tone * 100).toFixed(0)}%，以 0° 製作`);
+  disc({ shape: 'mesh', tone: 1 - (1 - .4) ** 2, f: lpi * 3 / IN, ang: 0, col: '0 0 0 1' }, '網布圓盤', `${lpi * 3} 目／吋，模擬絹印網布，和黑版圓盤疊合可觀察網布錯網`); return D.save('圖文系網點與錯網模擬');
+}
+async function workPDF(EX) {
+  const D = await sheetDoc('網點與錯網學習單', 210, 297), X0 = 15, X1 = 195; const head = () => { D.T('網點與錯網學習單', X0, 7.6, 0, 'k', 277); D.line(X0, 272, X1, 272, .5); D.T('班級　　　　　　　　姓名　　　　　　　　學號　　　　　　　　日期', X0, 4, 0, 'k', 264); D.y = 252; }; head();
+  EX.forEach((e, i) => { const a = D.wrap(e.do, 3.7, 180), q = D.wrap('想一想：' + e.ask, 3.7, 180), need = 9 + (a.length + q.length) * 5.6 + 27; if (D.y - need < 16) { D.flush(); head(); } D.T(`實驗 ${i + 1}　${e.t}`, X0, 5); D.y -= 7; a.forEach(l => { D.T(l, X0, 3.7); D.y -= 5.6; }); D.y -= 1; const c = e.rec, w = 180 / c.length; c.forEach((t, k) => { D.box(X0 + k * w, D.y - 9, w, 12, .2); D.T(t, X0 + k * w + 2, 3, 0, 'g', D.y - .6); }); D.y -= 15; q.forEach(l => { D.T(l, X0, 3.7); D.y -= 5.6; }); D.line(X0, D.y - 4, X1, D.y - 4, .15, 'g'); D.y -= 14; });
+  D.flush(); return D.save('圖文系網點與錯網模擬');
+}
+
+/* ===== 介面 ===== */
+const $ = i => document.getElementById(i), KEY = 'gca-halftone-v1', clone = o => JSON.parse(JSON.stringify(o)), num = v => String(+(+v).toFixed(2));
+const VIEWS = [['rosette', '玫瑰斑'], ['moire', '錯網'], ['dots', '網點'], ['lab', '實驗']], NAME = { C: '青', M: '洋紅', Y: '黃', K: '黑' };
+const PRE = { std: ['傳統四色 15／75／0／45', [15, 75, 0, 45]], skin: ['洋紅 45°（膚色優先）', [15, 45, 0, 75]], flexo: ['柔版（各減 7.5°）', [7.5, 67.5, 172.5, 37.5]], same: ['四色同角 45°', [45, 45, 45, 45]], off: ['黑版偏 5°', [15, 75, 0, 50]], bad: ['黑版與黃版對調', [15, 75, 45, 0]] };
+const SH = { ...Object.fromEntries(Object.entries(SPOT).map(([k, v]) => [k, v[0]])), fm: '調頻（FM）' };
+const blank = () => ({ ch: { C: { on: true, a: 15, L: 175, t: 50 }, M: { on: true, a: 75, L: 175, t: 40 }, Y: { on: true, a: 0, L: 175, t: 40 }, K: { on: true, a: 45, L: 175, t: 20 } }, link: true, shape: 'euclid', fm: 20, fov: 3, src: 'flat', ros: 'dot', mk: 'M', mx: 0, my: 0, e: 0, dist: 30, boost: false, mo: { mode: 'ink', a: 45, b: 52, La: 150, Lb: 150, ta: 50, tb: 50, n: 120, w: 34, ma: 0, sL: 175, sa: 45, st: 35, ppi: 300, desc: false }, dt: { shape: 'euclid', L: 175, e: 8, t: 50 }, wl: 25, ex: -1, ok: {} });
+let S = blank(), view = 'rosette', hist = [], hq = false, pan = [0, 0], IMG = null, imgName = '';
+const say = t => { $('say').textContent = t; clearTimeout(say.t); say.t = setTimeout(() => { $('say').textContent = ''; }, 5000); };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+const snap = () => { const j = JSON.stringify(S); if (hist[hist.length - 1] !== j) hist.push(j); if (hist.length > 60) hist.shift(); $('undo').disabled = false; };
+
+/* ---------- 由設定組出圖層 ---------- */
+const am = () => S.shape !== 'fm', pitchUm = L => am() ? 25400 / L : S.fm;
+const grown = (sh, L, e, t) => onCurve(gainCurve(sh, sh === 'fm' ? S.fm : 25400 / L, e), t);
+function chLayer(k) { const c = S.ch[k]; return { k, shape: S.shape, tone: grown(S.shape, c.L, S.e, c.t / 100), f: am() ? c.L / IN : 1000 / S.fm, ang: am() ? c.a : 0, half: S.ros === 'clear', dx: (S.mk === k ? S.mx / 1000 : 0) + (am() ? 0 : CH.indexOf(k) * .83), dy: (S.mk === k ? S.my / 1000 : 0) + (am() ? 0 : CH.indexOf(k) * 1.37), T: INK[k], d: 1 - lumOf(INK[k]) }; }
+const layers = () => CH.filter(k => S.ch[k].on).map(chLayer);
+function moLayers() { const m = S.mo; if (m.mode === 'ink') return [{ shape: 'euclid', tone: m.ta / 100, f: m.La / IN, ang: m.a, T: INK.C, d: 1 - lumOf(INK.C) }, { shape: 'euclid', tone: m.tb / 100, f: m.Lb / IN, ang: m.b, T: INK.M, d: 1 - lumOf(INK.M) }]; const K = { T: [.03, .03, .03], d: .97 }; if (m.mode === 'mesh') { const p = 1e4 / m.n; return [{ shape: 'mesh', tone: 1 - (1 - Math.min(.95, m.w / p)) ** 2, f: m.n / 10, ang: m.ma, T: [.12, .1, .02], d: .9, H: 2 }, { shape: 'euclid', tone: m.tb / 100, f: m.Lb / IN, ang: m.b, ...K, H: Math.min(7, Math.ceil(m.n * 2.54 / m.Lb) + 1) }]; } return [{ shape: 'euclid', tone: m.st / 100, f: m.sL / IN, ang: m.sa, ...K }]; }
+const moBeat = (v, key) => { const m = S.mo, o = m[key]; if (v !== undefined) m[key] = v; const L = moLayers(), r = m.mode === 'scan' ? alias(L[0], m.ppi, m.desc) : beat(L, 300); if (v !== undefined) m[key] = o; return r; };
+const moKey = () => S.mo.mode === 'scan' ? 'sa' : 'b', moBase = () => S.mo.mode === 'ink' ? S.mo.a : S.mo.mode === 'mesh' ? S.mo.ma : 0;
+const adiff = (a, b) => { const d = Math.abs(((a - b) % 90 + 90) % 90); return Math.min(d, 90 - d); };
+/* 兩色與三色的所有組合 */
+function pairs() { if (!am()) return []; const L = layers().filter(l => l.tone > 0 && l.tone < 1), o = []; for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { o.push({ ks: [L[i].k, L[j].k], b: beat([L[i], L[j]], S.dist * 10), d: adiff(L[i].ang, L[j].ang) }); for (let q = j + 1; q < L.length; q++) o.push({ ks: [L[i].k, L[j].k, L[q].k], b: beat([L[i], L[j], L[q]], S.dist * 10) }); } return o.map(p => ({ ...p, g: p.b ? GR(p.b.idx) : 0, idx: p.b ? p.b.idx : 0 })).sort((a, b) => b.idx - a.idx); }
+const per = P => P >= 100 ? '10 cm 以上' : P >= 10 ? `${P.toFixed(0)} mm` : `${P.toFixed(P < 1 ? 2 : 1)} mm`;
+/* ---------- 示範圖：在畫布上畫一張靜物 ---------- */
+function still() { const c = document.createElement('canvas'); c.width = c.height = 900; const x = c.getContext('2d'), rg = (a, b, r, u, v, R, s) => { const g = x.createRadialGradient(a, b, r, u, v, R); s.forEach(([o, k]) => g.addColorStop(o, k)); return g; }, lg = (a, b, u, v, s) => { const g = x.createLinearGradient(a, b, u, v); s.forEach(([o, k]) => g.addColorStop(o, k)); return g; }; x.fillStyle = lg(0, 0, 900, 600, [[0, '#8fc3d9'], [1, '#2d6f93']]); x.fillRect(0, 0, 900, 900); x.fillStyle = lg(0, 560, 0, 900, [[0, '#f0e3cf'], [1, '#c9a67c']]); x.fillRect(0, 560, 900, 340);
+  const sh = (a, b, w, h) => { x.fillStyle = 'rgba(70,40,30,.42)'; x.beginPath(); x.ellipse(a, b, w, h, 0, 0, 7); x.fill(); }, ball = (a, b, r, s) => { sh(a + r * .35, b + r * .92, r * 1.12, r * .2); x.fillStyle = rg(a - r * .35, b - r * .45, r * .05, a, b, r, s); x.beginPath(); x.ellipse(a, b, r, r * .93, 0, 0, 7); x.fill(); };
+  sh(300, 640, 200, 36); x.fillStyle = lg(140, 0, 420, 0, [[0, '#f7f7f2'], [.45, '#e6ebea'], [1, '#7f97a5']]); x.beginPath(); x.moveTo(225, 170); x.bezierCurveTo(230, 270, 95, 330, 130, 500); x.bezierCurveTo(145, 600, 200, 640, 280, 640); x.bezierCurveTo(360, 640, 415, 600, 430, 500); x.bezierCurveTo(465, 330, 330, 270, 335, 170); x.fill(); x.fillStyle = '#4d5f69'; x.beginPath(); x.ellipse(280, 170, 55, 13, 0, 0, 7); x.fill(); x.strokeStyle = '#1f4f9c'; x.lineWidth = 9; for (const y of [360, 540]) { x.beginPath(); x.ellipse(280, y, y > 500 ? 146 : 131, 22, 0, .1, 3.04); x.stroke(); } x.fillStyle = '#1f4f9c'; for (let i = 0; i < 6; i++) { x.beginPath(); x.ellipse(280 + 62 * Math.cos(i * 1.047), 452 + 48 * Math.sin(i * 1.047), 30, 13, i * 1.047, 0, 7); x.fill(); }
+  ball(610, 610, 130, [[0, '#ffd9a0'], [.25, '#ff8a2a'], [.75, '#e14a10'], [1, '#8f2408']]); x.fillStyle = '#4f7a2a'; for (let i = 0; i < 4; i++) { x.beginPath(); x.ellipse(610 + 34 * Math.cos(i * 1.57 + .5), 505 + 13 * Math.sin(i * 1.57 + .5), 38, 13, i * 1.57 + .5, 0, 7); x.fill(); } ball(445, 720, 92, [[0, '#f4f8b0'], [.4, '#b9cf3a'], [1, '#54701a']]); ball(735, 750, 76, [[0, '#ff9fb6'], [.35, '#cf2450'], [1, '#5c0a28']]); return c; }
+/* 把 RGB 拆成 CMYK 網點圖；fov、cx、cy 為 60 mm 圖幅上的範圍 */
+function maps(W, H, fov, cx, cy) {
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d', { willReadFrequently: true }), o = Object.fromEntries(CH.map(k => [k, new Float32Array(W * H)]));
+  if (S.src === 'ramp') { for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const v = clamp((cx + (x + .5 - W / 2) * fov / W) / 60 + .5, 0, 1); for (const k of CH) o[k][y * W + x] = v; } }
+  else { const im = IMG || (still.c ||= still()), s = 60 / W * W / fov, iw = im.width, ih = im.height, q = Math.max(60 / iw, 60 / ih), dw = iw * q, dh = ih * q, px = W / fov; g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.imageSmoothingQuality = 'high'; g.drawImage(im, W / 2 + (-dw / 2 - cx) * px, H / 2 + (-dh / 2 - cy) * px, dw * px, dh * px); const d = g.getImageData(0, 0, W, H).data; for (let i = 0; i < W * H; i++) { const C = 1 - d[i * 4] / 255, M = 1 - d[i * 4 + 1] / 255, Y = 1 - d[i * 4 + 2] / 255, m = Math.min(C, M, Y), K = m * m * .95, u = 1 - K; o.C[i] = (C - K) / u; o.M[i] = (M - K) / u; o.Y[i] = (Y - K) / u; o.K[i] = K; } }
+  return o;
+}
+function withMaps(L, W, H, fov, cx, cy) { if (S.src === 'flat') return L; const M = maps(W, H, fov, cx, cy); return L.map(l => { const g = gainCurve(l.shape, pitchUm(S.ch[l.k].L), S.e), t = Array.from({ length: 257 }, (_, i) => onCurve(g, i / 256)), a = M[l.k], c = S.src === 'ramp' ? S.ch[l.k].t / 100 : 1; for (let i = 0; i < a.length; i++) a[i] = t[clamp(a[i] * c * 256 | 0, 0, 256)]; return { ...l, map: a }; }); }
+
+/* ---------- 畫布 ---------- */
+const fit = (c, max, k = 1) => { const r = c.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 1.5, max / r.width) * k; return [Math.max(8, Math.round(r.width * d)), Math.max(8, Math.round(r.height * d))]; };
+const ssOf = (W, fov, f) => { const p = W / fov / f; return p > 24 ? 2 : p > 7 ? 3 : Math.min(8, Math.ceil(21 / p)); };
+const blit = (c, a, W, H, b, m) => { c.width = W; c.height = H; c.getContext('2d').putImageData(toImg(a, W, H, b, m), 0, 0); };
+const fMax = L => Math.max(...L.map(l => l.f), .1), limitPan = () => { const m = S.src === 'flat' ? 500 : 30; pan = pan.map(v => clamp(v, -m, m)); };
+function paintRos() {
+  const c = $('loupe'); if (!c) return; limitPan(); const [W, H] = fit(c, 1300, hq ? 1 : .55), L = layers(), ss = hq ? ssOf(W, S.fov, fMax(L)) : Math.min(2, ssOf(W, S.fov, fMax(L))); blit(c, renderLin(W, H, S.fov, withMaps(L, W, H, S.fov, ...pan), ss, ...pan), W, H); if (!hq) return;
+  const fov = S.src === 'flat' ? 30 : 60, n = 330, sg = S.dist * 10 * .000218 / (fov / n), s2 = Math.min(fMax(L) > 20 ? 5 : 8, ssOf(n, fov, fMax(L))), e = renderLin(n, n, fov, withMaps(L, n, n, fov, 0, 0), s2), mean = meanOf(e); blit($('eye'), blur(e, n, n, sg), n, n, S.boost ? 4 : 1, mean);
+  const o = $('mde'); if (o) { if (S.mx || S.my) { const k = S.mx, q = S.my; S.mx = S.my = 0; const z = meanOf(renderLin(n, n, fov, withMaps(layers(), n, n, fov, 0, 0), s2)); S.mx = k; S.my = q; MDE = de00(labLin(z), labLin(mean)); } else MDE = 0; o.textContent = MDE.toFixed(1); task(); }
+}
+let MDE = 0;
+function paintMo() {
+  const c = $('mcv'); if (!c) return; const m = S.mo, L = moLayers(); if (m.mode === 'scan') { const r = c.getBoundingClientRect(), n = Math.round(r.width / (r.width < 600 ? 2 : 3)), h = Math.round(n * r.height / r.width); blit(c, scan(n, h, m.ppi, L[0], m.desc), n, h); c.style.imageRendering = 'pixelated'; return; }
+  c.style.imageRendering = 'auto'; const [W, H] = fit(c, 1200, hq ? 1 : .6), fov = moFov(); blit(c, renderLin(W, H, fov, L, hq ? ssOf(W, fov, fMax(L)) : 2), W, H);
+}
+const moFov = () => S.mo.mode === 'mesh' ? 26 : 18;
+function paintDots() {
+  const c = $('dcv'); if (!c) return; const d = S.dt, [W, H] = fit(c, 1000), p = d.shape === 'fm' ? S.fm / 1000 : IN / d.L, fov = d.shape === 'fm' ? p * 34 : p * 6, f = 1 / p, base = { shape: d.shape, f, ang: d.shape === 'fm' ? 0 : 45 }; blit(c, renderLin(W, H, fov, [{ ...base, tone: grown(d.shape, d.L, d.e, d.t / 100), T: [.78, .02, .3] }, { ...base, tone: d.t / 100, T: [.03, .02, .1] }], 3), W, H);
+  document.querySelectorAll('[data-strip]').forEach(q => { const k = q.dataset.strip, [w, h] = fit(q, 900), pp = k === 'fm' ? S.fm / 1000 : IN / d.L, mp = new Float32Array(w * h), g = gainCurve(k, pp * 1000, d.e); for (let x = 0; x < w; x++) { const t = onCurve(g, (Math.floor(x / w * 10) + (.5)) / 10); for (let y = 0; y < h; y++) mp[y * w + x] = t; } blit(q, renderLin(w, h, w / h * (IN / d.L) * 2.83, [{ shape: k, f: 1 / pp, ang: k === 'fm' ? 0 : 45, map: mp, T: [.02, .02, .02] }], 3), w, h); });
+}
+/* 實驗清單的縮圖：每個實驗的起始畫面 */
+const TH = []; function paintLab() { document.querySelectorAll('[data-th]').forEach(c => { const i = +c.dataset.th, W = 420, H = 260; if (!TH[i]) { const keep = S; S = blank(); EX[i].set(); const m = EX[i].v === 'moire'; if (m && S.mo.mode === 'scan') TH[i] = [scan(105, 65, S.mo.ppi, moLayers()[0], false), 105, 65]; else { const L = m ? moLayers() : layers(), f = m ? 11 : i === 3 ? 9 : 3.2; TH[i] = [renderLin(W, H, f, L, 3), W, H]; } S = keep; } blit(c, ...TH[i]); if (TH[i][1] < 200) c.style.imageRendering = 'pixelated'; }); }
+function paintHead() { const c = $('hd'), r = c.getBoundingClientRect(), k = Math.min(1.5, devicePixelRatio || 1), W = Math.round(r.width * k), H = Math.round(r.height * k), pt = W < 700 ? 40 : 86, mk = (a, b, w) => { const m = new Float32Array(W * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const u = x / W, v = y / H; m[y * W + x] = clamp((1 - Math.abs(u + (v - .5) * .16 - a) / b) * w, 0, 1); } return m; }; if (W < 9) return; blit(c, renderLin(W, H, pt, [['C', 15, 1.02, .36, .9], ['M', 75, .78, .3, .82], ['Y', 0, .6, .22, .85], ['K', 45, 1.06, .1, .8]].map(([q, a, x, b, w]) => ({ shape: 'euclid', f: 1, ang: a, map: mk(x, b, w), T: INK[q] })), 2), W, H); }
+let tick = 0, idle = 0; const PAINT = { rosette: paintRos, moire: paintMo, dots: paintDots, lab: paintLab };
+function paint(now) { clearTimeout(idle); if (now) { hq = true; return PAINT[view](); } if (!tick) tick = requestAnimationFrame(() => { tick = 0; hq = false; PAINT[view](); }); idle = setTimeout(() => { hq = true; PAINT[view](); }, 160); }
+
+/* ---------- 欄位 ---------- */
+const RG = { a: [0, 180, '角度 °'], L: [10, 300, '線數 lpi'], t: [0, 100, '網點 %'], mx: [-500, 500, '左右偏移 µm'], my: [-500, 500, '上下偏移 µm'], e: [0, 40, '邊緣擴大 µm'], fm: [10, 80, 'FM 點邊長 µm'], fov: [1, 24, ''], 'mo.a': [0, 180, '青版角度 °'], 'mo.b': [0, 180, '洋紅版角度 °'], 'mo.La': [20, 300, '青版線數 lpi'], 'mo.Lb': [20, 300, '洋紅版線數 lpi'], 'mo.ta': [1, 99, '青版網點 %'], 'mo.tb': [1, 99, '洋紅版網點 %'], 'mo.n': [20, 200, '網布目數 線/cm'], 'mo.w': [20, 200, '線徑 µm'], 'mo.ma': [0, 90, '網布角度 °'], 'mo.sL': [50, 300, '印刷品線數 lpi'], 'mo.sa': [0, 90, '網角 °'], 'mo.st': [1, 99, '網點 %'], 'mo.ppi': [72, 2400, '掃描解析度 ppi'], 'dt.L': [40, 300, '線數 lpi'], 'dt.e': [0, 40, '邊緣擴大 µm'], 'dt.t': [1, 99, '檢視的網點 %'], wl: [10, 60, '圓盤線數 lpi'] };
+const at = p => p.split('.').reduce((o, k) => o[k], S), setAt = (p, v) => { const k = p.split('.'), f = k.pop(); k.reduce((o, q) => o[q], S)[f] = v; }, idp = p => p.replace(/\./g, '-');
+const inp = (p, lab, cls = '') => { const r = RG[p] || RG[p.split('.').pop()]; return `<label class="${cls}" for="${idp(p)}">${lab ?? r[2]}<input id="${idp(p)}" data-p="${p}" inputmode="decimal" autocomplete="off" value="${num(at(p))}"></label>`; };
+const rng = (p, lab, st = 1) => { const r = RG[p]; return `<label for="${idp(p)}">${lab}<input type="range" id="${idp(p)}" data-r="${p}" min="${r[0]}" max="${r[1]}" step="${st}" value="${at(p)}"></label>`; };
+const seg = (p, L, lab) => `<span class="seg" role="group" aria-label="${lab}">${L.map(([k, n]) => `<button type="button" id="${idp(p)}-${k}" data-g="${p}" data-k="${k}" aria-pressed="${String(k) === String(at(p))}">${n}</button>`).join('')}</span>`;
+const opts = (L, v) => L.map(([k, n]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${n}</option>`).join(''), dots = ks => `<span class="d">${ks.map(k => `<i style="background:${cssOf(INK[k])}" title="${NAME[k]}"></i>`).join('')}</span>`;
+const bar = i => `<span class="t"><i style="width:${clamp(Math.log2(1 + i) / Math.log2(65) * 100, 1, 100)}%"></i></span>`;
+
+/* ---------- 量角盤 ---------- */
+const DR = { C: 178, M: 146, Y: 114, K: 82 }, DX = 205, DY = 200;
+function dial() {
+  let o = ''; for (let a = 0; a <= 180; a += 5) { const c = Math.cos(a * RAD), s = Math.sin(a * RAD), b = a % 15 === 0; o += `<line x1="${DX + 178 * c}" y1="${DY - 178 * s}" x2="${DX + (b ? 187 : 183) * c}" y2="${DY - (b ? 187 : 183) * s}" stroke="var(--mut)" stroke-width="${b ? 1.5 : 1}"/>`; if (a % 30 === 0) o += `<text x="${DX + 197 * c}" y="${DY - 192 * s + (a % 180 ? 1 : 15)}" text-anchor="middle">${a}</text>`; }
+  for (const k of CH) { const r = DR[k]; o += `<path d="M${DX + r} ${DY}A${r} ${r} 0 0 0 ${DX - r} ${DY}" fill="none" stroke="var(--line)" stroke-width="1"/>`; }
+  return `<svg id="dial" viewBox="-10 -8 430 232" role="group" aria-label="量角盤：拖曳圓鈕改變各色網角"><line x1="${DX - 180}" y1="${DY}" x2="${DX + 180}" y2="${DY}" stroke="var(--line)"/>${o}${CH.map(k => `<g class="h" data-h="${k}" tabindex="0" role="slider" aria-label="${NAME[k]}版角度" aria-valuemin="0" aria-valuemax="180"><line stroke-width="5" x1="${DX}" y1="${DY}"/><circle r="17" stroke="var(--bg)" stroke-width="2"/><text text-anchor="middle" dy="5">${k}</text></g>`).join('')}<circle cx="${DX}" cy="${DY}" r="5" fill="var(--ink)"/></svg>`;
+}
+function moveDial() { document.querySelectorAll('#dial .h').forEach(g => { const k = g.dataset.h, c = S.ch[k], x = DX + DR[k] * Math.cos(c.a * RAD), y = DY - DR[k] * Math.sin(c.a * RAD), l = g.children[0], q = cssOf(INK[k]); l.setAttribute('x2', x); l.setAttribute('y2', y); l.setAttribute('stroke', q); g.children[1].setAttribute('cx', x); g.children[1].setAttribute('cy', y); g.children[1].setAttribute('fill', q); g.children[2].setAttribute('x', x); g.children[2].setAttribute('y', y); g.setAttribute('aria-valuenow', c.a); g.style.display = c.on ? '' : 'none'; }); }
+
+/* ---------- 四個頁面 ---------- */
+const PAGE = {
+  rosette: () => `<div class="top"><div class="main"><div class="see"><canvas id="loupe" role="img" aria-label="網點放大圖，拖曳可移動"></canvas><p class="tag" id="mag"></p></div>
+<div class="bar">${rng('fov', '視野寬度', .1)}${seg('src', [['flat', '平網'], ['ramp', '漸層'], ['img', '圖像']], '稿件')}<label class="b" for="pic" style="flex:none;display:inline-flex;align-items:center">換成自己的圖<input class="vh" type="file" id="pic" accept="image/*"></label></div>
+<div class="res"><div class="eye"><canvas id="eye" role="img" aria-label="退後觀看的模擬"></canvas>${seg('dist', [[30, '30 cm'], [60, '60 cm'], [200, '2 m']], '觀看距離')}<p class="hint">模擬在所選距離看${S.src === 'flat' ? '30' : '60'} mm 見方的印刷品，已放大顯示。</p><label style="grid-template-columns:28px auto;align-items:center"><input type="checkbox" id="boost" ${S.boost ? 'checked' : ''} style="width:24px;height:24px;accent-color:var(--ink)">強化對比 4 倍（投影教學用）</label></div><div class="say" id="says" role="status"></div></div></div>
+<div class="side"><label for="pre">網角組合<select id="pre"></select></label><div ${am() ? '' : 'hidden'}>${dial()}</div>
+<div class="ch"><span></span><span>角度 °</span><span>線數 lpi</span><span>${S.src === 'img' ? '網點 %（依圖）' : S.src === 'ramp' ? '最深 %' : '網點 %'}</span>${CH.map(k => `<button type="button" class="k" id="on-${k}" data-on="${k}" aria-pressed="${S.ch[k].on}" aria-label="顯示${NAME[k]}版" style="background:${cssOf(INK[k])};color:${k === 'Y' ? '#111' : '#fff'}">${k}</button>${['a', 'L', 't'].map(f => `<input id="ch-${k}-${f}" data-p="ch.${k}.${f}" inputmode="decimal" autocomplete="off" aria-label="${NAME[k]}版${RG[f][2]}" value="${num(S.ch[k][f])}" ${(!am() && f !== 't') || (f === 't' && S.src === 'img') ? 'disabled' : ''}>`).join('')}`).join('')}</div>
+<label style="grid-template-columns:28px auto;align-items:center"><input type="checkbox" id="link" ${S.link ? 'checked' : ''} style="width:24px;height:24px;accent-color:var(--ink)">四色使用相同線數</label>
+<div class="f2"><label for="shape">網點形狀<select id="shape">${opts(Object.entries(SH), S.shape)}</select></label>${am() ? inp('e') : inp('fm')}${am() ? '' : inp('e')}<div class="w" ${am() ? '' : 'hidden'}><p style="font-size:14px;font-weight:500">玫瑰斑中心</p>${seg('ros', [['dot', '實心（網點在中央）'], ['clear', '空心（留白在中央）']], '玫瑰斑中心')}</div></div>
+<details id="misd" ${S.mx || S.my || S.ex === 6 ? 'open' : ''}><summary>套印偏移</summary><div class="f2"><label class="w" for="mk">偏移的色版<select id="mk">${opts(CH.map(k => [k, NAME[k] + '版']), S.mk)}</select></label>${inp('mx')}${inp('my')}<p class="w hint">與套準時相比，平均色差 ΔE00 <b id="mde" style="font-size:20px;color:var(--ink)">0.0</b></p></div></details>
+<div class="acts"><button class="b go" type="button" data-a="plate" id="b-plate">網點樣張 PDF</button><button class="b" type="button" data-a="png" id="b-png">存成圖片</button></div></div></div>`,
+  moire: () => { const m = S.mo.mode; return `<div class="top"><div class="main"><div class="see"><canvas id="mcv" role="img" aria-label="兩層網紋疊合，左右拖曳可轉動"></canvas><p class="tag" id="mtag"></p></div><div class="wrap" style="border:0"><h3>轉動角度時，花紋有多明顯</h3><svg id="msw" class="pic" height="220" role="img" aria-label="夾角與可見度曲線"></svg></div></div>
+<div class="side">${seg('mo.mode', [['ink', '兩色網點'], ['mesh', '網布與網點'], ['scan', '掃描印刷品']], '情境')}<div class="say" style="padding:0" id="msay" role="status"></div><svg id="vec" class="pic" viewBox="0 0 360 230" role="img" aria-label="頻率向量圖"></svg>
+<div class="f2">${m === 'ink' ? ['a', 'b', 'La', 'Lb', 'ta', 'tb'].map(k => inp('mo.' + k)).join('') : m === 'mesh' ? inp('mo.n') + inp('mo.w') + inp('mo.ma') + inp('mo.b', '網點角度 °') + inp('mo.Lb', '網點線數 lpi') + inp('mo.tb', '網點 %') : ['sL', 'sa', 'ppi', 'st'].map(k => inp('mo.' + k)).join('') + `<label class="w" style="grid-template-columns:28px auto;align-items:center"><input type="checkbox" id="desc" ${S.mo.desc ? 'checked' : ''} style="width:24px;height:24px;accent-color:var(--ink)">先去網（輕微模糊）再縮小</label>`}</div>
+<div class="acts"><button class="b go" type="button" data-a="best" id="b-best">轉到最不明顯的角度</button><button class="b" type="button" data-a="png" id="b-mpng">存成圖片</button></div>
+<p class="hint">${{ ink: '在畫面上左右拖曳，可以直接轉動洋紅版。', mesh: '模擬把網點底片疊在繃好的網布上透光檢視。繃網後的實際目數會改變，請以量測值輸入。', scan: '每一格就是一個掃描像素。放大或縮小已掃描的圖檔時，也會出現同樣的花紋。' }[m]}</p></div></div>`; },
+  dots: () => `<div class="two"><div><canvas id="dcv" role="img" aria-label="網點放大與擴大範圍"></canvas><div class="wrap" style="border:0"><p class="hint">深藍是版上的網點，洋紅是印刷後向外擴大的部分。</p><div class="f2" style="grid-template-columns:repeat(3,minmax(0,1fr))">${inp('dt.t')}${inp('dt.L')}${inp('dt.e')}</div></div></div><div class="wrap" style="border-top:0"><div id="dsay" class="say" style="padding:0" role="status"></div><svg id="tvi" class="pic" height="290" role="img" aria-label="網點擴大曲線"></svg><p class="hint">粗線是目前選取的形狀，細線是其他形狀，最高的一條是調頻網點。</p></div></div>
+<div class="st">${Object.entries(SH).map(([k, n]) => `<button type="button" id="ds-${k}" data-g="dt.shape" data-k="${k}" aria-pressed="${k === S.dt.shape}"><span>${n}<small>${k === 'fm' ? `${num(S.fm)} µm 點` : (j => k === 'line' ? '一個方向一直相連' : Math.abs(j[0] - j[1]) < .03 ? `${(j[0] * 100).toFixed(0)}% 四邊同時相連` : `${(Math.min(...j) * 100).toFixed(0)}%、${(Math.max(...j) * 100).toFixed(0)}% 分兩次相連`)(joins(k))}</small></span><canvas data-strip="${k}"></canvas></button>`).join('')}<p class="sc">${Array.from({ length: 10 }, (_, i) => `<span>${i * 10 + 5}%</span>`).join('')}</p></div>`,
+  lab: () => `<ol class="ex">${EX.map((e, i) => `<li><canvas data-th="${i}" aria-hidden="true"></canvas><div style="display:grid;gap:6px;align-content:start"><h3>${i + 1}. ${e.t}</h3><p>${e.do}</p><div class="acts" style="margin-top:4px"><button class="b ${S.ok[i] ? '' : 'go'}" type="button" data-ex="${i}" id="ex-${i}">${S.ok[i] ? '再做一次' : '開始實驗'}</button>${S.ok[i] ? '<span class="done">已完成</span>' : ''}</div></div><div style="display:grid;gap:6px;align-content:start"><p style="font-weight:700">${e.ask}</p>${S.ok[i] ? `<p class="why">${e.why}</p>` : '<p class="hint">完成後顯示說明</p>'}</div></li>`).join('')}</ol>
+<div class="kit" style="border-top:1px solid var(--line)"><div><h2>轉盤教具</h2><p>量角底盤加上四色與網布圓盤，印在透明片上，讓學生親手轉出錯網。</p>${inp('wl')}<button class="b go" type="button" data-a="wheel" id="b-wheel">下載轉盤教具 PDF</button></div><div><h2>學習單</h2><p>七個實驗的步驟、紀錄欄與思考題，A4 可直接列印。</p><button class="b go" type="button" data-a="work" id="b-work">下載學習單 PDF</button></div><div><h2>重新開始</h2><p>清除完成紀錄並回到預設設定，換下一組學生使用。</p><button class="b" type="button" data-a="reset" id="b-reset">全部重設</button></div></div>`,
+};
+/* ---------- 實驗：set 佈置情境，ok 判斷是否達成 ---------- */
+const only = (...on) => { for (const k of CH) S.ch[k].on = on.includes(k); }, angs = a => CH.forEach((k, i) => { S.ch[k].a = a[i]; }), std = () => { const b = blank(); for (const k in b) if (!['ex', 'ok', 'wl'].includes(k)) S[k] = b[k]; };
+const worst = () => pairs()[0], mo0 = o => { std(); Object.assign(S.mo, o); };
+const EX = [
+  { t: '讓花紋消失', v: 'moire', do: '青版固定在 45°，洋紅版從 48° 開始慢慢轉動，直到花紋小到看不出來。', ask: '夾角從 3° 加大到 30°，花紋的週期怎麼變化？', why: '夾角越大，兩組網點的頻率差越大，花紋就越細。相隔 30° 時週期只剩約兩個網點寬，眼睛分辨不出來，這就是玫瑰斑。', rec: ['夾角 3° 的週期', '夾角 10° 的週期', '夾角 30° 的週期'], set: () => mo0({ mode: 'ink', a: 45, b: 48, La: 175, Lb: 175 }), ok: () => S.mo.mode === 'ink' && S.mo.La === 175 && S.mo.Lb === 175 && S.mo.ta >= 30 && S.mo.ta <= 70 && S.mo.tb >= 30 && S.mo.tb <= 70 && (b => !b || b.idx < 5.5)(moBeat()) },
+  { t: '排出四色網角', v: 'rosette', do: '四個色版現在都接近 45°。拖曳量角盤，把四色排到沒有任何組合出現明顯花紋。', ask: '90° 裡面為什麼放得下三個深色版，第四個就變擠了？', why: '兩色之間以 30° 最理想，90° 內只能放三個。黃色亮度高、花紋不明顯，所以把它放在中間，只和鄰色相差 15°。', rec: ['C 角度', 'M 角度', 'Y 角度', 'K 角度'], set: () => { std(); angs([42, 48, 38, 45]); }, ok: () => CH.every(k => S.ch[k].on && S.ch[k].t >= 15 && S.ch[k].t <= 85 && S.ch[k].L >= 130) && am() && S.src === 'flat' && worst().g === 0 && S.dist === 30 },
+  { t: '誰該讓位給 15°', v: 'rosette', do: '這一組把黑版放在 0°、黃版放在 45°。觀察下方清單哪一組最明顯，再對調角度改善它。', ask: '為什麼讓位的是黃版，而不是黑版？', why: '花紋的強度來自兩個色版的明暗對比。黑版最深、黃版最淺，同樣相差 15°，黑版造成的花紋會明顯得多。', rec: ['對調前最明顯的組合', '對調後最明顯的組合'], set: () => { std(); angs(PRE.bad[1]); CH.forEach(k => { S.ch[k].L = 133; S.ch[k].t = 45; }); }, ok: () => CH.every(k => S.ch[k].on && S.ch[k].L === 133 && S.ch[k].t === 45) && S.src === 'flat' && am() && pairs().filter(p => p.ks.includes('K') && p.ks.length === 2).every(p => p.d >= 28) },
+  { t: '黑版偏了 2°', v: 'rosette', do: '傳統網角的黑版被輸出成 47°。強化對比已打開，看看下方退後觀看的畫面，再把它校正回來。', ask: '每兩色仍相隔約 30°，為什麼還會出現花紋？', why: '青、洋紅、黑三色的頻率向量剛好相加為零時才穩定。只要一版偏一點，就會剩下一個很低的頻率，形成三色錯網，網角誤差要控制得比想像中更小。', rec: ['偏 2° 的花紋週期', '偏 1° 的花紋週期', '校正後'], set: () => { std(); S.ch.K.a = 47; S.ch.K.t = 40; S.boost = true; S.fov = 8; }, ok: () => CH.every(k => S.ch[k].on && S.ch[k].t >= 15 && S.ch[k].t <= 85) && am() && S.src === 'flat' && !pairs().some(p => p.ks.length === 3 && p.idx > 3 && p.b.P > 1) && Math.abs(S.ch.K.a - 47) > .5 },
+  { t: '絹印網布的角度', v: 'moire', do: '120 目網布疊上 76 線的網點，現在出現了粗花紋。維持網布不動，只轉動網點角度找出安全的位置。', ask: '除了改角度，還可以調整哪些條件來避開錯網？', why: '網布的週期會和網點的高次諧波產生差頻。改變網點角度、線數或網布目數都能避開，正式製版前仍要用實際繃好的網版打樣確認。', rec: ['原本的角度與週期', '改善後的角度', '可見度'], set: () => mo0({ mode: 'mesh', n: 120, w: 34, ma: 0, b: 1, Lb: 76, tb: 40 }), ok: () => S.mo.mode === 'mesh' && S.mo.n === 120 && S.mo.Lb === 76 && S.mo.tb === 40 && (b => !b || b.idx < 1.5)(moBeat()) },
+  { t: '掃描印刷品', v: 'moire', do: '這是用 250 ppi 掃描 150 線印刷品的結果。改變掃描解析度或使用去網，讓花紋消失。', ask: '解析度要是線數的幾倍，花紋才會變得不明顯？', why: '掃描等於用另一組方格去取樣網點。以這個例子來說，大約要到線數的 4 倍才看不出來。之後先去網再縮小，就能得到平順的階調。', rec: ['250 ppi 的週期', '你選的解析度', '有無去網'], set: () => mo0({ mode: 'scan', sL: 150, sa: 45, ppi: 250, st: 35 }), ok: () => S.mo.mode === 'scan' && S.mo.sL === 150 && S.mo.st === 35 && (S.mo.desc || S.mo.ppi >= 300) && (b => !b || b.idx < 3)(moBeat()) },
+  { t: '同角加網與套印', v: 'rosette', do: '四色都用 45°，洋紅版偏移了 85 µm。記下平均色差，再把網角改成傳統組合比較看看。', ask: '同角加網沒有玫瑰斑，為什麼平版印刷很少使用？', why: '同角時網點不是疊在一起就是並排，一點點套印偏移就會改變疊印面積，顏色跟著跑。傳統網角讓網點平均錯開，對套印誤差寬容許多。', rec: ['同角的 ΔE00', '傳統網角的 ΔE00'], set: () => { std(); angs(PRE.same[1]); S.mk = 'M'; S.mx = 85; S.my = 0; }, ok: () => Math.abs(S.mx) >= 60 && S.mk === 'M' && S.ch.M.on && S.ch.M.t === 40 && S.ch.C.on && am() && S.src === 'flat' && adiff(S.ch.C.a, S.ch.M.a) >= 25 && MDE < 3 },
+];
+function task() { const e = EX[S.ex], t = $('task'); t.hidden = !e || view !== e.v; if (t.hidden) return; const ok = !!S.ok[S.ex] || e.ok(); if (ok && !S.ok[S.ex]) { S.ok[S.ex] = 1; save(); } const nx = S.ex + 1 < EX.length; const h = `<div><b>${ok ? '完成：' : '實驗 '}${ok ? '' : S.ex + 1 + '　'}${e.t}</b><p>${ok ? e.why : e.do}</p></div><div class="acts">${ok && nx ? `<button class="b" type="button" data-ex="${S.ex + 1}">下一個實驗</button>` : ''}<button class="b" type="button" data-a="quit">${ok ? '回實驗清單' : '離開實驗'}</button></div>`; t.className = ok ? 'ok' : ''; if (t.h !== h) { t.innerHTML = h; t.h = h; } }
+
+/* ---------- 文字結果 ---------- */
+function sayRos() {
+  const c = $('loupe'), mm = c.getBoundingClientRect().width / 96 * IN; $('mag').textContent = `畫面寬 ${S.fov.toFixed(1)} mm，約 ${Math.round(mm / S.fov)} 倍放大`;
+  const cur = Object.entries(PRE).find(([, p]) => CH.every((k, i) => S.ch[k].a % 180 === p[1][i] % 180)); $('pre').innerHTML = (cur ? '' : '<option value="">自訂角度</option>') + opts(Object.entries(PRE).map(([k, v]) => [k, v[0]]), cur && cur[0]); $('pre').disabled = !am();
+  const P = pairs(), w = P[0], el = $('says'); el.className = 'say' + (w && w.g === 2 ? ' warn' : ''); const nm = ks => ks.map(k => NAME[k]).join('、');
+  el.innerHTML = (!am() ? '<h2>調頻網點沒有固定角度，不會產生錯網</h2><p>網點大小固定、位置不規則，靠疏密表現階調。代價是網點邊緣的總長度變長，擴大量明顯增加。</p>' : !w ? `<h2>${layers().length < 2 ? '開啟兩個以上的色版，才會產生疊合花紋' : '目前的網點組合沒有疊合花紋'}</h2>` : `<h2>${w.g === 0 ? (w.b ? '玫瑰斑穩定，正常觀看時花紋不明顯' : '各版網點對齊，沒有低頻花紋') : `${nm(w.ks)}${w.g === 2 ? '出現明顯花紋' : '隱約看得到花紋'}，週期 ${per(w.b.P)}`}</h2>`) + (P.length ? `<ul class="pr">${P.filter(p => p.b).slice(0, 6).map(p => `<li class="g${p.g}">${dots(p.ks)}<span>${p.d === undefined ? '三色' : num(p.d) + '°'}</span><span>${per(p.b.P)}</span><span>${bar(p.idx)}<small>${GN[p.g]}</small></span></li>`).join('')}</ul><p class="hint">依序為色版、夾角、花紋週期、在 ${S.dist >= 100 ? S.dist / 100 + ' m' : S.dist + ' cm'} 的可見度。${S.src === 'flat' ? '' : '清單以右側（下方）欄位的網點百分比計算。'}</p>` : '');
+}
+function sayMo() {
+  const m = S.mo, b = moBeat(), g = b ? GR(b.idx) : 0, el = $('msay'), rel = adiff(m[moKey()], moBase()); el.className = 'say' + (g === 2 ? ' warn' : ''); const px = m.ppi / IN;
+  el.innerHTML = `<h2>${!b ? '沒有低頻花紋' : ['花紋細到看不出來', '花紋隱約可見', '花紋明顯'][g]}</h2><div class="big"><div><b>${b ? (m.mode === 'scan' ? (b.P * px).toFixed(1) + '<small> px</small>' : b.P >= 100 ? '100<small>+ mm</small>' : b.P.toFixed(b.P < 10 ? 2 : 1) + '<small> mm</small>') : '—'}</b>花紋週期</div><div><b>${b ? (b.m * 100).toFixed(b.m < .1 ? 1 : 0) + '<small>%</small>' : '—'}</b>明暗對比</div><div><b>${num(rel)}<small>°</small></b>${m.mode === 'scan' ? '網角' : '夾角'}</div></div>`; el.querySelector('.big').style.color = 'var(--ink)';
+  $('mtag').textContent = m.mode === 'scan' ? `${m.sL} 線印刷品，以 ${m.ppi} ppi 掃描（${(m.ppi / m.sL).toFixed(1)} 倍）` : `畫面寬 ${moFov()} mm`;
+  /* 頻率向量圖 */
+  const v = $('vec'); if (!b) { v.innerHTML = '<text x="180" y="115" text-anchor="middle">沒有需要標示的差頻</text>'; } else {
+    const [p, q] = b.hs, A = p, Q = q, F = Math.max(Math.hypot(A[0], A[1]), Math.hypot(b.x, b.y)), k = 125 / F, X = 70, Y = 200, rot = -Math.atan2(A[1], A[0]) + .9, R = (x, y) => [X + (x * Math.cos(rot) - y * Math.sin(rot)) * k, Y - (x * Math.sin(rot) + y * Math.cos(rot)) * k], a = R(A[0], A[1]), z = R(-Q[0], -Q[1]), ar = (f, t, c, w) => { const an = Math.atan2(t[1] - f[1], t[0] - f[0]), l = Math.hypot(t[0] - f[0], t[1] - f[1]), h = Math.min(11, l * .6); return `<line x1="${f[0]}" y1="${f[1]}" x2="${t[0] - h * .7 * Math.cos(an)}" y2="${t[1] - h * .7 * Math.sin(an)}" stroke="${c}" stroke-width="${w}"/><path d="M${t[0]} ${t[1]}L${t[0] - h * Math.cos(an - .4)} ${t[1] - h * Math.sin(an - .4)}L${t[0] - h * Math.cos(an + .4)} ${t[1] - h * Math.sin(an + .4)}Z" fill="${c}"/>`; }, c1 = m.mode === 'ink' ? cssOf(INK.C) : 'var(--mut)', c2 = m.mode === 'ink' ? cssOf(INK.M) : 'var(--ink)', c3 = m.mode === 'ink' ? 'var(--ink)' : 'var(--hot)', lb = { ink: ['青版', '洋紅版'], mesh: ['網布', '網點'], scan: ['網點', '取樣'] }[m.mode];
+    v.innerHTML = ar([X, Y], a, c1, 3.5) + ar([X, Y], z, c2, 3.5) + ar(z, a, c3, 5) + `<rect x="226" y="24" width="14" height="4" fill="${c1}"/><text x="248" y="31">${lb[0]}的頻率</text><rect x="226" y="50" width="14" height="4" fill="${c2}"/><text x="248" y="57">${lb[1]}的頻率</text><rect x="226" y="75" width="14" height="6" fill="${c3}"/><text class="kk" x="248" y="83">兩者的差</text><text x="226" y="106">差越短，花紋越大</text>`; }
+  curve(g);
+}
+let SW = { k: '', d: [] };
+function curve() {
+  const s = $('msw'), W = Math.max(280, s.clientWidth), H = 220, m = S.mo, key = moKey(), k = JSON.stringify({ ...m, [key]: 0 }); s.setAttribute('viewBox', `0 0 ${W} ${H}`); const base = moBase(); if (SW.k !== k) SW = { k, d: Array.from({ length: 181 }, (_, i) => { const b = moBeat(base + i / 2, key); return b ? b.idx : 0; }) };
+  const l = 74, r = W - 14, y = i => 178 - 160 * Math.log2(1 + Math.min(63, i)) / 6, x = a => l + (r - l) * a / 90, rel = ((m[key] - base) % 90 + 90) % 90, b = moBeat(), cy = y(b ? b.idx : 0);
+  s.innerHTML = `<rect x="${l}" y="${y(63)}" width="${r - l}" height="${y(9) - y(63)}" fill="var(--hot)" opacity=".13"/>` + [[0, 4.5, '看不出'], [4.5, 9, '隱約'], [9, 63, '明顯']].map(([a, c, t]) => `<text x="${l - 10}" y="${(y(a) + y(c)) / 2 + 5}" text-anchor="end">${t}</text><line x1="${l}" x2="${r}" y1="${y(a)}" y2="${y(a)}" stroke="var(--line)"/>`).join('') + [0, 15, 30, 45, 60, 75, 90].map(a => `<text x="${x(a)}" y="198" text-anchor="middle">${a}°</text>`).join('') + `<text x="${r}" y="216" text-anchor="end">${m.mode === 'scan' ? '網角' : '夾角'}，點選可跳到該角度</text><path d="M${SW.d.map((v, i) => `${x(i / 2).toFixed(1)} ${y(v).toFixed(1)}`).join('L')}" fill="none" stroke="var(--ink)" stroke-width="2.5" stroke-linejoin="round"/><line x1="${x(rel)}" x2="${x(rel)}" y1="14" y2="178" stroke="var(--hot)" stroke-width="2"/><circle cx="${x(rel)}" cy="${cy}" r="8" fill="var(--hot)" stroke="var(--bg)" stroke-width="2"/>`; s.map = { l, r, base };
+}
+function sayDots() {
+  const d = S.dt, c = Object.keys(SH).map(k => [k, gainCurve(k, k === 'fm' ? S.fm : 25400 / d.L, d.e)]), me = c.find(q => q[0] === d.shape)[1], g = onCurve(me, d.t / 100), pk = TV.reduce((a, t, i) => me[i] - t > a[1] ? [t, me[i] - t] : a, [0, 0]), j = d.shape === 'fm' ? null : joins(d.shape);
+  $('dsay').innerHTML = `<h2>${SH[d.shape]}：${{ round: '亮部擴大均勻，79% 時四邊同時相連', euclid: '中間調變成棋盤格，50% 四角同時相連', square: '50% 銳角相接，中間調的階調跳動最明顯', ellipse: '分兩次相連，中間調過渡較平順', line: '一個方向始終相連，擴大量不隨階調跳動', fm: '邊緣最長，擴大量最大，需要專用補償曲線' }[d.shape]}</h2><div class="big"><div><b>${(g * 100).toFixed(1)}<small>%</small></b>印刷後的網點（版上 ${num(d.t)}%）</div><div><b>+${((g - d.t / 100) * 100).toFixed(1)}</b>網點擴大</div><div><b>+${(pk[1] * 100).toFixed(1)}</b>最大擴大，在 ${(pk[0] * 100).toFixed(0)}%</div></div>`;
+  const s = $('tvi'), W = Math.max(280, s.clientWidth), H = W > 500 ? 380 : 280, mx = Math.max(.1, Math.ceil(Math.max(...c.flatMap(q => q[1].map((v, i) => v - TV[i]))) * 10) / 10), l = 40, r = W - 12, x = t => l + (r - l) * t, y = v => H - 44 - (H - 64) * v / mx; s.style.height = H + 'px'; s.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  const P = q => 'M' + q.map((v, i) => `${x(TV[i]).toFixed(1)} ${y(v - TV[i]).toFixed(1)}`).join('L'), st = mx > .3 ? .1 : mx > .1 ? .05 : .02; let gr = ''; for (let v = 0; v <= mx + 1e-9; v += st) gr += `<line x1="${l}" x2="${r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${l - 7}" y="${y(v) + 5}" text-anchor="end">${(v * 100).toFixed(0)}</text>`;
+  s.innerHTML = gr + [0, .25, .5, .75, 1].map(t => `<text x="${x(t)}" y="${H - 24}" text-anchor="${t === 1 ? 'end' : 'middle'}">${t * 100}%</text>`).join('') + `<text x="${r}" y="${H - 4}" text-anchor="end">橫軸為版上網點，縱軸為擴大量</text>` + c.filter(q => q[0] !== d.shape).map(q => `<path d="${P(q[1])}" fill="none" stroke="var(--mut)" stroke-width="1.3" opacity=".75"/>`).join('') + `<path d="${P(me)}" fill="none" stroke="var(--hot)" stroke-width="4" stroke-linejoin="round"/><circle cx="${x(d.t / 100)}" cy="${y(g - d.t / 100)}" r="7" fill="var(--hot)" stroke="var(--bg)" stroke-width="2"/>`;
+}
+const SAY = { rosette() { moveDial(); sayRos(); }, moire: sayMo, dots: sayDots, lab() {} };
+/* sync：數值改變時更新；build：結構改變時重建 */
+function sync() { document.querySelectorAll('[data-p]').forEach(e => { if (e !== document.activeElement) { e.value = num(at(e.dataset.p)); e.removeAttribute('aria-invalid'); } }); document.querySelectorAll('[data-r]').forEach(e => { if (e !== document.activeElement) e.value = at(e.dataset.r); }); document.querySelectorAll('[data-g]').forEach(e => e.setAttribute('aria-pressed', String(at(e.dataset.g)) === e.dataset.k)); document.querySelectorAll('[data-on]').forEach(e => e.setAttribute('aria-pressed', S.ch[e.dataset.on].on)); SAY[view](); task(); paint(); save(); }
+function build() { const a = document.activeElement && document.activeElement.id; $('tabs').innerHTML = VIEWS.map(([k, n]) => `<button type="button" role="tab" id="t-${k}" data-v="${k}" aria-selected="${k === view}">${n}</button>`).join(''); $('view').innerHTML = PAGE[view](); if (a && $(a)) $(a).focus({ preventScroll: true }); sync(); }
+const go = v => { view = v; if (location.hash.slice(1) !== v) history.replaceState(null, '', '#' + v); build(); };
+const REB = ['src', 'mo.mode'];
+
+/* ---------- 下載 ---------- */
+let FONT_READY, dl; const inHost = !!(window.claude && window.claude.use); if (inHost) window.claude.use('downloads').then(v => { dl = v; }, () => { dl = null; });
+async function give(filename, data, type) {
+  const blob = new Blob([data], { type }); if (inHost) { if (!dl) return say(dl === null ? '目前檢視方式無法存檔，請改用離線版 HTML' : '存檔功能載入中，請再按一次'); try { await dl.save({ filename, data: blob }); say(`已存檔 ${filename}`); } catch (e) { say('這次沒有存檔，再按一次即可重新下載'); } }
+  else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 8000); say(`已下載 ${filename}`); }
+}
+const pdf = async (f, n) => { say('正在製作 PDF…'); await FONT_READY; await new Promise(r => setTimeout(r, 30)); await give(n, await f(), 'application/pdf'); };
+const ACT = {
+  plate: () => { const L = layers(); if (!L.length) return say('請至少開啟一個色版'); return pdf(() => platePDF(L.map(l => S.src === 'img' ? { ...l } : l), S.src === 'flat' ? `${SH[S.shape]}，依目前設定輸出` : '以欄位中的網點百分比輸出為平網'), `網點樣張_${am() ? L.map(l => l.k + num(l.ang)).join('_') : 'FM'}.pdf`); },
+  png: async () => { const c = $('loupe') || $('mcv'); paint(true); await give(`${view === 'moire' ? '錯網' : '玫瑰斑'}_模擬.png`, await new Promise(r => c.toBlob(r)), 'image/png'); },
+  wheel: () => pdf(() => wheelPDF(CH.map(k => ({ ...chLayer(k), tone: k === 'Y' ? .5 : .4, half: false })), S.wl), `錯網轉盤教具_${num(S.wl)}線.pdf`),
+  work: () => pdf(() => workPDF(EX), '網點與錯網學習單.pdf'),
+  best: () => { snap(); const k = moKey(), cur = S.mo[k], base = moBase(); curve(); let b = null; SW.d.forEach((v, i) => { const a = i / 2, s = Math.max(v, .8) + Math.min(Math.abs(a - ((cur - base) % 90 + 90) % 90), 90) * .004; if (!b || s < b.s) b = { a, s }; }); S.mo[k] = (base + b.a) % 180; if (k === 'sa') S.mo[k] = b.a; sync(); },
+  quit: () => { S.ex = -1; go('lab'); scrollTo(0, 0); },
+  reset: () => { snap(); S = blank(); IMG = null; pan = [0, 0]; go('rosette'); scrollTo(0, 0); say('已回到預設設定，按「復原」可以找回'); },
+};
+/* ---------- 事件 ---------- */
+document.addEventListener('click', e => {
+  const q = s => e.target.closest(s); let b; if (b = q('[data-v]')) { go(b.dataset.v); return; }
+  if (b = q('[data-ex]')) { snap(); S.ex = +b.dataset.ex; delete S.ok[S.ex]; pan = [0, 0]; MDE = 9; EX[S.ex].set(); go(EX[S.ex].v); return scrollTo(0, 0); }
+  if (b = q('[data-on]')) { snap(); S.ch[b.dataset.on].on = !S.ch[b.dataset.on].on; return sync(); }
+  if (b = q('[data-g]')) { snap(); const o = at(b.dataset.g); setAt(b.dataset.g, typeof o === 'number' ? +b.dataset.k : b.dataset.k); if (b.dataset.g === 'src') { pan = S.src === 'img' ? [6, 6] : [0, 0]; S.fov = S.src === 'flat' ? 3 : 20; } return REB.includes(b.dataset.g) ? build() : sync(); }
+  b = q('[data-a]'); if (!b || b.disabled) return; const r = ACT[b.dataset.a](); if (r && r.catch) { b.disabled = true; r.catch(err => { console.error(err); say('產生檔案時發生問題，請再試一次'); }).finally(() => { b.disabled = false; }); }
+});
+const toNum = s => parseFloat(String(s).normalize('NFKC').replace(/[−–]/g, '-').replace(/,/g, '').trim() || 'x');
+document.addEventListener('change', e => {
+  const t = e.target, d = t.dataset; if (d.p) { const r = RG[d.p] || RG[d.p.split('.').pop()], v = toNum(t.value); if (!Number.isFinite(v) || v < r[0] || v > r[1]) { t.setAttribute('aria-invalid', 'true'); return say(`請輸入 ${r[0]} 到 ${r[1]} 之間的數值`); } t.removeAttribute('aria-invalid'); snap(); setAt(d.p, v); const m = d.p.match(/^ch\.\w\.L$/); if (m && S.link) CH.forEach(k => { S.ch[k].L = v; }); t.value = num(v); return sync(); }
+  if (t.id === 'pic' && t.files[0]) { const u = URL.createObjectURL(t.files[0]), im = new Image(); im.onload = () => { const k = Math.min(1, 1600 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.max(1, im.width * k | 0); c.height = Math.max(1, im.height * k | 0); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); IMG = c; URL.revokeObjectURL(u); snap(); S.src = 'img'; S.fov = 14; pan = [0, 0]; build(); }; im.onerror = () => { URL.revokeObjectURL(u); say('讀不到這張圖片，請改用 JPG 或 PNG'); }; im.src = u; t.value = ''; return; }
+  if (t.id === 'pre' && t.value) { snap(); angs(PRE[t.value][1]); return sync(); } if (t.id === 'shape') { snap(); S.shape = t.value; return build(); } if (t.id === 'mk') { snap(); S.mk = t.value; return sync(); }
+  if (t.id === 'link') { snap(); S.link = t.checked; if (S.link) CH.forEach(k => { S.ch[k].L = S.ch.K.L; }); return sync(); } if (t.id === 'boost') { snap(); S.boost = t.checked; return sync(); } if (t.id === 'desc') { snap(); S.mo.desc = t.checked; return sync(); }
+});
+document.addEventListener('input', e => { const p = e.target.dataset.r; if (!p) return; if (!e.target.held) { snap(); e.target.held = 1; } setAt(p, +e.target.value); sync(); });
+document.addEventListener('focusout', e => { if (e.target.held) e.target.held = 0; });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.matches && e.target.matches('input[inputmode]')) { e.preventDefault(); return e.target.blur(); } const h = e.target.closest && e.target.closest('.h'); if (!h) return; const s = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[e.key]; if (!s) return; e.preventDefault(); snap(); const c = S.ch[h.dataset.h]; c.a = clamp(+(c.a + s * (e.shiftKey ? .1 : 1)).toFixed(2), 0, 180); sync();
+});
+let drag = null;
+document.addEventListener('pointerdown', e => { const h = e.target.closest('.h'), c = e.target.closest('#loupe'), m = e.target.closest('#mcv'), s = e.target.closest('#msw'); if (h) { snap(); drag = { k: 'dial', c: h.dataset.h }; h.focus({ preventScroll: true }); } else if (c) drag = { k: 'pan', x: e.clientX, y: e.clientY, p: [...pan], w: c.getBoundingClientRect().width }; else if (m) { snap(); const r = m.getBoundingClientRect(); drag = { k: 'rot', x: e.clientX, a: S.mo[moKey()], w: r.width }; } else if (s) { snap(); drag = { k: 'curve' }; move(e); } if (drag) { e.preventDefault(); try { (h ? $('dial') : c || m || s).setPointerCapture(e.pointerId); } catch (x) {} } });
+function move(e) {
+  if (!drag) return; if (drag.k === 'dial') { const r = $('dial').getBoundingClientRect(), k = 430 / r.width, x = (e.clientX - r.left) * k - 10 - DX, y = DY - ((e.clientY - r.top) * k - 8); let a = Math.atan2(y, x) / RAD; if (a < 0) a = x > 0 ? 0 : 180; S.ch[drag.c].a = e.shiftKey ? +a.toFixed(1) : Math.round(a); return sync(); }
+  if (drag.k === 'pan') { pan = [drag.p[0] - (e.clientX - drag.x) * S.fov / drag.w, drag.p[1] - (e.clientY - drag.y) * S.fov / drag.w]; return paint(); }
+  if (drag.k === 'rot') { const M = S.mo.mode === 'scan' ? 90 : 180; S.mo[moKey()] = +((((drag.a + (e.clientX - drag.x) / drag.w * 60) % M) + M) % M).toFixed(1); return sync(); }
+  const s = $('msw'), r = s.getBoundingClientRect(), m = s.map, a = clamp(((e.clientX - r.left) - m.l) / (m.r - m.l), 0, 1) * 90; S.mo[moKey()] = +((m.base + Math.round(a * 2) / 2) % 180).toFixed(1); sync();
+}
+document.addEventListener('pointermove', move); for (const k of ['pointerup', 'pointercancel']) document.addEventListener(k, () => { drag = null; });
+$('undo').addEventListener('click', () => { const now = JSON.stringify(S); let j; while ((j = hist.pop()) === now); if (j) S = JSON.parse(j); $('undo').disabled = !hist.length; build(); });
+addEventListener('hashchange', () => { const v = location.hash.slice(1); if (VIEWS.some(q => q[0] === v) && v !== view) { view = v; build(); } });
+/* ---------- 啟動：儲存值逐項核對範圍 ---------- */
+function tidy(s) {
+  const b = blank(), ok = (v, r) => Number.isFinite(v) && v >= r[0] && v <= r[1], one = (o, d, pre) => { for (const k in d) { if (typeof d[k] === 'number') { const r = RG[pre + k]; if (r && o && ok(o[k], r)) d[k] = o[k]; } else if (typeof d[k] === 'boolean' && o && typeof o[k] === 'boolean') d[k] = o[k]; } }; one(s, b, ''); for (const k of CH) one(s.ch && s.ch[k], b.ch[k], ''); one(s.mo, b.mo, 'mo.'); one(s.dt, b.dt, 'dt.');
+  if (SH[s.shape]) b.shape = s.shape; if (s.dt && SH[s.dt.shape]) b.dt.shape = s.dt.shape; if (['flat', 'ramp', 'img'].includes(s.src)) b.src = s.src; if (s.ros === 'clear') b.ros = 'clear'; if (CH.includes(s.mk)) b.mk = s.mk; if ([30, 60, 200].includes(s.dist)) b.dist = s.dist; if (s.mo && ['ink', 'mesh', 'scan'].includes(s.mo.mode)) b.mo.mode = s.mo.mode; if (EX[s.ex]) b.ex = s.ex; for (const i in s.ok || {}) if (EX[i]) b.ok[i] = 1; return b;
+}
+function start(d) {
+  let s = d && d.S; if (!s) try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) {} const v = location.hash.slice(1); if (VIEWS.some(q => q[0] === v)) view = v; if (s && s.ch) S = tidy(s);
+  build(); paintHead(); let w = document.body.clientWidth; const ro = new ResizeObserver(() => { const k = document.body.clientWidth; if (k !== w) { w = k; paintHead(); sync(); } }); ro.observe(document.body);
+  FONT_READY = (async () => {  FONT = { ...await GCA.font('glyphs'), ...EXTRA }; })();
+}
+const hot = window.claude && window.claude.hot; if (hot && hot.snapshot) hot.snapshot(() => ({ S })); hot && hot.ready ? hot.ready(start) : start(hot && hot.data);
+window.__t = { get S() { return S; }, get MDE() { return MDE; }, pairs, moBeat, EX, sync, get FONT() { return FONT; } };
+}</script>
+</body>
+</html>

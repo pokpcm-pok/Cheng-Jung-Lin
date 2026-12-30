@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<title>圖文系導表與色票產生器</title>
+<meta name="claude:search" content="印刷測試導表產生工具：選擇綜合測試版、線性化、灰平衡、套準、最細線、CMYK 取樣或色票，自動排版並輸出 CMYK 與專色 PDF；可模擬套印偏移與網點擴大，並把儀器量測值配回色格。灰色看版台上的一張大測試版、群青色標題列與橘色標示。Printing test chart, press sheet, gray balance, register vernier and color swatch generator.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Outfit:wght@500;700&display=swap">
+<script>/* 共用檔載入：字形與大型資料放在 tools/lib/，各工具共用，看過一次就留在瀏覽器裡 */
+window.GCA = (() => {
+const base = new URL('../../lib/', document.currentScript ? document.baseURI : location.href).href, NAME = 'gca-lib', R = {}, P = {}, F = {};
+let bar, busy = 0;
+const tip = (t, bad) => { if (!document.body) return; if (!bar) { bar = document.createElement('div'); bar.id = 'gca-load'; bar.setAttribute('role', 'status'); document.body.append(bar); } bar.className = bad ? 'bad' : ''; bar.textContent = t; if (bad) { const b = document.createElement('button'); b.type = 'button'; b.textContent = '重新載入'; b.onclick = () => location.reload(); bar.append(b); } };
+const get = f => F[f] ||= (async () => {
+let c = null; try { c = await caches.open(NAME); const h = await c.match(base + f); if (h) return await h.blob(); } catch (e) { /* 無法使用快取時直接下載 */ }
+const timer = setTimeout(() => tip('第一次開啟，正在下載字型與資料…'), 700); busy++;
+try {
+for (let k = 0; ; k++) try { const r = await fetch(base + f); if (!r.ok) throw Error(r.status); const t = await r.blob(); if (c) c.put(base + f, new Response(t)).then(async () => { const n = f.replace(/-\w+\.\w+$/, '-'); for (const q of await c.keys()) if (q.url.startsWith(base + n) && q.url !== base + f && !/-/.test(q.url.slice((base + n).length))) c.delete(q); }).catch(() => {}); return t; }
+catch (e) { if (k > 1) throw e; await new Promise(z => setTimeout(z, 600 * (k + 1))); }
+} catch (e) { tip('字型或資料沒有下載完整，請確認網路後再試一次。', 1); throw e; }
+finally { clearTimeout(timer); if (!--busy && bar && !bar.className) { bar.remove(); bar = null; } }
+})();
+/* 字形檔：字、字寬、指令、橫向與縱向座標分開壓縮，解開後還原成 { 字: [字寬, 路徑] } */
+const glyphs = async f => {
+const u = new Uint8Array(await new Response((await get(f)).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+const n = u.indexOf(10), h = JSON.parse(new TextDecoder().decode(u.subarray(0, n))), K = Array.from(h.k), D = {}; let o = n + 1, x = o + h.o, y = x + h.x;
+const X = () => { let v = 0, b; do v += b = u[x++]; while (b === 255); return v & 1 ? -(v + 1) / 2 : v / 2; }, Y = () => { let v = 0, b; do v += b = u[y++]; while (b === 255); return v & 1 ? -(v + 1) / 2 : v / 2; };
+for (let i = 0; i < K.length; i++) {
+let p = '', c; while ((c = u[o++]) !== 32) { const s = String.fromCharCode(c), l = s.toLowerCase(); p += s; if (l === 'q' || l === 's') p += X() + ',' + Y() + ' ' + X() + ',' + Y(); else if (l === 'c') p += X() + ',' + Y() + ' ' + X() + ',' + Y() + ' ' + X() + ',' + Y(); else if (l === 'h') p += X(); else if (l === 'v') p += Y(); else if (l !== 'z') p += X() + ',' + Y(); }
+D[K[i]] = [h.w[i], p];
+if (i % 1500 === 1499) await new Promise(z => setTimeout(z)); /* 讓手機畫面保持可以操作 */
+}
+return D;
+};
+return {
+/* lazy：用到時才下載 */
+set(o, lazy) { Object.assign(R, o); if (!lazy) for (const k in o) for (const f of R[k].t ? R[k].t.flatMap(q => q[1]) : [R[k]]) get(f).catch(() => {}); },
+text: async id => (await get(R[id])).text(),
+/* 字表：t 的每一列是 [位置, 共用字形檔, 直接寫在頁面的字]，j 是其餘設定 */
+font: id => P[id] ||= (async () => {
+let J = R[id].j; for (const [at, F, more] of R[id].t) { const d = Object.assign({}, ...await Promise.all(F.map(glyphs)), more); if (!at.length) return d; let o = J; for (const k of at.slice(0, -1)) o = o[k]; o[at[at.length - 1]] = d; }
+return J;
+})(),
+has: id => !!(R[id] && R[id].t),
+url: f => base + f
+};
+})();
+GCA.set({"glyphs":{"t":[[[],["glyph1a-230c50c3.bin"],{}]],"j":0}});</script>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#17181d);--ink:light-dark(#15161c,#f1f1f4);--mut:light-dark(#5a5c66,#b2b4be);--line:light-dark(#d5d6dc,#3c3e48);--fld:light-dark(#f0f1f5,#262830);--u:#2436c9;--u2:light-dark(#2436c9,#9aa6ff);--us:light-dark(#e4e7ff,#2a2f5c);--o:#ff5a1f;--o2:light-dark(#c33a05,#ff9468);--g:light-dark(#a9a9a9,#5c5c5c);--g2:light-dark(#c4c4c4,#474747)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Outfit,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+h1,h2,h3,p,ul,ol{margin:0;padding:0}ul,ol{list-style:none}button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}button:disabled{opacity:.4;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--o);outline-offset:2px}
+header{background:var(--u);color:#fff;display:flex;align-items:center;gap:8px 20px;padding:10px 20px;flex-wrap:wrap}h1{font-size:23px;font-weight:900;line-height:1.2}header p{font-size:14px;color:#dfe3ff}
+#tabs{display:flex;margin-left:auto;gap:4px}#tabs button,#undo{background:none;border:0;color:#fff;min-height:44px;padding:0 16px;border-radius:4px;font-weight:500}#tabs [aria-selected=true]{background:#fff;color:var(--u);font-weight:700}#undo{border:1px solid #8b97f0}
+h2{font-size:18px;font-weight:900;line-height:1.3}label{display:grid;gap:4px;font-size:14px;font-weight:500;align-content:start}
+input:not([type=checkbox]):not([type=file]):not([type=range]),select,textarea{width:100%;min-height:44px;background:var(--fld);border:1px solid var(--line);border-radius:4px;padding:6px 10px;font-size:16px}textarea{resize:vertical;line-height:1.5}[aria-invalid=true]{border-color:var(--o)!important;box-shadow:inset 0 0 0 1px var(--o)}
+input[type=range]{width:100%;accent-color:var(--u2);height:32px;margin:0}.chk{display:flex;align-items:center;gap:9px;min-height:44px;font-size:15px}.chk input{width:20px;height:20px;accent-color:var(--u2);flex:none}
+.b{border:1px solid currentColor;background:none;min-height:44px;border-radius:4px;padding:0 14px;font-size:15px;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;text-decoration:none;color:inherit}.go{background:var(--o);border-color:var(--o);color:#15161c;font-weight:700}.go:not(:disabled):hover{background:#ff7a48}
+.hint{font-size:14px;color:var(--mut)}.acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+/* 版型：縮小的真實版面 */
+#tpl{display:flex;gap:14px;overflow-x:auto;background:var(--g2);padding:14px 20px 12px;scrollbar-width:thin}#tpl button{flex:1 0 142px;border:0;background:none;padding:0;text-align:left;display:grid;gap:7px;align-content:end;color:light-dark(#15161c,#f1f1f4)}#tpl canvas{height:96px;max-width:100%;width:auto;justify-self:start;outline:1px solid #0003;object-fit:contain;object-position:left bottom}#tpl b{display:block;font-size:15px;font-weight:700;line-height:1.3}#tpl small{font-size:13px}#tpl span{border-top:4px solid #0000;padding-top:4px}#tpl [aria-pressed=true] span{border-color:var(--o)}
+#work{display:grid;grid-template-columns:minmax(0,1fr)}aside{padding:18px 20px 26px;display:grid;gap:22px;align-content:start}section{display:grid;gap:12px;align-content:start;grid-template-columns:minmax(0,1fr)}
+#stage{background:var(--g);display:grid;grid-template-rows:auto auto 1fr auto;min-height:0;order:-1}#cvw{position:relative;height:min(64vh,620px);overflow:hidden;touch-action:pan-y;cursor:grab}#cvw.drag{cursor:grabbing}#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+.tb{display:flex;gap:6px 8px;flex-wrap:wrap;align-items:center;padding:8px 12px;color:light-dark(#15161c,#fff)}.tb .sp{flex:1}.tb button{border:0;background:light-dark(#ffffffb8,#00000059);min-width:44px;min-height:44px;border-radius:4px;padding:0 11px;font-size:15px;font-weight:500}.tb [aria-pressed=true]{background:light-dark(#15161c,#f1f1f4);color:light-dark(#fff,#15161c)}#pl{display:flex;gap:3px;flex-wrap:wrap}#pl button{border-bottom:5px solid var(--c)}#pl button[aria-pressed=false]{background:none;color:inherit;opacity:.75;text-decoration:line-through}
+#tip{position:absolute;pointer-events:none;background:#15161c;color:#fff;font-size:14px;line-height:1.5;padding:8px 12px;border-radius:4px;white-space:nowrap;z-index:3}#warn{background:var(--o);color:#15161c;font-size:15px;padding:9px 16px;font-weight:500}#warn button{border:0;background:none;text-decoration:underline;font-weight:700;min-height:32px;color:inherit}
+#sim{background:light-dark(#15161c,#0b0c10);color:#fff;padding:12px 16px 16px;display:grid;gap:8px}#sim h2{font-size:16px}#sim .hd{display:flex;gap:8px 14px;align-items:center;flex-wrap:wrap}#sim .hd p{flex:1 1 220px;font-size:14px;color:#c9cbd6}#sim .b{min-height:40px}#sg{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px 24px}#sg fieldset{border:0;border-top:4px solid var(--c);margin:0;padding:6px 0 0}#sg legend{font-weight:700;font-size:15px;float:left;width:100%}#sg label{display:grid;grid-template-columns:62px minmax(0,1fr) 54px;align-items:center;gap:8px;font-size:14px;clear:both}#sg input{accent-color:#fff}#sg output{text-align:right;font-variant-numeric:tabular-nums}
+.f2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px;align-items:end}.f2 .w{grid-column:1/-1}.ik{display:flex;flex-wrap:wrap;gap:0 16px}.c4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.c4 input{padding:6px!important;text-align:center}
+#bl li{display:flex;align-items:stretch;border-bottom:1px solid var(--line)}#bl li>button{border:0;background:none;min-height:46px}#bl .s{flex:1;text-align:left;padding:4px 8px;font-size:15px;font-weight:500}#bl .m{width:36px;font-size:17px;color:var(--mut);padding:0}#bl li.on{background:var(--us)}#bl li.on .s{font-weight:700}#bl .bad .s{color:var(--o2)}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.sop li{counter-increment:s;padding-left:26px;position:relative;font-size:15px;margin-bottom:6px}.sop{counter-reset:s}.sop li::before{content:counter(s);position:absolute;left:0;font-weight:700;color:var(--u2)}
+.sp1{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:6px;align-items:end;border-top:1px solid var(--line);padding-top:10px}
+#v-meas{max-width:1320px;margin:auto;padding:26px 20px 50px;display:grid;gap:30px;grid-template-columns:minmax(0,1fr)}#v-meas h2{font-size:24px}#vals{min-height:230px;font-variant-numeric:tabular-nums}#mv{display:flex;gap:18px 34px;flex-wrap:wrap;align-items:end}#mv div{display:grid}#mv b{font-size:34px;line-height:1.1;font-weight:700}#mv .no b{color:var(--o2)}
+#map{background:var(--g);padding:14px;display:flex;flex-wrap:wrap;gap:3px;align-content:start;max-height:540px;overflow:auto}#map button{border:0;padding:0;width:42px;height:42px;display:grid;grid-template-rows:1fr 1fr;outline-offset:-1px}#map .bad{outline:4px solid var(--o);z-index:1}#map i{display:block}
+footer{border-top:1px solid var(--line);padding:14px 20px 50px;font-size:14px;color:var(--mut)}footer a{color:inherit}footer summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700;color:var(--ink)}footer li{padding:2px 0;max-width:88ch}
+#say{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#15161c;color:#fff;border:1px solid #6b6d78;padding:11px 18px;border-radius:4px;z-index:50;font-size:15px;max-width:92vw;width:max-content}#say:empty{display:none}
+@media(min-width:760px){#work{grid-template-columns:repeat(2,minmax(0,1fr))}#stage{grid-column:1/-1}aside+aside{border-left:1px solid var(--line)}#v-meas{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}}
+@media(min-width:1180px){#work{grid-template-columns:296px minmax(0,1fr) 316px}#stage{order:0;grid-column:auto;position:sticky;top:0;align-self:start}#stage+aside{border:0}#cvw{height:max(400px,calc(100vh - 330px))}aside{padding-inline:18px}}
+@media(max-width:600px){h1{font-size:20px}header{padding:10px 14px}#tabs{margin:0;width:100%}#tabs button{flex:1;padding:0 6px}header p{display:none}#tpl{padding-inline:14px}#cvw{height:56vh}aside{padding-inline:16px}#undo{margin-left:auto;order:0}#tabs{order:2}}
+</style>
+<style id="gca-mobile">#gca-load{position:fixed;z-index:99999;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));margin:auto;max-width:460px;padding:12px 16px;border-radius:10px;background:#17191c;color:#fff;font:15px/1.6 system-ui,"Noto Sans TC",sans-serif;box-shadow:0 6px 24px #0005;text-align:center}#gca-load button{margin-left:12px;min-height:40px;padding:0 14px;border:0;border-radius:7px;background:#fff;color:#17191c;font:inherit;font-weight:700}@media print{#gca-load{display:none}}
+@media (max-width:820px),(pointer:coarse){
+button.lk,button.lnk,.seg>button,.tg>button,ul.pl button.b,.pick>button{min-height:44px!important}
+button.lk,button.lnk{min-width:40px!important}
+label.chk{min-height:44px!important}
+input[type=range]{min-height:44px!important;touch-action:pan-y}
+td>input[type=checkbox],li>input[type=checkbox],.rw>input[type=checkbox]{width:28px!important;height:28px!important;margin:7px!important;flex:none}
+details>summary{padding-block:10px!important}
+ul.src>li>a,ul.ck>li>a,.chk>a{display:inline-block!important;padding-block:10px!important}
+}</style>
+</head>
+<body>
+<header><h1>圖文系導表與色票產生器</h1><p>國立臺灣藝術大學 圖文傳播藝術學系</p><div id="tabs" role="tablist"><button type="button" role="tab" data-v="make">製作導表</button><button type="button" role="tab" data-v="meas">量測值合併</button></div><button id="undo" type="button" disabled>復原</button></header>
+<main id="v-make"><div id="tpl" role="group" aria-label="版型"></div>
+<div id="work"><aside><section id="sheet"></section></aside>
+<div id="stage"><div class="tb"><div id="pl" role="group" aria-label="顯示色版"></div><span class="sp"></span><span id="pg"></span><button type="button" data-a="zo" aria-label="縮小">−</button><button type="button" data-a="fit">符合視窗</button><button type="button" data-a="zi" aria-label="放大">＋</button></div><div id="warn" hidden></div><div id="cvw"><canvas id="cv" tabindex="0" role="img" aria-label="導表預覽，可拖曳與縮放，點選區塊可編輯"></canvas><div id="tip" hidden></div></div>
+<div id="sim"><div class="hd"><h2>模擬印況</h2><p>調整偏移與網點擴大，練習在導表上讀出結果。</p><button class="b" type="button" data-a="quiz">隨機出題</button><button class="b" type="button" data-a="sim0">歸零</button></div><div id="sg"></div></div></div>
+<aside><section id="out"><h2>輸出</h2><button class="b go" type="button" data-a="pdf">下載導表 PDF</button><div class="acts"><button class="b" type="button" data-a="rec">判讀紀錄表</button><button class="b" type="button" data-a="ref">參考檔 CSV</button><button class="b" type="button" data-a="cg">CGATS</button></div><p class="hint" id="cnt"></p></section><section id="opt"></section></aside></div></main>
+<main id="v-meas" hidden><section><h2>貼上儀器讀值</h2><p id="mi" class="hint"></p><label>讀值，每列一格：L、a、b 或濃度；可直接貼上 Excel、CSV 或 CGATS<textarea id="vals" spellcheck="false"></textarea></label><div class="acts"><label class="b" for="vf">開啟檔案</label><input id="vf" type="file" class="sr" accept=".txt,.csv,.cgt,.ti3,.tsv"><button class="b" type="button" data-a="demo">以模擬印況產生讀值</button><button class="b" type="button" data-a="clr">清空</button></div><label>儀器讀取順序<select id="ord"></select></label><p id="rk" class="hint"></p></section>
+<section><h2>核對結果</h2><div id="mv"></div><p id="mm" class="hint"></p><div id="map" hidden></div><div class="acts"><button class="b go" type="button" data-a="csv">下載分析用 CSV</button><button class="b" type="button" data-a="cp">複製分析用資料</button><button class="b" type="button" data-a="mcg">CGATS</button><a class="b" id="lk" target="_blank" rel="noopener">開啟色差與網點擴大分析</a></div><ol class="sop"><li>下載導表 PDF 並印刷，乾燥後依色格編號逐列量測。</li><li>把讀值貼到左側，確認筆數相符、排列順序正確。</li><li>下載 CSV，在「色差與網點擴大分析」按匯入，即可判讀 ΔE00、TVI 並產生補償曲線。</li></ol></section></main>
+<footer><details><summary>使用條件與資料來源</summary><ul>
+<li>PDF 以 DeviceCMYK 與 Separation 專色建立，文字為外框。輸出時請以 100% 原寸、關閉色彩轉換；線性化測試另需關閉既有補償曲線。</li>
+<li>灰平衡 25、50、75% 的 ISO 參考值取自 <a href="https://www.bvdm-online.de/fileadmin/user_upload/01_Global/Downloads_PDF_DOC/Downloads_Technik/MediaStandard_Print_2018.pdf" target="_blank" rel="noopener">bvdm MediaStandard Print 2018</a>。50 / 40 / 40 為 <a href="https://connect.idealliance.org/g7/about/scienceofg7" target="_blank" rel="noopener">Idealliance 說明的傳統灰平衡比例</a>，25 與 75% 採業界常用值；其餘階調由曲線內插。</li>
+<li>總墨量：<a href="https://cdn.standards.iteh.ai/samples/57833/7916acb7ee6546419936f95a56cc9f36/ISO-12647-2-2013.pdf" target="_blank" rel="noopener">ISO 12647-2:2013</a> 建議張頁平版塗布紙低於 330%，上限 350%；其他紙張上限 300%。</li>
+<li>線寬參考：<a href="https://www.onlineprinters.ie/c/print-files/line-weight" target="_blank" rel="noopener">國外印刷廠公開規範</a>為陽線 0.25 pt（0.09 mm）、反白線 0.5 pt（0.18 mm）；請以廠內實測結果為準。</li>
+<li>色格尺寸依儀器而定：<a href="https://xrite.com/service-support/minimal_patch_size_with_i1pro2" target="_blank" rel="noopener">i1Pro 2</a> 條狀掃描最小 7 × 10 mm，<a href="https://www.caldera.com/wp-content/uploads/2023/10/X-Rite_i1Pro3_Plus.pdf" target="_blank" rel="noopener">i1Pro 3 Plus</a> 點測最小 14 × 14 mm、掃描最小 16 × 16 mm。</li>
+<li>CMYK 取樣導表為本工具的均勻取樣排列，與 IT8.7/4、IT8.7/5、P2P 等標準導表的格數與排列各自獨立；認證用途請使用標準導表原檔。</li>
+<li>螢幕顏色與估算 Lab 以塗布紙平版色域模擬，供預覽、教學與量測順序核對；實際顏色以印樣量測為準。</li></ul></details></footer>
+<p id="say" role="status"></p>
+<script type="application/octet-stream" id="glyphs"></script>
+<script src="../../lib/pdf-lib-45ad811f.js"></script>
+<script>{
+/* ===== 色彩：以 ISO 12647-2 PC1 色域的 Neugebauer 模型估算 CMYK → Lab，供螢幕預覽與量測核對 ===== */
+const WP = [96.42, 100, 82.49], clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const lab2xyz = ([L, a, b]) => { const y = (L + 16) / 116, g = t => t > 6 / 29 ? t ** 3 : (t - 4 / 29) * 108 / 841; return [g(y + a / 500) * WP[0], g(y) * WP[1], g(y - b / 200) * WP[2]]; };
+const fLab = u => u > (6 / 29) ** 3 ? Math.cbrt(u) : u * 841 / 108 + 4 / 29;
+const xyz2lab = X => { const [x, y, z] = X.map((v, i) => fLab(v / WP[i])); return [116 * y - 16, 500 * (x - y), 200 * (y - z)]; };
+const de76 = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+/* D50 → D65（Bradford）→ sRGB 0–255 */
+function xyz2rgb([X, Y, Z]) {
+  X /= 100; Y /= 100; Z /= 100; const x = .9555766 * X - .0230393 * Y + .0631636 * Z, y = -.0282895 * X + 1.0099416 * Y + .0210077 * Z, z = .0122982 * X - .020483 * Y + 1.3299098 * Z;
+  return [3.2404542 * x - 1.5371385 * y - .4985314 * z, -.969266 * x + 1.8760108 * y + .041556 * z, .0556434 * x - .2040259 * y + 1.0572252 * z].map(v => Math.round(255 * clamp(v <= .0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - .055, 0, 1)));
+}
+/* 八個 CMY 疊印基色：索引位元 1=C、2=M、4=Y */
+const PRIM = [[95, 1, -4], [56, -36, -51], [48, 75, -4], [25, 20, -46], [89, -4, 93], [50, -65, 26], [48, 68, 47], [23, 0, -1]], KLAB = [16, 0, 0], YN = 1;
+const PX = PRIM.map(l => lab2xyz(l).map(v => (v / 100) ** (1 / YN))), PAP = lab2xyz(PRIM[0]), KR = lab2xyz(KLAB).map((v, i) => v / PAP[i]);
+/* 標準 TVI 曲線 A（50% 時 16），再加上模擬的增減量 */
+const TV0 = [0, 6.1, 10.5, 13.5, 15.3, 16, 15.6, 14, 11, 6.5, 0];
+const dotOf = (t, d = 0) => { t = clamp(t, 0, 100); const i = Math.min(9, t / 10 | 0), g = TV0[i] + (TV0[i + 1] - TV0[i]) * (t / 10 - i); return clamp(t + g + d * 4 * t * (100 - t) / 1e4, 0, 100) / 100; };
+/* c：六個色版 0–100（C M Y K 專色1 專色2）；tv：各版 TVI 增減；spots：專色的替代 CMYK */
+function estXYZ(c, tv = [], spots = []) {
+  /* 三色疊印時 M、Y 的有效網點略減，使 ISO 灰平衡參考值在模型中呈中性 */ const q3 = [0, 1, 2].map(i => c[i] || 0), ov = 6 * Math.min(...q3) / Math.max(1, ...q3), a = q3.map((v, i) => dotOf(v, (tv[i] || 0) - (i ? ov : 0))), o = [0, 0, 0]; for (let p = 0; p < 8; p++) { const w = (p & 1 ? a[0] : 1 - a[0]) * (p & 2 ? a[1] : 1 - a[1]) * (p & 4 ? a[2] : 1 - a[2]); if (w) for (let j = 0; j < 3; j++) o[j] += w * PX[p][j]; }
+  const k = dotOf(c[3] || 0, tv[3]); let X = o.map((v, j) => 100 * v ** YN * (1 - k + k * KR[j]));
+  spots.forEach((s, i) => { const v = c[4 + i]; if (v) { const q = estXYZ(s.c), d = dotOf(v, tv[4 + i]); X = X.map((x, j) => x * (1 - d + d * q[j] / PAP[j])); } }); return X;
+}
+const estLab = (c, tv, spots) => xyz2lab(estXYZ(c, tv, spots));
+/* 灰平衡：以控制點內插 M、Y */
+const GRAYS = { iso: { n: 'ISO 參考值　50 / 40.9 / 40.1', m: [[0, 0], [25, 18.4], [50, 40.9], [75, 68.9], [100, 100]], y: [[0, 0], [25, 18.6], [50, 40.1], [75, 69.9], [100, 100]] }, g7: { n: '傳統比例　50 / 40 / 40', m: [[0, 0], [25, 19], [50, 40], [75, 66], [100, 100]], y: [[0, 0], [25, 19], [50, 40], [75, 66], [100, 100]] } };
+function pchip(P) {
+  const n = P.length, x = P.map(p => p[0]), y = P.map(p => p[1]), h = [], d = []; for (let i = 0; i < n - 1; i++) { h[i] = x[i + 1] - x[i]; d[i] = (y[i + 1] - y[i]) / h[i]; }
+  const m = x.map((_, i) => { if (!i) return d[0]; if (i === n - 1) return d[n - 2]; const a = d[i - 1], b = d[i]; if (a * b <= 0) return 0; const p = 2 * h[i] + h[i - 1], q = h[i] + 2 * h[i - 1]; return (p + q) / (p / a + q / b); });
+  return t => { let i = 0; while (i < n - 2 && t > x[i + 1]) i++; const s = (t - x[i]) / h[i], u = 1 - s; return y[i] * (1 + 2 * s) * u * u + h[i] * m[i] * s * u * u + y[i + 1] * s * s * (3 - 2 * s) - h[i] * m[i + 1] * s * s * u; };
+}
+for (const g of Object.values(GRAYS)) { g.fm = pchip(g.m); g.fy = pchip(g.y); }
+const r1 = v => Math.round(v * 10) / 10, grayOf = (k, c) => [c, r1(GRAYS[k].fm(c)), r1(GRAYS[k].fy(c)), 0, 0, 0];
+/* 與某個疊色明度相同的 K 網點（以估算模型求得） */
+function kLike(c) { const L = estLab(c)[0]; let a = 0, b = 100; for (let i = 0; i < 24; i++) { const m = (a + b) / 2; if (estLab([0, 0, 0, m])[0] > L) a = m; else b = m; } return r1((a + b) / 2); }
+
+/* ===== 圖元記錄：座標 mm、原點左上、y 向下。色彩為六版陣列（0–100），null 表示該版疊印（保留底下內容） ===== */
+let FONT = null; const GC = new Map();
+const EXTRA = { 'Δ': [160, 'm10,0l62,184l16,0l62,-184zm-112,20l84,0l-42,130z'], '≤': [142, 'm126,176l0,-22l-88,-38l88,-38l0,-22l-110,50l0,20zm0,-84l110,0l0,-20l-110,0z'], '−': [142, 'm16,102l110,0l0,-21l-110,0z'] };
+const glyph = c => /\s/.test(c) ? [c === '\u3000' ? 250 : 56, ''] : FONT[c] || FONT['□'] || [140, ''], textW = (s, z) => [...String(s)].reduce((a, c) => a + glyph(c)[0], 0) * z / 250;
+function parseGlyph(d) {
+  if (GC.has(d)) return GC.get(d); const out = []; let x = 0, y = 0;
+  for (const m of d.matchAll(/([mlqcz])([^mlqcz]*)/g)) {
+    const v = m[2] ? m[2].trim().split(/[ ,]+/).map(Number) : [], q = [], a = x, b = y; for (let i = 0; i < v.length; i += 2) { x += v[i]; y += v[i + 1]; q.push(x, y); }
+    if (m[1] === 'z') out.push(['Z']); else if (m[1] === 'q') out.push(['C', a + (q[0] - a) * 2 / 3, b + (q[1] - b) * 2 / 3, q[2] + (q[0] - q[2]) * 2 / 3, q[3] + (q[1] - q[3]) * 2 / 3, q[2], q[3]]); else out.push([m[1].toUpperCase(), ...q]);
+  } GC.set(d, out); return out;
+}
+const KT = [null, null, null, 100, null, null], KG = [null, null, null, 62, null, null], W0 = [0, 0, 0, 0, 0, 0], REG = [100, 100, 100, 100, 100, 100], K100 = [0, 0, 0, 100, 0, 0];
+const only = (i, v, over) => [0, 1, 2, 3, 4, 5].map(j => j === i ? v : over ? null : 0), PT = 25.4 / 72;
+class Pen {
+  constructor() { this.o = []; this.dx = 0; this.dy = 0; }
+  R(x, y, w, h, c) { this.o.push({ k: 'r', x: x + this.dx, y: y + this.dy, w, h, c }); }
+  P(p, c) { this.o.push({ k: 'p', p: p.map(l => l.map(q => [q[0] + this.dx, q[1] + this.dy])), c }); }
+  C(x, y, r, c, r2) { this.o.push({ k: 'c', x: x + this.dx, y: y + this.dy, r, r2, c }); }
+  L(x, y, X, Y, w, c) { const l = Math.hypot(X - x, Y - y) || 1, a = -(Y - y) / l * w / 2, b = (X - x) / l * w / 2; this.P([[[x + a, y + b], [X + a, Y + b], [X - a, Y - b], [x - a, y - b]]], c); }
+  /* al：0 靠左、.5 置中、1 靠右；rot 為 90 時由下往上排 */
+  T(s, x, y, z, al = 0, c = KT, rot = 0) { s = String(s ?? ''); if (!s) return 0; const w = textW(s, z); if (rot) y += w * al; else x -= w * al; this.o.push({ k: 't', s, x: x + this.dx, y: y + this.dy, z, c, rot, w }); return w; }
+  fit(s, x, y, z, w, al = 0, c = KT) { s = String(s); const q = textW(s, z); let v = q > w ? Math.max(z * .66, z * w / q) : z; while (s.length > 1 && textW(s, v) > w) s = s.slice(0, -1); return this.T(s, x, y, v, al, c); }
+  wrap(s, x, y, w, z, lh, c = KT) { let l = ''; for (const u of String(s).match(/[A-Za-z0-9.,%×\-_/]+|[\s\S]/g) || []) { if (l && textW(l + u, z) > w && !'，。、；：）」'.includes(u)) { this.T(l, x, y, z, 0, c); y += lh; l = u.trim(); } else l += u; } if (l) { this.T(l, x, y, z, 0, c); y += lh; } return y; }
+  cross(x, y, r = 2.6, w = .1) { this.R(x - r, y - w / 2, 2 * r, w, REG); this.R(x - w / 2, y - r, w, 2 * r, REG); this.C(x, y, r * .55 + w / 2, REG, r * .55 - w / 2); }
+}
+
+/* ===== 導表區塊：每種區塊把設定換算成一到多個「部件」{w,h,draw(pen,寫入量測格)} ===== */
+const nums = (s, a = 0, b = 100) => [...new Set(String(s).split(/[\s,，、;；]+/).filter(Boolean).map(Number).filter(v => Number.isFinite(v) && v >= a && v <= b))];
+const INK4 = ['C', 'M', 'Y', 'K'], ZHI = ['青 C', '洋紅 M', '黃 Y', '黑 K'], f1 = v => String(r1(v)), rich = [60, 40, 40, 100, 0, 0];
+const inkName = (S, i, long) => i < 4 ? long ? ZHI[i] : INK4[i] : S.spots[i - 4] ? S.spots[i - 4].name : '專色';
+const inksOf = S => [0, 1, 2, 3, 4, 5].filter(i => i < 4 ? S.on[i] : S.spots[i - 4]);
+/* 名稱：量測檔與「色差與網點擴大分析」共用的寫法 */
+function nameOf(S, c) { const on = c.map((v, i) => v > 0 ? i : -1).filter(i => i >= 0); if (!on.length) return '紙白'; if (on.length === 1) return on[0] < 4 ? INK4[on[0]] + f1(c[on[0]]) : `${inkName(S, on[0])} ${f1(c[on[0]])}%`; const k = c.slice(0, 4).join(); return { '0,100,100,0': '紅 M+Y', '100,0,100,0': '綠 C+Y', '100,100,0,0': '藍 C+M', '100,100,100,0': '三色 CMY' }[k] || c.slice(0, 4).map((v, i) => v ? INK4[i] + f1(v) : '').filter(Boolean).join(' '); }
+const mul32 = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const HD = 8.6; /* 標題與判讀提示的高度 */
+/* 色格矩陣。rows：[{n:列名, p:[{c, t:標示, n:名稱}]}]；過長的列自動折行，過高則分成多個部件 */
+function grid(S, rows, o, W, H, meas = true) {
+  const pw = o.pw, ph = o.ph, g = o.gap || 0, lw = o.lw ?? 13, val = o.val === false ? 0 : 3, max = Math.max(1, Math.floor((W - lw + g) / (pw + g))), R = []; for (const r of rows) for (let i = 0; i < r.p.length; i += max) R.push({ n: i ? '' : r.n, p: r.p.slice(i, i + max) });
+  const rh = ph + val + (o.rg ?? 1.2), per = Math.max(1, Math.floor((H - HD) / rh)), out = []; if (HD + rh > H + 1e-6 || lw + pw > W) return [];
+  for (let s = 0; s < R.length; s += per) { const q = R.slice(s, s + per), n = Math.max(...q.map(r => r.p.length)); out.push({ w: lw + n * (pw + g) - g, h: HD + q.length * rh, draw(d, put) { q.forEach((r, i) => { const y = HD + i * rh, row = put.row(meas); if (r.n) d.fit(r.n, 0, y + val + ph / 2 + (meas ? -.1 : .8), 2.5, lw - 1); if (meas) d.T(row, 0, y + val + ph / 2 + 2.8, 2, 0, KG); if (g && o.sep === 'k') d.R(lw - g, y + val, r.p.length * (pw + g) + g, ph, K100); r.p.forEach((p, j) => { const x = lw + j * (pw + g); if (val && p.t !== undefined) d.fit(p.t, x + pw / 2, y + 2.2, 2, pw + g - .4, .5); d.R(x, y + val, pw, ph, p.c); if (p.c.every(v => !v)) for (const [a, b, e, f] of [[0, 0, pw, .08], [0, ph - .08, pw, .08], [0, 0, .08, ph], [pw - .08, 0, .08, ph]]) d.R(x + a, y + val + b, e, f, [null, null, null, 35, null, null]); if (meas) put({ c: p.c, n: p.n || nameOf(S, p.c), row, j, x: d.dx + x, y: d.dy + y + val, w: pw, h: ph }); }); }); } }); }
+  return out;
+}
+const szF = [{ k: 'pw', l: '色格寬 mm', t: 'num', a: 3, b: 60 }, { k: 'ph', l: '色格高 mm', t: 'num', a: 3, b: 60 }], gapF = [{ k: 'gap', l: '色格間距 mm', t: 'num', a: 0, b: 5 }, { k: 'sep', l: '間距顏色', t: 'sel', v: { w: '留白', k: '黑色分隔線' } }];
+const inkF = { k: 'inks', l: '使用色版', t: 'inks' }, use = (S, o) => inksOf(S).filter(i => !(o.off || []).includes(i));
+const snapW = (w, dpi) => { const n = Math.max(1, Math.round(w * dpi / 25.4 - 1e-6)); return [n * 25.4 / dpi, n]; };
+const BL = {
+  solid: { n: '滿版、疊印與灰階', d: '紙白、各色滿版、二次色與灰平衡參考點', def: { pw: 10, ph: 10, gap: 0, sep: 'w', gray: 'iso' }, f: [...szF, ...gapF, { k: 'gray', l: '灰平衡配比', t: 'sel', v: Object.fromEntries(Object.entries(GRAYS).map(([k, g]) => [k, g.n])) }], hint: '依序量測，匯入分析工具判定滿版與疊印',
+    how: ['印刷達到穩定後取樣，待墨膜乾燥再量測。', '先確認四色滿版濃度或 Lab，再看紅、綠、藍疊印。', '滿版達標後，才進入階調與灰平衡判讀。'], rec: ['C 滿版', 'M 滿版', 'Y 滿版', 'K 滿版'],
+    make(S, o, W, H) { const I = inksOf(S), a = [W0, ...I.map(i => only(i, 100))], p = a.map((c, i) => ({ c, t: i ? inkName(S, I[i - 1]) : '紙白' })); if (S.on[0] && S.on[1] && S.on[2]) p.push({ c: [0, 100, 100, 0, 0, 0], t: 'M+Y' }, { c: [100, 0, 100, 0, 0, 0], t: 'C+Y' }, { c: [100, 100, 0, 0, 0, 0], t: 'C+M' }, { c: [100, 100, 100, 0, 0, 0], t: 'CMY' }, ...[25, 50, 75].map(v => ({ c: grayOf(o.gray, v), t: '灰 ' + v, n: '灰 ' + v + '%' }))); return grid(S, [{ n: '滿版', p }], o, W, H); } },
+  tone: { n: '階調導表', d: '各色由亮部到滿版，用於線性化與 TVI', def: { pw: 10, ph: 10, gap: 0, sep: 'w', steps: '10,20,30,40,50,60,70,80,90,100', off: [] }, f: [{ k: 'steps', l: '階調 %', t: 'text', wide: 1 }, inkF, ...szF, ...gapF], hint: '量測後由分析工具計算網點擴大與補償曲線',
+    how: ['首次輸出請關閉既有補償曲線，取得原始階調。', '量測全部色格，在「量測值合併」產生 CSV。', '匯入「色差與網點擴大分析」，讀取 TVI 與補償曲線，再重印驗證。'], rec: ['C 50% 印出網點', 'M 50% 印出網點', 'Y 50% 印出網點', 'K 50% 印出網點'],
+    make(S, o, W, H) { const st = nums(o.steps); return st.length ? grid(S, use(S, o).map(i => ({ n: inkName(S, i, 1), p: st.map(v => ({ c: only(i, v), t: f1(v) })) })), o, W, H) : []; } },
+  ends: { n: '亮部與暗部極限', d: '找出能保留的最小網點與最深暗部', def: { hi: '0.5,1,1.5,2,3,4,5', lo: '95,96,97,98,98.5,99,99.5,100', pw: 8, ph: 7, off: [] }, f: [{ k: 'hi', l: '亮部 %', t: 'text', wide: 1 }, { k: 'lo', l: '暗部 %', t: 'text', wide: 1 }, inkF, ...szF], hint: '放大鏡觀察：亮部第一格有網點、暗部最後一格仍有白點',
+    how: ['以 10 倍放大鏡由最淡的亮部開始看，記下第一個網點完整的階調。', '由最深的暗部往回看，記下最後一個仍保留白點的階調。', '把這兩個數值作為製稿時的最小與最大網點。'], rec: ['最小可印網點 %', '最大可印網點 %'],
+    make(S, o, W, H) { const a = nums(o.hi), b = nums(o.lo); return a.length + b.length ? grid(S, use(S, o).map(i => ({ n: inkName(S, i, 1), p: [...a, ...b].map(v => ({ c: only(i, v), t: f1(v) })) })), { ...o, gap: .6 }, W, H, false) : []; } },
+  vig: { n: '連續漸層', d: '檢查斷階、條紋與亮部截止', def: { len: 150, h: 7, off: [] }, f: [{ k: 'len', l: '長度 mm', t: 'num', a: 40, b: 600 }, { k: 'h', l: '高度 mm', t: 'num', a: 3, b: 40 }, inkF], hint: '由 0 到 100% 每 1% 一階，觀察是否平順',
+    how: ['在標準光源下觀察漸層，記錄跳階、條紋或突然變深的位置。', '對照刻度讀出階調，回到階調導表確認該處的 TVI。'], rec: ['斷階位置 %', '條紋方向'],
+    make(S, o, W, H) { const I = use(S, o), L = Math.min(o.len, W - 13), h = HD + 3 + I.length * (o.h + 1); if (!I.length || L < 30 || h > H) return []; return [{ w: L + 13, h, draw(d) { for (let v = 0; v <= 100; v += 10) d.T(v, 13 + L * v / 100, HD + 2, 2, v === 100 ? 1 : .5); I.forEach((i, r) => { const y = HD + 3 + r * (o.h + 1); d.fit(inkName(S, i, 1), 0, y + o.h / 2 + .9, 2.5, 12); for (let v = 1; v <= 100; v++) d.R(13 + L * (v - 1) / 100, y, L * (101 - v) / 100, o.h, only(i, v)); }); } }]; } },
+  gray: { n: '灰平衡階調', d: 'CMY 三色灰與 K 單色灰上下對照', def: { gray: 'iso', steps: '5,10,20,25,30,40,50,60,70,75,80,90,100', pw: 10, ph: 9 }, f: [{ k: 'gray', l: '灰平衡配比', t: 'sel', v: Object.fromEntries(Object.entries(GRAYS).map(([k, g]) => [k, g.n])) }, { k: 'steps', l: 'C 階調 %', t: 'text', wide: 1 }, ...szF], hint: '上列三色灰、下列單黑，色相一致即為灰平衡',
+    how: ['在 D50 標準光源、中性灰環境下觀察。', '逐階比較上下兩列：偏紅表示 M 偏多，偏綠表示 M 偏少，偏藍表示 Y 偏少，偏黃表示 Y 偏多。', '先確認滿版濃度與 TVI，再依尋找器的結果調整曲線。'], rec: ['25% 偏向', '50% 偏向', '75% 偏向'],
+    make(S, o, W, H) { const st = nums(o.steps); if (!st.length) return []; const m = Math.floor((W - 13) / o.pw), out = []; for (let s = 0; s < st.length; s += m) { const q = st.slice(s, s + m), h = HD + 3 + 2 * o.ph + 7.4; if (h > H) return []; out.push({ w: 13 + q.length * o.pw, h, draw(d, put) { const y = HD + 3, r1 = put.row(true), r2 = put.row(true); d.T('CMY', 0, y + o.ph / 2, 2.5); d.T(r1, 0, y + o.ph / 2 + 2.8, 2, 0, KG); d.T('K', 0, y + 1.5 * o.ph, 2.5); d.T(r2, 0, y + 1.5 * o.ph + 2.8, 2, 0, KG); const G = q.map(v => { const c = grayOf(o.gray, v), k = v === 100 ? 100 : kLike(c); return [v, c, only(3, k), k]; }); G.forEach(([v, c, kc, k], j) => { const x = 13 + j * o.pw; d.T(f1(v), x + o.pw / 2, HD + 2.2, 2, .5); d.R(x, y, o.pw, o.ph, c); put({ c, n: `灰 C${f1(v)}`, row: r1, j, x: d.dx + x, y: d.dy + y, w: o.pw, h: o.ph }); d.fit(`${f1(c[1])}/${f1(c[2])}`, x + o.pw / 2, y + 2 * o.ph + 2.6, 1.8, o.pw - .4, .5); d.T('K' + f1(k), x + o.pw / 2, y + 2 * o.ph + 5.2, 1.8, .5); }); G.forEach(([, , kc], j) => { const x = 13 + j * o.pw; d.R(x, y + o.ph, o.pw, o.ph, kc); put({ c: kc, n: nameOf(S, kc), row: r2, j, x: d.dx + x, y: d.dy + y + o.ph, w: o.pw, h: o.ph }); }); d.T('M/Y', 0, y + 2 * o.ph + 2.6, 1.8, 0, KG); } }); } return out; } },
+  find: { n: '灰平衡尋找器', d: '改變 M、Y 比例，找出最接近中性灰的一格', def: { gray: 'iso', lv: '25,50,75', step: 3, n: 5, p: 9 }, f: [{ k: 'gray', l: '灰平衡配比', t: 'sel', v: Object.fromEntries(Object.entries(GRAYS).map(([k, g]) => [k, g.n])) }, { k: 'lv', l: 'C 階調 %', t: 'text' }, { k: 'step', l: '每格增減 %', t: 'num', a: .5, b: 10 }, { k: 'n', l: '每邊格數', t: 'sel', v: { 3: '3 × 3', 5: '5 × 5', 7: '7 × 7' } }, { k: 'p', l: '色格 mm', t: 'num', a: 5, b: 25 }], hint: '拉遠觀看，最融入 K 底色的一格就是目前的中性灰',
+    how: ['距離約 1 公尺觀看，找出最融入灰底的色格。', '讀出該格的 M、Y 增減量；例如 M +3 表示目前印況要多 3% 的 M 才會中性。', '把 25、50、75% 的增減量寫入 M、Y 補償曲線，重印驗證中心格。'], rec: ['25%：M　Y', '50%：M　Y', '75%：M　Y'],
+    make(S, o, W, H) { const n = +o.n, k = (n - 1) / 2, g = 1.6, a = n * (o.p + g) + g, w = a + 7, h = HD + 6 + a + 4; if (w > W || h > H) return []; return nums(o.lv, 1, 99).map((v, z) => ({ w, h, sub: ` ${f1(v)}%`, draw(d) { const c0 = grayOf(o.gray, v), kc = kLike(c0), y0 = HD + 5; d.R(6, y0, a, a, only(3, kc)); for (let i = 0; i < n; i++) { const t = (i - k) * o.step, s = (t > 0 ? '+' : t < 0 ? '−' : '') + f1(Math.abs(t)); d.T(s, 6 + g + i * (o.p + g) + o.p / 2, y0 - .8, 2.1, .5); d.T(s, 4.9, y0 + g + i * (o.p + g) + o.p / 2 + .8, 2.1, 1); for (let j = 0; j < n; j++) { const x = 6 + g + j * (o.p + g), y = y0 + g + i * (o.p + g); d.R(x, y, o.p, o.p, [v, clamp(r1(c0[1] + (j - k) * o.step), 0, 100), clamp(r1(c0[2] + t), 0, 100), 0, 0, 0]); } } const x = 6 + g + k * (o.p + g) + o.p / 2; d.T('M 增減 %', 6 + a / 2, y0 - 3.4, 2, .5, KG); d.T('Y 增減 %', 1.6, y0 + a / 2, 2, .5, KG, 90); d.T(`中心 ${c0.slice(0, 3).map(f1).join(' / ')}　底色 K${f1(kc)}`, 6, y0 + a + 3, 2.1); } })); } },
+  reg: { n: '套準游標尺', d: '不靠儀器讀到 0.05 mm 的套印誤差', def: { res: '0.05', pos: 'one', off: [] }, f: [{ k: 'res', l: '讀取精度', t: 'sel', v: { 0.1: '0.1 mm', 0.05: '0.05 mm', 0.02: '0.02 mm' } }, { k: 'pos', l: '擺放位置', t: 'sel', v: { one: '一組', four: '四角各一組' } }, inkF], hint: '找出上下對齊成一直線的刻線，數字即為誤差 mm',
+    how: ['以黑版為基準，在放大鏡下找出色版刻線與黑版刻線連成一直線的位置。', '讀取該處數字：橫向正值表示色版偏右，縱向正值表示色版偏上。', '四角讀值相同時調整版位；四角不同時檢查紙張伸縮、扇形變形與咬口。'], rec: ['C 橫／縱', 'M 橫／縱', 'Y 橫／縱'],
+    make(S, o, W, H) {
+      const I = use(S, o).filter(i => i !== 3), r = +o.res, N = 8, P = 2, L = 2 * N * P, lw = 10, rh = 9.4; if (!I.length) return []; const xw = lw + L + 2, yh = L + 6, h = HD + Math.max(I.length * rh, yh) + 1, w = xw + 6 + I.length * 11 + 1; if (w > W || h > H) return [];
+      const mk = pin => ({ w, h, pin, draw(d) { const lab = i => (i ? i > 0 ? '+' : '−' : '') + f1(Math.abs(i * r) * 100) / 100; I.forEach((k, q) => { const y = HD + q * rh, cx = lw + L / 2 + 1; d.fit(inkName(S, k, 1), 0, y + 3.6, 2.4, lw - 1.5); if (!q) d.T('橫向', 0, y + 6.6, 2, 0, KG); for (let i = -N; i <= N; i++) { const big = i % 2 === 0; d.R(cx + i * (P - r) - .06, y + (big ? .4 : 1), .12, big ? 3 : 2.4, only(k, 100, 1)); d.R(cx + i * P - .06, y + 3.4, .12, big ? 2.6 : 2, KT); if (i % 4 === 0) d.T(lab(i), cx + i * P, y + 8, 1.8, .5); } });
+        I.forEach((k, q) => { const x = xw + 6 + q * 11, cy = HD + 3.4 + L / 2; d.fit(inkName(S, k, 1), x + 3, HD + .6, 2.2, 10, .5); if (!q) d.T('縱向', x - 5.4, HD + .6, 2, 0, KG); for (let i = -N; i <= N; i++) { const big = i % 2 === 0; d.R(x + (big ? .4 : 1), cy - i * (P - r) - .06, big ? 3 : 2.4, .12, only(k, 100, 1)); d.R(x + 3.4, cy - i * P - .06, big ? 2.6 : 2, .12, KT); if (i % 4 === 0) d.T(lab(i), x + 6.3, cy - i * P + .6, 1.6); } }); } });
+      return o.pos === 'four' ? ['tl', 'tr', 'bl', 'br'].map(mk) : [mk()]; } },
+  slur: { n: '滑移與重影', d: '星標與三向線條，分辨滑移、重影與網點擴大', def: { off: [], lp: .25 }, f: [{ k: 'lp', l: '線寬與線距 mm', t: 'num', a: .05, b: 1 }, inkF], hint: '橫線與直線深淺相同為正常；一深一淺表示滑移或重影',
+    how: ['目視比較橫線區與直線區的深淺；兩者一致表示印點正圓。', '其中一區明顯較深時，在星標中心觀察：呈橢圓為滑移，呈雙影或 8 字形為重影。', '滑移先查橡皮布張力、印壓與滾筒包襯；重影先查咬口、紙張平整與橡皮布鬆動。'], rec: ['較深方向', '星標中心形狀'],
+    make(S, o, W, H) { const I = use(S, o), cw = 58, rh = 18; if (!I.length || cw > W) return []; const n = Math.min(I.length, Math.max(1, Math.floor(W / cw)), I.length > 2 ? 2 : 1), R = Math.ceil(I.length / n), h = HD + R * rh; if (h > H) return []; return [{ w: n * cw - 3, h, draw(d) { I.forEach((k, q) => { const x = q % n * cw, y = HD + (q / n | 0) * rh, c = only(k, 100), r = 7.2, cx = x + 10 + r, cy = y + 8, N = 36, T = []; d.fit(inkName(S, k, 1), x, cy + .8, 2.5, 9.5); for (let i = 0; i < N; i++) { const a = i * 2 * Math.PI / N, b = a + Math.PI / N; T.push([[cx, cy], [cx + r * Math.cos(a), cy + r * Math.sin(a)], [cx + r * Math.cos(b), cy + r * Math.sin(b)]]); } d.P(T, c); const s = 9, p = o.lp, m = Math.floor(s / (2 * p)); for (const [z, X] of [[0, x + 27], [1, x + 36.6], [2, x + 46.2]]) { const y0 = cy - s / 2; for (let i = 0; i < m; i++) { const t = i * 2 * p; if (z === 0) d.R(X, y0 + t, s, p, c); if (z === 1) d.R(X + t, y0, p, s, c); } if (z === 2) { const Q = [], g = p * Math.SQRT2; for (let i = 0; i * 2 * g < 2 * s - g; i++) { const u = i * 2 * g, v = u + g, e = t => t <= s ? [[X + t, y0], [X, y0 + t]] : [[X + s, y0 + t - s], [X + t - s, y0 + s]], a = e(u), b = e(v), l = [a[0]]; if (u < s && v > s) l.push([X + s, y0]); l.push(b[0], b[1]); if (u < s && v > s) l.push([X, y0 + s]); l.push(a[1]); Q.push(l); } d.P(Q, c); } d.T(['橫線', '直線', '斜線'][z], X + s / 2, cy + s / 2 + 2.8, 1.9, .5, KG); } }); } }]; } },
+  line: { n: '最細線', d: '陽線與反白線的橫、直、斜三向測試', def: { ws: '0.03,0.05,0.075,0.1,0.125,0.15,0.2,0.25,0.35,0.5', u: 'mm', dpi: 2400, ink: '3', mode: 'both' }, f: [{ k: 'ws', l: '線寬', t: 'text', wide: 1 }, { k: 'u', l: '單位', t: 'sel', v: { mm: 'mm', pt: 'pt' } }, { k: 'dpi', l: '輸出解析度 dpi', t: 'num', a: 150, b: 10000 }, { k: 'ink', l: '色版', t: 'ink' }, { k: 'mode', l: '內容', t: 'sel', v: { both: '陽線與反白線', pos: '陽線', rev: '反白線', rich: '四色黑反白' } }], hint: '線寬已對齊輸出點，讀取完整不斷線的最細一列',
+    how: ['以 10 倍放大鏡檢查，取三個方向都完整、連續的最細線寬。', '陽線與反白線分開記錄；反白線會受網點擴大影響而變細。', '把結果加上安全餘量，寫入廠內製稿規範。'], rec: ['陽線最細 mm', '反白最細 mm'],
+    make(S, o, W, H) {
+      const u = o.u === 'pt' ? PT : 1, ws = nums(o.ws, .005, 10), k = +o.ink, panel = (rev, base) => { const rh = 5.4, bw = 62, bh = 5 + ws.length * rh + 1; return { w: bw, h: HD + bh, sub: rev ? base === rich ? '：四色黑反白' : '：反白線' : '：陽線', draw(d) { const c = rev ? W0 : only(k, 100), tc = rev ? W0 : KT; if (rev) d.R(0, HD - .6, bw, bh, base); ['橫', '直', '斜'].forEach((t, i) => d.T(t, 26.5 + i * 13, HD + 3, 2.1, .5, tc)); ws.forEach((v, i) => { const [w, n] = snapW(v * u, o.dpi), y = HD + 4.6 + i * rh, g = Math.max(1.5, w * 2), m = g * 2 + w < 4.4 ? 3 : g + w < 4.4 ? 2 : 1, s = (4.2 - (m - 1) * g - w) / 2; d.T(`${v}`, 9, y + 3, 2.4, 1, tc); d.T(o.u, 9.6, y + 3, 1.8, 0, tc); d.T(`${n} 點`, 19, y + 3, 1.8, 1, tc); for (let q = 0; q < m; q++) { d.R(21, y + s + q * g, 11, w, c); d.R(34 + 2 * s + 1 + q * g, y, w, 4.2, c); const x = 48 + q * Math.max(2.6, w * 2.6); d.L(x, y + 4.2, x + 4.2, y, w, c); } }); } }; };
+      if (!ws.length) return []; const L = []; if (o.mode === 'both' || o.mode === 'pos') L.push(panel(0)); if (o.mode === 'both' || o.mode === 'rev') L.push(panel(1, only(k, 100))); if (o.mode === 'rich') L.push(panel(1, rich)); return L.some(p => p.w > W || p.h > H) ? [] : L; } },
+  dot: { n: '孤立點與細縫', d: '最小獨立點、反白點與最小間隙', def: { ws: '0.05,0.1,0.15,0.2,0.3,0.4,0.5', dpi: 2400, ink: '3' }, f: [{ k: 'ws', l: '直徑與縫寬 mm', t: 'text', wide: 1 }, { k: 'dpi', l: '輸出解析度 dpi', t: 'num', a: 150, b: 10000 }, { k: 'ink', l: '色版', t: 'ink' }], hint: '記錄點完整留存、縫保持通透的最小尺寸',
+    how: ['由大到小檢查獨立點，五點全數留存才算通過。', '細縫需全長通透；糊縫表示墨量、印壓或曝光偏多。'], rec: ['最小點 mm', '最小縫 mm'],
+    make(S, o, W, H) { const ws = nums(o.ws, .01, 3), k = +o.ink, rh = 4.6, h = HD + 4 + ws.length * rh; if (!ws.length || h > H || 62 > W) return []; return [{ w: 62, h, draw(d) { const c = only(k, 100); d.R(28, HD + 3.2, 17, ws.length * rh, c); ['獨立點', '反白點', '細縫'].forEach((t, i) => d.T(t, [18.5, 36.5, 54.5][i], HD + 2.2, 2.1, .5)); ws.forEach((v, i) => { const w = snapW(v, o.dpi)[0], y = HD + 3.2 + (i + .5) * rh; d.T(v, 9, y + .8, 2.4, 1); for (let q = 0; q < 5; q++) { d.C(12.5 + q * 3, y, w / 2, c); d.C(30.5 + q * 3, y, w / 2, W0); } const a = 3.6, l = (14 - w) / 2; d.R(47.5, y - a / 2, 14, (a - w) / 2, c); d.R(47.5, y + w / 2, 14, (a - w) / 2, c); }); } }]; } },
+  text: { n: '最小文字', d: '陽文、反白與四色黑反白的可讀字級', def: { zs: '3,4,5,6,7,8,10', s: '圖文傳播 印刷Print 0689', rich: true }, f: [{ k: 'zs', l: '字級 pt', t: 'text' }, { k: 's', l: '測試文字', t: 'text', wide: 1 }, { k: 'rich', l: '加入四色黑反白', t: 'chk' }], hint: '記錄筆畫清楚、字口未糊的最小字級',
+    how: ['以正常閱讀距離先看可讀性，再用放大鏡檢查筆畫密集處。', '四色黑反白會受套準影響，字級需求通常高於單色反白。'], rec: ['陽文 pt', '反白 pt', '四色黑反白 pt'],
+    make(S, o, W, H) { const zs = nums(o.zs, 1, 72), s = String(o.s || '').slice(0, 40); if (!zs.length || !s) return []; const mx = Math.max(...zs), w = Math.max(40, 9 + textW(s, mx * PT) + 3), hs = zs.map(z => Math.max(3, z * PT * 1.35)), h = HD + hs.reduce((a, b) => a + b, 0) + 2; if (w > W || h > H) return []; return [0, 1, 2].slice(0, o.rich ? 3 : 2).map(m => ({ w, h, sub: ['：陽文', '：單黑反白', '：四色黑反白'][m], draw(d) { if (m) d.R(0, HD - .4, w, h - HD, m === 2 ? rich : K100); let y = HD; zs.forEach((z, i) => { y += hs[i]; const c = m ? W0 : KT; d.T(f1(z), 6, y - .5, 2, 1, c); d.T(s, 9, y - .5, z * PT, 0, c); }); } })); } },
+  tac: { n: '總墨量階', d: '由 200% 到 400%，檢查乾燥、背印與暗部層次', def: { a: 200, b: 400, st: 20, pw: 13, ph: 13 }, f: [{ k: 'a', l: '起始 %', t: 'num', a: 100, b: 400 }, { k: 'b', l: '結束 %', t: 'num', a: 100, b: 400 }, { k: 'st', l: '間隔 %', t: 'num', a: 5, b: 100 }, ...szF], hint: '以手指輕擦與疊放測試，記錄乾燥良好的最高墨量',
+    how: ['印後依廠內乾燥時間，以白紙覆蓋加壓，檢查背印。', '取乾燥良好且暗部不再加深前的一階，作為總墨量上限。', '把上限設定到分色設定檔或 RIP。'], rec: ['建議總墨量上限 %'],
+    make(S, o, W, H) { const p = []; for (let v = o.a; v <= o.b + 1e-6; v += o.st) { const q = r1((v - 100) / 3); p.push({ c: [q, q, q, 100, 0, 0], t: f1(v) }); } return p.length ? grid(S, [{ n: 'K100+CMY', p }], { ...o, lw: 14 }, W, H, false) : []; } },
+  char: { n: 'CMYK 取樣導表', d: '均勻取樣整個色域，供特性描述與自訂比對', def: { n: 6, nk: 4, ks: '20,40,60,80', tac: 400, ord: 'rand', pw: 8, ph: 8, gap: 0, sep: 'w' }, f: [{ k: 'n', l: 'CMY 每軸階數（K0）', t: 'num', a: 2, b: 9, int: 1 }, { k: 'nk', l: 'CMY 每軸階數（加 K）', t: 'num', a: 2, b: 6, int: 1 }, { k: 'ks', l: 'K 階調 %', t: 'text' }, { k: 'tac', l: '總墨量上限 %', t: 'num', a: 200, b: 400 }, { k: 'ord', l: '排列方式', t: 'sel', v: { rand: '隨機分散（降低位置影響）', seq: '依序排列（便於目視）' } }, ...szF, ...gapF], hint: '量測全部色格，連同參考檔匯入色彩管理軟體',
+    how: ['印刷穩定後取樣，乾燥後量測全部色格。', '下載 CGATS 參考檔，與量測值配對後建立特性資料。', '隨機排列可分散墨區與供墨方向的影響；重印時保留相同的排列編號。'], rec: ['取樣張號', '量測條件'],
+    make(S, o, W, H) { const L = n => Array.from({ length: n }, (_, i) => r1(100 * i / (n - 1))), m = new Map(), add = c => { if (c[0] + c[1] + c[2] + c[3] <= o.tac + .5 && !m.has(c.join())) m.set(c.join(), c); }, cube = (n, k) => { for (const y of L(n)) for (const x of L(n)) for (const z of L(n)) add([z, x, y, k, 0, 0]); }; cube(o.n, 0); for (const k of nums(o.ks, 1, 100)) cube(o.nk, k); add([0, 0, 0, 100, 0, 0]); const l = [...m.values()]; if (o.ord === 'rand') { const r = mul32(S.seed); for (let i = l.length - 1; i > 0; i--) { const j = r() * (i + 1) | 0; [l[i], l[j]] = [l[j], l[i]]; } } const per = Math.max(1, Math.floor((W - 8 + o.gap) / (o.pw + o.gap))), rows = []; for (let i = 0; i < l.length; i += per) rows.push({ n: '', p: l.slice(i, i + per).map(c => ({ c })) }); return grid(S, rows, { ...o, lw: 8, val: false, rg: o.gap }, W, H); } },
+  near: { n: '找色色票', d: '以一個 CMYK 為中心，向兩個方向展開比對', def: { c: [20, 75, 60, 0], ax: '1', ay: '2', st: 5, n: 7, az: 'x', sz: 5, pw: 17, ph: 13 }, f: [{ k: 'c', l: '中心色 C M Y K %', t: 'cmyk', wide: 1 }, { k: 'ax', l: '橫向變化', t: 'sel', v: { 0: 'C', 1: 'M', 2: 'Y', 3: 'K' } }, { k: 'ay', l: '縱向變化', t: 'sel', v: { 0: 'C', 1: 'M', 2: 'Y', 3: 'K' } }, { k: 'st', l: '每格增減 %', t: 'num', a: 1, b: 25 }, { k: 'n', l: '每邊格數', t: 'sel', v: { 3: '3', 5: '5', 7: '7', 9: '9' } }, { k: 'az', l: '第三方向（前後各一組）', t: 'sel', v: { x: '不使用', 0: 'C', 1: 'M', 2: 'Y', 3: 'K' } }, { k: 'sz', l: '第三方向增減 %', t: 'num', a: 1, b: 40 }, ...szF], hint: '以實物比對，直接讀取最接近色格的 CMYK',
+    how: ['用正式生產的紙張與設定輸出，在 D50 光源下與實物比對。', '選出最接近的一格，讀取下方 CMYK；落在邊緣時，以該格為新中心再輸出一次。'], rec: ['選定 CMYK', '與實物 ΔE00'],
+    make(S, o, W, H) { const n = +o.n, k = (n - 1) / 2, g = 1.5, w = n * (o.pw + g) - g + 8, rh = o.ph + 4.2, h = HD + 1.4 + n * rh; if (w > W || h > H || o.ax === o.ay) return []; const Z = o.az === 'x' || o.az === o.ax || o.az === o.ay ? [0] : [-1, 0, 1]; return Z.map(z => ({ w, h, sub: Z.length > 1 ? `：${INK4[+o.az]} ${f1(o.c[+o.az] + z * o.sz)}` : '', draw(d, put) { for (let i = 0; i < n; i++) { const row = put.row(true), y = HD + 1.4 + i * rh; d.T(row, 0, y + o.ph / 2 + .8, 2, 0, KG); for (let j = 0; j < n; j++) { const c = [...o.c, 0, 0]; c[+o.ax] += (j - k) * o.st; c[+o.ay] += (i - k) * o.st; if (Z.length > 1) c[+o.az] += z * o.sz; if (c.some(v => v < 0 || v > 100)) continue; const x = 8 + j * (o.pw + g); if (i === k && j === k && !z) d.R(x - .7, y - .7, o.pw + 1.4, o.ph + 1.4, K100); d.R(x, y, o.pw, o.ph, c); d.fit(c.slice(0, 4).map(f1).join(' '), x + o.pw / 2, y + o.ph + 2.7, 2.1, o.pw + g - .3, .5); put({ c, n: nameOf(S, c), row, j, x: d.dx + x, y: d.dy + y, w: o.pw, h: o.ph }); } } } })); } },
+  swatch: { n: '色票清單', d: '把品牌色或常用色排成附名稱與數值的色卡', def: { l: '臺藝紅,10,100,90,5\n孔雀青,85,20,35,0\n芥末黃,10,30,95,5\n薰衣草紫,45,55,0,0\n墨綠,85,45,75,45\n珊瑚橘,0,65,60,0\n霧藍,45,22,12,5\n可可棕,40,65,75,40', w: 44, h: 26, tint: true }, f: [{ k: 'l', l: '每行一色：名稱,C,M,Y,K', t: 'area', wide: 1 }, { k: 'w', l: '色卡寬 mm', t: 'num', a: 20, b: 120 }, { k: 'h', l: '色塊高 mm', t: 'num', a: 8, b: 120 }, { k: 'tint', l: '附 75、50、25% 淡色', t: 'chk' }], hint: '輸出後作為打樣比對與客戶簽認依據',
+    how: ['以正式紙張與油墨輸出，量測每一色的 Lab 並存檔。', '請客戶在標準光源下簽認，作為後續印件的比對依據。'], rec: ['簽認人', '簽認日期'],
+    make(S, o, W, H) { const L = String(o.l).split('\n').map(s => s.split(/[,，\t]/).map(t => t.trim())).filter(a => a.length > 4 && a.slice(1, 5).every(v => v !== '' && +v >= 0 && +v <= 100)).map(a => ({ n: a[0] || '未命名', c: [...a.slice(1, 5).map(Number), 0, 0] })); S.spots.forEach((s, i) => L.push({ n: s.name, c: only(4 + i, 100), sp: 1 })); if (!L.length || o.w > W) return []; const g = 5, n = Math.min(L.length, Math.floor((W + g) / (o.w + g))), th = o.tint ? 6 : 0, ch = o.h + th + 9.5, per = Math.floor((H - HD) / ch), out = []; if (per < 1) return []; for (let s = 0; s < L.length; s += n * per) { const q = L.slice(s, s + n * per); out.push({ w: Math.min(n, q.length) * (o.w + g) - g, h: HD + Math.ceil(q.length / n) * ch, draw(d, put) { let row; q.forEach((e, i) => { const j = i % n, x = j * (o.w + g), y = HD + (i / n | 0) * ch; if (!j) row = put.row(true); d.R(x, y, o.w, o.h, e.c); put({ c: e.c, n: e.n, row, j, x: d.dx + x, y: d.dy + y, w: o.w, h: o.h }); if (th) [75, 50, 25].forEach((t, z) => d.R(x + z * o.w / 3, y + o.h, o.w / 3, th, e.c.map(v => v * t / 100))); d.fit(e.n, x, y + o.h + th + 3.6, 3, o.w - 9); d.T(row + '-' + (j + 1), x + o.w, y + o.h + th + 3.6, 2, 1, KG); d.fit(e.sp ? '專色 100%' : INK4.map((k, z) => k + f1(e.c[z])).join('  '), x, y + o.h + th + 6.8, 2.3, o.w); }); } }); } return out; } },
+  bar: { n: '印張控制條', d: '橫跨版面、對應墨區的導表', def: { z: 30, h: 6 }, f: [{ k: 'z', l: '墨區寬 mm', t: 'num', a: 15, b: 60 }, { k: 'h', l: '高度 mm', t: 'num', a: 4, b: 15 }], hint: '', bare: 1,
+    how: ['沿墨區編號量測滿版濃度，找出橫向濃度差。', '濃度差集中在單一墨區時調整墨鍵；左右漸變時檢查墨斗與水量。'], rec: ['濃度最高墨區', '濃度最低墨區'],
+    make(S, o, W, H) { const I = inksOf(S), g = S.on[0] && S.on[1] && S.on[2], seq = [...I.map(i => only(i, 100)), ...(g ? [[0, 100, 100, 0, 0, 0], [100, 0, 100, 0, 0, 0], [100, 100, 0, 0, 0, 0]] : []), ...I.map(i => only(i, 50)), ...(g ? [grayOf('iso', 50)] : [])], n = Math.floor(W / o.z), k = 6, p = o.z / k, w = n * o.z, h = o.h + 3; if (n < 1 || !seq.length || h > H) return []; return [{ w, h, pin: 'b', draw(d) { let s = 0; for (let z = 0; z < n; z++) { d.T(z + 1, (z + .5) * o.z, 2.1, 2, .5); d.R(z * o.z - .05, 0, .1, 3, KT); /* 每個墨區前段固定放滿版，後段輪替 */ for (let j = 0; j < k; j++) d.R(z * o.z + j * p, 3, p, o.h, j < Math.min(4, I.length) ? seq[j] : seq[I.length + s++ % Math.max(1, seq.length - I.length)]); } d.R(w - .05, 0, .1, 3, KT); } }]; } },
+};
+const PAPERS = { a4: ['A4 橫式', 297, 210], a4p: ['A4 直式', 210, 297], a3: ['A3 橫式', 420, 297], sra3: ['SRA3 橫式', 450, 320], s13: ['13 × 19 英寸 橫式', 482.6, 330.2], k4: ['菊四開', 444, 317], k2: ['菊對開', 635, 444], k1: ['菊全開', 889, 635], q1: ['四六全開', 1092, 787] };
+const TPL = [
+  { k: 'all', n: '綜合測試版', d: '一張檢查六大項', pap: 'a3', b: [['solid'], ['tone', { pw: 9, ph: 9 }], ['gray', { pw: 9, ph: 8 }], ['find'], ['reg'], ['line', { ws: '0.05,0.075,0.1,0.15,0.2,0.3,0.5' }], ['slur'], ['text', { rich: false, zs: '3,4,5,6,7,8' }], ['ends', { pw: 6, ph: 5 }], ['tac', { pw: 11, ph: 11, st: 25 }], ['bar', { z: 40 }]] },
+  { k: 'lin', n: '線性化與 TVI', d: '量測後接分析工具', pap: 'a4', b: [['solid', { pw: 14, ph: 12 }], ['tone', { pw: 14, ph: 14, gap: 1 }], ['vig', { len: 180, h: 5 }]] },
+  { k: 'gray', n: '灰平衡', d: '目視找中性灰', pap: 'a4', b: [['gray', { pw: 18, ph: 13 }], ['find', { p: 12 }]] },
+  { k: 'reg', n: '套準與滑移', d: '四角游標尺', pap: 'a3', b: [['reg', { pos: 'four' }], ['slur'], ['slur', { lp: .15 }], ['line', { mode: 'rich' }], ['text', { zs: '4,5,6,7,8,10' }]] },
+  { k: 'line', n: '最細線與文字', d: '線、點、縫、字級', pap: 'a4', b: [['line'], ['line', { mode: 'rich' }], ['dot'], ['text'], ['ends']] },
+  { k: 'char', n: 'CMYK 取樣導表', d: '供特性描述', pap: 'a4', b: [['char']] },
+  { k: 'near', n: '找色與色票', d: '比對實物與簽樣', pap: 'a3', b: [['near', { az: '0', pw: 15 }], ['swatch']] },
+];
+const uid = () => Math.random().toString(36).slice(2, 9), mkB = (t, o = {}) => ({ id: uid(), t, o: { ...JSON.parse(JSON.stringify(BL[t].def)), ...o } });
+const fromTpl = k => { const t = TPL.find(q => q.k === k); return { tpl: k, name: t.n, pap: t.pap, W: PAPERS[t.pap][1], H: PAPERS[t.pap][2], m: 10, marks: true, on: [true, true, true, true], spots: [], seed: 1224, info: { press: '', paper: '', ink: '', rip: '' }, b: t.b.map(([a, o]) => mkB(a, o)) }; };
+/* ===== 排版：靠上靠左填入，放不下就換頁；釘選部件先占位 ===== */
+function layout(S) {
+  const m = S.m, HH = 12, FF = 5, A = { x: m, y: m + HH, w: S.W - 2 * m, h: S.H - 2 * m - HH - FF }, pages = [], M = [], warn = [], GAP = 6, hit = (a, b) => a.x < b.x + b.w + GAP - 1e-6 && b.x < a.x + a.w + GAP - 1e-6 && a.y < b.y + b.h + GAP - 1e-6 && b.y < a.y + a.h + GAP - 1e-6;
+  if (A.w < 60 || A.h < 40) return { pages: [{ box: [], pen: new Pen() }], M, warn: [{ t: '紙張扣除邊距後可用範圍不足，請加大紙張或縮小邊距' }] };
+  const page = i => { while (pages.length <= i) pages.push({ box: [], pen: new Pen() }); return pages[i]; }, P = [];
+  S.b.forEach((b, i) => { const B = BL[b.t], L = B.make(S, b.o, A.w, A.h); if (!L.length) warn.push({ id: b.id, t: `「${B.n}」放不進目前版面，請縮小尺寸、核對設定或改用較大紙張` }); L.forEach((q, j) => P.push({ ...q, b, i, j, n: L.length })); });
+  const fits = (p, x, y, w, h) => x >= A.x - 1e-6 && y >= A.y - 1e-6 && x + w <= A.x + A.w + 1e-6 && y + h <= A.y + A.h + 1e-6 && !p.box.some(q => hit(q, { x, y, w, h }));
+  for (const q of [...P.filter(q => q.pin), ...P.filter(q => !q.pin)]) for (let i = 0; ; i++) {
+    const p = page(i); let at = null; if (q.pin) { const x = q.pin === 'b' ? A.x + (A.w - q.w) / 2 : q.pin[1] === 'l' ? A.x : A.x + A.w - q.w, y = q.pin[0] === 'b' ? A.y + A.h - q.h : A.y; if (fits(p, x, y, q.w, q.h)) at = [x, y]; else if (!p.box.length) { at = [A.x, A.y]; } }
+    else { const xs = [A.x, ...p.box.map(r => r.x + r.w + GAP)], ys = [A.y, ...p.box.map(r => r.y + r.h + GAP)]; for (const y of ys.sort((a, b) => a - b)) { for (const x of xs.sort((a, b) => a - b)) if (fits(p, x, y, q.w, q.h)) { at = [x, y]; break; } if (at) break; } }
+    if (at) { p.box.push({ x: at[0], y: at[1], w: q.w, h: q.h, q, id: q.b.id }); break; }
+  }
+  if (!pages.length) page(0);
+  /* 量測列編號依頁序、版面位置排定：區塊字母＋列號 */
+  const LT = i => i < 26 ? String.fromCharCode(65 + i) : LT((i / 26 | 0) - 1) + LT(i % 26), rows = {}; let nb = 0; const lets = {};
+  pages.forEach((p, pi) => { p.box.sort((a, b) => a.q.i - b.q.i || a.q.j - b.q.j); });
+  for (const e of pages.flatMap((p, pi) => p.box.map(r => ({ p, pi, r }))).sort((a, b) => a.r.q.i - b.r.q.i || a.r.q.j - b.r.q.j)) {
+    const { p, pi, r } = e, d = p.pen, B = BL[r.q.b.t], put = c => M.push({ ...c, pg: pi, b: r.id, id: `${c.row}-${c.j + 1}` }); put.row = me => { if (!me) return ''; const k = r.id; if (!lets[k]) { lets[k] = LT(nb++); rows[k] = 0; } return lets[k] + ++rows[k]; };
+    d.dx = r.x; d.dy = r.y; if (!B.bare) { d.fit(B.n + (r.q.sub || ''), 0, 3, 3.3, r.w); if (B.hint) d.fit(B.hint, 0, 6.2, 2, r.w, 0, KG); } r.q.draw(d, put); d.dx = d.dy = 0;
+  }
+  pages.forEach((p, i) => {
+    const d = p.pen, y = m + 4.4, R = S.W - m, w = d.fit(S.name || '導表', m, y, 5.2, A.w * .5), I = [['機台', S.info.press], ['紙張', S.info.paper], ['油墨', S.info.ink], ['線數／RIP', S.info.rip], ['日期', '']], iw = A.w / 5; d.T(`${i + 1} / ${pages.length}`, R, y, 3, 1); d.T(`${S.W} × ${S.H} mm　排列編號 ${S.seed}`, R - 14, y, 2.2, 1, KG);
+    I.forEach(([a, b], j) => { const x = m + j * iw, t = d.T(a, x, m + 9.2, 2.2, 0, KG) + 1.5; if (b) d.fit(b, x + t, m + 9.2, 2.4, iw - t - 3); else d.R(x + t, m + 9.6, iw - t - 4, .1, KG); });
+    d.T('國立臺灣藝術大學 圖文傳播藝術學系　圖文系導表與色票產生器', m, S.H - m, 2, 0, KG); d.T('100% 原寸輸出，關閉縮放與色彩轉換', R, S.H - m, 2, 1, KG); p.prims = d.o;
+    if (S.marks && m >= 6) for (const [x, Y] of [[S.W / 2, m / 2], [S.W / 2, S.H - m / 2 + .4], [m / 2, S.H / 2], [S.W - m / 2, S.H / 2]]) d.cross(x, Y, Math.min(2.6, m / 2 - 1));
+  });
+  M.forEach((q, i) => { q.i = i; }); return { pages, M, warn };
+}
+
+/* ===== 螢幕預覽：逐版分色繪製，再以疊印模型合成，可單看色版並模擬套印偏移與網點擴大 ===== */
+const P2D = new Map(); const g2d = c => { if (!P2D.has(c)) { const p = new Path2D(); for (const o of parseGlyph(glyph(c)[1])) o[0] === 'Z' ? p.closePath() : o[0] === 'M' ? p.moveTo(o[1], o[2]) : o[0] === 'L' ? p.lineTo(o[1], o[2]) : p.bezierCurveTo(...o.slice(1)); P2D.set(c, p); } return P2D.get(c); };
+const SCR = document.createElement('canvas'), CA = document.createElement('canvas'), CB = document.createElement('canvas');
+const NOSIM = () => ({ dx: [0, 0, 0, 0, 0, 0], dy: [0, 0, 0, 0, 0, 0], tv: [0, 0, 0, 0, 0, 0] });
+/* v：{k 每 mm 像素, x, y 紙張左上角像素}；show：顯示的色版；bg：紙外顏色 */
+function render(cv, prims, S, v, { sim = NOSIM(), show = [1, 1, 1, 1, 1, 1], bg = null } = {}) {
+  const W = cv.width, H = cv.height, sx = SCR.getContext('2d', { alpha: false }); for (const c of [SCR, CA, CB]) if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
+  const A = CA.getContext('2d', { alpha: false, willReadFrequently: true }), B = CB.getContext('2d', { alpha: false, willReadFrequently: true }), k = v.k; for (const c of [A, B]) { c.globalCompositeOperation = 'source-over'; c.fillStyle = '#000'; c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'lighter'; }
+  const vis = prims.filter(p => { const q = p.k === 'r' ? [p.x, p.y, p.x + p.w, p.y + p.h] : p.k === 'c' ? [p.x - p.r, p.y - p.r, p.x + p.r, p.y + p.r] : p.k === 't' ? p.rot ? [p.x - p.z, p.y - p.w, p.x + 1, p.y] : [p.x, p.y - p.z, p.x + p.w, p.y + p.z * .3] : null; return !q || q[2] * k + v.x > -9 && q[0] * k + v.x < W + 9 && q[3] * k + v.y > -9 && q[1] * k + v.y < H + 9; });
+  for (let i = 0; i < 4 + S.spots.length; i++) {
+    if (!show[i] || !vis.some(p => p.c[i])) continue; sx.setTransform(1, 0, 0, 1, 0, 0); sx.fillStyle = '#000'; sx.fillRect(0, 0, W, H); sx.setTransform(k, 0, 0, k, v.x + sim.dx[i] * k, v.y - sim.dy[i] * k); let any = false;
+    for (const p of vis) {
+      const t = p.c[i]; if (t === null || t === undefined || !t && !any) continue; if (t) any = true; const n = Math.round(t * 2.55); sx.fillStyle = `rgb(${i % 3 === 0 ? n : 0},${i % 3 === 1 ? n : 0},${i % 3 === 2 ? n : 0})`;
+      if (p.k === 'r') { /* 相鄰色格的邊界對齊像素，避免接縫 */ if (p.w * k > 3 && p.h * k > 3 && !sim.dx[i] && !sim.dy[i]) { const a = Math.round(p.x * k + v.x), b = Math.round(p.y * k + v.y); sx.setTransform(1, 0, 0, 1, 0, 0); sx.fillRect(a, b, Math.round((p.x + p.w) * k + v.x) - a, Math.round((p.y + p.h) * k + v.y) - b); sx.setTransform(k, 0, 0, k, v.x + sim.dx[i] * k, v.y - sim.dy[i] * k); } else sx.fillRect(p.x, p.y, p.w, p.h); }
+      else if (p.k === 'p') { sx.beginPath(); for (const l of p.p) { l.forEach((q, j) => j ? sx.lineTo(q[0], q[1]) : sx.moveTo(q[0], q[1])); sx.closePath(); } sx.fill(); }
+      else if (p.k === 'c') { sx.beginPath(); sx.arc(p.x, p.y, p.r, 0, 7); if (p.r2) sx.arc(p.x, p.y, p.r2, 7, 0, true); sx.fill('evenodd'); }
+      else if (p.z * k < 2.6) { sx.globalAlpha = .4; p.rot ? sx.fillRect(p.x - p.z * .6, p.y - p.w, p.z * .5, p.w) : sx.fillRect(p.x, p.y - p.z * .6, p.w, p.z * .5); sx.globalAlpha = 1; }
+      else { const T = sx.getTransform(); sx.translate(p.x, p.y); if (p.rot) sx.rotate(-Math.PI / 2); const z = p.z / 250; sx.scale(z, -z); for (const c of p.s) { const g = glyph(c); if (g[1]) sx.fill(g2d(c)); sx.translate(g[0], 0); } sx.setTransform(T); }
+    }
+    (i < 3 ? A : B).drawImage(SCR, 0, 0);
+  }
+  const im = A.getImageData(0, 0, W, H), a = new Uint32Array(im.data.buffer), b = new Uint32Array(B.getImageData(0, 0, W, H).data.buffer), N = 1 << 16, ka = new Uint32Array(N), kb = new Uint32Array(N), kc = new Uint32Array(N), x0 = Math.max(0, Math.round(v.x)), x1 = Math.min(W, Math.round(v.x + S.W * k)), y0 = Math.max(0, Math.round(v.y)), y1 = Math.min(H, Math.round(v.y + S.H * k)); let la = -1, lb = -1, lc = 0;
+  for (let y = 0; y < H; y++) for (let x = 0, o = y * W; x < W; x++, o++) {
+    if (y < y0 || y >= y1 || x < x0 || x >= x1) { a[o] = 0; continue; } const p = a[o], q = b[o]; if (p !== la || q !== lb) { const h = (Math.imul(p, 0x9E3779B1) ^ Math.imul(q, 0x85EBCA6B)) >>> 16; if (ka[h] !== p || kb[h] !== q || !kc[h]) { const s = 1 / 2.55, r = xyz2rgb(estXYZ([(p & 255) * s, (p >> 8 & 255) * s, (p >> 16 & 255) * s, (q & 255) * s, (q >> 8 & 255) * s, (q >> 16 & 255) * s], sim.tv, S.spots)); ka[h] = p; kb[h] = q; kc[h] = (255 << 24 | r[2] << 16 | r[1] << 8 | r[0]) >>> 0; } la = p; lb = q; lc = kc[h]; } a[o] = lc;
+  }
+  const c = cv.getContext('2d'); c.clearRect(0, 0, W, H); if (bg) { c.fillStyle = bg; c.fillRect(0, 0, W, H); A.globalCompositeOperation = 'copy'; A.putImageData(im, 0, 0); if (x1 > x0 && y1 > y0) c.drawImage(CA, x0, y0, x1 - x0, y1 - y0, x0, y0, x1 - x0, y1 - y0); } else c.putImageData(im, 0, 0);
+}
+
+/* ===== 輸出：導表 PDF（DeviceCMYK＋Separation、文字為外框）、參考檔、判讀紀錄表 ===== */
+const MM = 72 / 25.4, N3 = v => String(+(+v).toFixed(4)), Z2 = v => String(v).padStart(2, '0'), ymd = d => `${d.getFullYear()}-${Z2(d.getMonth() + 1)}-${Z2(d.getDate())}`;
+async function toPDF(title, pages, spots) {
+  const { PDFDocument, PDFName, PDFHexString } = PDFLib, doc = await PDFDocument.create(), cx = doc.context, N = s => PDFName.of(s), XO = {}, ids = new Map(); doc.setTitle(title); doc.setCreator('圖文系導表與色票產生器');
+  const gid = c => { if (!ids.has(c)) { const n = 'G' + ids.size; ids.set(c, n); const d = parseGlyph(glyph(c)[1]).map(o => o[0] === 'Z' ? 'h' : o.slice(1).map(v => +v.toFixed(2)).join(' ') + ' ' + { M: 'm', L: 'l', C: 'c' }[o[0]]).join(' '); XO[n] = cx.register(cx.flateStream(d + ' f', { Type: 'XObject', Subtype: 'Form', FormType: 1, BBox: [-100, -120, 400, 320], Matrix: [1, 0, 0, 1, 0, 0], Resources: {} })); } return ids.get(c); };
+  const sep = (n, c) => cx.register(cx.obj([N('Separation'), n === 'All' ? N('All') : N(n), N('DeviceCMYK'), cx.obj({ FunctionType: 2, Domain: [0, 1], C0: [0, 0, 0, 0], C1: c.map(v => v / 100), N: 1 })])), CS = { CA: sep('All', [100, 100, 100, 100]) }; spots.forEach((s, i) => { CS['CS' + i] = sep(s.name, s.c); });
+  const GS = { Ov: cx.obj({ Type: 'ExtGState', OP: true, op: true, OPM: 1 }), Kn: cx.obj({ Type: 'ExtGState', OP: false, op: false, OPM: 0 }) }, conts = [];
+  for (const pg of pages) {
+    const o = [`${N3(MM)} 0 0 ${N3(-MM)} 0 ${N3(pg.H * MM)} cm`]; let last = '';
+    const col = c => { let s; if (c === REG) s = '/Ov gs /CA cs 1 scn'; else { const ov = c.some(v => v === null) ? '/Ov gs ' : '/Kn gs ', j = [4, 5].find(i => c[i] > 0); s = ov + (j ? `/CS${j - 4} cs ${N3(c[j] / 100)} scn` : c.slice(0, 4).map(v => N3((v || 0) / 100)).join(' ') + ' k'); } if (s !== last) { o.push(s); last = s; } };
+    for (const p of pg.prims) {
+      col(p.c); if (p.k === 'r') o.push(`${N3(p.x)} ${N3(p.y)} ${N3(p.w)} ${N3(p.h)} re f`);
+      else if (p.k === 'p') o.push(p.p.map(l => l.map((q, i) => `${N3(q[0])} ${N3(q[1])} ${i ? 'l' : 'm'}`).join(' ') + ' h').join('\n') + ' f');
+      else if (p.k === 'c') { const ring = r => { const k = r * .5522847, { x, y } = p, n = (...v) => v.map(N3).join(' '); return `${n(x + r, y)} m ${n(x + r, y + k, x + k, y + r, x, y + r)} c ${n(x - k, y + r, x - r, y + k, x - r, y)} c ${n(x - r, y - k, x - k, y - r, x, y - r)} c ${n(x + k, y - r, x + r, y - k, x + r, y)} c h`; }; o.push(ring(p.r) + (p.r2 ? ' ' + ring(p.r2) + ' f*' : ' f')); }
+      else { const z = p.z / 250; let a = 0; for (const c of p.s) { const g = glyph(c); if (g[1]) o.push(p.rot ? `q 0 ${N3(-z)} ${N3(-z)} 0 ${N3(p.x)} ${N3(p.y - a)} cm /${gid(c)} Do Q` : `q ${+z.toFixed(6)} 0 0 ${+(-z).toFixed(6)} ${N3(p.x + a)} ${N3(p.y)} cm /${gid(c)} Do Q`); a += g[0] * z; } }
+    } conts.push(o);
+  }
+  const R = cx.register(cx.obj({ XObject: XO, ColorSpace: CS, ExtGState: GS })); pages.forEach((pg, i) => { const p = doc.addPage([pg.W * MM, pg.H * MM]); p.node.set(N('Resources'), R); p.node.set(N('Contents'), cx.register(cx.flateStream(conts[i].join('\n')))); p.node.set(N('TrimBox'), cx.obj([0, 0, pg.W * MM, pg.H * MM])); });
+  return doc.save();
+}
+const chartPDF = (S, LY) => toPDF(S.name || '導表', LY.pages.map(p => ({ W: S.W, H: S.H, prims: p.prims })), S.spots);
+/* 判讀紀錄表 A4：每種區塊列出步驟與填寫欄 */
+function recPDF(S) {
+  const pages = []; let d, y; const X = 14, R = 196, np = () => { d = new Pen(); pages.push({ W: 210, H: 297, prims: d.o }); d.R(0, 0, 210, 17, K100); d.T('導表判讀紀錄', X, 11.6, 7, 0, W0); d.fit(S.name, R, 11.2, 3.8, 90, 1, W0); y = 27; }; np();
+  [['機台', S.info.press], ['紙張', S.info.paper], ['油墨', S.info.ink], ['線數／RIP', S.info.rip], ['日期', ''], ['判讀人', '']].forEach(([a, b], i) => { const x = X + i % 3 * 62, Y = y + (i / 3 | 0) * 9, t = d.T(a, x, Y, 3.2, 0, KG) + 2; b ? d.fit(b, x + t, Y, 3.6, 58 - t) : d.R(x + t, Y + .8, 56 - t, .12, KT); }); y += 23;
+  const seen = new Set(); for (const b of S.b) {
+    if (seen.has(b.t)) continue; seen.add(b.t); const B = BL[b.t], m = new Pen(); let h = 8; for (const s of B.how) h += (m.wrap(s, 0, 0, 172, 3.5, 5) + .8); h += Math.ceil(B.rec.length / 2) * 10 + 8; if (y + h > 284) np();
+    d.R(X, y - 4.6, R - X, .4, K100); y += 1.6; d.T(B.n, X, y, 4.8); y += 6.8; B.how.forEach((s, i) => { d.T(i + 1, X, y, 3.5, 0, KG); y = d.wrap(s, X + 6, y, 172, 3.5, 5) + .8; }); y += 3.4; B.rec.forEach((s, i) => { const x = X + 6 + i % 2 * 90, Y = y + (i / 2 | 0) * 10, t = d.T(s, x, Y, 3.4) + 2; d.R(x + t, Y + .8, 82 - t, .12, KT); }); y += Math.ceil(B.rec.length / 2) * 10 + 4;
+  }
+  pages.forEach((p, i) => { const q = new Pen(); q.T('國立臺灣藝術大學 圖文傳播藝術學系　圖文系導表與色票產生器', X, 290, 2.8, 0, KG); q.T(`${i + 1} / ${pages.length}`, R, 290, 2.8, 1, KG); p.prims.push(...q.o); }); return toPDF(S.name + ' 判讀紀錄表', pages, []);
+}
+const csvOf = rows => '\ufeff' + rows.map(r => r.map(v => { v = String(v ?? ''); if (/^[=+@\t]/.test(v) || /^-(?!\d)/.test(v)) v = "'" + v; return /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; }).join(',')).join('\r\n');
+const isSp = c => c[4] > 0 || c[5] > 0, cmykOf = c => isSp(c) ? ['', '', '', ''] : c.slice(0, 4);
+/* 參考檔：量測順序、編號、名稱與 CMYK；含估算 Lab 供操作人員核對 */
+const refCSV = (S, M) => csvOf([['順序', '編號', '名稱', 'C', 'M', 'Y', 'K', '估算L', '估算a', '估算b'], ...M.map((q, i) => [i + 1, q.id, q.n, ...cmykOf(q.c), ...estLab(q.c, [], S.spots).map(r1)])]);
+/* 有專色的格子不列入 CGATS 的 CMYK 資料 */
+function cgats(S, M, val) {
+  const L = M.map((q, i) => [q, val && val[i]]).filter(([q]) => !isSp(q.c)), lab = val && val[0].lab, D = new Date(), t = s => '"' + String(s).replace(/"/g, "'") + '"'; return ['CGATS.17', `ORIGINATOR\t${t('GCA Chart Generator')}`, `DESCRIPTOR\t${t(S.name)}`, `CREATED\t${t(ymd(D))}`, `NUMBER_OF_FIELDS\t${lab ? 9 : 6}`, 'BEGIN_DATA_FORMAT', ['SAMPLE_ID', 'SAMPLE_NAME', 'CMYK_C', 'CMYK_M', 'CMYK_Y', 'CMYK_K', ...(lab ? ['LAB_L', 'LAB_A', 'LAB_B'] : [])].join('\t'), 'END_DATA_FORMAT', `NUMBER_OF_SETS\t${L.length}`, 'BEGIN_DATA', ...L.map(([q, v], i) => [i + 1, t(q.id), ...q.c.slice(0, 4).map(x => x.toFixed(2)), ...(lab ? v.lab.map(x => x.toFixed(3)) : [])].join('\t')), 'END_DATA', ''].join('\r\n');
+}
+
+/* ===== 量測值合併：把儀器依序讀出的數值，配回導表的 CMYK ===== */
+const toNum = v => { const s = String(v ?? '').replace(/[０-９．－]/g, c => String.fromCharCode(c.charCodeAt(0) - 65248)).replace(/−|–/g, '-').trim(); return s === '' ? NaN : Number(/^-?\d+,\d+$/.test(s) ? s.replace(',', '.') : s); };
+async function readText(f) { const b = new Uint8Array(await f.arrayBuffer()); if (b[0] === 255 && b[1] === 254) return new TextDecoder('utf-16le').decode(b); if (b[0] === 254 && b[1] === 255) return new TextDecoder('utf-16be').decode(b); try { return new TextDecoder('utf-8', { fatal: true }).decode(b); } catch (e) { return new TextDecoder('big5').decode(b); } }
+const FLD = [['L', /^((lab|實測|meas)[ _]?)?l\*?$/i], ['a', /^((lab|實測|meas)[ _]?)?a\*?$/i], ['b', /^((lab|實測|meas)[ _]?)?b\*?$/i], ['X', /^xyz_x$/i], ['Y', /^xyz_y$/i], ['Z', /^xyz_z$/i], ['dC', /^(d_cyan|d_red|dc|濃度c)$/i], ['dM', /^(d_magenta|d_green|dm|濃度m)$/i], ['dY', /^(d_yellow|d_blue|dy|濃度y)$/i], ['dK', /^(d_black|d_vis|d_visual|dk|dv|濃度k)$/i], ['D', /^(d|density|濃度|dens)$/i]];
+/* 傳回 [{lab?, D?, d?:[C,M,Y,K]}] */
+function readVals(text) {
+  const raw = String(text).replace(/\r\n?/g, '\n'); if (!raw.trim()) return null; let head = null, rows; const F = /BEGIN_DATA_FORMAT\s([\s\S]*?)END_DATA_FORMAT/i.exec(raw);
+  if (F) { const tok = s => (s.match(/"[^"]*"|\S+/g) || []).map(t => t.replace(/^"|"$/g, '')), B = /BEGIN_DATA\s([\s\S]*?)END_DATA(?!_)/i.exec(raw); if (!B) throw Error('CGATS 檔案缺少資料區段'); head = tok(F[1]); const t = tok(B[1]); rows = []; for (let i = 0; i + head.length <= t.length; i += head.length) rows.push(t.slice(i, i + head.length)); }
+  else { const ls = raw.split('\n').filter(l => l.trim()), sep = /\t/.test(raw) ? /\t/ : /;/.test(raw) ? /;/ : /,/.test(raw) ? /,/ : /\s+/; rows = ls.map(l => l.trim().split(sep).map(s => s.replace(/^"|"$/g, '').trim())); const h = rows.findIndex(r => r.some(c => FLD.some(f => f[1].test(c)))); if (h >= 0) { head = rows[h]; rows = rows.slice(h + 1); } }
+  const ix = {}; if (head) head.forEach((h, i) => { h = String(h).replace(/[（(].*?[)）]/g, '').trim(); const f = FLD.find(q => q[1].test(h)); if (f && !(f[0] in ix)) ix[f[0]] = i; });
+  else { const n = Math.max(...rows.map(r => r.length)); if (n === 3) Object.assign(ix, { L: 0, a: 1, b: 2 }); else if (n === 4) Object.assign(ix, { L: 1, a: 2, b: 3 }); else if (n === 1) ix.D = 0; else if (n === 2) ix.D = 1; else throw Error('請在第一列加上欄位名稱，例如 L、a、b 或「濃度」'); }
+  const g = (r, k) => k in ix ? toNum(r[ix[k]]) : NaN, out = rows.map((r, i) => { const o = {}; let l = ['L', 'a', 'b'].map(k => g(r, k)); if (!l.every(Number.isFinite)) { const X = ['X', 'Y', 'Z'].map(k => g(r, k)); l = X.every(Number.isFinite) ? xyz2lab(X) : null; } if (l) o.lab = l; const d = ['dC', 'dM', 'dY', 'dK'].map(k => g(r, k)); if (d.some(Number.isFinite)) o.d = d; if (Number.isFinite(g(r, 'D'))) o.D = g(r, 'D'); if (!o.lab && !o.d && o.D === undefined) throw Error(`第 ${i + 1} 筆資料讀不到 Lab 或濃度，請核對後再貼上`); return o; });
+  if (!out.length) throw Error('沒有讀到量測值'); for (const k of ['lab', 'd', 'D']) if (out.some(o => o[k] === undefined) && out.some(o => o[k] !== undefined)) throw Error('部分資料列的欄位不完整，請核對後再貼上'); return out;
+}
+/* 讀取順序：傳回「第 n 筆讀值」對應的色格索引 */
+const ORD = { lr: '逐列，由左到右', sn: '蛇形，奇數列向右、偶數列向左', rl: '逐列，由右到左', bt: '紙張轉 180 度，逐列讀取', col: '逐行，由上到下' };
+function orderOf(M, k) {
+  const rows = []; let last = ''; for (const q of M) { if (q.row !== last) rows.push([]); last = q.row; rows[rows.length - 1].push(q.i); } if (k === 'sn') return rows.flatMap((r, i) => i % 2 ? [...r].reverse() : r); if (k === 'rl') return rows.flatMap(r => [...r].reverse()); if (k === 'bt') return M.map(q => q.i).reverse();
+  if (k === 'col') { const g = new Map(); for (const q of M) { if (!g.has(q.b)) g.set(q.b, []); g.get(q.b).push(q); } return [...g.values()].flatMap(l => [...l].sort((a, b) => a.pg - b.pg || a.j - b.j || a.i - b.i).map(q => q.i)); } return M.map(q => q.i);
+}
+function assign(M, V, k) { const o = orderOf(M, k), n = V.length / M.length, out = []; if (!Number.isInteger(n)) return null; const mean = l => l.reduce((a, b) => a + b, 0) / l.length; o.forEach((ix, i) => { const q = Array.from({ length: n }, (_, r) => V[i + r * M.length]), e = {}; if (q[0].lab) e.lab = [0, 1, 2].map(j => mean(q.map(v => v.lab[j]))); if (q[0].d) e.d = [0, 1, 2, 3].map(j => mean(q.map(v => v.d[j]))); if (q[0].D !== undefined) e.D = mean(q.map(v => v.D)); out[ix] = e; }); return out; }
+/* 與估算值比較：Lab 用 ΔE76；濃度用對應色版的相對深淺 */
+const estD = (c, S) => { const X = estXYZ(c, [], S.spots); return Math.max(...[0, 1, 2].map(i => -Math.log10(Math.max(1e-3, X[i] / PAP[i])))); };
+function check(S, M, A) { const d = M.map((q, i) => { const v = A[i]; if (v.lab) return de76(v.lab, estLab(q.c, [], S.spots)); const m = v.D !== undefined ? v.D : Math.max(...v.d.filter(Number.isFinite)); return Math.abs(m - estD(q.c, S)) * 40; }), s = [...d].sort((a, b) => a - b), md = s[s.length >> 1] || 0; return { d, mean: d.reduce((a, b) => a + b, 0) / d.length, bad: d.map((v, i) => v > Math.max(22, md * 4) ? i : -1).filter(i => i >= 0) }; }
+const rank = (S, M, V) => Object.keys(ORD).map(k => { const a = assign(M, V, k); return a && { k, m: check(S, M, a).mean }; }).filter(Boolean).sort((a, b) => a.m - b.m);
+/* 分析工具可直接匯入的 CSV；專色列留空 CMYK，只以名稱辨識 */
+function mergedCSV(S, M, A) { const f = v => Number.isFinite(v) ? +v.toFixed(4) : '', h = A[0], ex = [...(h.lab ? ['L', 'a', 'b'] : []), ...(h.D !== undefined ? ['濃度'] : []), ...(h.d ? ['D_CYAN', 'D_MAGENTA', 'D_YELLOW', 'D_BLACK'] : [])]; return csvOf([['名稱', 'C', 'M', 'Y', 'K', ...ex], ...M.map((q, i) => [q.n, ...cmykOf(q.c), ...(A[i].lab || []).map(f), ...(A[i].D !== undefined ? [f(A[i].D)] : []), ...(A[i].d || []).map(f)])]); }
+/* 以目前的模擬印況產生讀值，加入小幅量測雜訊，供練習整個流程 */
+function simVals(S, M, sim, seed = 7) { const r = mul32(seed), n = () => (r() + r() + r() - 1.5) * .5; return ['L\ta\tb', ...M.map(q => estLab(q.c, sim.tv, S.spots).map(v => (v + n()).toFixed(2)).join('\t'))].join('\n'); }
+
+/* ===== 介面 ===== */
+const $ = i => document.getElementById(i), esc = v => String(v ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), clone = o => JSON.parse(JSON.stringify(o)), KEY = 'gca-chart-1';
+let S, LY, view = 'make', sel = '', pageNo = 0, V = { k: 1, x: 0, y: 0, fit: true }, sim = NOSIM(), quiz = false, show = [1, 1, 1, 1, 1, 1], hist = [], MA = null, vals = '', ord = 'lr';
+const PC = ['#009fe0', '#e5007d', '#ffd900', '#15161c', '#8a5cd6', '#2ba36b'], pcol = i => i < 4 ? PC[i] : S.spots[i - 4] ? `rgb(${xyz2rgb(estXYZ(S.spots[i - 4].c))})` : PC[i];
+const say = t => { $('say').textContent = t; clearTimeout(say.t); say.t = setTimeout(() => { $('say').textContent = ''; }, 4600); };
+const snap = () => { const j = JSON.stringify(S); if (hist[hist.length - 1] !== j) hist.push(j); if (hist.length > 80) hist.shift(); $('undo').disabled = false; };
+const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ S, vals, ord })); } catch (e) {} };
+/* 讀入外部或舊版設定時，逐項補齊與限制範圍 */
+function tidy(s) {
+  const d = fromTpl('all'), n = (v, a, b, f) => Number.isFinite(+v) && v !== '' && v !== null ? clamp(+v, a, b) : f, c4 = c => [0, 1, 2, 3].map(i => n((c || [])[i], 0, 100, 0));
+  const o = { tpl: String(s.tpl || ''), name: String(s.name ?? d.name).slice(0, 60), pap: PAPERS[s.pap] ? s.pap : 'x', W: n(s.W, 100, 1700, 420), H: n(s.H, 100, 1300, 297), m: n(s.m, 3, 40, 10), marks: s.marks !== false, on: [0, 1, 2, 3].map(i => (s.on || [])[i] !== false), seed: Math.round(n(s.seed, 1, 999999, 1224)), spots: (Array.isArray(s.spots) ? s.spots : []).slice(0, 2).map((q, i) => ({ name: String(q.name || '專色 ' + (i + 1)).slice(0, 40), c: c4(q.c) })), info: Object.fromEntries(Object.keys(d.info).map(k => [k, String((s.info || {})[k] ?? '').slice(0, 40)])), b: [] };
+  for (const b of Array.isArray(s.b) ? s.b.slice(0, 40) : []) { const B = b && BL[b.t]; if (!B) continue; const q = mkB(b.t); for (const f of B.f) { const v = (b.o || {})[f.k]; if (v === undefined && f.t !== 'inks') continue; if (f.t === 'num') q.o[f.k] = n(v, f.a, f.b, q.o[f.k]); else if (f.t === 'sel') { if (String(v) in f.v) q.o[f.k] = String(v); } else if (f.t === 'chk') q.o[f.k] = !!v; else if (f.t === 'ink') q.o[f.k] = String(n(v, 0, 5, 3) | 0); else if (f.t === 'cmyk') q.o[f.k] = c4(v); else if (f.t === 'inks') q.o.off = ((b.o || {}).off || []).filter(i => i >= 0 && i < 6); else q.o[f.k] = String(v).slice(0, 4000); } o.b.push(q); } return o;
+}
+
+/* ---------- 畫布 ---------- */
+let raf = 0; const paint = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; draw(); }); };
+function fitV() { const w = $('cvw').clientWidth, h = $('cvw').clientHeight, k = Math.min((w - 32) / S.W, (h - 32) / S.H); V = { k, x: (w - S.W * k) / 2, y: (h - S.H * k) / 2, fit: true }; }
+function draw() {
+  if (view !== 'make' || !FONT || !LY) return; const r = Math.min(2, devicePixelRatio || 1), w = $('cvw').clientWidth, h = $('cvw').clientHeight, cv = $('cv'); if (!w) return; if (V.fit) fitV(); if (cv.width !== Math.round(w * r) || cv.height !== Math.round(h * r)) { cv.width = Math.round(w * r); cv.height = Math.round(h * r); }
+  render(cv, LY.pages[pageNo].prims, S, { k: V.k * r, x: V.x * r, y: V.y * r }, { sim, show }); const c = cv.getContext('2d'); c.lineWidth = 2 * r; for (const b of LY.pages[pageNo].box) if (b.id === sel) { c.strokeStyle = '#ff5a1f'; c.strokeRect((b.x - 1.8) * V.k * r + V.x * r, (b.y - 1.8) * V.k * r + V.y * r, (b.w + 3.6) * V.k * r, (b.h + 3.6) * V.k * r); }
+}
+const zoom = (f, cx = $('cvw').clientWidth / 2, cy = $('cvw').clientHeight / 2) => { const k = clamp(V.k * f, .15, 160), q = k / V.k; V = { k, x: cx - (cx - V.x) * q, y: cy - (cy - V.y) * q, fit: false }; $('tip').hidden = true; paint(); };
+
+/* ---------- 面板 ---------- */
+const inp = (id, l, v, a = '') => `<label>${l}<input id="${id}" value="${esc(v)}" ${a}></label>`, opts = (v, s) => Object.entries(v).map(([k, n]) => `<option value="${k}" ${k === String(s) ? 'selected' : ''}>${esc(n)}</option>`).join('');
+const c4h = (id, c) => `<div class="c4">${INK4.map((k, i) => `<input id="${id}-${i}" data-c4="${id}" inputmode="decimal" aria-label="${k} %" value="${c[i]}">`).join('')}</div>`;
+function field(b, f) {
+  const id = 'o-' + f.k, v = b.o[f.k], w = f.wide ? ' class="w"' : ''; if (f.t === 'chk') return `<label class="chk w"><input type="checkbox" id="${id}" ${v ? 'checked' : ''}>${f.l}</label>`; if (f.t === 'sel') { const long = Object.values(f.v).some(s => s.length > 9); return `<label${long ? ' class="w"' : w}>${f.l}<select id="${id}">${opts(f.v, v)}</select></label>`; }
+  if (f.t === 'ink') return `<label>${f.l}<select id="${id}">${opts(Object.fromEntries([0, 1, 2, 3, ...S.spots.map((_, i) => 4 + i)].map(i => [i, inkName(S, i, 1)])), v)}</select></label>`;
+  if (f.t === 'inks') return `<div class="w"><span class="hint">${f.l}</span><div class="ik">${inksOf(S).map(i => `<label class="chk"><input type="checkbox" id="o-off-${i}" ${(b.o.off || []).includes(i) ? '' : 'checked'}>${esc(inkName(S, i, 1))}</label>`).join('')}</div></div>`; if (f.t === 'cmyk') return `<div class="w"><span class="hint">${f.l}</span>${c4h(id, v)}</div>`; if (f.t === 'area') return `<label class="w">${f.l}<textarea id="${id}" rows="8" spellcheck="false">${esc(v)}</textarea></label>`;
+  return `<label${w}>${f.l}<input id="${id}" value="${esc(v)}" ${f.t === 'num' ? 'inputmode="decimal"' : ''}></label>`;
+}
+function sheetHTML() {
+  return `<h2>版面</h2><div class="f2"><label class="w">導表名稱<input id="s-name" value="${esc(S.name)}" maxlength="60"></label><label class="w">紙張<select id="s-pap">${opts({ ...Object.fromEntries(Object.entries(PAPERS).map(([k, p]) => [k, `${p[0]}　${p[1]} × ${p[2]}`])), x: '自訂尺寸' }, S.pap)}</select></label>${S.pap === 'x' ? inp('s-W', '寬 mm', S.W, 'inputmode="decimal"') + inp('s-H', '高 mm', S.H, 'inputmode="decimal"') : ''}${inp('s-m', '邊距 mm（含咬口）', S.m, 'inputmode="decimal"')}<label class="chk"><input type="checkbox" id="s-marks" ${S.marks ? 'checked' : ''}>四邊十字線</label></div>
+<h2>內容</h2><ul id="bl">${S.b.map((b, i) => `<li class="${b.id === sel ? 'on' : ''} ${LY && LY.warn.some(w => w.id === b.id) ? 'bad' : ''}"><button class="s" type="button" data-b="${b.id}">${BL[b.t].n}</button>${[['up', '↑', '上移', !i], ['dn', '↓', '下移', i === S.b.length - 1], ['cp', '⧉', '複製'], ['rm', '×', '刪除']].map(([a, t, n, off]) => `<button class="m" type="button" data-m="${a}" data-id="${b.id}" aria-label="${n} ${BL[b.t].n}" title="${n}" ${off ? 'disabled' : ''}>${t}</button>`).join('')}</li>`).join('')}</ul>
+<label>加入區塊<select id="s-add"><option value="">選擇要加入的區塊</option>${Object.entries(BL).map(([k, B]) => `<option value="${k}">${B.n}：${B.d}</option>`).join('')}</select></label>
+<h2>色版</h2><div class="ik">${INK4.map((k, i) => `<label class="chk"><input type="checkbox" id="s-on-${i}" ${S.on[i] ? 'checked' : ''}>${ZHI[i]}</label>`).join('')}</div>${S.spots.map((s, i) => `<div class="sp1"><label>專色名稱<input id="sp-n-${i}" value="${esc(s.name)}" maxlength="40"></label><button class="b" style="padding:0" type="button" data-sr="${i}" aria-label="刪除專色 ${esc(s.name)}">×</button><div style="grid-column:1/-1"><span class="hint">螢幕與打樣用 C M Y K %</span>${c4h('sp-c-' + i, s.c)}</div></div>`).join('')}${S.spots.length < 2 ? '<button class="b" type="button" data-a="spot">加入專色</button>' : ''}
+<h2>印刷條件</h2><p class="hint">會印在版面上，方便日後比對；留白則印出手寫欄。</p><div class="f2">${[['press', '機台'], ['paper', '紙張'], ['ink', '油墨'], ['rip', '線數／RIP']].map(([k, l]) => inp('s-i-' + k, l, S.info[k], 'maxlength="40"')).join('')}</div><div class="acts"><button class="b" type="button" data-a="sav">存設定檔</button><label class="b" for="s-load">開啟設定檔</label><input id="s-load" type="file" class="sr" accept=".json"></div>`;
+}
+function optHTML() { const b = S.b.find(q => q.id === sel); if (!b) return '<h2>區塊設定</h2><p class="hint">點選版面上的區塊，即可調整內容並查看判讀方法。</p>'; const B = BL[b.t]; return `<h2>${B.n}</h2><p class="hint">${B.d}</p><div class="f2">${B.f.map(f => field(b, f)).join('')}</div>${b.t === 'char' && b.o.ord === 'rand' ? '<button class="b" type="button" data-a="seed">更換隨機排列</button>' : ''}<h2>判讀步驟</h2><ol class="sop">${B.how.map(h => `<li>${h}</li>`).join('')}</ol>`; }
+/* 重建面板時保留焦點與游標 */
+function put(id, h) { const a = document.activeElement, i = a && $(id).contains(a) && (a.id ? '#' + a.id : a.dataset.b ? `[data-b="${a.dataset.b}"]` : a.dataset.m ? `[data-m="${a.dataset.m}"][data-id="${a.dataset.id}"]` : a.dataset.a ? `[data-a="${a.dataset.a}"]` : ''), p = i && a.tagName === 'INPUT' && a.type === 'text' ? a.selectionStart : null; $(id).innerHTML = h; const n = i && $(id).querySelector(i); if (n) { n.focus({ preventScroll: true }); if (p !== null) n.setSelectionRange(p, p); } }
+function pick(id, pan) { sel = id; put('sheet', sheetHTML()); put('opt', optHTML()); if (pan) { const i = LY.pages.findIndex(p => p.box.some(b => b.id === id)); if (i >= 0 && i !== pageNo) { pageNo = i; pages(); } } paint(); }
+const pages = () => { $('pg').innerHTML = LY.pages.length > 1 ? `<button type="button" data-g="-1" aria-label="上一頁" ${pageNo ? '' : 'disabled'}>‹</button> ${pageNo + 1} / ${LY.pages.length} 頁 <button type="button" data-g="1" aria-label="下一頁" ${pageNo < LY.pages.length - 1 ? '' : 'disabled'}>›</button>` : ''; };
+function simHTML() { const I = inksOf(S).filter(i => i !== 3); $('sg').innerHTML = quiz ? `<p>已隨機設定印況。請用套準游標尺讀出橫向與縱向偏移，用灰平衡尋找器判斷偏色方向。</p><button class="b" type="button" data-a="ans">看答案</button>` : I.map(i => `<fieldset style="--c:${pcol(i)}"><legend>${esc(inkName(S, i, 1))}</legend>${[['dx', '右偏 mm', -.4, .4, .01], ['dy', '上偏 mm', -.4, .4, .01], ['tv', 'TVI 增減', -12, 12, 1]].map(([k, l, a, b, s]) => `<label>${l}<input type="range" id="m-${k}-${i}" min="${a}" max="${b}" step="${s}" value="${sim[k][i]}"><output>${sgn(sim[k][i], k === 'tv' ? 0 : 2)}</output></label>`).join('')}</fieldset>`).join(''); }
+const sgn = (v, d) => (+v.toFixed(d) === 0 ? '' : v > 0 ? '+' : '−') + Math.abs(v).toFixed(d);
+function plates() { $('pl').innerHTML = inksOf(S).map(i => `<button type="button" data-p="${i}" style="--c:${pcol(i)}" aria-pressed="${!!show[i]}">${esc(inkName(S, i).slice(0, 12))}</button>`).join(''); }
+function tplMarks() { for (const b of $('tpl').children) b.setAttribute('aria-pressed', b.dataset.t === S.tpl); }
+function refresh() {
+  if (!S.b.some(b => b.id === sel)) sel = (S.b[0] || {}).id || ''; LY = FONT ? layout(S) : null; if (LY) pageNo = clamp(pageNo, 0, LY.pages.length - 1); put('sheet', sheetHTML()); put('opt', optHTML()); plates(); simHTML(); tplMarks(); if (LY) { pages(); $('warn').hidden = !LY.warn.length; $('warn').innerHTML = LY.warn.map(w => esc(w.t) + (w.id ? ` <button type="button" data-b="${w.id}">調整</button>` : '')).join('<br>'); $('cnt').textContent = `共 ${LY.pages.length} 頁、${LY.M.length} 個量測格。${LY.M.length ? '參考檔依量測順序列出編號與 CMYK。' : '這份導表以目視判讀，搭配判讀紀錄表使用。'}`; }
+  const nm = !LY || !LY.M.length; for (const a of ['ref', 'cg']) document.querySelector(`[data-a=${a}]`).disabled = nm; keep(); paint(); measure();
+}
+function go(v) { view = v; $('v-make').hidden = v !== 'make'; $('v-meas').hidden = v !== 'meas'; for (const b of $('tabs').children) b.setAttribute('aria-selected', b.dataset.v === v); if (location.hash.slice(1) !== v) history.replaceState(null, '', '#' + v); refresh(); }
+
+/* ---------- 量測值合併 ---------- */
+function measure() {
+  if (view !== 'meas' || !LY) return; const M = LY.M; $('mi').textContent = M.length ? `目前導表「${S.name}」有 ${M.length} 格，第一格 ${M[0].id}（${M[0].n}），最後一格 ${M[M.length - 1].id}。同一份導表重複量測多次時，可接續貼上，系統會取平均。` : '目前導表沒有量測格，請先選擇「線性化與 TVI」或加入階調導表。'; if ($('vals').value !== vals) $('vals').value = vals; $('ord').innerHTML = opts(ORD, ord);
+  MA = null; let v = null, e = ''; try { v = readVals(vals); } catch (x) { e = x.message; } $('rk').textContent = ''; $('map').hidden = true; let m = '';
+  if (e) m = e; else if (!v) m = '貼上讀值後，這裡會核對筆數、順序與異常色格。'; else if (!M.length) m = ''; else {
+    MA = assign(M, v, ord); if (!MA) m = `讀到 ${v.length} 筆，導表需要 ${M.length} 筆${v.length > M.length ? '，或其整數倍' : `，還差 ${M.length - v.length} 筆`}。請核對漏量或重複的色格。`;
+    else { const c = check(S, M, MA), R = rank(S, M, v), b = R[0], me = R.find(r => r.k === ord); $('mv').innerHTML = `<div><b>${v.length}</b>筆讀值，筆數相符</div><div class="${c.bad.length ? 'no' : ''}"><b>${c.bad.length}</b>格需要複核</div>`; if (b.k !== ord && me.m - b.m > 3) $('rk').innerHTML = `讀值比較符合「${ORD[b.k]}」。<button class="b" type="button" data-or="${b.k}">改用這個順序</button>`; m = c.bad.length ? `橘框色格與預期顏色差距較大，請複核：${c.bad.slice(0, 8).map(i => M[i].id).join('、')}${c.bad.length > 8 ? ' 等' : ''}。` : '每格上半為預期顏色，下半為讀值，順序與顏色相符。'; $('map').hidden = false; const rgb = l => `rgb(${xyz2rgb(lab2xyz(l))})`, bad = new Set(c.bad); $('map').innerHTML = M.slice(0, 1200).map((q, i) => { const a = MA[i], x = a.lab ? rgb(a.lab) : `rgb(${Array(3).fill(Math.round(255 * Math.sqrt(10 ** -(a.D ?? Math.max(...a.d.filter(Number.isFinite))))))})`, t = `${q.id} ${q.n}　${a.lab ? 'Lab ' + a.lab.map(z => z.toFixed(1)).join(' / ') : '濃度 ' + (a.D ?? a.d.join(' / '))}`; return `<button type="button" class="${bad.has(i) ? 'bad' : ''}" title="${esc(t)}" aria-label="${esc(t)}" data-t="${esc(t)}"><i style="background:rgb(${xyz2rgb(estXYZ(q.c, [], S.spots))})"></i><i style="background:${x}"></i></button>`; }).join(''); }
+  } if (!MA) $('mv').innerHTML = ''; $('mm').textContent = m; for (const a of ['csv', 'cp', 'mcg']) document.querySelector(`[data-a=${a}]`).disabled = !MA || a === 'mcg' && !MA[0].lab; keep();
+}
+
+/* ---------- 下載 ---------- */
+let dl; const inHost = !!(window.claude && window.claude.use); if (inHost) window.claude.use('downloads').then(v => { dl = v; }, () => { dl = null; });
+async function give(filename, data, type) { const blob = new Blob([data], { type }); if (inHost) { if (!dl) return say(dl === null ? '目前檢視方式無法存檔，請改用離線版 HTML' : '存檔功能載入中，請再按一次'); try { await dl.save({ filename, data: blob }); say(`已存檔 ${filename}`); } catch (e) { say('這次沒有存檔，再按一次即可重新下載'); } } else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 8000); say(`已下載 ${filename}`); } }
+const fn = (a, e) => `${a}_${String(S.name || '導表').replace(/[\\/:*?"<>|\s,]+/g, '_')}_${S.W}x${S.H}.${e}`;
+const ACT = {
+  zi: () => zoom(1.5), zo: () => zoom(1 / 1.5), fit() { V.fit = true; paint(); }, async pdf() { if (LY.warn.length) say('有區塊尚未排入版面，輸出內容以預覽為準'); await give(fn('導表', 'pdf'), await chartPDF(S, LY), 'application/pdf'); }, async rec() { await give(fn('判讀紀錄表', 'pdf'), await recPDF(S), 'application/pdf'); }, ref: () => give(fn('參考檔', 'csv'), refCSV(S, LY.M), 'text/csv'), cg: () => give(fn('參考檔', 'txt'), cgats(S, LY.M), 'text/plain'),
+  spot() { snap(); S.spots.push({ name: '專色 ' + (S.spots.length + 1), c: S.spots.length ? [100, 45, 0, 20] : [0, 65, 100, 0] }); refresh(); }, seed() { snap(); S.seed = 1 + Math.random() * 999998 | 0; refresh(); }, sav: () => give(fn('導表設定', 'json'), JSON.stringify({ app: 'gca-chart', v: 1, S }), 'application/json'),
+  sim0() { sim = NOSIM(); quiz = false; simHTML(); paint(); }, ans() { quiz = false; simHTML(); }, quiz() { sim = NOSIM(); for (const i of inksOf(S)) if (i !== 3) { for (const k of ['dx', 'dy']) sim[k][i] = Math.round((Math.random() * 14 - 7)) * .05; sim.tv[i] = Math.round(Math.random() * 14 - 7); } quiz = true; simHTML(); paint(); say('已隨機設定印況，放大版面開始判讀'); },
+  demo() { if (!LY.M.length) return say('請先選擇含有量測格的導表'); vals = simVals(S, LY.M, sim); ord = 'lr'; measure(); say('已依「模擬印況」產生練習用讀值'); }, clr() { vals = ''; measure(); }, csv: () => give(fn('量測值', 'csv'), mergedCSV(S, LY.M, MA), 'text/csv'), mcg: () => give(fn('量測值', 'txt'), cgats(S, LY.M, MA), 'text/plain'), async cp() { const t = mergedCSV(S, LY.M, MA).replace('\ufeff', ''); try { await navigator.clipboard.writeText(t); } catch (e) { const a = document.createElement('textarea'); a.value = t; document.body.append(a); a.select(); document.execCommand('copy'); a.remove(); } say('已複製，可在分析工具的匯入視窗貼上'); },
+};
+
+/* ---------- 事件 ---------- */
+document.addEventListener('click', e => {
+  const q = s => e.target.closest(s); let b; if (b = q('[data-v]')) return go(b.dataset.v); if (b = q('[data-t]')) { if (b.closest('#map')) return say(b.dataset.t); snap(); const o = S, n = fromTpl(b.dataset.t); S = { ...n, info: o.info, spots: o.spots, on: o.on, seed: o.seed }; sel = ''; pageNo = 0; V.fit = true; return refresh(); }
+  if (b = q('[data-p]')) { const i = +b.dataset.p; show[i] = show[i] ? 0 : 1; plates(); return paint(); } if (b = q('[data-g]')) { pageNo += +b.dataset.g; pages(); return paint(); } if (b = q('[data-b]')) { pick(b.dataset.b, true); if (b.closest('#warn') && innerWidth < 1180) $('opt').scrollIntoView({ block: 'start' }); return; }
+  if (b = q('[data-m]')) { const i = S.b.findIndex(x => x.id === b.dataset.id), a = b.dataset.m; snap(); if (a === 'rm') { const n = BL[S.b[i].t].n; S.b.splice(i, 1); say(`已刪除「${n}」，可按復原取回`); } else if (a === 'cp') { const c = clone(S.b[i]); c.id = uid(); S.b.splice(i + 1, 0, c); sel = c.id; } else { const j = i + (a === 'up' ? -1 : 1);[S.b[i], S.b[j]] = [S.b[j], S.b[i]]; } return refresh(); }
+  if (b = q('[data-sr]')) { snap(); const i = +b.dataset.sr; S.spots.splice(i, 1); for (const x of S.b) { if (+x.o.ink >= 4) x.o.ink = '3'; if (x.o.off) x.o.off = x.o.off.filter(k => k < 4); } return refresh(); } if (b = q('[data-or]')) { ord = b.dataset.or; return measure(); }
+  b = q('[data-a]'); if (!b || b.disabled) return; const r = ACT[b.dataset.a](); if (r && r.catch) { b.disabled = true; r.catch(x => { console.error(x); say('產生檔案時發生問題，請再試一次'); }).finally(() => { b.disabled = false; }); }
+});
+const num = (t, a, b) => { const v = toNum(t.value); if (!Number.isFinite(v) || v < a || v > b) { t.setAttribute('aria-invalid', 'true'); say(`請輸入 ${a} 到 ${b} 之間的數值`); return null; } return v; }, soon = () => setTimeout(refresh, 0);
+document.addEventListener('change', e => {
+  const t = e.target, id = t.id; if (!S || !id) return; let v;
+  if (id === 'ord') { ord = t.value; return measure(); } if (id === 'vf') { if (t.files[0]) readText(t.files[0]).then(s => { vals = s; measure(); t.value = ''; }); return; }
+  if (id === 's-load') { if (t.files[0]) t.files[0].text().then(s => { const j = JSON.parse(s); if (j.app !== 'gca-chart') throw 0; const n = tidy(j.S); snap(); S = n; sel = ''; V.fit = true; refresh(); say('已開啟設定檔'); }).catch(() => say('這個檔案不是本工具的設定檔')); t.value = ''; return; }
+  if (id === 's-add') { if (!t.value) return; snap(); const b = mkB(t.value); S.b.push(b); sel = b.id; refresh(); pick(b.id, true); return say(`已加入「${BL[b.t].n}」`); }
+  if (id === 's-pap') { snap(); S.pap = t.value; if (PAPERS[t.value]) [, S.W, S.H] = PAPERS[t.value]; V.fit = true; return soon(); } if (id === 's-marks') { snap(); S.marks = t.checked; return soon(); } if (id === 's-name') { snap(); S.name = t.value.trim(); return soon(); }
+  const R = { 's-W': [100, 1700, 'W'], 's-H': [100, 1300, 'H'], 's-m': [3, 40, 'm'] }[id]; if (R) { if ((v = num(t, R[0], R[1])) === null) return; snap(); S[R[2]] = v; V.fit = true; return soon(); }
+  let m; if (m = /^s-on-(\d)$/.exec(id)) { snap(); S.on[m[1]] = t.checked; if (!inksOf(S).length) { S.on[m[1]] = true; say('至少保留一個色版'); } return soon(); } if (m = /^s-i-(\w+)$/.exec(id)) { snap(); S.info[m[1]] = t.value.trim(); return soon(); } if (m = /^sp-n-(\d)$/.exec(id)) { const n = t.value.trim(); if (!n || /^(all|none|cyan|magenta|yellow|black)$/i.test(n) || S.spots.some((s, i) => i !== +m[1] && s.name === n)) { t.setAttribute('aria-invalid', 'true'); return say('請輸入獨立的專色名稱，並與四色名稱區隔'); } snap(); S.spots[m[1]].name = n; return soon(); }
+  if (t.dataset.c4) { if ((v = num(t, 0, 100)) === null) return; snap(); const k = t.dataset.c4, j = +id.slice(-1); if (k.startsWith('sp-c-')) S.spots[k.slice(5)].c[j] = v; else S.b.find(b => b.id === sel).o[k.slice(2)][j] = v; return soon(); }
+  if (id.startsWith('o-')) { const b = S.b.find(q => q.id === sel); if (!b) return; if (m = /^o-off-(\d)$/.exec(id)) { snap(); const s = new Set(b.o.off || []); t.checked ? s.delete(+m[1]) : s.add(+m[1]); b.o.off = [...s]; return soon(); } const f = BL[b.t].f.find(q => 'o-' + q.k === id); if (!f) return; if (f.t === 'num') { if ((v = num(t, f.a, f.b)) === null) return; if (f.int) v = Math.round(v); } else v = f.t === 'chk' ? t.checked : t.value; snap(); b.o[f.k] = v; return soon(); }
+});
+document.addEventListener('input', e => { const m = /^m-(dx|dy|tv)-(\d)$/.exec(e.target.id); if (m) { sim[m[1]][m[2]] = +e.target.value; e.target.nextElementSibling.textContent = sgn(+e.target.value, m[1] === 'tv' ? 0 : 2); paint(); } if (e.target.id === 'vals') { vals = e.target.value; clearTimeout(measure.t); measure.t = setTimeout(measure, 250); } });
+$('undo').addEventListener('click', () => { const now = JSON.stringify(S); let j; while ((j = hist.pop()) === now); if (j) S = JSON.parse(j); $('undo').disabled = !hist.length; refresh(); });
+/* 畫布操作：拖曳平移、滾輪與雙指縮放、點選區塊 */
+const W = $('cvw'), pt = new Map(); let moved = 0, pin = 0; const at = e => { const r = W.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+W.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(-clamp(e.deltaY, -120, 120) * .0022), ...at(e)); }, { passive: false });
+W.addEventListener('pointerdown', e => { pt.set(e.pointerId, at(e)); moved = 0; W.setPointerCapture(e.pointerId); W.classList.add('drag'); $('tip').hidden = true; });
+W.addEventListener('pointermove', e => {
+  const p = at(e), o = pt.get(e.pointerId); if (o) { if (pt.size === 2) { const z = [...pt.entries()].find(q => q[0] !== e.pointerId)[1], a = Math.hypot(o[0] - z[0], o[1] - z[1]), b = Math.hypot(p[0] - z[0], p[1] - z[1]); if (a > 5) zoom(b / a, (p[0] + z[0]) / 2, (p[1] + z[1]) / 2); moved = 9; } else { moved += Math.abs(p[0] - o[0]) + Math.abs(p[1] - o[1]); if (moved > 4) { V.x += p[0] - o[0]; V.y += p[1] - o[1]; V.fit = false; paint(); } } pt.set(e.pointerId, p); return; }
+  if (!LY) return; const x = (p[0] - V.x) / V.k, y = (p[1] - V.y) / V.k, m = LY.M.find(q => q.pg === pageNo && x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + q.h), T = $('tip'); if (!m) { T.hidden = true; return; } T.innerHTML = `<b>${esc(m.id)}</b>　${esc(m.n)}<br>${isSp(m.c) ? '專色' : m.c.slice(0, 4).map((v, i) => INK4[i] + f1(v)).join('　')}<br>估算 Lab ${estLab(m.c, sim.tv, S.spots).map(v => v.toFixed(0)).join(' / ')}`; T.hidden = false; T.style.left = clamp(p[0] + 16, 4, Math.max(4, W.clientWidth - T.offsetWidth - 6)) + 'px'; T.style.top = (p[1] + 20 + T.offsetHeight > W.clientHeight ? p[1] - T.offsetHeight - 12 : p[1] + 20) + 'px';
+});
+const up = e => { if (pt.delete(e.pointerId) && !pt.size) { W.classList.remove('drag'); if (e.type === 'pointerup' && moved <= 4 && LY) { const p = at(e), x = (p[0] - V.x) / V.k, y = (p[1] - V.y) / V.k, b = LY.pages[pageNo].box.find(q => x >= q.x - 2 && x <= q.x + q.w + 2 && y >= q.y - 2 && y <= q.y + q.h + 2); if (b) pick(b.id); } } }; W.addEventListener('pointerup', up); W.addEventListener('pointercancel', up); W.addEventListener('pointerleave', () => { $('tip').hidden = true; });
+$('cv').addEventListener('keydown', e => { const k = { ArrowLeft: [60, 0], ArrowRight: [-60, 0], ArrowUp: [0, 60], ArrowDown: [0, -60] }[e.key]; if (k) { V.x += k[0]; V.y += k[1]; V.fit = false; paint(); } else if (e.key === '+' || e.key === '=') zoom(1.4); else if (e.key === '-') zoom(1 / 1.4); else if (e.key === '0') { V.fit = true; paint(); } else return; e.preventDefault(); });
+addEventListener('hashchange', () => { const v = location.hash.slice(1); if ((v === 'make' || v === 'meas') && v !== view) go(v); });
+
+/* ---------- 啟動 ---------- */
+async function start(d) {
+  let s = d && d.S ? d : null; if (!s) try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) {} S = s && s.S ? tidy(s.S) : fromTpl('all'); if (s && s.S) { vals = String(s.vals || ''); ord = ORD[s.ord] ? s.ord : 'lr'; }
+  $('lk').href = true ? '../色差與網點擴大分析/' : 'https://claude.ai/artifact/BMvBS9J9BBcRRrf7uWkdcJ';
+  $('tpl').innerHTML = TPL.map(t => `<button type="button" data-t="${t.k}"><canvas></canvas><span><b>${t.n}</b><small>${t.d}</small></span></button>`).join(''); go(location.hash === '#meas' ? 'meas' : 'make');
+   FONT = { ...await GCA.font('glyphs'), ...EXTRA }; refresh(); new ResizeObserver(paint).observe(W);
+  for (const t of TPL) { await new Promise(r => setTimeout(r, 0)); const q = fromTpl(t.k), k = 192 / q.H, c = document.querySelector(`#tpl [data-t=${t.k}] canvas`); c.width = Math.round(q.W * k); c.height = 192; render(c, layout(q).pages[0].prims, q, { k, x: 0, y: 0 }); }
+}
+const hot = window.claude && window.claude.hot; if (hot && hot.snapshot) hot.snapshot(() => ({ S, vals, ord })); hot && hot.ready ? hot.ready(start) : start(hot && hot.data);
+}</script>
+</body>
+</html>

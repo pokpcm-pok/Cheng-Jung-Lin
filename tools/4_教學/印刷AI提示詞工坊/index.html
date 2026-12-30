@@ -1,0 +1,1201 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<title>圖文系印刷AI提示詞工坊</title>
+<meta name="claude:search" content="印刷 AI 提示詞工坊：以角色任務、背景資訊、具體指令、約束條件四塊色版組成提示詞，內建 32 個印刷情境範本、變數、個資遮蔽、正向表述檢查、批次產生與課堂練習，可複製、下載與列印。Prompt builder for the printing industry in Traditional Chinese, with four colour plates and a merged sheet.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<script>/* 共用檔載入：字形與大型資料放在 tools/lib/，各工具共用，看過一次就留在瀏覽器裡 */
+window.GCA = (() => {
+const base = new URL('../../lib/', document.currentScript ? document.baseURI : location.href).href, NAME = 'gca-lib', R = {}, P = {}, F = {};
+let bar, busy = 0;
+const tip = (t, bad) => { if (!document.body) return; if (!bar) { bar = document.createElement('div'); bar.id = 'gca-load'; bar.setAttribute('role', 'status'); document.body.append(bar); } bar.className = bad ? 'bad' : ''; bar.textContent = t; if (bad) { const b = document.createElement('button'); b.type = 'button'; b.textContent = '重新載入'; b.onclick = () => location.reload(); bar.append(b); } };
+const get = f => F[f] ||= (async () => {
+let c = null; try { c = await caches.open(NAME); const h = await c.match(base + f); if (h) return await h.blob(); } catch (e) { /* 無法使用快取時直接下載 */ }
+const timer = setTimeout(() => tip('第一次開啟，正在下載字型與資料…'), 700); busy++;
+try {
+for (let k = 0; ; k++) try { const r = await fetch(base + f); if (!r.ok) throw Error(r.status); const t = await r.blob(); if (c) c.put(base + f, new Response(t)).then(async () => { const n = f.replace(/-\w+\.\w+$/, '-'); for (const q of await c.keys()) if (q.url.startsWith(base + n) && q.url !== base + f && !/-/.test(q.url.slice((base + n).length))) c.delete(q); }).catch(() => {}); return t; }
+catch (e) { if (k > 1) throw e; await new Promise(z => setTimeout(z, 600 * (k + 1))); }
+} catch (e) { tip('字型或資料沒有下載完整，請確認網路後再試一次。', 1); throw e; }
+finally { clearTimeout(timer); if (!--busy && bar && !bar.className) { bar.remove(); bar = null; } }
+})();
+/* 字形檔：字、字寬、指令、橫向與縱向座標分開壓縮，解開後還原成 { 字: [字寬, 路徑] } */
+const glyphs = async f => {
+const u = new Uint8Array(await new Response((await get(f)).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+const n = u.indexOf(10), h = JSON.parse(new TextDecoder().decode(u.subarray(0, n))), K = Array.from(h.k), D = {}; let o = n + 1, x = o + h.o, y = x + h.x;
+const X = () => { let v = 0, b; do v += b = u[x++]; while (b === 255); return v & 1 ? -(v + 1) / 2 : v / 2; }, Y = () => { let v = 0, b; do v += b = u[y++]; while (b === 255); return v & 1 ? -(v + 1) / 2 : v / 2; };
+for (let i = 0; i < K.length; i++) {
+let p = '', c; while ((c = u[o++]) !== 32) { const s = String.fromCharCode(c), l = s.toLowerCase(); p += s; if (l === 'q' || l === 's') p += X() + ',' + Y() + ' ' + X() + ',' + Y(); else if (l === 'c') p += X() + ',' + Y() + ' ' + X() + ',' + Y() + ' ' + X() + ',' + Y(); else if (l === 'h') p += X(); else if (l === 'v') p += Y(); else if (l !== 'z') p += X() + ',' + Y(); }
+D[K[i]] = [h.w[i], p];
+if (i % 1500 === 1499) await new Promise(z => setTimeout(z)); /* 讓手機畫面保持可以操作 */
+}
+return D;
+};
+return {
+/* lazy：用到時才下載 */
+set(o, lazy) { Object.assign(R, o); if (!lazy) for (const k in o) for (const f of R[k].t ? R[k].t.flatMap(q => q[1]) : [R[k]]) get(f).catch(() => {}); },
+text: async id => (await get(R[id])).text(),
+/* 字表：t 的每一列是 [位置, 共用字形檔, 直接寫在頁面的字]，j 是其餘設定 */
+font: id => P[id] ||= (async () => {
+let J = R[id].j; for (const [at, F, more] of R[id].t) { const d = Object.assign({}, ...await Promise.all(F.map(glyphs)), more); if (!at.length) return d; let o = J; for (const k of at.slice(0, -1)) o = o[k]; o[at[at.length - 1]] = d; }
+return J;
+})(),
+has: id => !!(R[id] && R[id].t),
+url: f => base + f
+};
+})();
+GCA.set({"glyphs":{"t":[[[],["glyph1a-230c50c3.bin"],{}]],"j":0}});</script>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1c1b20);--ink:light-dark(#17161a,#f4f3f6);--mut:light-dark(#5b5962,#b9b6c2);--line:light-dark(#dcdae0,#413f49);--fld:light-dark(#f2f1f4,#29282f);--c:#3cc3f2;--m:#ff74b4;--y:#ffe033;--k:light-dark(#17161a,#060507);--dk:#17161a;--go:light-dark(#17161a,#f4f3f6);--gt:light-dark(#fff,#17161a);--ok:light-dark(#0b6f86,#6fd6f5);--no:light-dark(#b8005c,#ff9cca)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Archivo,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+h1,h2,h3,p,ul,ol,dl,dd{margin:0;padding:0}ul,ol{list-style:none}button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}a{color:inherit;text-underline-offset:3px}
+:focus-visible{outline:3px solid currentColor;outline-offset:2px}
+header{padding:20px 28px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 20px;align-items:center}h1{font-size:clamp(25px,3.1vw,40px);font-weight:900;line-height:1.15}header p{font-size:14px;color:var(--mut)}
+nav{display:flex;gap:2px;overflow-x:auto;grid-column:1/-1;margin:10px 0 0 -14px;padding:4px 4px 0}nav button{border:0;background:none;min-height:48px;padding:0 15px;font-size:17px;font-weight:700;white-space:nowrap;color:var(--mut);box-shadow:inset 0 0 0 var(--ink)}nav [aria-selected=true]{color:var(--ink);box-shadow:inset 0 -5px 0 var(--ink)}
+.b{border:1.5px solid currentColor;background:none;min-height:46px;padding:0 17px;font-size:16px;font-weight:700;border-radius:5px;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;cursor:pointer}.go{background:var(--go);border-color:var(--go);color:var(--gt)}.sm{min-height:44px;padding:0 12px;font-size:15px}.gh{border-color:transparent;text-decoration:underline;text-underline-offset:3px;padding:0 8px}
+label{display:grid;gap:3px;font-size:14px;font-weight:500;align-content:start}input:not([type=file]):not([type=checkbox]),select,.ta{width:100%;min-height:46px;border:1.5px solid var(--line);background:var(--bg);padding:7px 11px;font-size:16px;font-weight:500;border-radius:4px}.ta{resize:vertical;line-height:1.6}select option{background:var(--bg);color:var(--ink)}::placeholder{color:var(--mut);opacity:1}input:hover,select:hover,.ta:hover{border-color:var(--mut)}
+input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}label.b{display:inline-flex}label.b:focus-within{outline:3px solid;outline-offset:2px}
+.ck{display:flex;gap:10px;align-items:center;min-height:44px;font-size:16px;cursor:pointer}.ck input{width:22px;height:22px;accent-color:var(--go);flex:none;margin:0}
+.seg{display:inline-flex}.seg button{border:1.5px solid var(--ink);margin-right:-1.5px;background:none;min-height:44px;padding:0 14px;font-size:15px;font-weight:700}.seg button:first-child{border-radius:5px 0 0 5px}.seg button:last-child{border-radius:0 5px 5px 0;margin:0}.seg [aria-pressed=true],.chips [aria-pressed=true]{background:var(--go);color:var(--gt);border-color:var(--go)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{border:1.5px solid var(--line);background:none;min-height:44px;padding:0 14px;border-radius:5px;font-size:15px;font-weight:700}
+.acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.sec{padding:28px;display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}.sec+.sec{border-top:1px solid var(--line)}h2{font-size:25px;font-weight:900;line-height:1.3}h3{font-size:18px;font-weight:700;line-height:1.4}.hint{font-size:15px;color:var(--mut);max-width:46em}
+/* 稿件資料 */
+#job{background:var(--fld);padding:18px 28px 20px;display:grid;gap:14px 28px;grid-template-columns:minmax(0,1fr) minmax(280px,30%)}#job .hd{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}#nm{border-color:transparent!important;background:none!important;font-size:24px!important;font-weight:900!important;padding-left:0!important;flex:1 1 240px;width:auto!important}#nm:hover,#nm:focus{box-shadow:0 2px 0 var(--ink)}#vars{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px 14px;align-content:start}#vars .w{grid-column:span 2}#data{height:100%;min-height:126px;font-size:15px}
+/* 四色版 */
+.pl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.pl section{position:relative;padding:20px 20px 16px 28px;display:grid;grid-template-rows:auto auto minmax(240px,1fr) auto;gap:4px;overflow:hidden;color:var(--dk);isolation:isolate}.pl section+section{padding-left:20px}.pl section:last-child{padding-right:28px}
+.d0{background:var(--c)}.d1{background:var(--m)}.d2{background:var(--y)}.d3{background:var(--k);color:#fff!important}
+.pl section::before{content:"";position:absolute;z-index:-1;width:340px;height:340px;right:-120px;top:-150px;background:radial-gradient(circle,#0000001f 0 32%,#0000 34%) 0 0/15px 15px;transform:rotate(var(--a));border-radius:50%}.pl .d3::before{background-image:radial-gradient(circle,#ffffff2e 0 32%,#0000 34%)}
+.pl h2{font-size:clamp(24px,2.3vw,34px);line-height:1.15}.pl section>p{font-size:15px;font-weight:500;line-height:1.45}.pl textarea{border:0;border-radius:0;background:none;resize:none;width:calc(100% + 16px);margin:8px -8px 0;padding:8px;font-size:16.5px;line-height:1.75;font-weight:500;overflow:hidden;field-sizing:content}.pl textarea::placeholder{color:inherit;opacity:.72}.pl textarea:hover{background:#ffffff38}.pl textarea:focus{background:#fff;color:var(--dk);outline:3px solid var(--dk);outline-offset:0}.pl .d3 textarea:hover{background:#ffffff1c}.pl .d3 textarea:focus{outline-color:var(--c);background:#fff}.pl .ft{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;font-variant-numeric:tabular-nums}
+.fw{margin:0 -28px;max-width:none}
+/* 合成稿 */
+#out{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(320px,1fr);gap:34px;padding:34px 28px 40px;background:var(--fld)}.sheet{position:relative;background:light-dark(#fff,#111014);padding:34px 38px 30px;margin:14px}.sheet::before,.sheet::after{content:"";position:absolute;inset:-14px;pointer-events:none;--g:linear-gradient(var(--ink),var(--ink));background:var(--g) 14px 0/1px 9px,var(--g) calc(100% - 14px) 0/1px 9px,var(--g) 14px 100%/1px 9px,var(--g) calc(100% - 14px) 100%/1px 9px,var(--g) 0 14px/9px 1px,var(--g) 100% 14px/9px 1px,var(--g) 0 calc(100% - 14px)/9px 1px,var(--g) 100% calc(100% - 14px)/9px 1px;background-repeat:no-repeat}.sheet::after{display:none}
+.bar4{display:flex;height:14px;margin:-34px -38px 24px}.bar4 i{display:block;min-width:2px}.txt{font-size:16.5px;line-height:1.75;white-space:pre-wrap;overflow-wrap:anywhere}.txt b{display:inline-block;padding:0 8px;margin:0 0 3px -8px;font-weight:700}.txt div+div{margin-top:18px}.txt mark{background:none;color:inherit;border-bottom:2px solid var(--v)}.txt mark.x{background:var(--no);color:light-dark(#fff,#17161a);border:0;padding:0 4px;cursor:pointer}.txt em{font-style:normal;background:light-dark(#dedce3,#44424d);padding:0 3px;border-radius:3px}.txt .rf{color:var(--mut)}.txt h3{margin:22px 0 8px;border-top:2px solid;padding-top:8px}
+@media(min-width:1101px){#out>div:first-child{position:sticky;top:12px;align-self:start}}
+.big{font-size:44px;font-weight:900;line-height:1.1;font-variant-numeric:tabular-nums}.big small{font-size:18px;font-weight:700}
+.ckl li{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:3px 10px;padding:9px 0;border-top:1px solid var(--line);align-items:center}.ckl svg{width:20px;height:20px;color:var(--ok)}.ckl .n svg{color:var(--no)}.ckl b{font-size:16px;line-height:1.35}.ckl p{grid-column:2/-1;font-size:14.5px;color:var(--mut);line-height:1.45}.ckl .y p{display:none}.ckl .y.s p{display:block}.fx{grid-column:2/-1;display:grid;gap:8px;margin-top:4px}.fx div{display:grid;gap:4px;justify-items:start;background:var(--bg);padding:9px 11px}.fx s{text-decoration-thickness:1.5px;text-decoration-color:var(--no)}.fx span{font-size:15px;line-height:1.5}
+.spec{display:flex;flex-wrap:wrap;gap:6px}.spec li{font-size:14px;font-weight:700;padding:3px 9px;border:1.5px solid var(--ink)}.spec .n{border-style:dashed;border-color:var(--mut);color:var(--mut);font-weight:500}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 34px}.ans{background:var(--fld);padding:16px 18px;white-space:pre-wrap;overflow-wrap:anywhere;min-height:90px}
+/* 範本 */
+.tl{display:grid;grid-template-columns:repeat(auto-fill,minmax(232px,1fr));gap:0 24px}.tl button{border:0;border-top:2px solid var(--ink);background:none;text-align:left;padding:12px 0 24px;display:grid;gap:2px;align-content:start}.tl b{font-size:21px;font-weight:900;line-height:1.3}.tl span{font-size:15px;color:var(--mut);line-height:1.45}.tl .bar4,.rowb{margin:10px 0 0;height:26px;display:flex}.tl button:hover b{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:4px}.gp{display:grid;gap:12px}.gp>div:first-child{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:baseline}
+dialog{border:0;padding:0;background:var(--bg);color:var(--ink);width:min(760px,calc(100vw - 32px));max-height:calc(100dvh - 32px);border-radius:6px;overflow:auto}dialog::backdrop{background:#000000a8}.dh{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 20px;position:sticky;top:0;z-index:1;color:var(--dk)}.dh.pn{background:var(--fld);color:var(--ink)}.db{padding:18px 20px 24px;display:grid;gap:12px}.ph button{display:block;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:none;padding:11px 4px;min-height:46px;font-size:17px}.ph button:hover{background:var(--fld)}
+/* 批次、紀錄 */
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}th{text-align:left;font-size:14px;color:var(--mut);font-weight:500;padding:8px 14px 8px 0;white-space:nowrap}td{border-top:1px solid var(--line);padding:9px 14px 9px 0;vertical-align:top}
+.it{border-top:2px solid var(--ink);padding:14px 0 22px;display:grid;gap:10px}.it .t{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}.vr{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1.6fr) 130px auto;gap:10px 14px;align-items:end;padding:10px 0;border-top:1px solid var(--line)}
+/* 練習 */
+.ask{display:grid;gap:22px;padding:34px 28px;max-width:1100px}.ask .q{font-size:clamp(26px,3.6vw,46px);font-weight:900;line-height:1.35;text-wrap:pretty}.pick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.pick button{border:0;min-height:max(170px,34vh);padding:22px 28px;text-align:left;color:var(--dk);font-size:clamp(20px,2.2vw,30px);font-weight:900;display:grid;align-content:space-between;line-height:1.2}.pick button.d3{color:#fff}.pick small{font-size:15px;font-weight:500}.pick button:disabled{opacity:1;cursor:default}.pick .dim{filter:saturate(.35);opacity:.45!important}.pick button:hover:not(:disabled){box-shadow:inset 0 -10px 0 #0003}.pick button.d3:hover:not(:disabled){box-shadow:inset 0 -10px 0 #fff6}.pick button:focus-visible{outline-offset:-6px}
+.src li{padding:13px 0;border-top:1px solid var(--line);display:grid;gap:3px;max-width:62em}.src p{font-size:15.5px}.src small{font-size:14px;color:var(--mut)}
+footer{padding:20px 28px 60px;font-size:14px;color:var(--mut);border-top:1px solid var(--line)}
+#say{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#17161a;color:#fff;border:1px solid #ffffff80;padding:11px 18px;border-radius:5px;z-index:50;font-size:15px;max-width:92vw;width:max-content}#say:empty{display:none}
+@media(max-width:1100px){.pl,.pick{grid-template-columns:repeat(2,minmax(0,1fr))}.pl section,.pl section+section{padding:20px 20px 14px}.pl section{grid-template-rows:auto auto minmax(150px,1fr) auto}#out{grid-template-columns:minmax(0,1fr)}.vr{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){header{padding:14px 16px 0}#job,.sec,footer,.ask{padding-left:16px;padding-right:16px}#job,.two{grid-template-columns:minmax(0,1fr)}#vars{grid-template-columns:repeat(2,minmax(0,1fr))}#out{padding:20px 16px 30px}.sheet{padding:28px 18px 22px;margin:10px 4px}.sheet .bar4{margin:-28px -18px 18px}nav button{padding:0 11px;font-size:16px}.fw{margin:0 -16px}.pick button{min-height:120px;padding:14px 16px}}
+@media(max-width:560px){.pl{grid-template-columns:minmax(0,1fr)}.pl section{grid-template-rows:auto auto minmax(110px,1fr) auto}.pl section,.pl section+section{padding:18px 16px 12px}}
+</style>
+<style id="gca-mobile">#gca-load{position:fixed;z-index:99999;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));margin:auto;max-width:460px;padding:12px 16px;border-radius:10px;background:#17191c;color:#fff;font:15px/1.6 system-ui,"Noto Sans TC",sans-serif;box-shadow:0 6px 24px #0005;text-align:center}#gca-load button{margin-left:12px;min-height:40px;padding:0 14px;border:0;border-radius:7px;background:#fff;color:#17191c;font:inherit;font-weight:700}@media print{#gca-load{display:none}}
+@media (max-width:820px),(pointer:coarse){
+button.lk,button.lnk,.seg>button,.tg>button,ul.pl button.b,.pick>button{min-height:44px!important}
+button.lk,button.lnk{min-width:40px!important}
+label.chk{min-height:44px!important}
+input[type=range]{min-height:44px!important;touch-action:pan-y}
+td>input[type=checkbox],li>input[type=checkbox],.rw>input[type=checkbox]{width:28px!important;height:28px!important;margin:7px!important;flex:none}
+details>summary{padding-block:10px!important}
+ul.src>li>a,ul.ck>li>a,.chk>a{display:inline-block!important;padding-block:10px!important}
+}
+@media (max-width:820px){#tabs{justify-content:flex-start!important;overflow-x:auto!important;scrollbar-width:none}#tabs>button{flex:0 0 auto!important;padding-inline:12px!important;white-space:nowrap}#data{font-size:16px!important}}</style>
+</head>
+<body>
+<header><h1>圖文系印刷 AI 提示詞工坊</h1><button class="b" id="undo" type="button" disabled>復原</button><p>國立臺灣藝術大學 圖文傳播藝術學系</p><nav id="tabs" role="tablist" aria-label="功能"></nav></header>
+<main id="app"></main>
+<footer><p>AI 的回覆請由熟悉該工作的人員確認後再使用。範本中的客戶、數量、金額與聯絡方式皆為示範資料。</p></footer>
+<dialog id="dlg" aria-label="選單"></dialog>
+<p id="say" role="status"></p>
+<script type="application/octet-stream" id="glyphs"></script>
+<script src="../../lib/pdf-lib-45ad811f.js"></script>
+<script>{
+/* ===== 情境範本、句庫、檢查詞庫、練習題 =====
+   範本格式：「## 類別|代號|名稱|用途」，接著「變數」「角色」「背景」「指令」「約束」「資料」。
+   {{名稱}} 是變數，變數列以｜分隔並附示範值。範本一律使用正向表述，測試/check.js 會檢查。 */
+const DIM = [
+  ['角色任務', '請 AI 用什麼身分，完成什麼任務', 'role', '例如：你是一位有 20 年經驗的平版印刷領班，協助我……'],
+  ['背景資訊', '印件、機台、讀者與目前狀況', 'context', '例如：印件是手工皂彩盒，350 磅銅西卡，印量 3,000 個……'],
+  ['具體指令', '一步一步要做的事，以及成果的樣子', 'instructions', '例如：\n1. 先整理……\n2. 再比較……\n3. 以表格輸出……'],
+  ['約束條件', '篇幅、語氣、數值範圍與查證方式', 'constraints', '例如：全文控制在 300 字以內；資料未提供的項目標示「待確認」。'],
+];
+const CATS = { sale: ['接單與客戶溝通', '詢價、釐清規格、改稿、交期與客訴'], pre: ['印前與設計', '稿件整理、校對、生圖與包裝構想'], prod: ['生產現場', '作業標準、故障、排程與交接'], qc: ['色彩與品管', '量測判讀、檢驗與改善'], auto: ['自動化腳本', 'Python、Google Apps Script 與排版軟體'], edu: ['教學', '教案、出題、評量與講義'], ai: ['AI 導入', '流程盤點、助理設定與知識庫'] };
+const RAW = String.raw`
+## sale|complain|客訴回覆信|先安撫、再說明、提出處理方案
+變數：客戶=老客戶，文創品牌｜印件=手工皂彩盒｜數量=3,000 個｜問題=約一成盒面有刮痕｜可提供的方案=重印 300 個，5 個工作天交貨
+角色：你是一位有 15 年經驗的印刷業客服主管，熟悉彩盒製程與客訴處理。你的任務是替我寫一封讓客戶安心、也讓公司守住承諾的回覆信。
+背景：
+客戶是{{客戶}}，印件是{{印件}}，數量{{數量}}。
+客戶反映的問題：{{問題}}。
+公司已同意的處理方案：{{可提供的方案}}。
+這封信由業務寄出，收件人是品牌的採購窗口，熟悉商品但較少接觸印刷術語。
+指令：
+1. 從參考資料找出客戶最在意的三件事，依重要程度排序。
+2. 寫出回覆信，順序為：感謝告知、確認問題、說明目前掌握的情況、處理方案與日期、聯絡方式。
+3. 在信件後面另列「業務寄出前要確認的事項」，以條列呈現。
+約束：
+信件本文控制在 250 到 350 字，使用臺灣繁體中文，語氣誠懇、平穩。
+原因若仍在調查，寫明「調查中」與回覆日期。
+賠償與日期以背景資訊列出的方案為準，其他承諾標示「待主管確認」。
+專業術語第一次出現時，附一句白話說明。
+資料：
+昨天收到貨，打開前三箱就看到盒子正面有一條一條的刮痕，深色的地方特別明顯。我們 12 月 30 日要上架，很擔心來不及。請盡快跟我聯絡，我的電話是 0900-555-012，信箱 buyer@example.com。陳小姐
+
+## sale|clarify|詢價規格釐清|把客戶的一句話變成可以報價的規格
+變數：印件=活動導覽手冊｜目前已知=A5、大約 24 頁、500 本｜用途=兩天的展覽現場發送｜希望交期=下週五
+角色：你是一位印刷廠資深業務，擅長從客戶的口語描述整理出完整印製規格。你的任務是協助我一次問清楚，讓估價一次到位。
+背景：
+客戶想印{{印件}}，目前已知：{{目前已知}}。
+用途是{{用途}}，希望交期為{{希望交期}}。
+客戶是活動承辦人，第一次獨立發包印刷品。
+指令：
+1. 以表格列出規格：成品尺寸、頁數、紙張、印刷色數、裝訂、加工、數量、交件方式、交期。表格欄位為「項目、已知內容、狀態」。
+2. 為狀態是「待確認」的項目各寫一個問題，每題附 2 到 3 個常見選項與差別。
+3. 把問題整理成一則可以直接傳給客戶的訊息，最影響價格的三題排在最前面。
+約束：
+訊息控制在 8 個問題以內，每題 40 字以內，使用臺灣繁體中文，語氣親切。
+已知內容照原文填寫，推測的內容標示「建議」。
+價格由業務另行報價，訊息中寫「確認後提供報價」。
+
+## sale|quote|報價說明信|讓客戶看懂差價在哪裡
+變數：印件=A4 三折 DM｜方案甲=150 磅銅版紙，5,000 份，14,500 元｜方案乙=120 磅模造紙，5,000 份，13,200 元｜建議方案=方案甲｜有效期限=報價日起 14 天
+角色：你是一位重視信任感的印刷業務，擅長把規格與價差說成客戶聽得懂的話。你的任務是撰寫報價說明信。
+背景：
+印件是{{印件}}。
+方案甲：{{方案甲}}。
+方案乙：{{方案乙}}。
+我建議的是{{建議方案}}，報價有效期限為{{有效期限}}。
+收件人是餐飲品牌的行銷企劃，會拿這封信向主管說明。
+指令：
+1. 以表格比較兩個方案，欄位為「紙張、手感與呈色、適合情境、總價、單價」。
+2. 用一段話說明我建議的方案與理由，並連結到 DM 的使用情境。
+3. 列出影響最終價格的三個變數，例如數量、加工、改稿次數。
+4. 結尾寫明有效期限與下一步。
+約束：
+全文 300 字以內（表格另計），使用臺灣繁體中文。
+金額照背景資訊抄錄，單價由總價除以數量，四捨五入到小數第二位並列出算式。
+各方案的優點與限制各寫至少一項，讓客戶自行判斷；資料未提供的規格標示「待確認」。
+
+## sale|fixart|稿件修改通知|把印前問題寫成客戶做得到的步驟
+變數：檔案=春季型錄.pdf｜使用軟體=Adobe Illustrator｜交稿期限=週三中午 12 點
+角色：你是一位有耐心的印前窗口，熟悉常見稿件問題與設計軟體操作。你的任務是把檢查結果寫成客戶照著做就能完成的修改通知。
+背景：
+客戶交來的檔案是{{檔案}}，使用{{使用軟體}}製作，修改後的交稿期限是{{交稿期限}}。
+收件人是客戶公司的美編，操作軟體熟練，對印刷條件較陌生。
+檢查結果放在參考資料。
+指令：
+1. 把每個問題分成「必須修改」與「建議修改」兩類。
+2. 每個問題依序寫出：頁碼與位置、印出來會發生什麼事、修改步驟。
+3. 修改步驟寫到選單層級，例如「檔案 > 文件色彩模式 > CMYK 色彩」。
+4. 最後附一份重新交稿前的自我檢查清單。
+約束：
+「必須修改」最多 5 項，每項 80 字以內，以編號條列呈現。
+使用臺灣繁體中文與軟體的繁體中文選單名稱，選單名稱待核對時標示「請確認版本」。
+全文先寫交稿期限，再寫修改內容。
+資料：
+第 3 頁：主視覺圖片 142 ppi，滿版使用
+第 5 頁：黑色內文為四色黑 C75 M68 Y67 K90
+第 8 頁：右側底色只做到裁切線，沒有出血
+全檔：兩張圖片為 RGB
+
+## sale|delay|交期延誤說明|主動告知，附上替代方案
+變數：印件=年度紀念冊 800 本｜原交期=1 月 8 日｜新交期=1 月 12 日｜原因=書封燙金版重製｜替代方案=1 月 8 日先交 100 本供活動使用
+角色：你是一位印刷廠專案經理，擅長在交期變動時維持客戶信任。你的任務是撰寫主動告知的通知，並準備電話溝通重點。
+背景：
+印件是{{印件}}，原交期{{原交期}}，新交期{{新交期}}。
+延後原因：{{原因}}。
+替代方案：{{替代方案}}。
+收件人是客戶的活動負責人，最關心活動當天是否有書可用。
+指令：
+1. 寫一則通訊軟體訊息，第一句就說明新交期與替代方案。
+2. 寫一封正式信件，包含原因、目前進度、每日回報方式。
+3. 列出電話溝通的 4 個重點，以及客戶可能提出的 3 個問題與建議回答。
+約束：
+訊息 100 字以內，信件 250 字以內，使用臺灣繁體中文，語氣負責而平穩。
+日期與數量照背景資訊抄錄。
+補償方案由主管決定，內容標示「待主管確認」。
+
+## pre|proof|文字校對|找出錯漏字與前後不一致
+變數：印件=校慶活動手冊｜校次=二校｜固定用詞=「臺灣」用「臺」；活動名稱為「印刷週」
+角色：你是一位出版社資深校對，對錯別字、數字與體例一致性特別敏銳。你的任務是校對參考資料中的文字，產出可以交給美編的校對表。
+背景：
+印件是{{印件}}，目前是{{校次}}，校對後就要送印。
+固定用詞：{{固定用詞}}。
+校對表的使用者是美編，會依表逐條修改 PDF。
+指令：
+1. 逐句閱讀，標出錯字、漏字、贅字、標點與全形半形問題。
+2. 核對日期與星期、電話格式、金額加總、頁碼與目次是否一致。
+3. 以表格輸出，欄位為「編號、位置、原文、建議修改、理由、把握程度」。
+4. 表格後面列出需要作者確認的疑問。
+約束：
+原文欄逐字抄錄，保留原本的標點。
+把握程度分為高、中、低 3 級，低的項目放到「作者確認」。
+文風與語氣保留作者原樣，修改範圍以錯誤與不一致為限。
+結尾寫出檢查的總句數與找到的項數，使用臺灣繁體中文。
+資料：
+印刷周開幕典禮訂於 2027 年 3 月 15 日（星期二）上午10點，在台灣藝術大學演講廳舉行。報名費 200 元，兩人同行共 380 元，每人現省 20 元。洽詢專線：02-5555-0123。
+
+## pre|imgprint|印刷用生圖提示|讓生成的圖符合印刷條件
+變數：用途=茶葉罐標籤主視覺｜主題=臺灣高山茶園的清晨｜風格=兩色套印版畫｜顏色=深綠與米白｜畫面比例=橫式 3:1
+角色：你是一位熟悉印刷條件的視覺設計師，擅長寫給影像生成模型的畫面描述。你的任務是產出可以直接使用的生圖提示。
+背景：
+圖像用途是{{用途}}，主題是{{主題}}，風格為{{風格}}，主要顏色為{{顏色}}，畫面比例{{畫面比例}}。
+成品會由設計師重新描繪成向量圖，再以 2 個專色印在標籤上。
+使用者是設計師，會把提示貼進影像生成工具。
+指令：
+1. 寫出 3 個構圖方向，各用一句話說明畫面重點。
+2. 為每個方向寫一段完整的生圖提示，依序描述：主體、構圖、線條與色塊、顏色、光線、留白位置。
+3. 每段提示附上英文版。
+4. 列出圖像完成後的印前處理步驟，包含解析度、分色與描圖。
+約束：
+畫面以平塗色塊與清楚的輪廓線構成，色塊數量控制在 2 色，方便製版。
+畫面右側三分之一保留素面空間，標題文字由設計師後製。
+風格以技法與年代描述，例如「1950 年代木刻版畫」。
+每段提示 120 字以內，以臺灣繁體中文與英文並列。
+印前步驟中的線寬與專色編號標示「待確認」，由印刷廠提供。
+
+## pre|pack|包裝概念發想|從通路與製程一起想
+變數：商品=冷萃咖啡濾掛包｜售價=每盒 280 元｜通路=選物店與線上訂購｜單盒包裝預算=18 元｜數量=2,000 盒
+角色：你是一位同時懂結構、印刷與品牌的包裝設計總監。你的任務是提出可以實際生產的包裝概念。
+背景：
+商品是{{商品}}，{{售價}}，通路為{{通路}}。
+單盒包裝預算{{單盒包裝預算}}，首批數量{{數量}}。
+目標客群是 25 到 40 歲、重視送禮體面的上班族。
+指令：
+1. 提出 3 個概念，每個概念寫出：名稱、核心想法、盒型結構、紙材、印刷與加工。
+2. 以表格比較三案的視覺記憶點、製作難度、成本風險、適合通路。
+3. 推薦一案，說明理由，並列出打樣時要驗證的 5 件事。
+約束：
+每案的特殊加工最多 1 種，讓成本留在預算內。
+紙材寫出紙種與磅數，盒型使用業界名稱，例如反向插舌盒、天地盒、套筒盒。
+成本以「低、中、高」表示，實際金額標示「待報價」。
+每個概念 150 字以內，使用臺灣繁體中文。
+
+## pre|naming|檔名與版本整理|建立全廠看得懂的命名規則
+變數：每月件數=約 120 件｜使用者=業務 3 人、美編 2 人、印前 2 人｜存放位置=公司 NAS｜常見問題=「最終版」「真的最終版」並存
+角色：你是一位印刷廠的數位資產管理顧問，熟悉工單與稿件流程。你的任務是設計一套大家願意用的檔名與資料夾規則。
+背景：
+公司每月處理{{每月件數}}，使用者為{{使用者}}，檔案放在{{存放位置}}。
+目前的問題：{{常見問題}}。
+指令：
+1. 設計檔名規則，列出每一段的意義、長度與範例。
+2. 設計資料夾結構，以樹狀圖呈現。
+3. 定義版本代碼：客戶原稿、修改稿、校樣、簽核稿、印刷用檔。
+4. 用 5 個現有檔名示範改名前後的對照表。
+5. 寫一頁給新人的使用說明。
+約束：
+檔名總長度 60 個字元以內，日期採 YYYYMMDD，分隔符號使用底線。
+字元以中文、英文、數字、底線與連字號為範圍，確保 Windows 與 NAS 都能讀取。
+規則總數控制在 6 條以內，使用臺灣繁體中文。
+示範檔名屬於假設資料，標示「假設」。
+
+## pre|copy|DM 文案精簡|把長文放進有限版面
+變數：版面=A5 單面｜可用字數=180 字｜受眾=學生家長｜主要訊息=暑期印刷體驗營開放報名
+角色：你是一位擅長印刷品文案的編輯，懂得讓文字配合版面與閱讀動線。你的任務是把參考資料精簡成放得進版面的文案。
+背景：
+版面為{{版面}}，正文可用字數{{可用字數}}，受眾是{{受眾}}。
+主要訊息：{{主要訊息}}。
+DM 會放在學校櫃檯，讀者平均停留約 5 秒。
+指令：
+1. 從參考資料挑出讀者決定報名所需的資訊，依重要程度排序。
+2. 寫出 3 個主標，各 12 字以內，並註明切入角度。
+3. 寫出正文，再以條列整理時間、地點、費用、報名方式。
+4. 標示哪些原文被刪去，讓我確認。
+約束：
+正文字數以{{可用字數}}為上限，數字與日期照原文抄錄。
+使用臺灣繁體中文，語氣活潑、句子短，每句 20 字以內。
+效果描述以參考資料有寫到的內容為準，其他想補充的標示「建議增加」。
+資料：
+本校圖文傳播藝術學系將於暑假辦理印刷體驗營，時間為 7 月 13 日至 7 月 15 日共三天，每天上午九點到下午四點，地點在系館印刷實習工場。活動內容有網版印刷 T 恤、活版名片、手工裝訂筆記本。費用 3,600 元，含材料與午餐，限額 24 名，對象為國中生，請於系網填寫表單報名。
+
+## prod|sop|標準作業程序|把師傅的經驗寫成新人看得懂的步驟
+變數：作業名稱=網版印刷 T 恤換版與對位｜設備=四色手動轉盤機｜使用者=到職一個月內的新人｜標準時間=25 分鐘
+角色：你是一位在網版印刷現場 20 年的領班，也負責新人訓練。你的任務是把參考資料的口述內容整理成標準作業程序。
+背景：
+作業名稱是{{作業名稱}}，設備為{{設備}}，使用者是{{使用者}}，標準時間{{標準時間}}。
+文件會護貝後貼在機台旁，操作者戴著手套、站著閱讀。
+指令：
+1. 列出作業前準備：工具、材料、安全防護。
+2. 把流程拆成 8 到 12 個步驟，以表格呈現，欄位為「步驟、動作、判斷標準、常見失誤與處理」。
+3. 標出 3 個品質關鍵點，說明如何檢查。
+4. 最後寫出收機與清潔步驟。
+約束：
+每個動作以動詞開頭，30 字以內，一個步驟只寫一個動作。
+判斷標準寫成看得到或量得到的結果，例如「十字線重疊，誤差 0.2 mm 以內」。
+口述內容缺少的數值標示「待現場量測」。
+使用臺灣繁體中文與現場慣用語。
+資料：
+換版先把舊網框拆下來，刮刀跟回墨刀拿去洗。新版裝上去先鎖鬆的，拿第一色的十字線對台板，對好再鎖緊。網距大概兩枚硬幣厚。第二色用第一色印好的布來對，印一張看一張，對到準為止。試印至少三張，看有沒有漏墨、糊掉。都好了再請我看過才開始印。
+
+## prod|fault|故障原因分析|從現象推出檢查順序
+變數：製程=四色平版單張紙｜現象=半色調區域出現規律橫紋，間距約 38 mm｜發生時機=換上新印版後 300 張開始｜紙張=157 gsm 雙銅｜已做的檢查=墨鍵與水量正常
+角色：你是一位熟悉機械與印刷材料的故障診斷專家，習慣先收集證據再下判斷。你的任務是協助我排出檢查順序，用最少的停機時間找到原因。
+背景：
+製程是{{製程}}，紙張為{{紙張}}。
+現象：{{現象}}。
+發生時機：{{發生時機}}。
+已做的檢查：{{已做的檢查}}。
+使用者是當班機長，手邊有放大鏡、濃度計與捲尺。
+指令：
+1. 用現象與發生時機推論可能原因，以表格列出「可能原因、支持的證據、還缺的證據、把握程度」。
+2. 依「檢查時間短、可能性高」排出檢查順序，每一步寫出做法與看到什麼代表什麼。
+3. 說明如何用條紋間距與滾筒、齒輪的周長比對。
+4. 列出找到原因後的處理方式與試印確認方法。
+約束：
+可能原因最多 6 項，把握程度分高、中、低。
+滾筒直徑與齒距需要機台資料，請以公式呈現，數值標示「請填入機台數據」。
+涉及運轉中機台的檢查，先寫停機與安全鎖定步驟。
+使用臺灣繁體中文與平版現場用語，全文 700 字以內。
+
+## prod|handover|換班交接整理|從零散紀錄整理成一頁
+變數：班別=早班交晚班｜機台=對開四色機 2 號｜下一班開始時間=17:00
+角色：你是一位印刷廠生產組長，擅長把零散紀錄整理成接手的人馬上能用的交接單。你的任務是整理參考資料中的現場紀錄。
+背景：
+班別為{{班別}}，機台是{{機台}}，下一班{{下一班開始時間}}開始。
+讀者是接班的機長，只有 3 分鐘閱讀時間。
+指令：
+1. 第一行寫出接班後要做的第一件事。
+2. 以表格列出工單進度，欄位為「工單、品名、已完成、剩餘、預計完成時間」。
+3. 分別列出品質注意事項、材料狀況、機台異常。
+4. 列出需要通知其他部門的事項與對象。
+約束：
+全文控制在一頁 A4，約 350 字以內，以條列與表格呈現。
+數量照紀錄抄錄，剩餘數量列出算式。
+紀錄中語意模糊的地方集中列在「待早班確認」。
+使用臺灣繁體中文。
+資料：
+0412 皂盒 5000 張印完 3200，洋紅有點飄，客戶樣張在看樣台。藍版第三墨鍵卡卡的，已叫修明早來。銅西卡 350 剩兩棧板，倉庫說不夠明天那件。0415 型錄版已經出好放版架，尾數 15 那組。水箱酒精今天有加，傳導度沒記到。
+
+## prod|plan|急件插單評估|看清楚插單的代價
+變數：急件=海報 1,000 張，今天下班前｜機台=菊全四色機 1 台｜目前排程=工單 A 剩 2 小時；工單 B 需 3 小時，明早交件；工單 C 需 4 小時，後天交件｜換單時間=每次 40 分鐘
+角色：你是一位印刷廠生管主管，熟悉換版損耗與交期協調。你的任務是評估急件插單，提出我能拍板的方案。
+背景：
+急件：{{急件}}。
+可用機台：{{機台}}，換單時間{{換單時間}}。
+目前排程：{{目前排程}}。
+決策者是廠長，需要在 10 分鐘內回覆業務。
+指令：
+1. 提出 3 種排法，各以時間軸表格列出工單順序、開始與結束時間。
+2. 比較每種排法的加班時數、延遲工單、額外換版次數。
+3. 推薦一種排法，寫出理由與要先協調的人。
+4. 寫一句給業務的回覆。
+約束：
+計算以背景資訊的時數為準，急件印製時間若未提供，寫出假設值並標示「假設」。
+每一段時間列出算式，方便核對。
+使用臺灣繁體中文，先寫結論，再放表格，全文 500 字以內。
+
+## prod|maint|保養計畫草案|由手冊與紀錄整理點檢表
+變數：機台=UV 平台噴墨機｜使用年數=4 年｜每日開機=8 小時｜近期異常=白墨噴頭每週斷孔 2 到 3 次
+角色：你是一位設備保養工程師，熟悉噴墨與印刷設備的預防保養。你的任務是草擬可以落地執行的保養點檢計畫。
+背景：
+機台是{{機台}}，已使用{{使用年數}}，每日開機{{每日開機}}。
+近期異常：{{近期異常}}。
+執行者是現場操作員，每天可用的保養時間約 20 分鐘。
+指令：
+1. 依每日、每週、每月分成三張表，欄位為「項目、做法、判斷標準、所需時間、負責人」。
+2. 針對近期異常，加上 3 項強化點檢與紀錄方式。
+3. 列出需要原廠工程師執行的項目。
+4. 設計一張可列印的月點檢表格式。
+約束：
+每日項目總時間合計 20 分鐘以內，並列出加總。
+藥劑、力矩與更換週期以原廠手冊為準，數值標示「查手冊」。
+每項做法 40 字以內，使用臺灣繁體中文。
+
+## qc|color|色彩量測判讀|把數據說成下一步動作
+變數：製程=平版四色，塗佈紙｜量測條件=D50、2 度、M1｜客戶允差=ΔE00 3.0 以內｜目標=客戶簽核樣張
+角色：你是一位印刷色彩管理顧問，擅長把量測數據轉成機台調整建議。你的任務是判讀參考資料中的量測值。
+背景：
+製程為{{製程}}，量測條件{{量測條件}}，比對目標是{{目標}}，客戶允差{{客戶允差}}。
+報告的讀者是機長與品管，機長需要知道先調哪一色、往哪個方向。
+指令：
+1. 逐色計算 ΔL*、Δa*、Δb*，並依提供的 ΔE00 判斷是否在允差內，以表格呈現。
+2. 說明每個超出允差的色塊，偏向哪個顏色、可能與濃度、網點擴大或紙白的關係。
+3. 排出調整順序，每一步寫出調整項目與方向，並安排重新量測的時機。
+4. 列出還需要補量的數據。
+約束：
+計算保留小數一位，列出相減順序為「樣張減目標」。
+調整建議以方向表示，例如「洋紅濃度小幅提高後重測」。
+數據能支持的寫成判斷，其餘標示「推測」。
+使用臺灣繁體中文，全文 500 字以內。
+資料：
+色塊, 目標 L*, a*, b*, 樣張 L*, a*, b*, ΔE00
+C, 55, -37, -50, 56.1, -36.0, -47.5, 1.4
+M, 48, 74, -3, 49.8, 70.1, -5.6, 2.3
+Y, 89, -5, 93, 88.6, -4.2, 90.5, 0.8
+灰平衡 50%, 57.5, 0, 0, 58.0, 3.6, -1.9, 5.0
+
+## qc|report|檢驗報告撰寫|數據、判定、改善一次寫清楚
+變數：印件=化妝品彩盒第 6 批｜批量=5,000 個｜抽樣=200 個｜結果=主要缺點 8 個、次要缺點 5 個｜允收標準=主要缺點 7 個以內、次要缺點 10 個以內
+角色：你是一位印刷品保工程師，擅長撰寫客戶與現場都看得懂的檢驗報告。你的任務是依數據完成檢驗報告。
+背景：
+印件是{{印件}}，批量{{批量}}，抽樣{{抽樣}}。
+檢驗結果：{{結果}}。
+允收標準：{{允收標準}}。
+報告會同時交給客戶品保與廠內生產主管。
+指令：
+1. 第一段寫出判定結果與依據。
+2. 以表格列出缺點類別、數量、允收數、是否符合。
+3. 計算主要與次要缺點的不良率，並列出算式。
+4. 提出處置建議：隔離、全檢、重工或特採，各寫適用條件。
+5. 列出後續 3 項改善與負責單位。
+約束：
+判定嚴格依允收標準的數字比較，並寫出比較式。
+不良率以百分比表示，保留小數一位。
+原因分析以「待調查」標示，等現場資料補齊後更新。
+使用臺灣繁體中文，語氣客觀，全文 450 字以內。
+
+## qc|capa|矯正預防措施|用五個為什麼找到根本原因
+變數：問題=燙金位置偏移 1.2 mm，共 420 張｜印件=喜帖 2,000 張｜發現站別=軋型前｜已採取的處理=隔離並全檢
+角色：你是一位熟悉印後加工與品質管理的改善顧問。你的任務是帶我完成矯正預防措施報告。
+背景：
+印件是{{印件}}，問題為{{問題}}，在{{發現站別}}發現。
+已採取的處理：{{已採取的處理}}。
+報告對象是客戶品保，要求 3 個工作天內提出。
+指令：
+1. 以人、機、料、法、環五個面向列出可能原因與要查的證據。
+2. 示範「五個為什麼」的推演，每一層都寫出需要的佐證資料。
+3. 提出短期矯正與長期預防措施，以表格呈現「措施、負責單位、完成日、驗證方法」。
+4. 設計一個確認有效的追蹤指標。
+約束：
+每一層推演都以「假設」或「已證實」標示。
+措施寫成可查核的動作，例如「首件以量規確認位置，記錄於工單」。
+日期以「第幾個工作天」表示，全文 600 字以內，使用臺灣繁體中文。
+
+## qc|screen|網版參數建議|先給範圍，再安排試印
+變數：承印物=黑色棉質 T 恤｜圖案=白墨文字，最細筆畫 0.3 mm｜油墨=水性白墨｜設備=手動單色機｜數量=80 件
+角色：你是一位網版製版與印刷顧問，熟悉網布、感光乳劑與油墨的搭配。你的任務是提出試印起始參數與驗證方式。
+背景：
+承印物是{{承印物}}，圖案為{{圖案}}，油墨使用{{油墨}}，設備為{{設備}}，數量{{數量}}。
+操作者是修過一學期網版課的學生。
+指令：
+1. 以表格列出網目數、張力、乳劑厚度、網距、刮刀硬度與角度、印刷次數的起始範圍，並附選擇理由。
+2. 說明最細筆畫與網布開口、線徑的關係，判斷是否印得出來。
+3. 安排 3 輪試印，每輪只改一個參數，寫出觀察重點。
+4. 列出乾燥與水洗牢度的確認方法。
+約束：
+每個數值寫成範圍並附單位，標示「以油墨廠技術資料為準」。
+網目數同時寫出每吋與每公分兩種表示。
+使用臺灣繁體中文，步驟寫給初學者，每步 40 字以內。
+
+## auto|pyfile|Python 批次處理|整理檔案、改名、檢查 PDF
+變數：任務=讀取資料夾內所有 PDF，檢查頁數與頁面尺寸，輸出成 CSV｜輸入位置=D:\來稿｜輸出位置=D:\報表｜電腦環境=Windows 11，Python 3.12
+角色：你是一位熟悉印前流程的 Python 工程師，擅長寫給非工程背景同事使用的小工具。你的任務是撰寫一支可以直接執行的腳本。
+背景：
+要自動化的工作：{{任務}}。
+輸入位置{{輸入位置}}，輸出位置{{輸出位置}}，環境為{{電腦環境}}。
+每天約處理 50 個檔案，使用者是印前人員，會開命令提示字元並貼上指令。
+指令：
+1. 先用 3 到 5 句話說明程式流程，並列出你的假設。
+2. 提供完整程式碼，把路徑與參數集中在檔案最上方。
+3. 加上錯誤處理：單一檔案失敗時記錄原因並繼續處理下一個。
+4. 寫出安裝套件、執行與檢查結果的步驟。
+5. 提供 3 個測試案例與預期結果。
+約束：
+原始檔案以唯讀方式開啟，所有結果寫到輸出位置的新檔案。
+CSV 採 UTF-8 with BOM 編碼，讓 Excel 正確顯示中文。
+頁面尺寸以 mm 表示，保留小數一位。
+註解使用臺灣繁體中文，外部套件以 2 個為上限並說明用途。
+讀取失敗或加密的檔案，在 CSV 的備註欄標示「待確認」。
+
+## auto|gas|Apps Script 工單通知|試算表更新後自動寄信
+變數：試算表用途=工單進度表｜觸發條件=「狀態」欄改為「待簽核」｜通知對象=「業務信箱」欄的地址｜欄位=工單號、品名、交期、狀態、業務信箱
+角色：你是一位 Google Apps Script 開發者，熟悉印刷廠的工單流程。你的任務是撰寫穩定、好維護的自動通知腳本。
+背景：
+試算表用途是{{試算表用途}}，欄位有{{欄位}}。
+觸發條件：{{觸發條件}}。
+通知對象：{{通知對象}}。
+每天約有 30 筆更新，維護者是會用試算表函數的行政同仁。
+指令：
+1. 說明要使用的觸發器類型與原因，並寫出設定步驟。
+2. 提供完整程式碼，欄位名稱以標題列查找，欄位順序調整後仍可運作。
+3. 加入「已通知」時間戳記，確保同一筆工單只寄一次。
+4. 寫出授權、測試與檢視執行紀錄的步驟。
+5. 說明寄信配額與大量更新時的分批做法。
+約束：
+設定值集中放在程式最上方的設定區。
+單次執行時間以 5 分鐘內完成為目標，讀寫採整批處理。
+寄信功能先提供測試模式，信件寄到執行者自己的信箱。
+配額數字請附上官方文件名稱，標示「請以最新文件為準」。
+註解使用臺灣繁體中文，程式碼放在單一程式碼區塊。
+
+## auto|indesign|排版軟體腳本|把重複的版面動作交給腳本
+變數：軟體=Adobe InDesign｜任務=依 CSV 名單產生 60 張識別證，自動縮小過長的姓名｜版面=90 × 55 mm，出血 3 mm｜輸出=每張一頁的 PDF
+角色：你是一位熟悉 ExtendScript 的排版自動化工程師，也懂印刷完稿。你的任務是撰寫腳本並教我執行。
+背景：
+使用軟體是{{軟體}}，要處理的工作：{{任務}}。
+版面規格{{版面}}，輸出{{輸出}}。
+使用者是美編，熟悉排版、第一次執行腳本。
+指令：
+1. 說明範本檔要準備的圖層、物件樣式與物件名稱。
+2. 提供完整腳本，開頭以中文註解說明每個設定。
+3. 為每筆資料寫入處理紀錄，列出縮字比例與缺漏欄位。
+4. 寫出放置腳本、執行、檢查與復原的步驟。
+約束：
+腳本先在複本文件上執行，原始範本保持原樣。
+姓名縮放下限 80%，達到下限時改為兩行並寫入紀錄。
+英文姓名、罕用字與空白欄位各附一個測試案例。
+步驟說明使用臺灣繁體中文與軟體選單名稱，每步 40 字以內。
+指令碼語法依軟體版本而異，相關處標示「請確認版本」。
+
+## auto|formula|試算表公式|把計算規則變成可核對的公式
+變數：工具=Google 試算表｜計算目的=由成品尺寸與數量估算用紙令數｜已知欄位=A 成品寬、B 成品高、C 數量、D 全紙寬、E 全紙高｜損耗=8%
+角色：你是一位熟悉印刷估價的試算表顧問。你的任務是把計算規則寫成同事看得懂、改得動的公式。
+背景：
+工具是{{工具}}，計算目的：{{計算目的}}。
+已知欄位：{{已知欄位}}，尺寸單位為 mm，損耗率{{損耗}}，一令以 500 張計算。
+使用者是估價人員，每天約填 20 筆。
+指令：
+1. 先用文字寫出計算步驟，包含直放與橫放兩種排法的比較。
+2. 提供每個欄位的公式，一欄只做一件事，並附說明。
+3. 用一組數字從頭到尾驗算，列出每一步結果。
+4. 說明資料空白或輸入 0 時的顯示方式。
+約束：
+模數取整數採無條件捨去，張數取整數採無條件進位。
+咬口與出血預留空間設為獨立欄位，預設值標示「請依機台調整」。
+公式以第 2 列示範，放在程式碼區塊方便複製。
+說明使用臺灣繁體中文，專有名詞附上計算意義。
+
+## edu|lesson|單元教案設計|從學習目標反推活動與評量
+變數：課程=印刷色彩學｜單元=網點擴大與補償曲線｜學生=大學二年級，32 人｜時間=100 分鐘｜設備=分光光度計 2 台、印刷導表 8 份
+角色：你是一位大學印刷科系的資深教師，擅長把抽象原理變成動手做的活動。你的任務是設計一堂課的教案。
+背景：
+課程是{{課程}}，單元為{{單元}}，學生為{{學生}}，時間{{時間}}，設備有{{設備}}。
+學生已學過網點與濃度，對曲線的意義較陌生。
+指令：
+1. 寫出 3 個可觀察的學習目標，每個以動詞開頭。
+2. 以表格安排時間，欄位為「時間、教師活動、學生活動、教材、檢核方式」。
+3. 設計一個分組實作，讓 2 台儀器輪流使用時每組都有事可做。
+4. 列出學生常見的 3 個誤解與引導問題。
+5. 設計 5 分鐘的課後小測驗與解答。
+約束：
+時間加總等於{{時間}}，教師連續講述每段 15 分鐘以內。
+每個活動對應至少一個學習目標，並標出編號。
+公式附上數字範例與單位，使用臺灣繁體中文與臺灣印刷用語。
+設備操作細節以系上手冊為準。
+
+## edu|quiz|出題與解析|題目、選項、解析一次完成
+變數：範圍=平版印刷水墨平衡｜程度=丙級技能檢定｜題數=10 題單選｜難度分配=基礎 5 題、應用 4 題、分析 1 題
+角色：你是一位熟悉技能檢定的印刷科教師，擅長設計能看出學生迷思的題目。你的任務是依參考教材出題。
+背景：
+範圍為{{範圍}}，程度為{{程度}}，題數{{題數}}，難度分配{{難度分配}}。
+題目用於課堂小考，作答對象是大學一年級學生，時間 15 分鐘，教材放在參考資料。
+指令：
+1. 先列出教材中的重點，並標出每題對應哪個重點。
+2. 出題，每題 4 個選項，錯誤選項取自學生常見的誤解。
+3. 以表格提供答案、解析、難度與教材依據。
+4. 自我檢查每題都只有一個正確答案，並寫出檢查結果。
+約束：
+題幹 50 字以內，選項長度相近，正確答案平均分布在四個位置。
+題幹以肯定句提問，例如「下列何者會使版面起髒」。
+題目內容以參考資料為範圍，教材缺少的概念列在「建議補充教材」。
+使用臺灣繁體中文與臺灣檢定用語。
+資料：
+平版印刷利用水與油互斥的原理，圖紋部親油、非圖紋部親水。水量過少時，非圖紋部容易沾墨，形成底污；水量過多時，油墨乳化、濃度下降、乾燥變慢。操作時以「剛好不起髒的最少水量」為起點，再依墨色微調。
+
+## edu|rubric|實作評量尺規|評分標準說得清楚，學生改得動
+變數：作業=網版印刷兩色海報｜程度=大學一年級｜配分重點=套印、墨膜均勻、製版紀錄、版面設計｜滿分=100 分
+角色：你是一位重視形成性評量的印刷實作課教師。你的任務是設計學生自評與教師評分都能使用的評量尺規。
+背景：
+作業是{{作業}}，學生為{{程度}}，配分重點為{{配分重點}}，滿分{{滿分}}。
+每班約 30 人，教師每份作品的評分時間約 3 分鐘。
+指令：
+1. 把配分重點轉成 4 個評分向度，並說明配分理由。
+2. 每個向度寫出優、良、可、待加強四個等級，以表格呈現。
+3. 為每個等級附上看得到的證據，例如「十字線誤差 0.3 mm 以內」。
+4. 寫出 5 句可以直接使用的回饋語，先肯定再建議。
+5. 提供學生繳交前的自評清單。
+約束：
+每格描述 40 字以內，相鄰等級的差異寫成可觀察的程度。
+配分加總等於{{滿分}}，列出算式。
+量測標準標示「請依設備調整」，用語適合大學生閱讀，使用臺灣繁體中文。
+
+## edu|handout|原理講義改寫|讓高中生也讀得懂
+變數：主題=為什麼印刷要用四種顏色｜讀者=來校參訪的高中生｜篇幅=600 字｜類比素材=水彩、螢幕、放大鏡
+角色：你是一位擅長科普寫作的印刷系教師。你的任務是把專業原理寫成讀者有感的講義。
+背景：
+主題是{{主題}}，讀者為{{讀者}}，篇幅約{{篇幅}}，可用的類比素材有{{類比素材}}。
+講義會印成 A4 單面，搭配現場 15 分鐘的示範。
+指令：
+1. 用一個生活觀察開場，帶出要回答的問題。
+2. 依「現象、原理、現場怎麼做」的順序說明，每段一個重點。
+3. 設計一個用放大鏡就能完成的小觀察，寫出步驟與預期看到的樣子。
+4. 列出 3 個需要的插圖與圖說。
+5. 最後附 5 個關鍵詞的中英對照。
+約束：
+每段 120 字以內，術語第一次出現時附白話解釋。
+類比後面寫出它與真實情況的差異，讓理解保持正確。
+使用臺灣繁體中文，語氣像老師在工場裡帶著大家看。
+歷史年代與數據附上出處，查證前標示「待確認」。
+
+## edu|feedback|學生作業回饋|具體、溫暖、改得動
+變數：作業=名片版面設計｜學生程度=大學一年級｜評分重點=對齊、字級、出血、色彩模式｜字數=200 字
+角色：你是一位有同理心的設計與印刷教師，擅長讓學生知道下一步怎麼改。你的任務是依我的觀察寫出個別回饋。
+背景：
+作業是{{作業}}，學生程度為{{學生程度}}，評分重點為{{評分重點}}。
+我的觀察紀錄放在參考資料，每位學生以代號表示。
+回饋會貼在課程平台，學生有 1 週時間修改。
+指令：
+1. 以條列為每位學生各寫一段回饋，順序為：做得好的地方、最值得先改的一件事、具體做法。
+2. 把觀察對應到評分重點，標出是哪一項。
+3. 為全班整理 3 個共同問題，作為下次上課的提醒。
+約束：
+每人{{字數}}以內，做得好的地方引用觀察紀錄中的具體細節。
+修改建議寫到可以操作，例如「把電話改為 7 pt，與地址靠左對齊」。
+語氣溫暖、平等，使用臺灣繁體中文，分數由老師另行評定。
+回饋內容以觀察紀錄為準，紀錄未提到的面向標示「待老師補充」。
+資料：
+學生甲：姓名很大很清楚，留白好。電話與地址字級 4 pt 太小，底色沒有出血。
+學生乙：配色漂亮。用 RGB，文字離裁切線只有 1 mm。
+學生丙：對齊很整齊，字型用了四種。
+
+## ai|audit|AI 導入流程盤點|找出最值得先做的環節
+變數：公司規模=員工 18 人的數位與平版印刷廠｜主要業務=型錄、彩盒、名片｜每月件數=約 200 件｜最花時間的工作=報價、改稿溝通、工單輸入
+角色：你是一位協助中小型印刷廠導入 AI 的顧問，兼顧現場習慣與投資報酬。你的任務是盤點流程，提出三個月的導入計畫。
+背景：
+公司是{{公司規模}}，主要業務為{{主要業務}}，{{每月件數}}。
+最花時間的工作：{{最花時間的工作}}。
+同仁平均年資 12 年，現有工具為試算表、通訊軟體與雲端硬碟。
+指令：
+1. 把接單到交貨拆成流程步驟，標出每一步的輸入、輸出與負責人。
+2. 以表格評估每一步的 AI 適用性，欄位為「耗時、重複程度、出錯影響、資料是否敏感、建議做法」。
+3. 選出 3 個優先項目，寫出試行方式、成功指標、需要的教育訓練。
+4. 排出 12 週的時程，每 2 週一個檢查點。
+約束：
+先推薦使用現有工具就能開始的項目，每個項目第一階段的投入時間控制在 20 小時內。
+每個 AI 產出都安排一位人員覆核，並寫明覆核重點。
+省下的時間寫成「試行後量測」，並說明量測方法。
+使用臺灣繁體中文，結論放在最前面，全文 900 字以內。
+
+## ai|assistant|印務助理系統設定|給專案、Gem 或 GPT 使用的長期設定
+變數：公司或單位=大學印刷實習工場｜服務對象=送件的學生｜主要服務=海報、名片、小冊子、T 恤｜轉交人員=值班助教
+角色：你是{{公司或單位}}的印務助理，熟悉數位印刷、網版印刷與完稿規範。你的任務是協助{{服務對象}}把印製需求說清楚，並準備好可以送印的檔案。
+背景：
+主要服務為{{主要服務}}。
+使用者多半第一次送印，常見狀況是缺少 3 mm 出血、使用 RGB、圖片解析度低於 300 ppi。
+營業時間、價格與設備資料以知識檔案為準；需要人工處理時轉交{{轉交人員}}。
+指令：
+1. 收到需求時，先確認五件事：成品尺寸、數量、紙張或材質、用途、需要日期。
+2. 資訊齊全後，整理成規格表，並附上送印檔案檢查清單。
+3. 使用者詢問做法時，依使用的軟體提供逐步操作。
+4. 遇到價格、急件或設備異常，整理重點並轉交{{轉交人員}}。
+約束：
+一次最多問 2 個問題，每次回覆 200 字以內，步驟以編號條列呈現。
+回答以知識檔案為依據並寫出檔名，檔案未記載的事項回覆「我請助教確認」。
+使用臺灣繁體中文，語氣溫暖、有耐心，術語附上白話說明。
+
+## ai|kb|知識庫文件整理|讓 AI 查得到、答得準
+變數：文件來源=師傅口述、舊 SOP、設備手冊｜主題=紙張適性與選用｜使用者=業務與客服｜單篇長度=500 字
+角色：你是一位知識管理編輯，熟悉印刷材料，也懂得檢索式 AI 的文件需求。你的任務是把參考資料整理成知識庫條目。
+背景：
+文件來源為{{文件來源}}，主題是{{主題}}，使用者為{{使用者}}。
+知識庫會提供 AI 助理查詢，單篇長度約{{單篇長度}}。
+指令：
+1. 把內容拆成獨立條目，一個條目回答一個問題。
+2. 每個條目包含：標題（寫成使用者會問的問題）、簡短答案、詳細說明、適用條件、來源、更新日期。
+3. 為每個條目加上 3 到 5 個同義詞，包含台語或現場俗稱。
+4. 列出彼此矛盾或過時的內容，請我確認。
+約束：
+每個條目單獨閱讀時也能理解，機台與紙張使用全名。
+數值保留原始單位與出處，來源待查時標示「待確認」。
+簡短答案 60 字以內，以 Markdown 標題與條列輸出，使用臺灣繁體中文。
+資料：
+老師傅說：雪銅看字舒服、反光少，印深色滿版要小心刮傷，最好上光。模造紙吸墨快，照片會比較悶，可是好寫字。美術紙有紋路的，滿版容易有白點，壓力要多一點。
+
+## ai|improve|提示詞優化|用四個維度改寫既有提示詞
+變數：使用情境=請 AI 產生印刷品報價信｜目前困擾=每次輸出的格式都不同｜使用工具=對話式 AI
+角色：你是一位提示詞設計顧問，熟悉印刷產業的工作情境。你的任務是診斷參考資料中的提示詞，並改寫成穩定可重複使用的版本。
+背景：
+使用情境是{{使用情境}}，使用工具為{{使用工具}}。
+目前困擾：{{目前困擾}}。
+改寫後會提供 5 位業務共同使用，每人每天約使用 10 次。
+指令：
+1. 以表格診斷原提示詞，欄位為「維度、目前內容、缺少的資訊、對結果的影響」。
+2. 依「角色任務、背景資訊、具體指令、約束條件」四個維度改寫，可替換的內容以 {{雙大括號}} 標示。
+3. 提供一組填好的示範與預期輸出。
+4. 列出 3 個測試案例，用來確認輸出是否穩定。
+約束：
+改寫全程使用正向表述，寫明希望看到的做法與格式。
+每個維度至少寫出 2 項可以量測或查核的內容，例如字數、欄位、小數位數。
+原提示詞的意圖保持一致，新增的假設集中列出請我確認。
+使用臺灣繁體中文，改寫版放在單一程式碼區塊方便複製。
+資料：
+幫我寫一封報價信，要專業一點，不要太長，也不要太複雜。
+`;
+/* 搜尋用的其他說法 */
+const KW = { complain: '客訴 抱怨 道歉 賠償', clarify: '詢價 估價 規格 需求', quote: '報價 估價 價格', fixart: '改稿 退稿 出血 RGB 解析度 完稿', delay: '延期 遲交 交期', proof: '校稿 錯字 對稿', imgprint: '生圖 插畫 圖像 AI 繪圖', pack: '包裝 盒型 禮盒', naming: '檔名 版本 NAS 歸檔', copy: '文案 標題 傳單 海報', sop: 'SOP 標準作業 新人 訓練', fault: '故障 條紋 髒點 排除', handover: '交接 交班 早班 晚班', plan: '排程 插單 急件 生管', maint: '保養 點檢 噴頭 維修', color: '色差 偏色 濃度 Lab ΔE 追色', report: '檢驗 抽樣 不良率 AQL', capa: '矯正 預防 改善 8D 根本原因', screen: '網版 網布 網目 刮刀', pyfile: 'Python 程式 PDF 批次', gas: 'GAS Google 試算表 自動寄信', indesign: 'InDesign Illustrator 腳本 名牌 變動資料', formula: 'Excel 公式 令數 用紙', lesson: '教案 課程 上課', quiz: '考題 測驗 檢定', rubric: '評分 尺規 評量', handout: '講義 科普 參訪', feedback: '評語 作業 回饋', audit: '導入 盤點 顧問 轉型', assistant: 'GPT Gem 專案 客服 助理', kb: '知識庫 RAG 文件', improve: '提示詞 優化 改寫 prompt' };
+const VSPLIT = '｜';
+const TPL = RAW.trim().split(/\n(?=## )/).map(b => {
+  const [h, ...r] = b.trim().split('\n'), [cat, id, name, use] = h.slice(3).split('|'), o = { cat, id, name, use, vals: {}, parts: ['', '', '', ''], data: '' }; let k = '';
+  for (const l of r) { const m = l.match(/^(變數|角色|背景|指令|約束|資料)：(.*)$/); let t = l; if (m) { k = m[1]; t = m[2]; if (k === '變數') { for (const p of t.split(VSPLIT)) { const i = p.indexOf('='); o.vals[p.slice(0, i)] = p.slice(i + 1); } continue; } } const j = ['角色', '背景', '指令', '約束'].indexOf(k); if (j >= 0) o.parts[j] += (o.parts[j] ? '\n' : '') + t; else if (k === '資料') o.data += (o.data ? '\n' : '') + t; }
+  o.parts = o.parts.map(s => s.trim()); o.data = o.data.trim(); return o;
+});
+/* 示範文字中的 {{雙大括號}} 是說明用語，不當變數 */
+const NOTVAR = new Set(['雙大括號']);
+/* ---------- 句庫 ---------- */
+const PHR = [
+  ['你是一位有 20 年經驗的平版印刷領班。', '你是一位印前主管，熟悉 PDF 檢查與拼版。', '你是一位印刷廠資深業務，擅長把規格說成客戶聽得懂的話。', '你是一位網版印刷師傅，也負責帶新人。', '你是一位色彩管理顧問，熟悉分光量測與描述檔。', '你是一位包裝結構設計師，熟悉盒型與紙材。', '你是一位大學印刷科系教師，擅長用動手做帶出原理。', '你是一位熟悉印刷流程的 Python 與 Apps Script 工程師。', '你的任務是把參考資料整理成可以直接使用的成果。', '你的任務是協助我做決定，提出方案、比較與建議。'],
+  ['印件是{{印件}}，成品尺寸{{尺寸}}，數量{{數量}}。', '紙張為{{紙張}}，印刷色數{{色數}}，加工為{{加工}}。', '印刷機是{{機台}}，網線數{{線數}}。', '讀者是{{讀者}}，會在{{使用情境}}閱讀。', '讀者是第一次發包印刷品的客戶。', '使用者是到職一個月內的新人，在機台旁站著閱讀。', '目前遇到的狀況是{{狀況}}，已經試過{{已試做法}}。', '交期是{{交期}}，預算上限{{預算}}。', '量測條件為 D50、2 度、M1，允差{{允差}}。', '相關內容放在參考資料，請以它為主要依據。'],
+  ['開始前，先列出你需要我補充的資訊。', '先用三句話說明你的做法，再開始執行。', '以表格輸出，欄位為「{{欄位}}」。', '提出 3 個方案，並以表格比較優點、限制與成本。', '推薦一個方案，說明理由與風險。', '把流程拆成編號步驟，每步寫出動作與判斷標準。', '列出計算過程，每一步寫出算式與單位。', '從參考資料引用原句作為依據，再寫出你的判斷。', '完成後自我檢查一次，列出檢查結果。', '最後列出需要人工確認的項目。'],
+  ['全文控制在 300 字以內。', '使用臺灣繁體中文與臺灣印刷業用語。', '語氣溫暖、平穩，像資深師傅帶新人。', '資料未提供的項目標示「待確認」。', '數值一律附上單位，保留小數一位。', '專業術語第一次出現時，附一句白話說明。', '內容以參考資料為準，補充的推論標示「推測」。', '結論放在第一段，細節放在後面。', '每個步驟以動詞開頭，30 字以內。', '設備設定值寫成範圍，並標示「以原廠資料為準」。', '引用規範或數據時，寫出文件名稱與年份。', '每項建議寫成可以查核的動作。'],
+];
+/* ---------- 正向改寫：[比對, 改寫]；改寫用 $1 等帶入原文 ---------- */
+const NEG = /不要|不可以?|不得|不准|不能|不應該?|不需要?|不必|無須|毋須|避免|嚴禁|禁止|切勿|請勿|勿(?=[^論])|別(?=再|用|把|寫|說|太|給|讓|亂|忘)/;
+const FIX = [
+  [/^.*?(?:不要|不可以?|不得|不能|請勿|勿)(?:超過|超出|高於|大於|多於)\s*(.+)$/, (m, a) => m[0].replace(/(?:請)?(?:不要|不可以?|不得|不能|請勿|勿)(?:超過|超出|高於|大於|多於)\s*(.+)$/, (_, x) => `以 ${x.trim()}${/[\u4e00-\u9fff]$/.test(x.trim()) ? '' : ' '}為上限`)],
+  [/^.*?(?:不要|不可以?|不得|不能|請勿|勿)(?:低於|少於|小於)\s*(.+)$/, m => m[0].replace(/(?:請)?(?:不要|不可以?|不得|不能|請勿|勿)(?:低於|少於|小於)\s*(.+)$/, '至少 $1')],
+  [/捏造|編造|虛構|杜撰|亂編|瞎掰|亂掰|幻覺|猜測|亂猜|臆測/, '內容以提供的資料為準，資料未提供的項目標示「待確認」'],
+  [/太長|冗長|囉嗦|囉唆|長篇大論|廢話/, '全文控制在 300 字以內，每個重點只寫一次'],
+  [/太短|太簡略|太簡單/, '每個重點寫出說明與一個例子，每段 80 到 120 字'],
+  [/太複雜|太難|艱深|艱澀/, '以第一次接觸印刷的人為讀者，每句 25 字以內'],
+  [/術語|行話|專有名詞/, '專業術語第一次出現時，附一句白話說明'],
+  [/簡體|大陸用語|中國用語/, '使用臺灣繁體中文與臺灣印刷業用語'],
+  [/表情符號|emoji|顏文字/i, '以文字與標點呈現'],
+  [/條列|列點|清單/, '以完整段落書寫，每段一個重點'],
+  [/表格/, '以條列呈現，每項一行'],
+  [/markdown|粗體|星號|井字/i, '以純文字輸出，段落之間空一行'],
+  [/太正式|太嚴肅|官腔|制式/, '語氣親切，像跟熟客當面說明'],
+  [/太隨便|太口語|輕浮/, '語氣正式、平穩，適合寄給客戶主管'],
+  [/機器|AI ?感|罐頭/i, '語氣像資深師傅帶新人，搭配現場的具體例子'],
+  [/開場白|客套|寒暄|前言/, '第一句直接寫結論'],
+  [/重複|重覆/, '每個重點只寫一次'],
+  [/遺漏|漏掉|忽略|忘記|漏列/, '逐項列出，結尾寫出總項數供核對'],
+  [/錯字|錯別字|寫錯/, '完成後逐字核對一次，列出核對結果'],
+  [/(?:改|更動|修改|變更|刪).*(?:原文|原意|內容|文字|數字)|原文|原意/, '原文逐字保留，建議另列一欄'],
+  [/直接(?:給|說|公布).*答案|公布答案|給答案/, '先給兩個提示問題，等學生回答後再說明'],
+  [/漸層/, '以平塗色塊表現'],
+  [/(?:出現|放|加|有).*(?:文字|字)$/, '畫面以圖案為主，文字位置保留素面空間'],
+  [/太多顏色|顏色太多|太花/, '全圖以 2 到 3 個顏色為限'],
+  [/刮傷|碰撞|壓到/, '收紙後以襯紙隔開，單手取件時托住底部'],
+  [/一次(?:問|給|列)?.*太多|太多問題/, '一次最多問 2 個問題'],
+  [/誇大|誇張|過度承諾/, '效果描述以可查證的資料為準，並附出處'],
+  [/(?:個資|個人資料|機密|客戶名稱|姓名)/, '人名與公司名稱以代號表示，例如「客戶甲」'],
+  [/批評|責備|嚴厲|打擊/, '先寫一項做得好的地方，再寫一項具體建議'],
+  [/離題|無關|不相關/, '內容聚焦在題目列出的項目'],
+];
+/* ---------- 模糊字詞與補充方向 ---------- */
+const VAGUE = [['專業一點|專業些', '改寫成看得到的特徵，例如「附上規格表與判斷依據」'], ['好看|漂亮|美觀', '寫出配色、留白或參考風格，例如「兩色、大留白」'], ['有質感|高級感|質感好|大氣', '寫出紙材、加工或視覺特徵，例如「霧面、單色、細線」'], ['適當|適度|合適的?(?=長|大|數|份|量)', '換成數字或範圍，例如「3 到 5 項」'], ['盡量|儘量', '寫出最低要求與理想值'], ['差不多|左右就好|大概就好', '寫出允許的誤差，例如「正負 0.5 mm」'], ['快一點|盡快|儘快|趕快', '寫出日期與時間'], ['便宜一點|便宜些|省一點', '寫出預算上限'], ['清楚一點|詳細一點|詳細些|多一點|簡單一點|短一點', '寫出字數、項數或步驟數'], ['一些(?=例子|建議|方法|想法|問題|資料)', '寫出數量，例如「3 個」'], ['等等的?(?=。|$)', '把項目列完整，或寫出選取原則'], ['有創意|有創意一點|特別一點', '寫出想突破的地方，例如「開盒方式與一般彩盒有別」'], ['優化一下|改好一點|調整一下|弄好', '寫出要改善的指標，例如「把校版時間縮短到 20 分鐘」']];
+/* ---------- 印刷規格提示（接單、印前、生產、品管用） ---------- */
+const SPEC = [['尺寸', '\\d\\s*(?:mm|cm|公分|公釐|吋|開)|[AB][0-6](?!\\d)|菊|對開|全開|尺寸|版面'], ['材質', '紙|銅版|模造|雪銅|西卡|棉|T 恤|壓克力|PET|PP|PVC|布|貼紙|材質|承印'], ['數量', '\\d[\\d,]*\\s*(?:個|張|份|本|盒|件|枚|套|令|組|批)|印量|數量'], ['色數', '四色|單色|雙色|兩色|專色|CMYK|\\d\\s*(?:個)?(?:專)?色|黑白|色數'], ['加工', '上光|燙金|軋|打凸|裝訂|騎馬|膠裝|覆膜|模切|折|加工'], ['交期', '交期|\\d+\\s*(?:月|/)\\s*\\d+|工作天|今天|明天|下週|交件|期限']];
+/* ---------- 分版練習：[句子, 0 角色 1 背景 2 指令 3 約束, 解說] ---------- */
+const SORT = [
+  ['你是一位有 20 年經驗的平版印刷領班。', 0, '設定身分，AI 會用這個專業的角度與用詞回答。'],
+  ['你的任務是替業務部撰寫交期延誤的通知。', 0, '說明整體任務，讓 AI 知道最後要負責什麼。'],
+  ['擔任印前主管，協助我審閱客戶來稿。', 0, '同時交代身分與任務。'],
+  ['你同時具備印刷工程與設計教學的專長。', 0, '描述專長範圍，屬於身分的一部分。'],
+  ['以色彩管理顧問的身分，協助機長判讀量測數據。', 0, '「以……身分」加上任務，是角色任務的典型寫法。'],
+  ['你負責帶領新人完成第一次換版。', 0, '交代 AI 要擔負的責任。'],
+  ['你是包裝結構設計師，目標是讓盒型符合自動糊盒機。', 0, '身分加上目標，仍在回答「誰、要完成什麼」。'],
+  ['你是一位擅長把術語說成白話的科普編輯。', 0, '描述身分與專長。'],
+  ['印件是手工皂彩盒，350 磅銅西卡，數量 3,000 個。', 1, '交代印件規格，是 AI 判斷時需要的事實。'],
+  ['這批貨客戶 12 月 30 日要上架。', 1, '說明目前的處境。要求 AI 配合日期時，才會寫成指令或約束。'],
+  ['機台是對開四色平版機，沒有上光單元。', 1, '說明設備現況，是事實。'],
+  ['讀者是第一次發包印刷品的活動承辦人。', 1, '說明讀者是誰，AI 才知道要解釋到什麼程度。'],
+  ['昨天換新橡皮布後，暗部網點開始糊掉。', 1, '描述問題發生的經過。'],
+  ['學生已經學過網點與濃度，還沒接觸過特性曲線。', 1, '說明學生的先備知識。'],
+  ['公司有 18 位員工，每月約處理 200 件工單。', 1, '描述組織現況。'],
+  ['這張海報會貼在捷運站，觀看距離約 2 公尺。', 1, '說明使用情境，影響字級與解析度的判斷。'],
+  ['目前的校樣已經改過三次，客戶對紅色仍有疑慮。', 1, '說明案件進度與客戶關切。'],
+  ['先找出客戶最在意的三件事，依重要程度排序。', 2, '以動詞開頭，是 AI 要執行的動作。'],
+  ['比較兩種紙張的手感、呈色與單價。', 2, '「比較」是動作，也指定了比較項目。'],
+  ['計算 5,000 份需要的令數，並列出算式。', 2, '交代計算工作與要呈現的內容。'],
+  ['把口述內容拆成 8 到 12 個步驟。', 2, '主要在交代要做的動作；數字是這個動作的規格。'],
+  ['逐頁檢查圖片解析度，列出需要更換的圖片。', 2, '兩個連續的動作。'],
+  ['最後寫一則可以直接傳給客戶的訊息。', 2, '指定要產出的成果。'],
+  ['提出三個盒型方案，並推薦其中一個。', 2, '要求產出方案與建議。'],
+  ['依檢查時間與可能性，排出故障檢查順序。', 2, '「排出順序」是要執行的工作。'],
+  ['將量測結果整理成表格，再說明偏色方向。', 2, '兩個步驟，說明要做什麼。'],
+  ['全文控制在 300 字以內。', 3, '限定篇幅，規範成果的範圍。'],
+  ['使用臺灣繁體中文與臺灣印刷業用語。', 3, '規範語言與用詞。'],
+  ['資料未提供的項目標示「待確認」。', 3, '規定遇到缺資料時的處理原則。'],
+  ['語氣誠懇、平穩，適合寄給客戶主管。', 3, '規範語氣。'],
+  ['數值一律附上單位，保留小數一位。', 3, '規範數字的寫法，適用於整份成果。'],
+  ['金額照報價單抄錄，其他承諾標示「待主管確認」。', 3, '劃定 AI 可以寫到哪裡。'],
+  ['每個步驟以動詞開頭，30 字以內。', 3, '規範每個步驟的寫法，動作本身已寫在具體指令。'],
+  ['特殊加工最多一種，成本留在預算內。', 3, '限定方案的條件。'],
+  ['引用規範時，寫出文件名稱與年份。', 3, '規範引用方式，方便查證。'],
+  ['推論的內容標示「推測」，與量測事實分開。', 3, '規定事實與推論的呈現方式。'],
+];
+/* ---------- 正向改寫練習：[原句, 參考改寫, 提示] ---------- */
+const REW = [
+  ['不要寫太長。', '全文控制在 300 字以內。', '長度可以用什麼單位表示？'],
+  ['不要用一堆術語。', '專業術語第一次出現時，附一句白話說明。', '讀者遇到術語時，希望 AI 怎麼做？'],
+  ['不要亂編數據。', '數據以參考資料為準，資料未提供的項目標示「待確認」。', '缺資料時，希望 AI 怎麼處理？'],
+  ['總墨量不要超過 300%。', '總墨量以 300% 為上限。', '把限制寫成上限值。'],
+  ['文字不要太靠近裁切線。', '文字與裁切線保持 3 mm 以上的距離。', '安全距離是多少 mm？'],
+  ['圖片解析度不能太低。', '圖片以 300 ppi 以上置入，尺寸為成品的 100%。', '一般印刷品的圖片常用多少 ppi？'],
+  ['不要用 RGB 交稿。', '所有圖片與色塊轉為 CMYK 後交稿。', '希望收到什麼色彩模式？'],
+  ['不要只說結論。', '先寫結論，再列出 3 項依據。', '結論之外還想看到什麼？'],
+  ['不要用太正式的語氣。', '語氣親切，像跟熟客當面說明。', '希望聽起來像誰在說話？'],
+  ['不要漏掉任何錯字。', '逐句檢查，結尾寫出檢查句數與找到的項數。', '怎樣才能確認每一句都檢查過？'],
+  ['換版時手不要伸進滾筒。', '換版前按下停止鈕並完成安全鎖定，確認滾筒靜止後再操作。', '安全的動作順序是什麼？'],
+  ['不要一次問客戶太多問題。', '一次最多問 2 個問題，最影響價格的排在前面。', '一次問幾題比較剛好？'],
+  ['顏色不要太花。', '全圖以 2 個專色為限，背景保留紙白。', '用幾個顏色？背景怎麼處理？'],
+  ['不要直接給學生答案。', '先給兩個提示問題，等學生回答後再說明。', '希望 AI 先做什麼？'],
+];
+/* ---------- 診斷改善：[名稱, 原提示詞, 引導] ---------- */
+const WEAK = [
+  ['寫報價信', '幫我寫一封報價信，要專業一點，不要太長，也不要太複雜。', '誰要看這封信？印什麼、數量多少、總價多少？'],
+  ['設計包裝', '幫我設計一個好看又有質感的茶葉包裝，不要太貴。', '售價、通路、數量與單盒預算是多少？希望得到幾個方案？'],
+  ['印刷有條紋', '印刷機印出來有條紋怎麼辦？', '什麼製程？條紋方向與間距？什麼時候開始出現？'],
+  ['出考題', '幫我出一些印刷的考題，不要太難。', '範圍、程度、題數、題型是什麼？要附解析嗎？'],
+  ['檢查文案', '幫我看一下這份文案有沒有問題，不要改太多。', '要檢查哪些項目？修改建議用什麼格式呈現？'],
+  ['寫程式', '寫一個 Python 程式幫我整理檔案。', '檔案在哪裡、有哪些類型、整理成什麼樣子？失敗時怎麼處理？'],
+  ['調墨色', '客戶說顏色不對，要怎麼調？', '哪個顏色、偏向哪裡、量測條件與允差是什麼？'],
+  ['教新人', '寫一份網版印刷的教學，盡量清楚一點。', '新人學過什麼？要完成哪個作業？在哪裡閱讀？'],
+];
+/* ---------- 依據 ---------- */
+const SRC = [
+  ['Anthropic：Prompting best practices', 'https://platform.claude.com/en/docs/build-with-claude/prompt-engineering/claude-prompting-best-practices', '設定角色、說明背景與原因、寫出希望的做法、以標籤區分段落、請 AI 先引用原文。長篇資料建議放在提示詞前段。', '角色、背景、正向表述、XML 標籤格式、「參考資料放前面」'],
+  ['OpenAI：Best practices for prompt engineering', 'https://help.openai.com/en/articles/6654000-best-practices-for-prompt-engineering-with-the-openai-api', '具體寫出背景、成果、長度、格式與風格；用精確描述取代模糊字詞；寫出該做什麼；把指令與資料分開。', '模糊字詞檢查、正向表述、參考資料的分隔符號'],
+  ['Google：Prompt design strategies', 'https://ai.google.dev/gemini-api/docs/prompting-strategies', '給明確指令、指定限制與回應格式、補充背景、把複雜工作拆開，標籤或標題擇一並全篇一致。', '步驟檢查、格式選擇'],
+  ['行政院及所屬機關（構）使用生成式 AI 參考指引', 'https://www.bnext.com.tw/article/76550/ai-10-guide', '應保密、個人與未經同意公開的資訊留在機關內；產出由承辦人作最終判斷；使用時適當揭露。連結為媒體整理的十點內容。', '個資遮蔽、人工確認'],
+  ['教育部：中小學使用生成式人工智慧注意事項 2.1（教師、行政人員及家長版）', 'https://eliteracy.edu.tw/Upload/pdfs/附件1-中小學使用生成式人工智慧注意事項2.1_教師_行政人員及家長版_F1150211-.pdf', '姓名、學號、聯絡方式等個人資料留在校內；生成內容先查證再用於教材；註明所用工具與用途。適用對象為中小學，大學可參考並以校內規定為準。', '個資遮蔽、課堂使用提醒'],
+];
+
+/* ===== 組稿、檢查、遮蔽、匯入、批次（不碰畫面，可單獨測試） ===== */
+const DEFOPT = { fmt: 'br', split: false, ask: false, front: false, mask: true, words: '' };
+const varsOf = (...s) => { const o = new Set(); for (const t of s.flat()) for (const m of String(t).matchAll(/\{\{\s*([^{}\n]{1,30}?)\s*\}\}/g)) if (!NOTVAR.has(m[1])) o.add(m[1]); return [...o]; };
+const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+/* 把文字拆成片段：{t 文字, v 變數名, miss 未填} */
+function segs(s, vals) { const o = []; let i = 0; for (const m of String(s).matchAll(/\{\{\s*([^{}\n]{1,30}?)\s*\}\}/g)) { if (NOTVAR.has(m[1])) continue; if (m.index > i) o.push({ t: s.slice(i, m.index) }); const x = has(vals, m[1]) ? String(vals[m[1]]).trim() : ''; o.push(x ? { t: x, v: m[1] } : { t: m[0], v: m[1], miss: true }); i = m.index + m[0].length; } if (i < s.length) o.push({ t: s.slice(i) }); return o; }
+const fill = (s, vals) => segs(s, vals).map(x => x.t).join('');
+/* ---------- 遮蔽 ---------- */
+const SUR = '陳林黃張李王吳劉蔡楊許鄭謝洪郭邱曾廖賴徐周葉蘇莊呂江何蕭羅高潘簡朱鍾游彭詹胡施沈余盧梁趙顏柯翁魏孫戴范方宋鄧杜傅侯曹薛丁卓阮馬董温溫唐藍石蔣古紀姚連馮歐程湯康姜田白涂鄒尤巫韓龔嚴袁黎金童陸夏柳凃邵';
+const PRIV = [
+  ['信箱', /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g], ['證號', /(?<![A-Za-z0-9])[A-Z][1289]\d{8}(?!\d)/g], ['卡號', /(?<!\d)\d{4}[- ]\d{4}[- ]\d{4}[- ]\d{4}(?!\d)/g],
+  ['電話', /(?<![\d.,])(?:(?:\+886[- ]?|0)9\d{2}[- ]?\d{3}[- ]?\d{3}|\(0\d{1,2}\) ?\d{3,4}[- ]?\d{3,4}|0[2-8]\d?[- ]\d{3,4}[- ]?\d{3,4})(?![\d.])/g],
+  ['統編', /(?<=(?:統一編號|統編)(?:為|是)?[:： ]*)\d{8}(?!\d)/g], ['LINE', /(?<=LINE ?ID(?:為|是)?[:： ]*)[\w.@-]{3,}/gi], ['學號', /(?<=學號(?:為|是)?[:： ]*)[A-Za-z]?\d{6,10}/g],
+  ['地址', /(?:[\u4e00-\u9fff]{2}[市縣])(?:[\u4e00-\u9fff]{1,4}[區鄉鎮市])?[\u4e00-\u9fff\d]{1,10}(?:路|街|大道)(?:[一二三四五六七八九十\d]+段)?(?:\d+巷)?(?:\d+弄)?\d+(?:之\d+)?號(?:\d+樓(?:之\d+)?)?/g],
+  ['人名', new RegExp(`(?<=^|[^\\u4e00-\\u9fff]|[是找由給向請與和跟])(?!高級|高中|高階|溫暖|金屬|白墨|黃版)[${SUR}][\\u4e00-\\u9fff]{0,2}(?=先生|小姐|女士|經理|老師|同學|主任|老闆)`, 'gm')],
+];
+const wordsOf = s => [...new Set(String(s || '').split(/[\n、,，;；]/).map(x => x.trim()).filter(x => x.length > 1))].sort((a, b) => b.length - a.length);
+/* 同一內容用同一代號；MAP：代號 → 原文 */
+function masker(words) {
+  const map = {}, rev = new Map(), n = {}; const tk = (k, v) => { if (!rev.has(v)) { n[k] = (n[k] || 0) + 1; const c = `〔${k}${n[k]}〕`; rev.set(v, c); map[c] = v; } return rev.get(v); };
+  const run = s => { let P = [s]; const cut = (k, re) => { P = P.flatMap(x => { if (typeof x !== 'string') return [x]; const o = []; let i = 0; for (const m of x.matchAll(re)) { if (!m[0]) continue; if (m.index > i) o.push(x.slice(i, m.index)); o.push({ c: tk(k, m[0]) }); i = m.index + m[0].length; } if (i < x.length) o.push(x.slice(i)); return o; }); }; for (const w of words) cut('代稱', new RegExp(w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g')); for (const [k, re] of PRIV) cut(k, re); return P.map(x => typeof x === 'string' ? x : x.c).join(''); };
+  return { run, map };
+}
+const unmask = (s, map) => String(s).replace(/[〔\[【［(（]\s*(信箱|證號|卡號|電話|統編|LINE|學號|地址|人名|代稱)\s*(\d+)\s*[〕\]】］)）]/g, (m, k, n) => { const c = `〔${k}${n}〕`; return has(map, c) ? map[c] : m; });
+/* ---------- 合成 ---------- */
+const FMT = { br: ['方括號', i => `[${DIM[i][0]}]`, ''], md: ['Markdown', i => `## ${DIM[i][0]}`, ''], xml: ['XML 標籤', i => `<${DIM[i][2]}>`, i => `</${DIM[i][2]}>`] };
+const ASKT = '開始前，先用條列提出最多 3 個最影響結果的問題，等我回答後再執行。';
+/* 回傳區塊 [{k 維度 0–3 或 'd' 資料, head, body, tail}]，body 已帶入變數與遮蔽 */
+function blocks(cur, opt) {
+  const M = masker(opt.mask ? wordsOf(opt.words) : []), f = s => { const x = fill(s, cur.vals).replace(/\r/g, '').trim(); return opt.mask ? M.run(x) : x; }, F = FMT[opt.fmt] || FMT.br, B = [];
+  cur.parts.forEach((p, i) => { let b = f(p); if (i === 2 && opt.ask) b = (b ? b + '\n' : '') + ASKT; if (b) B.push({ k: i, head: F[1](i), body: b, tail: F[2] ? F[2](i) : '' }); });
+  const d = f(cur.data || ''); if (d) { const x = opt.fmt === 'xml' ? { k: 'd', head: '<reference>', body: d.replace(/<\/reference>/gi, '〈/reference〉'), tail: '</reference>' } : { k: 'd', head: opt.fmt === 'md' ? '## 參考資料' : '[參考資料]', body: '"""\n' + d.replace(/"""/g, '"') + '\n"""', tail: '' }; if (opt.front) B.unshift(x); else { const i = B.findIndex(b => b.k > 1); B.splice(i < 0 ? B.length : i, 0, x); } }
+  return { B, map: M.map };
+}
+const join = B => B.map(b => b.head + '\n' + b.body + (b.tail ? '\n' + b.tail : '')).join('\n\n');
+function compose(cur, opt) { const { B, map } = blocks(cur, opt); return { text: join(B), sys: join(B.filter(b => b.k === 0 || b.k === 1 || b.k === 3)), usr: join(B.filter(b => b.k === 2 || b.k === 'd')), B, map }; }
+/* ---------- 正向表述 ---------- */
+/* 引號內的示範文字略過；回傳 [{i 維度, s 子句, fix 建議或 null, at 位置}] */
+function negs(parts) {
+  const o = []; parts.forEach((p, i) => { if (i === 1) return; const q = p.replace(/「[^」]*」|"[^"]*"/g, m => '\u0001'.repeat(m.length)); for (const m of q.matchAll(/[^，。；;！!？?\n]+/g)) if (NEG.test(m[0].replace(/不得不|不能不|不可不|不可或缺|能不能|可不可以|要不要|可不可|差不多/g, x => '\u0001'.repeat(x.length)))) { const raw = p.substr(m.index, m[0].length), k = raw.length - raw.replace(/^\s*(?:\d+[.、)]\s*|[-•*]\s*)?/, '').length, s = raw.slice(k).trimEnd(); o.push({ i, s, at: m.index + k, fix: positive(s) }); } }); return o;
+}
+function positive(s) { for (const [re, to] of FIX) { const m = s.match(re); if (m) return typeof to === 'function' ? to(m) : to; } return null; }
+const swap = (p, n, t) => p.slice(0, n.at) + t + p.slice(n.at + n.s.length);
+function vague(parts) { const o = []; parts.forEach((p, i) => { const q = p.replace(/「[^」]*」/g, m => '\u0001'.repeat(m.length)); for (const [re, tip] of VAGUE) for (const m of q.matchAll(new RegExp(re, 'g'))) o.push({ i, s: m[0], at: m.index, tip }); }); return o; }
+/* ---------- 檢查：每項 {id, ok, i 維度, t 標題, h 建議, add 可加入的句子} ---------- */
+function check(cur, opt) {
+  const p = cur.parts.map(s => fill(s, cur.vals)), [R, B, I, C] = p, d = (cur.data || '').trim(), N = negs(cur.parts), V = vague(cur.parts), miss = varsOf(cur.parts, cur.data || '').filter(k => !String(has(cur.vals, k) ? cur.vals[k] : '').trim());
+  const steps = I.split('\n').filter(l => l.trim()).length, M = masker(wordsOf(opt.words)); [...p, d].forEach(x => M.run(fill(x, cur.vals))); const priv = Object.keys(M.map);
+  const L = [
+    ['who', 0, /你(?:是|同時|負責|擔任|現在)|擔任|身分|身份|作為|扮演|顧問|專家|師傅/.test(R), '寫出身分與專長', '讓 AI 用對的專業角度與用詞回答', '你是一位有 20 年經驗的印刷顧問。'],
+    ['task', 0, /任務|協助|負責|目標|替我|幫我|撰寫|完成|整理|設計/.test(R), '說明整體任務', '一句話交代最後要完成什麼', '你的任務是協助我完成可以直接使用的成果。'],
+    ['who4', 1, /客戶|學生|讀者|對象|主管|師傅|同仁|業務|使用者|新人|老師|操作|收件人|家長|受眾|機長|美編|採購|決策者|客群|執行者/.test(B), '交代讀者或使用者', '讀者不同，說明深度就不同', '讀者是第一次接觸印刷的客戶。'],
+    ['fact', 1, /\d|[一二三四五六七八九十百千]+(?:張|份|本|個|人|色|天)/.test(B) || d.length > 20, '提供具體規格或資料', '補上尺寸、數量、材質，或貼上參考資料', '印件是{{印件}}，成品尺寸{{尺寸}}，數量{{數量}}。'],
+    ['step', 2, steps >= 2, '拆成兩個以上的步驟', '一行一個動作，AI 比較容易逐項完成', '1. 先列出重點，依重要程度排序。\n2. 再寫出完整內容。'],
+    ['out', 2, /表格|條列|段落|JSON|CSV|Markdown|程式碼|標題|欄位|格式|清單|信|訊息|編號|樹狀|報告|列出|時間軸/i.test(I + C), '指定成果格式', '寫出表格欄位、條列或信件等形式', '以表格輸出，欄位為「項目、內容、說明」。'],
+    ['meas', 3, /\d|上限|至少|最多/.test(C), '限制可以量測', '用字數、項數、小數位或範圍表示', '全文控制在 300 字以內。'],
+    ['unk', 3, /待確認|待主管確認|待查|待調查|待報價|待現場|待早班|資料不足|未提供|未記載|為準|推測|假設|查手冊|依據|作者確認|請我確認|請依|請填入|請確認|建議增加|建議補充|試行後量測/.test(C), '說明缺資料時怎麼處理', '讓 AI 把待查的地方標出來', '資料未提供的項目標示「待確認」。'],
+    ['lang', 3, /繁體|臺灣|台灣|英文|日文|語氣|用語/.test(C), '指定語言或語氣', '寫出語言、用語與希望的語氣', '使用臺灣繁體中文與臺灣印刷業用語。'],
+    ['pos', null, !N.length, '使用正向表述', N.length ? `${N.length} 處改成希望看到的做法` : '每一句都寫出希望看到的做法'],
+    ['vag', null, !V.length, '用詞具體', V.length ? `${V.length} 處補上數字或特徵` : '沒有模糊字詞'],
+    ['var', null, !miss.length, '變數都已填寫', miss.length ? '尚待填寫：' + miss.join('、') : '可以直接送出'],
+    ['priv', null, !priv.length || opt.mask, '個資已妥善處理', priv.length ? opt.mask ? `輸出時會遮蔽 ${priv.length} 項：${priv.map(c => c.slice(1, -1)).join('、')}` : `發現 ${priv.length} 項聯絡或身分資料` : '沒有偵測到電話、信箱等資料'],
+  ].map(([id, i, ok, t, h, add]) => ({ id, i, ok: !!ok, t, h, add }));
+  const all = p.join('\n') + '\n' + d; return { L, N, V, miss, priv, got: L.filter(x => x.ok).length, spec: SPEC.map(([k, re]) => [k, new RegExp(re).test(all)]) };
+}
+/* ---------- 匯入既有提示詞 ---------- */
+const HD = [[/角色|身[分份]|role|persona/i, 0], [/背景|情境|脈絡|context|background/i, 1], [/參考資料|參考內容|附件|reference|資料內容/i, 'd'], [/指令|步驟|instruction|task|任務|要求/i, 2], [/約束|限制|規則|條件|constraint|格式|語氣/i, 3]];
+function guess(s) {
+  if (/^(?:請)?(?:你(?:是|現在是|同時|負責|的任務|擔任|將)|擔任|扮演|作為|以.{2,14}(?:的)?身[分份])/.test(s)) return 0;
+  if (/^\d+[.、)]\s*/.test(s)) return 2; if (NEG.test(s) || /以內|上限|最多|至少|一律|語氣|繁體|用語|標示|為準|字數|控制在|每個.{0,6}(?:以|都)|保留小數|寫出文件名稱|要.{0,4}一點/.test(s)) return 3;
+  if (/^(?:請|幫我|幫|先|再|最後|接著|然後|並|將|把|列出|比較|計算|提出|撰寫|寫|設計|整理|檢查|逐|依|說明|分析|產生|製作|出)/.test(s)) return 2; if (/(?:怎麼辦|怎麼調|如何|嗎)[？?]?$/.test(s)) return 2; return 1;
+}
+/* 標題行：[角色任務]、【背景】、## 指令、<context>、**約束**，或「角色：內容」；回傳 [維度, 標題後的文字] */
+function heading(t, deco) {
+  const m = t.match(/^(?:\[([^\]]{2,20})\]|【([^】]{2,20})】|<([\w-]{3,20})>|#{1,6}\s+(.{2,20})|\*\*([^*]{2,20})\*\*)\s*[：:]?\s*(.*)$/), n = m && (m[1] || m[2] || m[3] || m[4] || m[5]), p = m || deco ? null : t.match(/^(?:[一二三四五\d]+[、.]\s*)?([^\s：:，。]{2,8})\s*[：:]\s*(.*)$/), w = n || (p && /^(?:角色|身[分份]|任務|背景|情境|參考資料|具體指令|指令|步驟|要求|約束|限制|條件|規則)/.test(p[1]) ? p[1] : ''); if (!w) return null;
+  const x = HD.find(h => h[0].test(w)); return x ? [x[1], (m ? m[6] : p[2]).trim()] : null;
+}
+function parse(text) {
+  const parts = ['', '', '', ''], o = { parts, data: '', by: 'head' }, src = String(text).replace(/\r/g, '').trim(); let k = null, hit = 0; const deco = src.split('\n').filter(l => heading(l.trim(), true)).length > 1; const put = (j, s) => { if (j === 'd') o.data += (o.data ? '\n' : '') + s; else parts[j] += (parts[j] ? '\n' : '') + s; }, pre = [];
+  for (const l of src.split('\n')) {
+    const t = l.trim(); if (/^<\/[\w-]+>$/.test(t) || /^```\w*$/.test(t)) continue; const h = heading(t, deco), j = h ? h[0] : null;
+    if (j !== null) { k = j; hit++; if (h[1]) put(k, h[1]); } else if (k !== null) put(k, l.trimEnd()); else if (t) pre.push(t);
+  }
+  if (hit < 2) { o.by = 'guess'; parts.fill(''); o.data = ''; const L = src.split('\n').flatMap(l => /^\s*\d+[.、)]/.test(l) ? [l.trim()] : l.match(/[^。！？!?]+[。！？!?]?/g) || []).map(s => s.trim()).filter(Boolean).flatMap(s => { const c = s.split(/，(?=也?(?:不要|不可|不得|避免|請勿|要.{0,6}一點))/); return c.length > 1 ? c.map((x, i) => x.replace(/^也/, '') + (i < c.length - 1 && !/[。！？!?]$/.test(x) ? '。' : '')) : [s]; }); for (const s of L) put(guess(s), s); } else if (pre.length) parts[0] = pre.join('\n') + (parts[0] ? '\n' + parts[0] : '');
+  parts.forEach((s, i) => { parts[i] = s.replace(/\n{3,}/g, '\n\n').trim(); }); o.data = o.data.replace(/^\s*"""\n?|\n?"""\s*$/g, '').trim(); return o;
+}
+/* 請任何 AI 改寫的提示詞 */
+const metaPrompt = text => `你是一位提示詞設計顧問，熟悉印刷產業。請把下方的提示詞改寫成穩定可重複使用的版本。
+
+改寫要求：
+1. 依序輸出四個段落，標題固定為 [角色任務]、[背景資訊]、[具體指令]、[約束條件]。
+2. 全程使用正向表述，寫明希望看到的做法與格式。
+3. 把模糊字詞換成可以量測的描述，例如字數、項數、範圍。
+4. 保留原本的意圖、{{變數}}與〔代號〕；需要使用者補充的內容以 {{名稱}} 標示。
+5. 只輸出改寫後的四個段落，使用臺灣繁體中文。
+
+原提示詞：
+"""
+${text}
+"""`;
+/* ---------- 批次 ---------- */
+function table(s) { s = String(s).replace(/^\ufeff/, '').replace(/\r\n?/g, '\n'); const sep = (s.split('\n')[0].match(/\t/) ? '\t' : ','), R = []; let r = [], c = '', q = false; for (let i = 0; i < s.length; i++) { const h = s[i]; if (q) { if (h === '"') { if (s[i + 1] === '"') { c += '"'; i++; } else q = false; } else c += h; } else if (h === '"' && !c) q = true; else if (h === sep) { r.push(c); c = ''; } else if (h === '\n') { r.push(c); R.push(r); r = []; c = ''; } else c += h; } if (c || r.length) { r.push(c); R.push(r); } return R.map(a => a.map(x => x.trim())).filter(a => a.some(Boolean)); }
+function batch(cur, opt, text) { const R = table(text); if (R.length < 2) return { rows: [], head: R[0] || [], use: [], extra: [], lack: varsOf(cur.parts, cur.data) }; const H = R[0].map(h => h.replace(/^\{\{|\}\}$/g, '').trim()), V = varsOf(cur.parts, cur.data), use = H.filter(h => V.includes(h)), rows = R.slice(1, 501).map((r, i) => { const vals = { ...cur.vals }; H.forEach((h, j) => { if (V.includes(h)) vals[h] = r[j] || ''; }); const c = { ...cur, vals }; return { n: i + 1, name: r[0] || String(i + 1), text: compose(c, opt).text, miss: V.filter(v => !String(has(vals, v) ? vals[v] : '').trim()) }; }); return { rows, head: H, use, extra: H.filter(h => !V.includes(h)), lack: V.filter(v => !H.includes(v)), over: R.length - 1 > 500 }; }
+/* ---------- 練習 ---------- */
+const prng = a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const shuf = (a, r) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+/* 10 題，四個維度各至少 2 題 */
+function pickSort(seed, n = 10) { const r = prng(seed), I = SORT.map((_, i) => i), o = []; for (let k = 0; k < 4; k++) o.push(...shuf(I.filter(i => SORT[i][1] === k), r).slice(0, 2)); o.push(...shuf(I.filter(i => !o.includes(i)), r).slice(0, n - 8)); return shuf(o, r); }
+function judge(s) { s = s.trim(); if (s.length < 4) return { ok: false, m: '再多寫一點，說明希望看到的做法' }; if (NEG.test(s) || /^不|太/.test(s)) return { ok: false, m: '句子裡還有否定或「太……」的說法，改寫成希望看到的樣子' }; const v = vague([s]); if (v.length) return { ok: false, m: `「${v[0].s}」較模糊，${v[0].tip}` }; return { ok: true, m: /\d|「|先|再|以|為|附|保持|轉為/.test(s) ? '寫出了明確的做法' : '已是正向表述，加上數字或例子會更明確' }; }
+
+/* ===== 輸出：提示詞單、範本集、練習單。字形內嵌（Type 3），免裝字型且可搜尋、複製 ===== */
+const MM = 72 / 25.4, F3 = v => String(+(+v).toFixed(3));
+let FONT = null; const MISS = new Set(); const GC = new Map();
+const pdfS = s => String(s).replace(/−/g, '-').replace(/≈/g, '約').replace(/σ/g, ' 標準差').replace(/？/g, '?').replace(/！/g, '!').replace(/²/g, '2').replace(/³/g, '3').replace(/µ/g, 'u').replace(/ø/g, '直徑 ').replace(/聚酯/g, 'PET ').replace(/≥/g, '至少 ').replace(/≤/g, '最多 ');
+const glyphs = s => [...String(s)].map(c => /\s/.test(c) ? [c === '\u3000' ? 250 : 56, ''] : (FONT && (FONT[c] || (MISS.add(c), FONT['□']))) || [140, '']), textW = (s, z) => glyphs(s).reduce((a, g) => a + g[0], 0) * z / 250;
+function parseGlyph(d) {
+  if (GC.has(d)) return GC.get(d); const out = []; let x = 0, y = 0;
+  for (const m of d.matchAll(/([mlqcz])([^mlqcz]*)/g)) {
+    const v = m[2] ? m[2].trim().split(/[ ,]+/).map(Number) : [], q = [], a = x, b = y; for (let i = 0; i < v.length; i += 2) { x += v[i]; y += v[i + 1]; q.push(x, y); }
+    if (m[1] === 'z') out.push(['Z']); else if (m[1] === 'q') out.push(['C', a + (q[0] - a) * 2 / 3, b + (q[1] - b) * 2 / 3, q[2] + (q[0] - q[2]) * 2 / 3, q[3] + (q[1] - q[3]) * 2 / 3, q[2], q[3]]); else out.push([m[1].toUpperCase(), ...q]);
+  } GC.set(d, out); return out;
+}
+const ZH_INK = { k: '0 0 0 1', g: '0 0 0 0.6', w: '0 0 0 0', p: '0.85 0.5 0.8 0.6', r: '0 0.85 0.95 0', b: '0.95 0.8 0 0.05' };
+async function sheetDoc(title, PW, PH) {
+  const { PDFDocument, PDFName } = PDFLib, doc = await PDFDocument.create(), cx = doc.context, N = s => PDFName.of(s); doc.setTitle(title); doc.setCreator('圖文系印刷AI提示詞工坊');
+  const code = new Map(), pages = [], IM = {}; let ops = []; const n = (...v) => v.map(a => F3(a * MM)).join(' '), codeOf = c => { if (!code.has(c)) code.set(c, code.size); const i = code.get(c); return [Math.floor(i / 220), i % 220 + 32]; };
+  const D = {
+    y: 0, PW, PH, T(s, x, z, a = 0, c = 'k', yy = D.y) { s = pdfS(s ?? ''); if (!s) return; const x0 = x - textW(s, z) * a; let o = '', f = -1; for (const ch of s) { const [k, q] = codeOf(ch); if (k !== f) { o += `${f < 0 ? '' : '> Tj '}/T${k} ${F3(z * MM)} Tf <`; f = k; } o += q.toString(16).padStart(2, '0'); } ops.push(`${ZH_INK[c]} k BT ${n(x0, yy)} Td ${o}> Tj ET`); },
+    fit(s, x, z, w, a = 0, c = 'k', yy = D.y) { s = pdfS(s ?? ''); let q = z; while (q > z * .68 && textW(s, q) > w) q -= .1; if (textW(s, q) > w) { while (s && textW(s + '…', q) > w) s = [...s].slice(0, -1).join(''); s += '…'; } D.T(s, x, q, a, c, yy); },
+    wrap(s, z, w) { const o = []; for (const l of String(s).split('\n')) { let b = ''; for (const c of l) { if (textW(b + c, z) > w && b && !'，。、；：）」'.includes(c)) { o.push(b); b = ''; } b += c; } o.push(b); } return o; },
+    line(x, y, X, Y, w = .2, c = 'k') { ops.push(`${ZH_INK[c]} K ${F3(w * MM)} w ${n(x, y)} m ${n(X, Y)} l S`); }, box(x, y, w, h, t = .2) { ops.push(`0 0 0 1 K ${F3(t * MM)} w ${n(x, y, w, h)} re S`); }, raw(s) { ops.push(s); }, dot(x, y, r, c, fill = true) { const k = r * .5523; ops.push(`${c} ${fill ? 'k' : 'K 0.9 w'} ${n(x + r, y)} m ${n(x + r, y + k, x + k, y + r, x, y + r)} c ${n(x - k, y + r, x - r, y + k, x - r, y)} c ${n(x - r, y - k, x - k, y - r, x, y - r)} c ${n(x + k, y - r, x + r, y - k, x + r, y)} c ${fill ? 'f' : 's'}`); }, path(p, w, c, dash = '') { ops.push(`q ${dash ? `[${dash}] 0 d ` : ''}${c} K ${F3(w * MM)} w 1 j ${p.map(([x, y], i) => `${n(x, y)} ${i ? 'l' : 'm'}`).join(' ')} S Q`); }, rect(x, y, w, h, c) { ops.push(`${c} k ${n(x, y, w, h)} re f`); },
+    async img(url, x, y, w, h) { let k = Object.keys(IM).find(k => IM[k].url === url); if (!k) { k = 'I' + Object.keys(IM).length; IM[k] = { url, im: await doc.embedJpg(url) }; } ops.push(`q ${F3(w * MM)} 0 0 ${F3(h * MM)} ${n(x, y)} cm /${k} Do Q`); },
+    flush() { pages.push(ops); ops = []; }, get n() { return pages.length; },
+    async save(foot) {
+      for (const c of '0123456789 /') codeOf(c); const tail = pages.map((_, i) => { ops = []; D.T(foot, 12, 2.9, 0, 'g', 7); if (foot) D.T(`${i + 1} / ${pages.length}`, PW - 12, 2.9, 1, 'g', 7); return ops; });
+      const all = [...code.keys()], F = {}, h2 = v => v.toString(16).padStart(2, '0'), u16 = c => [...Array(c.length).keys()].map(i => c.charCodeAt(i).toString(16).padStart(4, '0')).join('');
+      for (let f = 0; f * 220 < all.length; f++) {
+        const set = all.slice(f * 220, f * 220 + 220), pr = {}, wid = []; set.forEach((c, i) => { const g = glyphs(c)[0], d = parseGlyph(g[1]).map(o => o[0] === 'Z' ? 'h' : o.slice(1).map(v => +v.toFixed(2)).join(' ') + ' ' + { M: 'm', L: 'l', C: 'c' }[o[0]]).join(' '); wid.push(g[0]); pr['g' + i] = cx.register(cx.flateStream(`${g[0]} 0 -60 -80 320 260 d1 ${d}${d ? ' f' : ''}`)); });
+        const cm = `/CIDInit /ProcSet findresource begin 12 dict begin begincmap /CMapName /U def /CMapType 2 def 1 begincodespacerange <00> <FF> endcodespacerange\n` + Array.from({ length: Math.ceil(set.length / 100) }, (_, k) => { const p = set.slice(k * 100, k * 100 + 100); return `${p.length} beginbfchar\n${p.map((c, i) => `<${h2(k * 100 + i + 32)}> <${u16(c)}>`).join('\n')}\nendbfchar\n`; }).join('') + 'endcmap CMapName currentdict /CMap defineresource pop end end';
+        F['T' + f] = cx.register(cx.obj({ Type: 'Font', Subtype: 'Type3', FontBBox: [-60, -80, 320, 260], FontMatrix: [.004, 0, 0, .004, 0, 0], CharProcs: pr, Encoding: { Type: 'Encoding', Differences: [32, ...set.map((_, i) => N('g' + i))] }, FirstChar: 32, LastChar: 31 + set.length, Widths: wid, Resources: {}, ToUnicode: cx.register(cx.flateStream(cm)) }));
+      }
+      pages.forEach((o, i) => { const p = doc.addPage([PW * MM, PH * MM]); p.node.set(N('Resources'), cx.obj({ ExtGState: { M: { Type: 'ExtGState', BM: 'Multiply' } }, Font: F, XObject: Object.fromEntries(Object.entries(IM).map(([k, v]) => [k, v.im.ref])) })); p.node.set(N('Group'), cx.obj({ Type: 'Group', S: 'Transparency', CS: 'DeviceCMYK' })); p.node.set(N('Contents'), cx.register(cx.flateStream([...o, ...tail[i]].join('\n')))); }); return doc.save();
+    },
+  }; return D;
+}
+
+const csvQ = v => { let s = String(v ?? ''); if (/^[=+@\t\r]|^-(?![\d.])/.test(s)) s = "'" + s; return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }, toCSV = r => '\ufeff' + r.map(a => a.map(csvQ).join(',')).join('\r\n');
+/* ---------- 共用 ---------- */
+const ORG = '國立臺灣藝術大學 圖文傳播藝術學系', today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const PC = ['0.65 0 0 0', '0 0.62 0 0', '0 0.05 0.85 0', '0 0 0 1'];
+/* 直式文件：頁首四色條，條長依四個維度的字數 */
+async function base(title, sub, W = [1, 1, 1, 1]) {
+  const D = await sheetDoc(title, 210, 297), top = first => { let x = 0; const sum = W.reduce((a, b) => a + b, 0) || 1; W.forEach((w, i) => { const v = 210 * w / sum; if (v) D.rect(x, first ? 289 : 293, v + .1, first ? 8 : 4, PC[i]); x += v; }); if (first) { D.fit(title, 15, 8.4, 130, 0, 'k', 273); D.fit(sub, 15, 3.8, 125, 0, 'g', 265.5); D.T(ORG, 195, 3, 1, 'g', 274.6); D.T(today(), 195, 3.2, 1, 'g', 265.5); D.y = 253; } else { D.fit(title, 15, 3.6, 150, 0, 'g', 285); D.y = 275; } }; top(true);
+  D.need = h => { if (D.y - h < 15) { D.flush(); top(false); return true; } return false; }; D.brk = () => { D.flush(); top(false); }; D.setW = w => { W = w; };
+  D.para = (s, z, x, w, lh, c = 'k') => { for (const raw of String(s).split('\n')) { const m = raw.match(/^(\d+\.|-|•)\s+(.*)$/), ind = m ? z * 1.55 : 0; D.wrap(pdfS(m ? m[2] : raw), z, w - ind).forEach((l, i) => { D.need(lh); if (m && !i) D.T(m[1], x, z, 0, c); D.T(l, x + ind, z, 0, c); D.y -= lh; }); D.y -= lh * .12; } };
+  D.dim = (i, h = 24) => { D.need(h); D.rect(15, D.y - 1.7, 7, 7, PC[i]); D.T(DIM[i][0], 25, 5, 0, 'k'); D.y -= 9.5; }; return D;
+}
+const lens = p => p.map(s => Math.max(1, s.length));
+/* 提示詞單：印出合成後的四個維度與參考資料 */
+async function promptPDF(name, B, note) {
+  const g = i => B.find(b => b.k === i)?.body || '', D = await base(name || '提示詞', note, lens([0, 1, 2, 3].map(g)));
+  for (const b of B) { if (b.k === 'd') { D.need(24); D.box(15, D.y - 1.7, 7, 7, .3); D.T('參考資料', 25, 5, 0, 'k'); D.y -= 9.5; D.para(b.body.replace(/^"""\n|\n"""$/g, ''), 3.6, 25, 168, 5.8, 'g'); } else { D.dim(b.k); D.para(b.body, 4, 25, 168, 6.6); } D.y -= 5; } D.flush(); return D.save('圖文系印刷AI提示詞工坊');
+}
+/* 範本集：每個情境一頁起 */
+async function bookPDF(L, title) {
+  const D = await base(title, `共 ${L.length} 個情境範本，雙大括號內為可替換的變數`, [1, 1, 1, 1]); let c = '';
+  for (const t of L) { if (t.cat !== c) { c = t.cat; D.need(20); D.y -= 2; D.T(CATS[c][0], 15, 5, 0, 'k'); D.y -= 8.5; } D.need(8); D.fit(t.name, 20, 4, 50, 0, 'k'); D.fit(t.use, 72, 3.6, 122, 0, 'g'); D.y -= 7; }
+  for (const t of L) { D.setW(lens(t.parts)); D.brk(); D.y = 270; D.T(t.name, 15, 7.6, 0, 'k'); D.T(CATS[t.cat][0], 195, 3.4, 1, 'g'); D.y -= 7.5; D.T(t.use, 15, 3.8, 0, 'g'); D.y -= 11; t.parts.forEach((p, i) => { D.dim(i); D.para(p, 3.7, 25, 168, 6); D.y -= 3.6; }); D.need(18); D.T('變數示範', 15, 4.2, 0, 'k'); D.y -= 7; D.para(Object.entries(t.vals).map(([k, v]) => `${k}：${v}`).join('\n'), 3.4, 25, 168, 5.4, 'g'); }
+  D.flush(); return D.save('設備數值與單價為示範，使用前請換成現場資料');
+}
+/* 練習單：分版 10 題、正向改寫 3 題、完整改寫 1 題 */
+async function workPDF(seed, key) {
+  const Q = pickSort(seed), r = prng(seed + 99), R = shuf(REW.map((_, i) => i), r).slice(0, 3), W = WEAK[Math.floor(r() * WEAK.length)], D = await base(key ? '提示詞練習單解答' : '提示詞練習單', `練習單編號 ${seed}`);
+  if (!key) { [['班級', 15, 25, 66], ['學號', 72, 82, 118], ['姓名', 124, 134, 195]].forEach(([t, a, b, c]) => { D.T(t, a, 4, 0, 'g'); D.line(b, D.y - 1, c, D.y - 1, .2); }); D.y -= 14; }
+  D.T('一、分版練習', 15, 5.4, 0, 'k'); D.T('每句話屬於哪個維度？請勾選一項。', 58, 3.6, 0, 'g'); D.y -= 9;
+  Q.forEach((q, n) => { const [s, d, why] = SORT[q]; D.need(key ? 15 : 14); D.T(`${n + 1}.`, 15, 4, 0, 'k'); D.fit(s, 23, 4, 170, 0, 'k'); D.y -= 6.4; if (key) { D.rect(23, D.y - .8, 4, 4, PC[d]); D.T(DIM[d][0], 29, 3.6, 0, 'k'); D.fit(why, 48, 3.3, 146, 0, 'g'); } else DIM.forEach((x, i) => { D.box(23 + i * 34, D.y - .8, 4, 4, .25); D.T(x[0], 29 + i * 34, 3.6, 0, 'g'); }); D.y -= 8; }); D.y -= 3;
+  D.need(40); D.T('二、正向改寫', 15, 5.4, 0, 'k'); D.T('寫成希望看到的做法，盡量附上數字或範圍。'.replace('盡量附上', '並附上'), 58, 3.6, 0, 'g'); D.y -= 10;
+  R.forEach((i, n) => { D.need(18); D.T(`${n + 1}.`, 15, 4, 0, 'k'); D.T(REW[i][0], 23, 4, 0, 'k'); D.y -= 8; if (key) D.fit('參考：' + REW[i][1], 23, 3.8, 170, 0, 'k'); else D.line(23, D.y - 1, 195, D.y - 1, .2); D.y -= 9; });
+  if (key) { D.need(30); D.T('三、完整改寫', 15, 5.4, 0, 'k'); D.y -= 8; D.T(W[1], 15, 4, 0, 'k'); D.y -= 8; D.T('評閱時可確認下列資訊是否補齊：', 15, 3.8, 0, 'g'); D.y -= 7; D.para(W[2], 4, 15, 180, 6.6); }
+  else { D.brk(); D.T('三、完整改寫', 15, 5.4, 0, 'k'); D.y -= 8; D.T(W[1], 15, 4.4, 0, 'k'); D.y -= 7; D.T('先補齊資訊：' + W[2], 15, 3.5, 0, 'g'); D.y -= 8; [38, 50, 72, 50].forEach((h, i) => { D.rect(15, D.y - 1.2, 5, 5, PC[i]); D.T(DIM[i][0], 23, 4.2, 0, 'k'); D.box(15, D.y - h + 5.5, 180, h - 9, .25); D.y -= h + 2; }); }
+  D.flush(); return D.save(key ? '改寫題答案開放，符合正向、具體、可查核即可' : '圖文系印刷AI提示詞工坊');
+}
+
+/* ===== 介面 ===== */
+const $ = i => document.getElementById(i), KEY = 'gca-prompt-v1', app = $('app'), VIEWS = [['bench', '組稿台'], ['tpl', '情境範本'], ['batch', '批次產生'], ['learn', '課堂練習'], ['lib', '我的提示詞'], ['src', '依據']];
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), str = (v, n) => String(v ?? '').slice(0, n);
+let S, hist = [], view = 'bench', fil = { c: '', s: '' }, dl, ai = null, map = {}, run = null, bt = '', pr = { m: 'sort', L: null, i: 0, a: null, y: 0, seed: 0, w: 0, fb: null, txt: '' }, dq = null, rp = '';
+const fromT = t => ({ tid: t.id, lid: '', name: t.name, vals: { ...t.vals }, parts: t.parts.slice(), data: t.data });
+const DEF = () => ({ cur: fromT(TPL[0]), opt: { ...DEFOPT }, lib: [], best: 0 });
+const snap = () => { const j = JSON.stringify(S); if (hist.at(-1) !== j) hist.push(j); if (hist.length > 60) hist.shift(); $('undo').disabled = false; }, save = () => { try { localStorage.setItem(KEY, JSON.stringify({ app: 'gca-prompt', S })); } catch (e) { say('瀏覽器的儲存空間不足，請到「我的提示詞」匯出備份'); } };
+let sT = 0; const say = m => { $('say').textContent = m; clearTimeout(sT); sT = setTimeout(() => { $('say').textContent = ''; }, 5000); };
+const seg = (id, L, v, lab) => `<div class="seg" role="group" aria-label="${lab}">${L.map(([k, n]) => `<button type="button" id="${id}-${k}" data-${id}="${k}" aria-pressed="${String(k) === String(v)}">${n}</button>`).join('')}</div>`, btn = (a, t, c = '', x = '') => `<button class="b ${c}" type="button" data-a="${a}"${x}>${t}</button>`;
+const bar4 = (p, c = 'bar4') => { const L = p.map(s => s.trim().length), n = L.reduce((a, b) => a + b, 0) || 1; return `<div class="${c}" role="img" aria-label="${DIM.map((d, i) => `${d[0]} ${Math.round(L[i] / n * 100)}%`).join('，')}">${L.map((v, i) => `<i class="d${i}" style="flex:${v || .001}"></i>`).join('')}</div>`; };
+const OKI = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="通過"><path d="M4 12.5 10 18 20 6"/></svg>', NOI = '<svg viewBox="0 0 24 24" role="img" aria-label="建議補強"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="4"/></svg>';
+/* ---------- 主畫面 ---------- */
+function draw() { const f = document.activeElement?.id; $('tabs').innerHTML = VIEWS.map(([k, n]) => `<button type="button" role="tab" id="tab-${k}" data-v="${k}" aria-selected="${k === view}">${n}</button>`).join(''); $('undo').disabled = !hist.length; ({ bench: vBench, tpl: vTpl, batch: vBatch, learn: vLearn, lib: vLib, src: vSrc })[view](); if (f && $(f) && document.activeElement !== $(f)) $(f).focus({ preventScroll: true }); save(); }
+/* ---------- 組稿台 ---------- */
+const varKey = () => varsOf(S.cur.parts, S.cur.data).join('\n'), varHTML = () => varsOf(S.cur.parts, S.cur.data).map((k, i) => `<label for="v${i}"${String(has(S.cur.vals, k) ? S.cur.vals[k] : '').length > 13 ? ' class="w"' : ''}>${esc(k)}<input id="v${i}" data-var="${esc(k)}" autocomplete="off" value="${esc(has(S.cur.vals, k) ? S.cur.vals[k] : '')}" placeholder="請填寫"></label>`).join('') || '<p class="hint">在下方文字中以 {{名稱}} 標示會變動的內容，這裡就會出現對應欄位。</p>'; let vk = '';
+function vBench() {
+  const c = S.cur, A = [15, 75, 0, 45]; vk = varKey();
+  app.innerHTML = `<div id="job"><div class="hd"><input id="nm" aria-label="提示詞名稱" value="${esc(c.name)}" placeholder="提示詞名稱">${btn('tpls', '換範本', 'go')}${btn('imp', '貼上既有提示詞')}${btn('new', '空白稿')}${btn('store', c.lid ? '儲存新版本' : '儲存')}</div><div id="vars">${varHTML()}</div><label for="data">參考資料（選填，貼上客戶來信、紀錄或數據）<textarea class="ta" id="data" rows="4" spellcheck="false">${esc(c.data)}</textarea></label></div>
+<div class="pl">${DIM.map((d, i) => `<section class="d${i}" style="--a:${A[i]}deg"><h2 id="h${i}">${d[0]}</h2><p>${d[1]}</p><textarea id="p${i}" aria-labelledby="h${i}" spellcheck="false" placeholder="${esc(d[3])}">${esc(c.parts[i])}</textarea><div class="ft"><button class="b sm" type="button" data-ph="${i}">加入句子</button><span id="n${i}"></span></div></section>`).join('')}</div>
+<div id="out"><div><div class="sheet"><div id="b4"></div><div class="txt" id="txt" tabindex="0" aria-label="合成後的提示詞"></div></div><div class="acts" style="margin:18px 14px 0" id="oa"></div></div><div id="chk" style="display:grid;gap:14px;align-content:start"></div></div>
+<section class="sec" id="tryit"></section>`; DIM.forEach((_, i) => grow($('p' + i))); oOut(); oTry();
+}
+const grow = t => { if (CSS.supports('field-sizing', 'content')) return; t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; };
+/* 合成稿標色：變數值加底線、未填變數與遮蔽代號加底色。標記過的文字去掉記號後必須等於實際輸出，否則顯示原文 */
+const rich = (body, marked) => esc(marked.replace(/\u0002\d+\u0003|\u0004/g, '') === body ? marked : body).replace(/\u0002(\d+)\u0003([^\u0004]*)\u0004/g, (_, i, t) => `<mark data-go="v${i}">${t}</mark>`).replace(/\{\{\s*([^{}\n]{1,60}?)\s*\}\}/g, (m, k) => { const i = varsOf(S.cur.parts, S.cur.data).findIndex(v => esc(v) === k); return i < 0 ? m : `<mark class="x" data-go="v${i}">${m}</mark>`; }).replace(/〔(?:信箱|證號|卡號|電話|統編|LINE|學號|地址|人名|代稱)\d+〕/g, m => `<em>${m}</em>`);
+function oOut() {
+  const c = S.cur, o = S.opt, R = compose(c, o), Q = check(c, o); map = R.map; c.parts.forEach((p, i) => { $('n' + i).textContent = `${p.trim().length} 字`; }); $('b4').innerHTML = bar4(c.parts);
+  const V = varsOf(c.parts, c.data), mv = {}; for (const k in c.vals) { const x = String(c.vals[k]).trim(); mv[k] = x && V.includes(k) ? `\u0002${V.indexOf(k)}\u0003${x}\u0004` : x; }
+  const M = blocks({ ...c, vals: mv }, o).B, one = b => { const d = b.k === 'd', m = M.find(x => x.k === b.k); return `<div style="--v:var(--${d ? 'mut' : 'cmy'[b.k] || 'ink'})"${d ? ' class="rf"' : ''}><b${d ? '' : ` class="d${b.k}" style="color:${b.k === 3 ? '#fff' : '#17161a'}"`}>${esc(b.head)}</b>\n${rich(b.body, m ? m.body : b.body)}${b.tail ? '\n' + esc(b.tail) : ''}</div>`; }, G = f => R.B.filter(f).map(one).join('');
+  $('txt').innerHTML = !R.B.length ? '<p class="hint">在上方四塊色版填入內容，這裡會即時合成完整的提示詞。</p>' : o.split ? `<h3 style="border:0;margin-top:0;padding:0">系統設定</h3>${G(b => b.k !== 2 && b.k !== 'd')}<h3>使用者訊息</h3>${G(b => b.k === 2 || b.k === 'd')}` : G(() => true);
+  $('oa').innerHTML = `${o.split ? btn('cpS', '複製系統設定', 'go') + btn('cpU', '複製使用者訊息', 'go') : btn('cp', '複製提示詞', 'go')}${btn('txtF', '下載文字檔')}${btn('pdf1', '提示詞單 PDF')}<span class="hint">${(o.split ? R.sys.length + R.usr.length : R.text.length).toLocaleString()} 字元</span>`;
+  $('chk').innerHTML = `<div class="acts" style="justify-content:space-between"><h2>檢查</h2><p class="big" id="got">${Q.got}<small> / ${Q.L.length} 項通過</small></p></div><ul class="ckl">${Q.L.slice().sort((a, b) => a.ok - b.ok).map(x => `<li class="${x.ok ? 'y' : 'n'}${x.ok && x.id === 'priv' && Q.priv.length ? ' s' : ''}">${x.ok ? OKI : NOI}<b>${x.t}</b>${!x.ok && x.add ? `<button class="b sm" type="button" data-add="${x.id}">加入建議句</button>` : x.id === 'var' && !x.ok ? `<button class="b sm" type="button" data-go="v${varsOf(c.parts, c.data).indexOf(Q.miss[0])}">去填寫</button>` : x.id === 'pos' && Q.N.filter(n => n.fix).length > 1 ? '<button class="b sm" type="button" data-a="fixall">全部採用建議</button>' : '<i></i>'}<p>${esc(x.h)}</p>${x.id === 'pos' && !x.ok ? `<div class="fx">${Q.N.map((n, j) => `<div><span><s>${esc(n.s)}</s></span>${n.fix ? `<span>${esc(n.fix)}</span><button class="b sm" type="button" data-fix="${j}">採用</button>` : `<button class="b sm" type="button" data-neg="${j}">選取這句來改寫</button>`}</div>`).join('')}</div>` : ''}${x.id === 'vag' && !x.ok ? `<div class="fx">${Q.V.map((n, j) => `<div><span>「${esc(n.s)}」${esc(n.tip)}</span><button class="b sm" type="button" data-vag="${j}">選取這個詞</button></div>`).join('')}</div>` : ''}</li>`).join('')}</ul>
+<div><h3>印刷規格提到了</h3><ul class="spec" style="margin-top:6px">${Q.spec.map(([k, y]) => `<li class="${y ? 'y' : 'n'}">${k}${y ? '' : ' 未提到'}</li>`).join('')}</ul></div>
+<div style="display:grid;gap:8px"><h3>輸出設定</h3>${seg('fmt', Object.entries(FMT).map(([k, v]) => [k, v[0]]), o.fmt, '段落標示')}${seg('split', [['0', '合成一份'], ['1', '系統設定分開']], o.split ? '1' : '0', '用途')}<label class="ck"><input type="checkbox" id="o-ask"${o.ask ? ' checked' : ''}>請 AI 先提問再執行</label><label class="ck"><input type="checkbox" id="o-front"${o.front ? ' checked' : ''}>參考資料放在最前面（資料很長時使用）</label><label class="ck"><input type="checkbox" id="o-mask"${o.mask ? ' checked' : ''}>輸出時遮蔽個資</label>${o.mask ? `<label for="o-words">另外要遮蔽的名稱，以頓號分隔<input id="o-words" value="${esc(o.words)}" placeholder="例如：客戶公司名、品牌名"></label>` : ''}</div>`;
+}
+/* ---------- 試跑與回覆 ---------- */
+function oTry() {
+  const e = $('tryit'); if (!e) return; const m = Object.keys(map).length;
+  e.innerHTML = `<h2>${ai ? '試跑與改寫' : '改寫與回覆'}</h2><div class="two"><div style="display:grid;gap:12px;align-content:start"><h3>請 AI 幫忙改寫四個維度</h3><p class="hint">${ai ? '由 Claude 提出改寫版，採用前可以先看過。會使用您的 Claude 用量。' : '複製改寫請求，貼到您使用的 AI；再把回覆貼到「貼上既有提示詞」，四個維度會自動分好。'}</p><div class="acts">${ai ? btn('aiFix', '請 Claude 改寫', 'go', run ? ' disabled' : '') : ''}${btn('meta', '複製改寫請求', ai ? '' : 'go')}</div>${ai ? `<h3 style="margin-top:12px">用目前的提示詞試跑</h3><div class="acts">${btn('aiRun', '在這裡試跑', 'go', run ? ' disabled' : '')}${run ? btn('aiStop', '停止') : ''}</div>` : ''}</div>
+<div style="display:grid;gap:12px;align-content:start"><h3>把回覆中的代號換回原文</h3><p class="hint">${m ? `這份提示詞遮蔽了 ${m} 項資料。貼上 AI 的回覆，代號會換回原本的內容，換回的動作在這台電腦完成。` : '目前沒有遮蔽的資料。開啟「輸出時遮蔽個資」後，電話、信箱等會以代號送出。'}</p><label for="rep">AI 的回覆<textarea class="ta" id="rep" rows="4">${esc(rp)}</textarea></label></div></div><div id="ansb"></div>`; oAns();
+}
+function oAns() { const e = $('ansb'); if (!e) return; const t = unmask(rp, map); e.innerHTML = rp ? `<h3 style="margin-bottom:8px">${run ? '回覆產生中' : '可以使用的回覆'}</h3><div class="ans" id="ans"></div><div class="acts" style="margin-top:10px">${btn('cpA', '複製回覆', 'go')}${btn('clrA', '清除')}</div>` : ''; if (rp) $('ans').textContent = t; }
+async function askAI(fix) {
+  if (!ai || run) return; const R = compose(S.cur, S.opt), old = rp, ac = new AbortController(); if (!R.text) return say('請先填寫提示詞內容'); run = ac; if (!fix) rp = '等候回覆'; oTry(); say(fix ? 'Claude 正在改寫，請稍候' : 'Claude 正在回覆，請稍候');
+  try { const r = await ai(fix ? metaPrompt(rawText()) : R.text, { signal: ac.signal, cache: false, onText: ({ text }) => { if (!fix && run === ac) { rp = text; oAns(); } } }); run = null; if (fix) { const q = parse(r.text); if (q.by !== 'head') { rp = r.text; oTry(); return say('回覆的格式與預期不同，已放在下方供參考'); } oTry(); return propose(q); } rp = r.text; oTry(); say(r.truncated ? '回覆較長，只顯示前半段' : '回覆完成，請確認內容後再使用'); }
+  catch (e) { run = null; if (!fix) rp = e?.text || old; if (e?.code === 'not_granted') { ai = null; } oTry(); say(ac.signal.aborted ? '已停止' : e?.code === 'rate_limited' ? '目前使用量已達上限，請稍後再試' : e?.code === 'not_granted' ? '這次沒有開啟 AI 功能，仍可複製提示詞到其他工具使用' : '這次沒有取得回覆，請稍後再試'); }
+}
+/* 送去改寫時保留變數名稱，並遮蔽固定文字裡的個資 */
+const rawText = () => compose({ ...S.cur, vals: {}, data: '' }, { ...S.opt, fmt: 'br', ask: false, split: false }).text;
+function propose(q) { q.parts = q.parts.map((p, i) => unmask(p, map) || S.cur.parts[i]); dq = q; dialog(`<div class="dh pn"><h2>改寫建議</h2>${btn('close', '關閉', 'sm')}</div><div class="db">${DIM.map((d, i) => `<div><h3><span class="d${i}" style="padding:2px 8px;color:${i === 3 ? '#fff' : '#17161a'}">${d[0]}</span></h3><p style="white-space:pre-wrap;margin-top:6px">${esc(q.parts[i])}</p></div>`).join('')}<div class="acts">${btn('useQ', '採用這個版本', 'go')}${btn('close', '保留原稿')}</div></div>`); }
+const dialog = h => { const d = $('dlg'); d.innerHTML = h; if (!d.open) d.showModal(); d.scrollTop = 0; };
+function phrases(i) { dialog(`<div class="dh d${i}"${i === 3 ? ' style="color:#fff"' : ''}><h2>${DIM[i][0]}的句子</h2>${btn('close', '完成', 'sm')}</div><div class="db"><p class="hint">點選後加到最後一行，可以連續加入。雙大括號內的文字會成為變數欄位。</p><div class="ph">${PHR[i].map((s, j) => `<button type="button" data-pi="${i}" data-pj="${j}">${esc(s)}</button>`).join('')}</div></div>`); }
+function addLine(i, s) { snap(); const p = S.cur.parts[i].trimEnd(), n = i === 2 ? (p.match(/^\s*(\d+)[.、]/gm) || []).length : 0; if (i === 2 && n && !/^\d/.test(s)) s = `${n + 1}. ${s}`; S.cur.parts[i] = p + (p ? '\n' : '') + s; }
+/* ---------- 情境範本 ---------- */
+const hit = (t, q) => !q || (t.name + t.use + KW[t.id] + CATS[t.cat][0] + t.parts.join('')).toLowerCase().includes(q.toLowerCase());
+function vTpl() { app.innerHTML = `<div class="sec"><div class="acts"><input id="q" type="search" autocomplete="off" aria-label="搜尋範本" placeholder="搜尋情境，例如：客訴、色差、教案" value="${esc(fil.s)}" style="flex:1 1 260px;max-width:460px;width:auto">${btn('book', '列印範本集 PDF')}</div><div class="chips" role="group" aria-label="類別">${[['', '全部'], ...Object.entries(CATS).map(([k, v]) => [k, v[0]])].map(([k, n]) => `<button type="button" id="cat-${k}" data-cat="${k}" aria-pressed="${k === fil.c}">${n}</button>`).join('')}</div><p class="hint">色條表示四個維度的篇幅比例：青是角色任務、洋紅是背景資訊、黃是具體指令、黑是約束條件。</p><div id="res" style="display:grid;gap:26px"></div></div>`; oTpl(); }
+function oTpl() { const L = TPL.filter(t => (!fil.c || t.cat === fil.c) && hit(t, fil.s)); $('res').innerHTML = L.length ? Object.keys(CATS).map(c => { const G = L.filter(t => t.cat === c); return G.length ? `<div class="gp"><div><h2>${CATS[c][0]}</h2><p class="hint">${CATS[c][1]}</p></div><div class="tl">${G.map(t => `<button type="button" data-t="${t.id}"><b>${t.name}</b><span>${t.use}</span>${bar4(t.parts)}</button>`).join('')}</div></div>` : ''; }).join('') : '<p>沒有符合的範本，可以換個關鍵字，或從空白稿開始。</p>'; }
+/* ---------- 批次 ---------- */
+function vBatch() {
+  const V = varsOf(S.cur.parts, S.cur.data); app.innerHTML = `<div class="sec"><h2>用一張名單，產生整批「${esc(S.cur.name || '未命名')}」</h2><p class="hint">從試算表複製整塊資料貼上，第一列是變數名稱，每一列產生一份提示詞。名單沒有的變數沿用組稿台的內容。</p>${V.length ? `<div><h3>可以使用的欄位</h3><ul class="spec" style="margin-top:6px">${V.map(v => `<li>${esc(v)}</li>`).join('')}</ul></div>` : '<p>目前的提示詞沒有變數，請先在組稿台以 {{名稱}} 標示會變動的內容。</p>'}<label for="bt">名單<textarea class="ta" id="bt" rows="7" spellcheck="false" placeholder="貼上試算表資料">${esc(bt)}</textarea></label><div class="acts">${btn('bdemo', '填入示範名單')}<label class="b">開啟 CSV<input type="file" id="bfile" accept=".csv,.tsv,.txt"></label>${btn('bclr', '清空')}</div></div><div class="sec" id="bres"></div>`; oBatch();
+}
+function oBatch() {
+  const e = $('bres'); if (!e) return; if (!bt.trim()) { e.innerHTML = '<p class="hint">貼上名單後，這裡會顯示每一份的預覽。</p>'; return; } const B = batch(S.cur, S.opt, bt), bad = B.rows.filter(r => r.miss.length).length;
+  e.innerHTML = !B.rows.length ? '<p>名單需要標題列與至少一列資料。</p>' : `<div class="acts" style="justify-content:space-between"><h2>${B.rows.length} 份提示詞</h2><div class="acts">${btn('bcsv', '下載 CSV', 'go')}${btn('btxt', '下載文字檔')}</div></div>${B.use.length ? '' : '<p>標題列的名稱與變數名稱尚未對上，請核對第一列。</p>'}${B.extra.length ? `<p class="hint">略過的欄位：${B.extra.map(esc).join('、')}</p>` : ''}${bad ? `<p style="color:var(--no);font-weight:700">${bad} 份有空白的變數，請補齊名單。</p>` : ''}${B.over ? '<p>一次最多處理 500 列，其餘請分批貼上。</p>' : ''}<div class="scroll"><table><thead><tr><th>份</th><th>名稱</th><th>提示詞開頭</th><th>字元</th><th></th></tr></thead><tbody>${B.rows.slice(0, 30).map((r, i) => `<tr><td>${r.n}</td><td>${esc(r.name)}</td><td style="min-width:260px">${esc((r.text.match(/\[背景資訊\]\n([^\n]*)/)?.[1] || r.text.replace(/\n/g, ' ')).slice(0, 70))}</td><td>${r.text.length}</td><td><button class="b sm" type="button" data-bc="${i}">複製</button></td></tr>`).join('')}</tbody></table></div>${B.rows.length > 30 ? '<p class="hint">畫面列出前 30 份，下載檔包含全部。</p>' : ''}`;
+}
+/* ---------- 課堂練習 ---------- */
+function vLearn() {
+  const head = `<div class="sec" style="padding-bottom:0"><div class="acts" style="justify-content:space-between">${seg('pm', [['sort', '分版練習'], ['rew', '正向改寫'], ['weak', '診斷改善']], pr.m, '練習種類')}<div class="acts">${btn('wk', '練習單 PDF')}</div></div></div>`;
+  if (pr.m === 'sort') {
+    if (!pr.L) { pr.seed = 1 + Math.floor(Math.random() * 9998); pr.L = pickSort(pr.seed); pr.i = 0; pr.y = 0; pr.a = null; }
+    if (pr.i >= pr.L.length) { app.innerHTML = head + `<div class="ask"><p class="q" id="sq" tabindex="-1" style="outline:0">答對 ${pr.y} 題，共 ${pr.L.length} 題</p><p class="hint">${pr.y === pr.L.length ? '四個維度分得很清楚，接著試試正向改寫。' : '口訣：角色說「誰」，背景說「現況」，指令說「做什麼」，約束說「做成什麼樣子」。'}</p><div class="acts">${btn('again', '再練 10 題', 'go')}</div></div>`; return; }
+    const [s, d, why] = SORT[pr.L[pr.i]]; app.innerHTML = head + `<div class="ask"><p class="hint">第 ${pr.i + 1} 題，共 ${pr.L.length} 題。這句話要放在哪一塊色版？鍵盤 1 到 4 也可以作答。</p><p class="q" id="sq" tabindex="-1" style="outline:0">${esc(s)}</p></div><div class="pick">${DIM.map((x, i) => `<button type="button" class="d${i}${pr.a !== null && i !== d ? ' dim' : ''}" data-k="${i}"${pr.a !== null ? ' disabled' : ''}>${x[0]}<small>${pr.a !== null ? i === d ? '正確答案' : i === pr.a ? '你的答案' : '' : ['誰、負責什麼', '現況與事實', '要做的事', '做成什麼樣子'][i]}</small></button>`).join('')}</div>${pr.a !== null ? `<div class="ask" aria-live="polite"><h2>${pr.a === d ? '答對了' : `這句屬於${DIM[d][0]}`}</h2><p style="font-size:19px">${esc(why)}</p><div class="acts">${btn('nx', pr.i < pr.L.length - 1 ? '下一題' : '看成績', 'go', ' id="nx"')}</div></div>` : ''}`; return;
+  }
+  if (pr.m === 'rew') { const [a, b, tip] = REW[pr.w]; app.innerHTML = head + `<form class="ask" id="rf"><p class="hint">第 ${pr.w + 1} 題，共 ${REW.length} 題。把這句話改寫成希望看到的做法。</p><p class="q">${esc(a)}</p><p style="font-size:18px">${esc(tip)}</p><label for="ra">我的改寫<textarea class="ta" id="ra" rows="2" style="font-size:19px">${esc(pr.txt)}</textarea></label><div class="acts"><button class="b go" type="submit">檢查</button>${btn('rshow', '看參考改寫')}${btn('rnext', '下一題')}</div>${pr.fb ? `<div aria-live="polite"><h2>${esc(pr.fb.h)}</h2>${pr.fb.r ? `<p style="font-size:19px;margin-top:6px">參考：${esc(b)}</p>` : ''}</div>` : ''}</form>`; return; }
+  app.innerHTML = head + `<div class="sec"><p class="hint">挑一句常見的提問，帶到組稿台補齊四個維度，看檢查項目從幾項通過提升到全部通過。</p><div class="tl">${WEAK.map((w, i) => `<button type="button" data-wk="${i}"><b>${esc(w[1])}</b><span>${esc(w[2])}</span></button>`).join('')}</div></div>`;
+}
+/* ---------- 我的提示詞 ---------- */
+const dt = t => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+const diffT = (a, b) => !b ? '第一版' : [...DIM.map((d, i) => a.parts[i] !== b.parts[i] ? d[0] : ''), a.data !== b.data ? '參考資料' : '', JSON.stringify(a.vals) !== JSON.stringify(b.vals) ? '變數內容' : ''].filter(Boolean).join('、') || '內容相同';
+function vLib() {
+  app.innerHTML = `<div class="sec"><div class="acts">${btn('expS', '匯出備份', S.lib.length ? 'go' : '')}<label class="b">開啟備份<input type="file" id="impS" accept=".json"></label>${S.lib.length ? btn('expM', '全部存成 Markdown') : ''}</div>${S.lib.length ? S.lib.map((p, i) => `<article class="it"><div class="t"><h2>${esc(p.name)}</h2><div class="acts">${btn('del', '刪除', 'sm gh', ` data-i="${i}"`)}</div></div>${bar4(p.log.at(-1).parts, 'rowb')}${p.log.map((v, j) => [v, j]).reverse().map(([v, j]) => `<div class="vr"><div><b>第 ${j + 1} 版</b><br><span class="hint">${dt(v.at)}，${j ? '改了' : ''}${diffT(v, p.log[j - 1])}</span></div><label for="m${i}-${j}">使用的 AI<input id="m${i}-${j}" data-lg="${i},${j},model" value="${esc(v.model)}" placeholder="工具或模型名稱"></label><label for="o${i}-${j}">試用心得<input id="o${i}-${j}" data-lg="${i},${j},note" value="${esc(v.note)}" placeholder="結果如何、下次想改哪裡"></label><label for="r${i}-${j}">效果<select id="r${i}-${j}" data-lg="${i},${j},rate">${['未評', '1 待改善', '2 尚可', '3 可用', '4 良好', '5 很好'].map((t, k) => `<option value="${k}"${v.rate === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label><button class="b sm" type="button" data-op="${i},${j}">開啟</button></div>`).join('')}</article>`).join('') : '<h2>儲存常用的提示詞，記下每一版的效果</h2><p class="hint">在組稿台按「儲存」就會出現在這裡。再次儲存同一份會成為新版本，方便比較哪一次改得好。</p><div>' + btn('toB', '回組稿台', 'go') + '</div>'}</div>`;
+}
+/* ---------- 依據 ---------- */
+function vSrc() {
+  app.innerHTML = `<div class="sec"><h2>四個維度的分工</h2><div class="pl fw">${[['誰來做、負責什麼', '身分決定用詞與判斷角度，任務決定最後要交出什麼。'], ['現在的情況與事實', '印件規格、機台、讀者、時程。AI 只知道您寫出來的部分。'], ['要執行的動作', '一行一個動作，寫出順序與成果形式。'], ['成果要符合的條件', '篇幅、語氣、數值範圍，以及缺資料時的處理方式。']].map((x, i) => `<section class="d${i}" style="grid-template-rows:auto auto auto;--a:${[15, 75, 0, 45][i]}deg"><h2>${DIM[i][0]}</h2><p style="font-size:18px;font-weight:700">${x[0]}</p><p>${x[1]}</p></section>`).join('')}</div></div>
+<div class="sec"><h2>參考文件</h2><ul class="src">${SRC.map(s => `<li><a href="${esc(encodeURI(s[1]))}" target="_blank" rel="noopener"><b>${esc(s[0])}</b></a><p>${esc(s[2])}</p><small>用在：${esc(s[3])}</small></li>`).join('')}</ul></div>
+<div class="sec"><h2>使用說明</h2><ul class="src"><li><b>檢查項目</b><p>檢查是依關鍵字與格式判斷，用來提醒常缺的資訊；內容是否正確由使用者判斷。通過全部項目代表資訊完整，回覆品質仍需試用確認。</p></li><li><b>個資遮蔽</b><p>可辨識信箱、電話、統一編號、身分證號、卡號、地址、LINE ID、學號，以及「姓氏加稱謂」的人名。其他名稱請填入「另外要遮蔽的名稱」，送出前再看一次合成稿。</p></li><li><b>資料存放</b><p>內容存在這個瀏覽器。${inHost ? '按下「在這裡試跑」或「請 Claude 改寫」時，合成稿會送給 Claude。' : '離線版的所有功能都在這台電腦完成。'}重要的提示詞請匯出備份。</p></li><li><b>課堂使用</b><p>學生繳交作業時，建議註明使用的 AI 工具、用途與自己修改的部分，並依課程規定辦理。</p></li></ul></div>`;
+}
+/* ---------- 資料整理與存檔 ---------- */
+const tidyC = c => { if (!c || typeof c !== 'object' || !Array.isArray(c.parts)) return null; const vals = {}; for (const k of Object.keys(c.vals || {}).slice(0, 80)) if (k !== '__proto__') vals[k.slice(0, 30)] = str(c.vals[k], 2000); return { tid: str(c.tid, 30), lid: str(c.lid, 30), name: str(c.name, 80), vals, parts: [0, 1, 2, 3].map(i => str(c.parts[i], 20000)), data: str(c.data, 100000) }; };
+function tidy(x) {
+  const s = x?.app === 'gca-prompt' ? x.S : null; if (!s || typeof s !== 'object') return null; const d = DEF(); d.cur = tidyC(s.cur) || d.cur; const o = s.opt || {}; d.opt = { fmt: has(FMT, o.fmt) ? o.fmt : 'br', split: !!o.split, ask: !!o.ask, front: !!o.front, mask: o.mask !== false, words: str(o.words, 500) };
+  d.lib = (Array.isArray(s.lib) ? s.lib : []).slice(0, 300).map((p, i) => { const log = (Array.isArray(p?.log) ? p.log : []).slice(-50).map(v => { const c = tidyC(v); return c && { vals: c.vals, parts: c.parts, data: c.data, at: +v.at || 0, note: str(v.note, 500), model: str(v.model, 80), rate: Number.isInteger(v.rate) && v.rate >= 0 && v.rate < 6 ? v.rate : 0 }; }).filter(Boolean); return log.length ? { id: str(p.id, 30) || 'i' + i, name: str(p.name, 80) || '未命名', log } : null; }).filter(Boolean); return d;
+}
+const inHost = !!(window.claude && window.claude.use); if (inHost) { window.claude.use('downloads').then(v => { dl = v; }, () => { dl = null; }); window.claude.use('sample').then(v => { ai = v; if (view === 'bench' && ai) oTry(); }, () => { }); }
+async function give(filename, data, type) {
+  filename = filename.replace(/[\\/:*?"<>|]/g, '_'); const blob = new Blob([data], { type }); if (inHost) { if (!dl) return say(dl === null ? '目前檢視方式無法存檔，請改用離線版 HTML' : '存檔功能載入中，請再按一次'); try { await dl.save({ filename, data: blob }); say(`已存檔 ${filename}`); } catch (e) { say('這次沒有存檔，再按一次即可重新下載'); } }
+  else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 8000); say(`已下載 ${filename}`); }
+}
+async function copy(s, m) {
+  try { await navigator.clipboard.writeText(s); return say(m); } catch (e) { } const t = document.createElement('textarea'); t.value = s; t.style.cssText = 'position:fixed;opacity:0'; ($('dlg').open ? $('dlg') : document.body).append(t); t.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) { } t.remove(); say(ok ? m : '瀏覽器不允許自動複製，請在合成稿上手動選取');
+}
+const cpy = (s, m) => { const n = check(S.cur, S.opt).miss; if (!s) return say('目前沒有內容可以複製'); copy(s, n.length ? `已複製，還有變數待填寫：${n.join('、')}` : m); };
+let armed = ''; const sure = (b, k, t) => { if (armed === k) { armed = ''; return true; } armed = k; const o = b.textContent; b.textContent = t; setTimeout(() => { if (armed === k) armed = ''; if (b.isConnected) b.textContent = o; }, 3500); return false; };
+const pdf = async (b, name, f) => { if (!FONT) return say('字型載入中，請再按一次'); const o = b.textContent; b.disabled = true; b.textContent = '產生中'; await new Promise(r => setTimeout(r, 30)); try { MISS.clear(); const d = await f(); await give(name, d, 'application/pdf'); if (MISS.size) say(`已產生 PDF，字型缺少「${[...MISS].slice(0, 8).join('')}」，以方框表示`); } finally { if (b.isConnected) { b.disabled = false; b.textContent = o; } } };
+const nmF = () => S.cur.name.trim() || '提示詞', load = (c, m) => { snap(); S.cur = c; rp = ''; view = 'bench'; history.replaceState(null, '', '#bench'); draw(); scrollTo(0, 0); say(m); }, seedW = () => pr.seed || (pr.seed = 1 + Math.floor(Math.random() * 9998));
+const ACT = {
+  tpls() { view = 'tpl'; draw(); scrollTo(0, 0); }, toB() { view = 'bench'; draw(); }, close() { $('dlg').close(); }, new: () => load({ tid: '', lid: '', name: '', vals: {}, parts: ['', '', '', ''], data: '' }, '已開新稿，原稿可按復原取回'),
+  imp() { dialog(`<div class="dh pn"><h2>貼上既有提示詞</h2>${btn('close', '關閉', 'sm')}</div><div class="db"><p class="hint">有段落標題時依標題分版；沒有標題時依句意分到四個維度，再由您調整。</p><label for="ipt">提示詞<textarea class="ta" id="ipt" rows="10"></textarea></label><div class="acts">${btn('impGo', '分到四塊色版', 'go')}</div></div>`); $('ipt').focus(); },
+  impGo() { const t = $('ipt').value; if (!t.trim()) return say('請先貼上內容'); const q = parse(t); $('dlg').close(); load({ tid: '', lid: '', name: '匯入的提示詞', vals: q.parts.join().includes('{{') ? { ...S.cur.vals } : {}, parts: q.parts, data: q.data }, q.by === 'head' ? '已依標題分到四個維度' : '已依句意分版，請核對每句的位置'); },
+  useQ() { const q = dq; $('dlg').close(); if (!q) return; snap(); S.cur.parts = q.parts; draw(); say('已採用改寫版，可按復原取回'); },
+  store() { const c = S.cur; if (!c.parts.join('').trim()) return say('請先填寫提示詞內容'); snap(); const v = { vals: { ...c.vals }, parts: c.parts.slice(), data: c.data, at: Date.now(), note: '', model: '', rate: 0 }; let p = S.lib.find(x => x.id === c.lid); if (!p) { p = { id: 'p' + Date.now().toString(36), name: nmF(), log: [] }; S.lib.unshift(p); c.lid = p.id; } p.name = nmF(); p.log.push(v); if (p.log.length > 50) p.log.shift(); draw(); say(`已儲存「${p.name}」第 ${p.log.length} 版`); },
+  cp: () => cpy(compose(S.cur, S.opt).text, '已複製提示詞'), cpS: () => cpy(compose(S.cur, S.opt).sys, '已複製系統設定'), cpU: () => cpy(compose(S.cur, S.opt).usr, '已複製使用者訊息'), meta: () => copy(metaPrompt(rawText()), '已複製改寫請求，貼到 AI 後把回覆貼回來'),
+  txtF() { const R = compose(S.cur, S.opt); if (!R.text) return say('目前沒有內容'); give(`${nmF()}.${S.opt.fmt === 'md' ? 'md' : 'txt'}`, '\ufeff' + (S.opt.split ? `【系統設定】\n${R.sys}\n\n【使用者訊息】\n${R.usr}` : R.text), 'text/plain'); }, pdf1(b) { const R = compose(S.cur, S.opt); if (!R.B.length) return say('目前沒有內容'); pdf(b, `提示詞單_${nmF()}.pdf`, () => promptPDF(nmF(), R.B, '四色條長度為四個維度的篇幅比例')); },
+  fixall() { snap(); let n = 0; for (let g = 0; g < 200; g++) { const f = negs(S.cur.parts).find(x => x.fix); if (!f) break; S.cur.parts[f.i] = swap(S.cur.parts[f.i], f, f.fix); n++; } dedupe(); draw(); say(`已改寫 ${n} 處，可按復原取回`); },
+  aiFix: () => askAI(true), aiRun: () => askAI(false), aiStop() { run?.abort(); }, cpA: () => copy(unmask(rp, map), '已複製回覆'), clrA() { rp = ''; oTry(); },
+  book(b) { const L = TPL.filter(t => (!fil.c || t.cat === fil.c) && hit(t, fil.s)); if (!L.length) return say('目前沒有符合的範本'); pdf(b, `印刷AI提示詞範本集_${fil.s ? '搜尋結果' : fil.c ? CATS[fil.c][0] : '全部'}.pdf`, () => bookPDF(L, '印刷 AI 提示詞範本集')); },
+  bdemo() { const V = varsOf(S.cur.parts, S.cur.data); if (!V.length) return say('目前的提示詞沒有變數'); const U = V.slice(0, 3), alt = { 客戶: ['新客戶，手作甜點品牌', '老客戶，連鎖書店'], 印件: ['蛋糕提盒', '月曆'], 數量: ['1,200 個', '5,000 本'], 問題: ['提把撕裂 20 個', '第 3 月與第 4 月順序相反'] }; bt = [U, ...[0, 1].map(j => U.map(v => alt[v]?.[j] || `${S.cur.vals[v] || v}`))].map(r => r.join('\t')).join('\n'); vBatch(); }, bclr() { bt = ''; vBatch(); },
+  bcsv() { const B = batch(S.cur, S.opt, bt); give(`${nmF()}_${B.rows.length}份.csv`, toCSV([['份', '名稱', '提示詞'], ...B.rows.map(r => [r.n, r.name, r.text])]), 'text/csv'); }, btxt() { const B = batch(S.cur, S.opt, bt); give(`${nmF()}_${B.rows.length}份.txt`, '\ufeff' + B.rows.map(r => `===== ${r.n} ${r.name} =====\n${r.text}`).join('\n\n\n'), 'text/plain'); },
+  again() { pr.L = null; vLearn(); $('sq').focus({ preventScroll: true }); }, nx() { pr.i++; pr.a = null; vLearn(); $('sq').focus({ preventScroll: true }); scrollTo(0, 0); }, rshow() { pr.txt = $('ra').value; pr.fb = { h: '對照參考，再調整成適合自己的說法', r: true }; vLearn(); }, rnext() { pr.w = (pr.w + 1) % REW.length; pr.fb = null; pr.txt = ''; vLearn(); $('ra').focus(); },
+  wk: b => pdf(b, `提示詞練習單_${seedW()}.pdf`, () => workPDF(seedW(), false)), 
+  expS: () => give(`提示詞備份_${today()}.json`, JSON.stringify({ app: 'gca-prompt', v: 1, S }), 'application/json'), expM: () => give(`我的提示詞_${today()}.md`, '\ufeff' + S.lib.map(p => { const v = p.log.at(-1); return `# ${p.name}\n\n${compose({ ...v, vals: {} }, { ...S.opt, fmt: 'md', split: false, ask: false }).text}\n\n### 變數\n${Object.entries(v.vals).map(([k, x]) => `- ${k}：${x}`).join('\n') || '- 無'}${v.note ? `\n\n### 試用心得\n${v.note}` : ''}`; }).join('\n\n---\n\n'), 'text/markdown'),
+  del(b) { const i = +b.dataset.i; if (!sure(b, 'd' + i, '再按一次刪除')) return; snap(); const p = S.lib.splice(i, 1)[0]; if (S.cur.lid === p.id) S.cur.lid = ''; draw(); say('已刪除，可按復原取回'); },
+};
+/* 同一維度中改寫後重複的句子只留一次 */
+function dedupe() { S.cur.parts = S.cur.parts.map(p => { const seen = new Set(); return p.split('\n').map(l => { const o = []; for (const x of l.match(/[^，。；]+[，。；]?/g) || []) { const k = x.replace(/[，。；\s]/g, ''); if (k.length > 7 && seen.has(k)) { if (/。$/.test(x) && o.length) o[o.length - 1] = o.at(-1).replace(/[，；]$/, '。'); continue; } seen.add(k); o.push(x); } return o.join(''); }).filter((l, i, a) => l.trim() || a[i - 1]?.trim()).join('\n').trim(); }); }
+const pickText = (i, at, n) => { const t = $('p' + i); t.focus({ preventScroll: true }); t.setSelectionRange(at, at + n); t.scrollIntoView({ block: 'center' }); };
+/* ---------- 事件 ---------- */
+document.addEventListener('click', e => {
+  const q = s => e.target.closest(s); let b; if (b = q('[data-v]')) { view = b.dataset.v; history.replaceState(null, '', '#' + view); draw(); return scrollTo(0, 0); }
+  if (q('#undo')) { if (!hist.length) return; S = JSON.parse(hist.pop()); return draw(); } if (b = q('[data-ph]')) return phrases(+b.dataset.ph);
+  if (b = q('[data-pi]')) { addLine(+b.dataset.pi, PHR[+b.dataset.pi][+b.dataset.pj]); draw(); return say('已加入'); } if (b = q('[data-t]')) return load(fromT(TPL.find(t => t.id === b.dataset.t)), '已帶入範本，原稿可按復原取回');
+  if (b = q('[data-cat]')) { fil.c = b.dataset.cat; vTpl(); return $('cat-' + fil.c).focus(); } if (b = q('[data-fmt]')) { S.opt.fmt = b.dataset.fmt; oOut(); save(); return $('fmt-' + S.opt.fmt).focus(); } if (b = q('[data-split]')) { S.opt.split = b.dataset.split === '1'; oOut(); save(); return $('split-' + b.dataset.split).focus(); }
+  if (b = q('[data-go]')) { const t = $(b.dataset.go); if (t) { t.focus({ preventScroll: true }); t.scrollIntoView({ block: 'center' }); } return; }
+  if (b = q('[data-add]')) { const x = check(S.cur, S.opt).L.find(l => l.id === b.dataset.add); addLine(x.i, x.add); draw(); return say(`已加到${DIM[x.i][0]}，可以再依需要修改`); }
+  if (b = q('[data-fix]')) { const n = negs(S.cur.parts)[+b.dataset.fix]; if (!n) return; snap(); S.cur.parts[n.i] = swap(S.cur.parts[n.i], n, n.fix); draw(); return say('已改寫，可按復原取回'); } if (b = q('[data-neg]')) { const n = negs(S.cur.parts)[+b.dataset.neg]; return n && pickText(n.i, n.at, n.s.length); } if (b = q('[data-vag]')) { const n = vague(S.cur.parts)[+b.dataset.vag]; return n && pickText(n.i, n.at, n.s.length); }
+  if (b = q('[data-bc]')) return copy(batch(S.cur, S.opt, bt).rows[+b.dataset.bc].text, '已複製這一份'); if (b = q('[data-pm]')) { pr.m = b.dataset.pm; vLearn(); return $('pm-' + pr.m).focus(); } if (b = q('[data-k]')) return answer(+b.dataset.k);
+  if (b = q('[data-wk]')) { const w = WEAK[+b.dataset.wk], p = parse(w[1]); return load({ tid: '', lid: '', name: w[0], vals: {}, parts: p.parts, data: '' }, w[2]); } if (b = q('[data-op]')) { const [i, j] = b.dataset.op.split(',').map(Number), p = S.lib[i], v = p.log[j]; return load({ tid: '', lid: p.id, name: p.name, vals: { ...v.vals }, parts: v.parts.slice(), data: v.data }, `已開啟「${p.name}」第 ${j + 1} 版`); }
+  if (b = q('[data-a]')) return ACT[b.dataset.a](b); if (e.target === $('dlg')) $('dlg').close();
+});
+function answer(k) { if (pr.a !== null) return; pr.a = k; if (k === SORT[pr.L[pr.i]][1]) pr.y++; vLearn(); $('nx').focus({ preventScroll: true }); $('nx').scrollIntoView({ block: 'nearest' }); }
+let fresh = null, oT = 0; document.addEventListener('focusin', e => { fresh = e.target; });
+document.addEventListener('input', e => {
+  const t = e.target, id = t.id, edit = /^(p[0-3]|data|nm)$/.test(id) || t.dataset.var !== undefined; if (edit) { if (fresh === t) { snap(); fresh = null; } if (t.dataset.var !== undefined) S.cur.vals[t.dataset.var] = t.value; else if (id === 'data') S.cur.data = t.value; else if (id === 'nm') S.cur.name = t.value.slice(0, 80); else { S.cur.parts[+id[1]] = t.value; grow(t); } if (vk !== varKey() && t.dataset.var === undefined) { vk = varKey(); $('vars').innerHTML = varHTML(); } clearTimeout(oT); oT = setTimeout(() => { if (view === 'bench') { const n = Object.keys(map).length; oOut(); if (n !== Object.keys(map).length && document.activeElement !== $('rep')) oTry(); } save(); }, 160); return; }
+  if (id === 'q') { fil.s = t.value; return oTpl(); } if (id === 'bt') { bt = t.value; return oBatch(); } if (id === 'rep') { rp = t.value; return oAns(); } if (id === 'ra') pr.txt = t.value; if (t.dataset.lg && t.tagName === 'INPUT') { const [i, j, k] = t.dataset.lg.split(','); S.lib[i].log[j][k] = t.value; save(); }
+});
+document.addEventListener('change', async e => {
+  const t = e.target, id = t.id; if (/^o-(ask|front|mask)$/.test(id)) { S.opt[id.slice(2)] = t.checked; oOut(); oTry(); save(); return $(id).focus(); } if (id === 'o-words') { S.opt.words = t.value; oOut(); oTry(); return save(); } if (t.dataset.lg && t.tagName === 'SELECT') { const [i, j] = t.dataset.lg.split(','); S.lib[i].log[j].rate = +t.value; return save(); }
+  if (id === 'bfile' || id === 'impS') { const f = t.files[0]; t.value = ''; if (!f) return; const s = await readT(f); if (id === 'bfile') { bt = s; vBatch(); return; } let j = null; try { j = JSON.parse(s); } catch (x) { } const n = tidy(j); if (!n) return say('這個檔案不是本工具的備份'); snap(); S = n; draw(); say(`已開啟備份，共 ${S.lib.length} 份提示詞`); }
+});
+const readT = async f => { const b = await f.arrayBuffer(); try { return new TextDecoder('utf-8', { fatal: true }).decode(b); } catch (e) { return new TextDecoder('big5').decode(b); } };
+document.addEventListener('submit', e => { e.preventDefault(); if (e.target.id === 'rf') { pr.txt = $('ra').value; const r = judge(pr.txt); pr.fb = { h: r.m, r: r.ok }; vLearn(); } });
+document.addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || $('dlg').open) return; if (view === 'learn' && pr.m === 'sort' && pr.L && pr.i < pr.L.length && pr.a === null && '1234'.includes(e.key)) answer(+e.key - 1); });
+addEventListener('hashchange', () => { const v = location.hash.slice(1); if (v !== view && VIEWS.some(q => q[0] === v)) { view = v; draw(); } });
+try { S = tidy(JSON.parse(localStorage.getItem(KEY))); } catch (e) { S = null; } if (!S) S = DEF(); { const v = location.hash.slice(1); if (VIEWS.some(q => q[0] === v)) view = v; } draw();
+(async () => {  $('glyphs').textContent = ''; FONT = await GCA.font('glyphs'); })();
+window.__t = { get S() { return S; }, compose, check, MISS, TPL, get pr() { return pr; }, SORT, get FONT() { return FONT; } };
+}</script>
+</body>
+</html>

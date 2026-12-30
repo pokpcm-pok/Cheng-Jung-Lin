@@ -1,0 +1,1003 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<title>圖文系印刷故障診斷</title>
+<meta name="claude:search" content="印刷故障診斷工具：選平版、凹版、凸版、網版或數位印刷，從放大鏡樣張圖譜認出現象，逐題回答線索，依序列出可能原因、確認方法與處置，並附出處。另有滾筒間距判讀、處理履歷與可列印的速查表。整面印刷黃配黑色標題，樣張以程式畫出網點、刮痕與墨皮。Print defect troubleshooting, offset, gravure, flexo, letterpress, screen, inkjet, toner, scumming, hickeys, ghosting, banding.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600&family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<script>/* 共用檔載入：字形與大型資料放在 tools/lib/，各工具共用，看過一次就留在瀏覽器裡 */
+window.GCA = (() => {
+const base = new URL('../../lib/', document.currentScript ? document.baseURI : location.href).href, NAME = 'gca-lib', R = {}, P = {}, F = {};
+let bar, busy = 0;
+const tip = (t, bad) => { if (!document.body) return; if (!bar) { bar = document.createElement('div'); bar.id = 'gca-load'; bar.setAttribute('role', 'status'); document.body.append(bar); } bar.className = bad ? 'bad' : ''; bar.textContent = t; if (bad) { const b = document.createElement('button'); b.type = 'button'; b.textContent = '重新載入'; b.onclick = () => location.reload(); bar.append(b); } };
+const get = f => F[f] ||= (async () => {
+let c = null; try { c = await caches.open(NAME); const h = await c.match(base + f); if (h) return await h.blob(); } catch (e) { /* 無法使用快取時直接下載 */ }
+const timer = setTimeout(() => tip('第一次開啟，正在下載字型與資料…'), 700); busy++;
+try {
+for (let k = 0; ; k++) try { const r = await fetch(base + f); if (!r.ok) throw Error(r.status); const t = await r.blob(); if (c) c.put(base + f, new Response(t)).then(async () => { const n = f.replace(/-\w+\.\w+$/, '-'); for (const q of await c.keys()) if (q.url.startsWith(base + n) && q.url !== base + f && !/-/.test(q.url.slice((base + n).length))) c.delete(q); }).catch(() => {}); return t; }
+catch (e) { if (k > 1) throw e; await new Promise(z => setTimeout(z, 600 * (k + 1))); }
+} catch (e) { tip('字型或資料沒有下載完整，請確認網路後再試一次。', 1); throw e; }
+finally { clearTimeout(timer); if (!--busy && bar && !bar.className) { bar.remove(); bar = null; } }
+})();
+/* 字形檔：字、字寬、指令、橫向與縱向座標分開壓縮，解開後還原成 { 字: [字寬, 路徑] } */
+const glyphs = async f => {
+const u = new Uint8Array(await new Response((await get(f)).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+const n = u.indexOf(10), h = JSON.parse(new TextDecoder().decode(u.subarray(0, n))), K = Array.from(h.k), D = {}; let o = n + 1, x = o + h.o, y = x + h.x;
+const X = () => { let v = 0, b; do v += b = u[x++]; while (b === 255); return v & 1 ? -(v + 1) / 2 : v / 2; }, Y = () => { let v = 0, b; do v += b = u[y++]; while (b === 255); return v & 1 ? -(v + 1) / 2 : v / 2; };
+for (let i = 0; i < K.length; i++) {
+let p = '', c; while ((c = u[o++]) !== 32) { const s = String.fromCharCode(c), l = s.toLowerCase(); p += s; if (l === 'q' || l === 's') p += X() + ',' + Y() + ' ' + X() + ',' + Y(); else if (l === 'c') p += X() + ',' + Y() + ' ' + X() + ',' + Y() + ' ' + X() + ',' + Y(); else if (l === 'h') p += X(); else if (l === 'v') p += Y(); else if (l !== 'z') p += X() + ',' + Y(); }
+D[K[i]] = [h.w[i], p];
+if (i % 1500 === 1499) await new Promise(z => setTimeout(z)); /* 讓手機畫面保持可以操作 */
+}
+return D;
+};
+return {
+/* lazy：用到時才下載 */
+set(o, lazy) { Object.assign(R, o); if (!lazy) for (const k in o) for (const f of R[k].t ? R[k].t.flatMap(q => q[1]) : [R[k]]) get(f).catch(() => {}); },
+text: async id => (await get(R[id])).text(),
+/* 字表：t 的每一列是 [位置, 共用字形檔, 直接寫在頁面的字]，j 是其餘設定 */
+font: id => P[id] ||= (async () => {
+let J = R[id].j; for (const [at, F, more] of R[id].t) { const d = Object.assign({}, ...await Promise.all(F.map(glyphs)), more); if (!at.length) return d; let o = J; for (const k of at.slice(0, -1)) o = o[k]; o[at[at.length - 1]] = d; }
+return J;
+})(),
+has: id => !!(R[id] && R[id].t),
+url: f => base + f
+};
+})();
+GCA.set({"glyphs":{"t":[[[],["glyph1a-230c50c3.bin"],{}]],"j":0}});</script>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15140f);--ink:light-dark(#14130e,#f6f2e2);--mut:light-dark(#5c594c,#b7b29d);--line:light-dark(#dedbd0,#3b382c);--fld:light-dark(#f4f2ea,#24221a);--y:light-dark(#ffd400,#e8c000);--k:#14130e;--m:light-dark(#c4005f,#ff7ab8);--bar:light-dark(#ffd400,#e8c000)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+h1,h2,h3,p,ul,dl,dd,dt,figure{margin:0;padding:0}ul{list-style:none}button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}button:disabled{opacity:.42;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--m);outline-offset:2px}.yl :focus-visible,header :focus-visible{outline-color:#14130e}
+.num,.r{font-family:"Barlow Semi Condensed","Noto Sans TC",sans-serif;font-variant-numeric:tabular-nums}
+header,.yl{background:var(--y);color:var(--k);--ink:#14130e;--mut:#4a4222;--line:#14130e3d;--fld:#ffffff85}
+header{display:flex;flex-wrap:wrap;align-items:end;gap:6px 28px;padding:16px 28px 0}header h1{font-size:clamp(24px,2.6vw,34px);font-weight:900;line-height:1.15}header p{font-size:14px;margin:2px 0 12px}
+#undo{align-self:center;margin-bottom:8px;background:none;border:1.5px solid var(--k);border-radius:4px;min-height:44px;padding:0 14px;font-weight:700}
+#tabs{display:flex;margin-left:auto;overflow-x:auto}#tabs button{border:0;background:none;min-height:50px;padding:0 20px;font-size:17px;font-weight:700;white-space:nowrap}#tabs [aria-selected=true]{background:var(--k);color:#ffd400}
+#bar{display:flex;flex-wrap:wrap;gap:8px;padding:12px 28px;align-items:end;background:var(--k);color:#fff}#bar label{flex:1 1 230px;max-width:420px}#bar .sp{flex:1}#bar select{background:#35332a;color:#fff;border-color:#8d8871}#bar .b{border-color:#fff}#bar .go{background:#ffd400;border-color:#ffd400;color:#14130e}#bar :focus-visible{outline-color:#fff}
+h2{font-size:24px;font-weight:900;line-height:1.3}h3{font-size:18px;font-weight:700;line-height:1.4}.hint{font-size:14px;color:var(--mut)}a{color:inherit}
+.b{border:1.5px solid currentColor;background:none;min-height:44px;border-radius:4px;padding:0 15px;font-weight:700;font-size:15px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;white-space:nowrap}.go{background:var(--ink);border-color:var(--ink);color:var(--bg)}.yl .go{background:#14130e;border-color:#14130e;color:#ffd400}.arm{background:#c4005f!important;border-color:#c4005f!important;color:#fff!important}
+.acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+label{display:grid;gap:3px;font-size:14px;font-weight:500;align-content:start}input:not([type=file]):not([type=range]),select,textarea{width:100%;min-height:44px;border:0;border-bottom:2px solid var(--mut);background:var(--fld);padding:6px 10px;font-size:16px;border-radius:0}select option{background:var(--bg);color:light-dark(#14130e,#f6f2e2)}textarea{resize:vertical}
+input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}label:focus-within:has([type=file]){outline:3px solid var(--m)}[aria-invalid=true]{box-shadow:0 0 0 2px #c4005f}
+.u{position:relative;display:block}.u input{padding-right:52px!important}.u i{position:absolute;right:10px;bottom:11px;font-style:normal;font-size:14px;color:var(--mut);pointer-events:none}
+.pad{padding:22px 28px 32px}.sec{padding:28px;border-top:1px solid var(--line)}.sec>*,.pad>*{max-width:1400px}.sec>*+*{margin-top:14px}.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}th{text-align:left;font-size:14px;font-weight:500;color:var(--mut);white-space:nowrap;padding:6px 14px 6px 0}td{padding:9px 14px 9px 0;border-top:1px solid var(--line);vertical-align:middle}.r{text-align:right;white-space:nowrap}td.r{font-size:18px}@media(min-width:761px){.r+td:not(.r),.r+th:not(.r){padding-left:22px}}
+/* 圖譜 */
+.pick{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;margin-bottom:20px}.pr{display:flex;flex-wrap:wrap;gap:0}.pr button{border:2px solid var(--k);margin-right:-2px;background:none;min-height:48px;padding:0 20px;font-size:18px;font-weight:700}.pr [aria-pressed=true]{background:var(--k);color:#ffd400}.pick label{flex:1 1 280px;max-width:520px}
+.wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(212px,1fr));gap:22px 16px}.wall button{border:0;background:none;padding:0;text-align:left;display:grid;gap:3px;align-content:start}.wall img{width:100%;aspect-ratio:400/260;display:block;box-shadow:0 2px 0 #14130e2e}.wall button:hover img{outline:4px solid var(--k)}.wall b{font-size:19px;font-weight:900;margin-top:5px;line-height:1.3}.wall span{font-size:14px;line-height:1.45}
+/* 診斷 */
+.dx{display:grid;gap:26px 40px}.loupe{position:relative;box-shadow:0 3px 0 #14130e33;overflow:hidden}.loupe img{display:block;width:100%;aspect-ratio:400/260}.loupe img+img{position:absolute;inset:0;clip-path:inset(0 0 0 var(--x,0%))}.loupe i{position:absolute;top:0;bottom:0;left:var(--x,0%);width:4px;background:#c4005f;margin-left:-2px;display:none}.loupe.mv i{display:block}
+.cmp{display:flex;gap:12px;align-items:center;font-size:14px;font-weight:700}.cmp input{flex:1;accent-color:#14130e;height:44px;margin:0}
+.nm h2{font-size:clamp(34px,4vw,52px);line-height:1.1}.nm p{font-size:17px;max-width:36em}.nm small{font-size:15px;color:var(--mut)}.who{display:grid;gap:10px;align-content:start}
+.ask{display:grid;gap:14px;align-content:start}.ask h3{font-size:clamp(23px,2.4vw,31px);font-weight:900;line-height:1.3;text-wrap:balance}.ask>p{font-size:16px}.an{display:grid;gap:8px}.an button{border:0;background:#fff;color:#14130e;min-height:54px;padding:8px 18px;text-align:left;font-size:18px;font-weight:700;border-radius:3px}.an button:hover{background:#14130e;color:#ffd400}.an .na{background:none;border:1.5px solid #14130e;font-size:16px;min-height:46px}
+.cl{border-top:2px solid var(--k)}.cl li{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line);font-size:15px;min-height:46px}.cl span{flex:1}.cl b{white-space:nowrap}.x{border:0;background:none;width:44px;height:44px;font-size:24px;line-height:1;flex:none}
+.t3{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:center;padding:6px 0;font-size:17px}.t3 i{height:14px;background:#14130e}#tp h4{margin:0;font-size:16px;font-weight:500}#tp .hd{border-top:2px solid #14130e;padding-top:10px;margin-top:4px}.hd{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;justify-content:space-between}
+.ca{display:grid;gap:6px 30px;padding:18px 0;border-top:1px solid var(--line)}.ca:first-of-type{border-top:3px solid var(--ink)}.ca h3{font-size:20px;font-weight:900}.ca .bar{height:10px;background:var(--fld);margin:6px 0 7px}.ca .bar i{display:block;height:100%;background:var(--bar)}.ca dt{font-size:14px;color:var(--mut)}.ca dd{font-size:16px;margin-bottom:8px}.ca .ev{font-size:14px}.ca .ev b{color:var(--m)}.ca .acts .b{min-height:44px}.ca .src{font-size:13px;color:var(--mut)}.ca.no{opacity:.62}.ca.no h3{text-decoration:line-through}.ca.yes{background:var(--fld);box-shadow:-28px 0 0 var(--fld),28px 0 0 var(--fld)}.on{background:var(--ink)!important;color:var(--bg)!important}
+.g{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.g .w2{grid-column:span 2}.g .w4{grid-column:span 4}.note{background:var(--fld);padding:12px 16px}
+.ph{max-width:260px;max-height:180px;display:block}
+/* 間距 */
+.gp{display:grid;gap:24px 44px}.gp .f{display:grid;gap:12px;align-content:start}.gp .big{font:600 clamp(60px,7vw,100px)/.95 "Barlow Semi Condensed","Noto Sans TC",sans-serif}#sg{display:block;width:100%;overflow:visible}#sg text{font-size:14px;fill:#14130e}.yes{font-weight:700}
+.st{display:grid;gap:26px 44px}.hb{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) auto;gap:6px 12px;align-items:center;font-size:15px}.hb i{display:block;height:20px;background:var(--k)}.hb .num{font-size:19px;font-weight:600}
+.lnk{border:0;background:none;padding:0;text-align:left;font-weight:700;text-decoration:underline;text-underline-offset:3px;min-height:44px}
+dialog{border:0;padding:0;width:min(680px,94vw);max-height:92vh;background:var(--bg);color:var(--ink);border-radius:4px}dialog::backdrop{background:#14130eb8}dialog form{padding:24px;display:grid;gap:14px}.end{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+#say{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#14130e;color:#fff;border:1px solid #8d8871;padding:11px 18px;border-radius:4px;z-index:50;font-size:15px;max-width:92vw;width:max-content}#say:empty{display:none}
+footer{padding:20px 28px 40px;border-top:1px solid var(--line);font-size:14px;color:var(--mut);display:grid;gap:4px}
+@media(min-width:900px){.dx{grid-template-columns:minmax(0,11fr) minmax(0,12fr)}.ca{grid-template-columns:minmax(0,5fr) minmax(0,6fr) minmax(0,6fr) 116px}.ca .acts{flex-direction:column;align-items:stretch}.gp{grid-template-columns:minmax(300px,4fr) minmax(0,8fr)}.st{grid-template-columns:1fr 1fr}}
+@media(max-width:760px){header{padding:12px 16px 0;gap:0 10px}header>div:first-child{flex:1}header p{margin-bottom:6px}#tabs{margin:0 -16px;width:calc(100% + 32px)}#tabs button{flex:1;padding:0 8px;font-size:16px}#bar,.pad,.sec,footer{padding-left:16px;padding-right:16px}#bar .sp{display:none}#bar label{flex:1 1 100%;max-width:none}.pr{width:100%}.pr button{flex:1;padding:0 4px;font-size:17px}.wall{grid-template-columns:1fr 1fr;gap:18px 12px}.wall b{font-size:17px}.g{grid-template-columns:1fr 1fr}.g .w4{grid-column:span 2}.ca.yes{box-shadow:-16px 0 0 var(--fld),16px 0 0 var(--fld)}
+.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-top:1px solid var(--line)}.stack td{display:flow-root;border:0!important;padding:3px 0 3px 6.5em!important;text-align:left;white-space:normal}.stack td::before{content:attr(data-l);float:left;width:6em;margin-left:-6.5em;font:14px/1.7 "Noto Sans TC",sans-serif;color:var(--mut)}.stack td.r{font-size:15px}.stack td:empty{display:none}.stack td:first-child{padding-left:0!important}.stack td:first-child::before{content:none}}
+</style>
+<style id="gca-mobile">#gca-load{position:fixed;z-index:99999;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));margin:auto;max-width:460px;padding:12px 16px;border-radius:10px;background:#17191c;color:#fff;font:15px/1.6 system-ui,"Noto Sans TC",sans-serif;box-shadow:0 6px 24px #0005;text-align:center}#gca-load button{margin-left:12px;min-height:40px;padding:0 14px;border:0;border-radius:7px;background:#fff;color:#17191c;font:inherit;font-weight:700}@media print{#gca-load{display:none}}
+@media (max-width:820px),(pointer:coarse){
+button.lk,button.lnk,.seg>button,.tg>button,ul.pl button.b,.pick>button{min-height:44px!important}
+button.lk,button.lnk{min-width:40px!important}
+label.chk{min-height:44px!important}
+input[type=range]{min-height:44px!important;touch-action:pan-y}
+td>input[type=checkbox],li>input[type=checkbox],.rw>input[type=checkbox]{width:28px!important;height:28px!important;margin:7px!important;flex:none}
+details>summary{padding-block:10px!important}
+ul.src>li>a,ul.ck>li>a,.chk>a{display:inline-block!important;padding-block:10px!important}
+}</style>
+</head>
+<body>
+<header><div><h1>圖文系印刷故障診斷</h1><p>國立臺灣藝術大學 圖文傳播藝術學系</p></div><button id="undo" type="button" disabled>復原</button><nav id="tabs" role="tablist" aria-label="功能"></nav></header>
+<div id="bar"></div>
+<main id="app"></main>
+<footer><p>清潔滾筒、調整刮刀與印壓之前，請先停機並鎖定安全裝置。</p><p>資料存在這台電腦的瀏覽器裡，請用「存檔」留下備份。</p></footer>
+<dialog id="dlg"></dialog><p id="say" role="status"></p>
+<script type="application/octet-stream" id="glyphs"></script>
+<script src="../../lib/pdf-lib-45ad811f.js"></script>
+<script>{
+/* ===== 故障資料庫 =====
+   每個現象：# 代號 圖樣|名稱|英文|細分|描述|其他說法
+   補充：! 文字
+   每個原因：- 原因|怎麼確認|處置|出處|常見度1-3|難易1-3|判斷線索
+   線索：題號:答案 表示支持，題號!答案 表示不支持。出處代碼見 SRC。
+   原因與處置取自出處；常見度、難易與線索為本工具依出處敘述所做的排序假設。 */
+const SRC = {
+  WA: ['休士頓大學 Jerry Waite，Press Troubleshooting 講義', 'https://dot.egr.uh.edu/sites/dot/files/files/programs/digm/prssprob_0.pdf', '平版單張機'],
+  FL: ['Flint Group，UV Offset Troubleshooting Guide（2014）', 'https://www.flintgrp.com/media/rglpy4ee/uv_offsettsg_2014.pdf', '平版 UV 墨'],
+  SC: ['Sun Chemical，Sheetfed Inks Troubleshooting', 'https://inktsa.sunchemical.com/sheetfed-inks/tinting-toning-scumming/', '平版單張機'],
+  SE: ['Stora Enso，Heatset Troubleshooting Guide（2019）', 'https://info.storaenso.com/hubfs/Paper/Download%20Centre/Heatset_TroubleShootingGuide%20GB_2019%20(PDF%20X-4).pdf', '平版熱固輪轉'],
+  HB: ['Heidelberg India，Problem Cases in the Pressroom', 'https://www.slideshare.net/heidelbergindia/problem-cases-in-the-pressroom', '平版單張機'],
+  SA: ['Sappi，Sheetfed Ink Setoff 技術提示', 'https://cdn-s3.sappi.com/s3fs-public/sappietc/Sappi-Printer-Tech-Tips-Sheetfed-Ink-Setoff.pdf', '反印'],
+  SP: ['Sappi，Printing Technology Problems: Sheetfed Offset', 'https://www.slideshare.net/slideshow/printing-technology-problems-sheetfed-offset/13548650', '平版單張機'],
+  PI: ['PRINTING United Alliance，Gloss Ghosting 問答', 'https://www.printing.org/content/2018/03/28/i-have-a-heavy-coverage-job-that-i-think-might-be-a-candidate-for-gloss-ghosting-what', '光澤鬼影'],
+  HG: ['Heidelberg India，Avoid Ghosting', 'https://www.slideshare.net/slideshow/avoid-ghosting/44256517', '光澤鬼影'],
+  S1: ['搜狐，印刷重影的原因和解決辦法', 'https://www.sohu.com/a/354780372_759541', '平版重影'],
+  S2: ['搜狐，膠印版面起髒故障分析及解決辦法', 'https://www.sohu.com/a/344582980_759541', '平版起髒'],
+  SG: ['Sun Chemical，Gravure Troubleshooting', 'https://inktsa.sunchemical.com/gravure/hazing/', '凹版'],
+  RJ: ['Packaging Gravure Printing Trouble Shooting Guide', 'https://www.slideshare.net/ronakjoshi/trouble-shooting-guide-43731939', '凹版包裝'],
+  TK: ['TKM Group，Trouble Shooting in Gravure Print', 'https://www.tkmgroup.com/en/troubleshooting/hazing-gravure-print', '凹版與柔版刮刀'],
+  FT: ['FFTA，Flexographic Press Troubleshooting Guide', 'https://www.flexography.org/wp-content/uploads/2026/07/Flexo-Troubleshooting-Guide_26.pdf', '柔版'],
+  TE: ['tesa，Softprint Troubleshooting', 'https://www.tesa.com/en-ae/industry/markets/paper-print/tape-applications/plate-mounting-tapes-flexographic-printing/tesa-softprint-foam-tapes/tesa-softprint-troubleshooting', '柔版貼版'],
+  SW: ['Siegwerk，UV Label Troubleshooting Guide', 'https://siegwerk.com/en/services/consulting/uv-label-troubleshooting-guide.html', 'UV 標籤各版式'],
+  VC: ['Vandercook Press，Troubleshooting', 'https://vandercookpress.info/troubleshooting/', '活版滾筒機'],
+  LC: ['Letterpress Commons，Troubleshooting Platens', 'https://letterpresscommons.com/treadle-operated-motorized-platen-2/', '活版平壓機'],
+  AV: ['Avery Dennison，Silkscreen Troubleshooting Guide IB 8.34', 'https://reflectives.averydennison.com/content/dam/averydennison/reflective-responsive/documents/english/ib/general-converting/ib8.34-silkscreen-troubleshooting-guide.pdf', '網版製版與印刷'],
+  SF: ['Screen Printing Technical Foundation，Textile Printing Troubleshooting', 'https://static1.squarespace.com/static/53306342e4b083dcd0603c96/t/593acbfb37c5812e8272907d/1497025532137/SPTF+textile_printing_troubleshooting.pdf', '網版織物'],
+  SY: ['Systematic Automation，Troubleshooting Screen Printing', 'https://systauto.com/troubleshooting', '網版平面與立體'],
+  MR: ['M&R，Improving Color-to-Color Register on Press', 'https://www.mrprint.com/blog/829-improving-color-to-color-register-on-press', '網版套印'],
+  HL: ['HP Latex 使用手冊第 12 章，Print-quality troubleshooting', 'https://lkc.hp.com/storage/app/uploads/public/5b6/ad3/264/5b6ad32640c27591998006.pdf', '大圖噴墨'],
+  LJ: ['LexJet，Common Problems in Inkjet Printing', 'https://blog.lexjet.com/common-problems-in-inkjet-printing', '大圖噴墨'],
+  MT: ['MTuTech，Troubleshooting Banding Issues in UV Printing', 'https://www.mtutech.com/BlogforUVPrinter/Troubleshooting-Banding-Issues-in-UV-Printing-2098.html', 'UV 噴墨'],
+  RO: ['Roland DGA，How to Test UV Ink Adhesion', 'https://www.rolanddga.com/en/blog/how-to-test-uv-ink-adhesion', 'UV 噴墨附著'],
+  TR: ['TROY Group，Why UV Ink Adhesion Fails', 'https://www.troygroup.com/blog/why-uv-ink-adhesion-fails-on-difficult-substrates', 'UV 噴墨附著'],
+  HP: ['HP LaserJet M855，Repetitive Defect Spacing', 'https://www.hp.com/cpso-support-new/pq/M855/defectspacing.html', '碳粉機間距'],
+  LX: ['Lexmark X86x，Solving Print Quality Problems', 'https://publications.lexmark.com/publications/lexmark_hardware/X86x/UG/html/en/solving-print-quality-problems.html', '碳粉機'],
+  CN: ['Canon，Problems with Printing Results', 'https://oip.manual.canon/USRMA-8300-zz-CS-719-enUV/contents/devu-trb-prt_result.html', '碳粉機'],
+  XR: ['Xerox 8825，Print Quality Definitions', 'https://www.manualslib.com/manual/925162/Xerox-8825.html?page=52', '碳粉機'],
+};
+/* 判斷題：題目|怎麼看|答案代號=文字 */
+const QS = Object.fromEntries(`
+pos|連抽 5 張比對，每張都在同一個位置嗎？|把樣張疊齊後對光看，或逐張翻看|fix=同一個位置;move=位置會變;all=整面都有
+rep|沿走紙方向量，間距是否相等？|量 3 個以上的間距再比較|y=等距重複;n=沒有規律
+when|什麼時候開始出現？|翻看開機後留存的樣張|begin=一開機就有;grow=越印越嚴重;sudden=印到一半突然出現;stop=停機再開之後
+col|哪些色有這個現象？|用放大鏡看導表各色|one=只有一色;many=兩色以上
+dir|條痕是什麼方向？|樣張依走紙方向擺好再看|md=順著走紙方向;cd=與走紙方向垂直
+wat|把水量加大一格，變化如何？|只動水量，其他設定維持原樣|better=改善;worse=更嚴重;same=沒有差別
+dry|把水量減小一格，變化如何？|小幅減水，注意空白處是否開始沾墨|better=改善;same=沒有差別
+spo|用濕海綿擦印版空白處，擦得掉嗎？|停機並鎖定安全裝置後再擦|off=擦得掉，但會再出現;stay=擦不掉
+fnt|水斗與循環箱的潤版液是什麼狀況？|舀一杯對著白紙看|dirty=有顏色或混濁;clean=清澈
+ink|換一罐新墨後，變化如何？|洗淨墨路，用同色新墨試印|better=改善;same=沒有差別
+pap|換另一種承印材料試印，變化如何？|用手邊已知好印的材料試 50 張|better=改善;same=沒有差別
+wsh|洗過橡皮布或印版後呢？|洗淨後再印 200 張觀察|temp=當下改善，後來又出現;gone=完全消失;same=沒有差別
+prs|把印壓調輕一點，變化如何？|每次只調一小格|better=改善;worse=更淡或更破;same=沒有差別
+prp|把印壓加重一點，變化如何？|每次只調一小格|better=改善;worse=更嚴重;same=沒有差別
+spd|把速度放慢，變化如何？|降到平常的一半左右再看|better=改善;worse=更嚴重;same=沒有差別
+cov|滿版與大墨量的地方特別明顯嗎？|比較滿版與細網區|y=滿版最明顯;n=到處都一樣
+prt|多出來的墨點附近，中心是什麼樣子？|用放大鏡看|ring=中間有墨點，外圍一圈白;void=整塊沒有墨，露出纖維
+lay|淡影的形狀，像版面上其他圖案嗎？|沿走紙方向往前後找相同形狀|y=像，而且在同一欄;n=不像
+bak|對著背面看，淡影和背面圖案重疊嗎？|透光比對正反面|y=重疊;n=沒有關係
+hum|現場的相對濕度大約多少？|看溫濕度計，單位 % RH|low=低於 40;ok=40 到 60;high=高於 60
+tmp|紙張或材料進廠後有先回溫嗎？|冬天或冷氣倉庫取出時特別留意|cold=剛拿來就印;ok=已在現場放一天以上
+sde|只有單邊比較嚴重嗎？|比較操作側與傳動側|one=單邊;both=兩邊差不多
+end|是不是集中在拖梢？|比較咬口與拖梢|y=拖梢明顯;n=整張都有
+bld|刮刀左右擺動時，線的位置會跟著移動嗎？|連看數公尺印品|go=跟著左右移動;stay=固定在同一條
+vis|現在的油墨黏度與作業標準相比？|用黏度杯量秒數|hi=偏高;lo=偏低;ok=符合標準
+dra|印版附近有風嗎？|用細紙條測試風扇、門窗與烘箱漏風|y=有風;n=沒有風
+tap|做膠帶測試，墨是怎麼掉的？|切百格後貼膠帶，快速撕起|all=整片脫落，底材乾淨;part=墨層從中間斷開;ok=大致完整
+cur|用指甲或棉棒擦墨面，乾了嗎？|剛出機與放涼後各試一次|wet=還黏或會沾;hard=已經乾硬
+srf|滴一點水或測試筆在材料上，會縮成一顆顆嗎？|測試未印刷的同批材料|bead=會縮起來;flat=平均攤開
+ani|洗淨網紋輥後再印，變化如何？|用合適的網紋輥清潔劑，再看網穴|better=改善;same=沒有差別
+cel|用放大鏡看網紋輥或版滾筒的網穴，狀況如何？|用 100 倍左右的顯微鏡|plug=塞墨;worn=磨平或變淺;ok=完整清楚
+bck|對著光看網版，圖文以外有透光的小孔嗎？|在燈箱上檢查|y=有小孔;n=沒有
+off|印完後，網版是立刻彈離印件嗎？|從側面看刮膠後方|slow=黏著，慢慢才離開;ok=立刻彈離
+sqz|檢查刮膠刃口，狀況如何？|用指甲輕輕順過刃口，再對光看|nick=有缺口;dull=變圓鈍;ok=銳利平直
+thn|油墨有加稀釋劑嗎？|查看調墨紀錄|much=加得比平常多;none=沒加或很少;ok=照標準
+noz|列印噴嘴檢查圖，線條完整嗎？|先印噴嘴檢查圖再做其他調整|miss=有斷線;ok=全部完整
+pas|改用較多 pass 的模式，變化如何？|用同一段圖面比較|better=改善;same=沒有差別
+bdc|橫條是白的還是深的？|用放大鏡看條痕處墨點|white=白線;dark=深線;mix=寬寬的深淺相間
+new|最近換過材料、版或耗材嗎？|對照工單與領料紀錄|y=剛換過;n=沒有換
+ten|量一下網版張力，結果如何？|用張力計量中央與四角|lo=偏低或不平均;ok=足夠而且平均
+`.trim().split('\n').map(l => { const [id, q, how, a] = l.split('|'); return [id, { q, how, a: a.split(';').map(x => x.split('=')) }]; }));
+const PR = [['o', '平版'], ['g', '凹版'], ['r', '凸版'], ['s', '網版'], ['d', '數位']];
+const RAW = { o: `
+# scum scum|底污|Scumming||空白處沾墨，用濕海綿也擦不掉|起髒 髒版 上髒 糊
+- 水量不足|把水量加大一格，看空白處是否變乾淨|提高水斗輥速度或水量，回到水墨平衡|WA|3|1|wat:better when:sudden
+- 潤版液酸鹼值或導電度偏離|量 pH 與導電度，對照供應商建議值|排空水箱，用新鮮潤版液依建議比例重配|FL SC WA|3|1|wat:same fnt:dirty when:grow
+- 水輥髒污或壓力不當|檢查水輥表面，並做水輥壓痕|清洗水輥，重新調整水輥對印版的壓力|WA FL|2|2|sde:one when:begin
+- 印版曝光、顯影或上膠不良|換一塊新版試印，看髒污是否消失|重新出版，檢查顯影液與上膠|FL|2|2|when:begin spo:stay pos:fix
+- 停機時印版氧化|回想停機時是否有上膠保護|清潔印版並重新上膠|WA FL|2|1|when:stop pos:fix
+- 版與橡皮布壓力過大|量包襯厚度，核對機台規格|依機台規格重新包襯，並調整壓力|FL SC|2|2|prs:better when:begin
+- 墨輥溫度過高|量著墨輥表面溫度|控制在 22 到 26°C，潤版液槽約 18°C|SC FL|2|1|when:grow spd:better
+- 橡皮布或墨輥硬化發亮|看表面是否光滑反光，量硬度|去除硬化層，或更換橡皮布與墨輥|FL SC|1|3|when:grow wsh:same
+# tint tint|水墨乳化底色|Tinting||空白處整面淡淡一層底色，擦掉後又出現|浮髒 浮污 油水不平衡
+- 潤版液髒污或染色|舀一杯潤版液對著白紙看|排空並清洗水箱，換新的潤版液|SE SC WA|3|1|fnt:dirty when:grow
+- 潤版液酸鹼值或導電度偏離|量 pH 與導電度，對照供應商建議值|依供應商比例重配|FL WA|3|1|fnt:clean ink:same
+- 油墨抗水性不足而乳化|換一罐新墨試印|更換油墨，並請油墨廠確認配方|WA FL|2|2|ink:better col:one
+- 水量過大，墨中吃水過多|減水一格觀察|降低水量，回到水墨平衡|FL HB S2|2|1|dry:better
+- 清洗劑殘留在墨路|回想最近是否剛洗車或換過洗車水|停用含清潔劑的洗車水，重新清洗墨路|FL SC|1|2|when:begin new:y
+- 紙張塗料混入墨路|看橡皮布上是否有白色粉狀堆積|洗橡皮布與墨路，換另一批紙試印|FL|1|2|pap:better wsh:temp
+- 版與橡皮布壓力過大|量包襯厚度|依機台規格重新包襯|FL SC|1|2|prs:better
+# hick hickey|墨皮與髒點|Hickeys||滿版上出現小白圈，中間常有一個墨點|魚眼 白點 雪花 圓圈
+- 油墨結皮混進墨路|檢查墨斗表面是否有乾皮|小心挑除墨皮，必要時清洗墨斗後換墨|WA FL|3|1|prt:ring pos:move col:one
+- 紙粉或紙毛掉落|看斑點內是否有纖維，換一批紙試印|裝紙前抖鬆紙張，改用較不掉粉的紙|WA SE|3|1|prt:void pap:better
+- 墨輥或橡皮布剝落碎屑|檢查墨輥與橡皮布表面是否龜裂|更換老化的墨輥或橡皮布|WA FL|2|3|prt:ring col:one when:grow
+- 噴粉過量，粉粒回到墨裡|看收紙部與墨輥是否積粉|噴粉降到剛好防反印的量，並清潔積粉|WA|2|1|when:grow col:many
+- 現場灰塵|檢查空調出風口與機台上方|清潔機台與濾網，改善現場落塵|WA SE|1|2|pos:move col:many
+- 油墨黏性過高|與同色較軟的墨比較|加入撤黏劑或換墨|WA|1|2|cov:y prt:void
+# mgho ghost|機械鬼影|Mechanical ghosting||滿版裡浮出版面其他圖案的淡影|鬼影 殘影 供墨不足
+- 版面配置造成局部搶墨|沿走紙方向找相同形狀的圖案|重新落版，或加補墨條平衡墨量|FL SC|3|2|lay:y pos:fix
+- 墨膜過薄或墨太濃|量滿版濃度，並比較墨膜厚度|加沖淡劑，讓墨量加大、墨膜變厚|FL SC|2|1|cov:y lay:y
+- 水量過大|減水一格觀察|降低水量|FL HB|2|1|dry:better
+- 著墨輥設定不當或直徑磨耗|做墨輥壓痕，量直徑|重新調整，或更換磨耗的墨輥|SC HB|2|2|sde:one
+- 串墨行程不足|檢查串墨輥的左右行程|把串墨行程調到最大|HB|1|1|lay:y
+- 橡皮布留有前一件的壓痕|洗淨後看橡皮布是否有凹凸|去除硬化層，或更換橡皮布|SC|1|2|lay:n pos:fix when:begin
+- 油墨太透明|改用遮蓋力高的油墨試印|換用較不透明的油墨|FL SC|1|2|ink:better
+# ggho gghost|光澤鬼影|Gas / gloss ghosting||乾燥後出現有光澤差異的影子，形狀和背面圖案一樣|化學鬼影 氣體鬼影
+- 背面油墨乾燥時釋出氣體|透光比對，影子是否和背面圖案重疊|大墨量面先印，墨膜盡量薄，改用高固含、低揮發的油墨|PI SP|3|2|bak:y
+- 紙堆過高、通風不足|回想印完後的堆高與放置時間|分成小堆，能搬動時就先翻堆透氣|PI SP|3|1|bak:y cov:y
+- 兩面印刷的間隔不合適|對照兩面的印刷時間|各來源說法不同：美國印刷協會建議至少隔 24 小時，海德堡建議縮短間隔。請用同一批紙墨打樣決定|PI HG|2|2|bak:y
+- 紙與墨的組合敏感|換一種紙或墨打樣比較|正式印前先做紙墨組合測試|HG|2|3|pap:better
+- 催乾劑或紅外線加熱過度|查看乾燥設定|降低紅外線溫度，減少催乾劑|PI|1|1|new:y
+! 已經印完時，可先試印上光油或水性上光，讓光澤一致，影子會較不明顯（PRINTING United Alliance、海德堡）。
+# seto setoff|反印|Set-off||油墨沾到上一張紙的背面|背印 沾背 過底 粘髒
+- 墨膜過厚|量濃度，與標準比較|減墨；需要更濃時改用高濃度油墨|WA SA|3|1|cov:y
+- 噴粉不足或粉粒太細|看收紙部噴粉是否均勻|加大噴粉，厚紙改用較粗的粉|SA WA|3|1|pos:move
+- 紙堆太高太重|量收紙堆高度|分成小堆存放|SA SC|2|1|cov:y
+- 潤版液過酸或乳化，乾燥變慢|量 pH，減水觀察|pH 維持在 4.0 以上（歐系機台 4.8 以上），並減水|SA HB|2|1|dry:better cur:wet
+- 濕度過高或紙太冷|看溫濕度計，量紙溫|濕度 45 到 55%，紙張先在現場放 24 到 48 小時|SA|2|2|hum:high tmp:cold
+- 靜電讓紙張吸在一起|濕度是否低於 35%|加裝靜電消除器，並提高濕度|SA WA|1|2|hum:low
+- 紙堆溫度過高|量紙堆內部溫度|降低紅外線，紙堆維持 35°C 以下|SA|1|1|cur:wet new:n
+- 齊紙板太緊或搬動太粗魯|看反印是否集中在紙邊|放鬆齊紙板，輕放紙堆|SA|1|1|sde:one
+# slur slur|滑移與雙影|Slur / Doubling||網點拖長，或旁邊多一個淡影|重影 拖影 糊點
+- 橡皮布鬆弛|用扭力扳手檢查鎖緊程度|依規格扭力重新鎖緊，新布印完第一件後再鎖一次|FL SC SE S1|3|1|when:grow end:y col:one
+- 版與橡皮布壓力過大或包襯不當|量包襯厚度|依機台規格重新包襯，減輕印壓|FL SC HB|3|2|prs:better cov:y
+- 咬牙鬆動或磨損|看重影是否隨張數左右變動|清潔並校正咬牙，更換磨損的牙墊|SC HB S1|2|3|pos:move col:many
+- 印版沒有鎖緊或已開裂|檢查版夾與版尾摺邊|重新鎖版，裂開時換版|S1 SE|2|1|col:one when:sudden
+- 紙張波浪或荷葉邊|攤平紙張看紙邊|先晾紙，或換平整的紙|SC S1|2|1|pap:better end:y
+- 滾筒齒輪或軸承間隙過大|各色都檢查，並聽運轉聲音|請原廠檢修軸承與齒輪|FL S1|1|3|pos:move prs:same
+# gain gain|網點擴大與糊版|Dot gain / Filling-in||暗部網點併在一起，小反白字糊掉|糊版 點大 暗部死黑
+- 墨量過大|量滿版濃度|減墨，或改用高濃度油墨薄印|FL WA|3|1|cov:y
+- 版與橡皮布壓力過大|量包襯厚度|依規格重新包襯，並減輕印壓|FL HB|3|2|prs:better
+- 油墨過軟或溫度過高|量墨輥溫度|墨輥約 27 到 30°C，換用較硬的墨|HB FL|2|1|when:grow ink:better
+- 水墨不平衡，墨中吃水|微調水量觀察|先找到底污臨界點，再加兩格水|SE FL|2|1|dry:better
+- 出版補償曲線不對|量印版控制條的網點|重做印版補償曲線後重新出版|SE|2|2|when:begin pos:all prs:same
+- 紙張與描述檔不符|核對紙張與 ICC 描述檔|改用對應的描述檔|SE|1|2|pap:better
+# pick pick|剝紙|Picking||紙面被拉破，滿版露出白色纖維|拔毛 掉粉 剝毛 起毛
+- 油墨黏性過高|與較軟的墨比較|加撤黏劑，或換低黏性油墨|WA HB SE|3|1|cov:y ink:better
+- 紙面強度不足|換一種紙試印|換表面強度較好的紙|WA FL HB|3|2|pap:better
+- 車速過快|降速觀察|降低車速|HB|2|1|spd:better
+- 溫度過低|量墨輥溫度與紙溫|提高墨路溫度 2 到 3°C，紙張先回溫|SE HB|2|1|tmp:cold when:begin
+- 橡皮布太黏|洗淨後再試，並比較不同橡皮布|換用快速剝離型橡皮布|FL HB|1|2|wsh:temp
+- 印壓過大|減壓觀察|重新設定壓力|FL|1|2|prs:better
+# pile pile|堆墨|Piling||橡皮布上積墨或積粉，網點變粗變髒|堆版 堆橡皮 積粉
+- 油墨黏性過高或轉移不良|看堆積物是墨還是紙粉|加撤黏劑，或換墨|WA FL SE|3|1|ink:better col:one
+- 潤版液酸鹼值或水質不穩|每天量 pH、導電度|依建議比例重配，必要時改用逆滲透水|SE WA|2|2|fnt:dirty when:grow
+- 紙粉、塗料脫落|堆積物是白色粉狀|勤洗橡皮布，換紙|SE FL|2|1|pap:better wsh:temp
+- 墨輥設定不當|堆積只在局部時最可疑|重新調整墨輥壓力|FL SE|2|2|sde:one
+- 滾筒包襯不當|量包襯厚度|依規格重新包襯|FL|1|2|prs:better
+- 前面色組的水墨帶到後面|看是否後面色組才嚴重|調整前面色組的水量與黏性|SE|1|2|col:one ink:same
+# mott mottle|斑駁|Mottling||滿版或平網深淺不均，像雲一樣|墨色不勻 花斑
+- 紙張吸墨不均|背光看紙張勻度，換紙比較|換紙|SC HB SE|3|2|pap:better
+- 水量過大|減水觀察|減少水量，連同前一色組一起檢查|SC SE FL|3|1|dry:better
+- 後面色組回沾造成|只在多色疊印處出現|更換色序，或調整各色黏性|SP|2|2|col:many cov:y
+- 橡皮布硬化|看表面是否發亮|換較軟的橡皮布，或去除硬化層|SC SE|2|2|wsh:same when:grow
+- 紙太冷|量紙溫|紙溫至少 15°C 再上機|SE|1|1|tmp:cold
+- 墨太濃，墨膜太薄|量濃度與墨膜|加透明白，讓墨膜增厚|SC|1|1|cov:y col:one
+- 壓力過大|量包襯厚度|依規格重設|SC|1|2|prs:better
+# strk bandcd|墨槓與水槓|Roller streaks||與走紙方向垂直的橫條|條痕 杠子 橫槓 齒輪槓
+- 著墨輥壓太重或太硬|條痕到版頭的距離等於著墨輥一圈|量硬度，依規格調整著墨輥壓力|SC HB|3|2|rep:y col:one
+- 橡皮布包襯過厚，通過缺口時彈跳|量包襯，看橫條是否固定位置|依規格包襯並鎖緊橡皮布|SC|3|2|pos:fix rep:n prs:better
+- 滾枕或軸承髒污、缺油|擦拭滾枕，檢查潤滑|清潔滾枕並潤滑軸承|HB|2|2|rep:y col:many
+- 水輥或串水輥不順|加減水量看條痕是否變化|清潔並調整水輥|HB|2|2|wat:worse dry:better
+- 橡皮布或印版受損|停機檢查同一位置|更換橡皮布或印版|HB|1|2|pos:fix col:one
+# dryo wet|乾燥不良|Slow drying||墨面長時間不乾，一摸就沾|不乾 慢乾
+- 水量過大，油墨乳化|減水觀察|把水量降到最低可用量|SC HB|3|1|dry:better
+- 潤版液過酸|量 pH|pH 維持 4.7 以上|HB SC|3|1|fnt:clean dry:same
+- 墨膜過厚|量濃度|減墨，或換高濃度墨|HB|2|1|cov:y
+- 紙張過酸或吸收性低|量紙面 pH，換紙比較|使用 pH 6.0 到 8.0 的紙|SC SP|2|2|pap:better
+- 紙堆過高|看堆高|分小堆，並確認噴粉正常|SC|1|1|cov:y
+- UV 燈老化或反射罩髒（UV 墨）|記錄燈管時數，看反射罩|清潔反射罩，更換燈管，或降低車速|FL|2|2|spd:better cur:wet
+- 催乾劑比例不當|查看調墨紀錄|請油墨廠確認添加量|WA HB|1|1|ink:better
+# stri strip|墨輥脫墨|Roller stripping||墨輥局部不吃墨，滿版一塊塊變淡|脫墨 拒墨 墨輥不上墨
+- 潤版液過酸或濃度過高|量 pH|依建議比例重配|WA FL SE|3|1|when:grow fnt:clean
+- 墨輥鈣化或膠質堆積|看墨輥表面是否有白色霧膜|用除鈣劑，或熱水與白醋 2 比 1 清洗|SC|3|1|wsh:temp when:grow
+- 墨輥硬化發亮|量硬度|去除硬化層，或更換墨輥|WA FL SC|2|3|sde:one wsh:same
+- 水量過大|減水觀察|降低水量|FL SE|2|1|dry:better
+- 墨路太冷|量墨輥溫度|墨輥 22 到 26°C，水槽 18°C|SC|1|1|when:begin tmp:cold
+# blin blind|掉版|Plate blinding||圖文越印越淡，細網點先消失|花版 印版磨損 失墨
+- 印壓或輥壓過大磨損印版|看磨損是否集中在咬口或單側|重設版壓、墨輥與水輥壓力|FL S2|3|2|sde:one prs:better when:grow
+- 潤版液過酸或膠量過多|量 pH|重配潤版液|FL S2|3|1|when:grow fnt:clean
+- 清潔劑或去刮痕劑殘留|回想是否剛清過印版|清潔後立刻沖水，嚴重時重新出版|FL SE|2|1|when:sudden new:y
+- 上膠殘留在圖文上|用清潔劑擦拭後是否恢復|洗去膠層，不行就重新出版|FL|2|1|when:stop
+- 紙粉磨損印版|看印版與橡皮布積粉|勤洗，並換紙|FL|1|2|pap:better
+- 印量超過印版耐印力|對照印版規格|中途換版，或改用耐印力高的印版|FL HB|1|1|when:grow pos:all
+# trap trap|疊印不良|Poor trapping||後一色印不上前一色，二次色偏色|吃墨不良 疊色不勻
+- 各色油墨黏性順序不對|量測或查詢各色黏性|前面的色用較黏的墨，後面的色逐漸降低|FL SE|3|2|col:many ink:better
+- 前一色墨膜太厚|量各色濃度|降低前面色的濃度，或調整色序|SC|2|1|cov:y
+- 水量過大|減水觀察|前面色組先把水量降到最低|SE FL|2|1|dry:better
+- 橡皮布脫墨不良|換橡皮布比較|更換橡皮布|SC FL|1|2|wsh:temp
+- 紙張不吸墨|換紙比較|改用吸收性合適的紙墨組合|SC|1|2|pap:better
+# misr misreg|套印不準|Misregister||各色對不齊，露白邊或出現彩色邊|套不準 規線不準
+- 紙張含水率變化而伸縮|看是否拖梢兩角誤差較大|紙張先平衡溫濕度，並減少水量|SP HB|3|2|end:y pap:better
+- 紙張不平|攤平檢查波浪與緊邊|晾紙或換紙|HB SP|2|1|pap:better pos:move
+- 前規、側規或輸紙設定不當|連抽多張量十字線變動量|重新調整前規、側規與輸紙|HB SP|3|1|pos:move
+- 咬牙髒污或磨損|檢查牙墊|清潔咬牙，更換牙墊|HB S1|2|2|pos:move end:n
+- 印版或橡皮布安裝不正|看誤差是否每張一樣|重新裝版並鎖緊|SE S1|2|1|pos:fix col:one
+# crea crease|皺摺|Creasing||紙張印出斜向或直向的死摺|起皺 打皺 皺紙
+- 紙張波浪或含水不均|攤開整疊紙看平整度|改用平整的紙，並控制溫濕度|HB|3|1|pap:better
+- 風量或壓紙設定不當|看紙張進入壓印前是否鼓起|減小風量，放鬆壓紙輪|HB|2|1|spd:better
+- 咬牙髒污或前規、側規不正|檢查咬牙與規矩|清潔咬牙，重調規矩|HB|2|2|sde:one
+- 印壓過大|減壓觀察|重設印壓|HB|1|1|prs:better
+- 輪轉機張力不足|皺摺在印刷單元前就出現|張力提高 10 到 20%，並檢查導輥|SE|2|2|rep:n sde:one
+`, g: `
+# haze haze|霧版|Hazing||空白處有一層淡淡的霧狀墨|浮污 版霧 刮不乾淨
+- 油墨黏度過高|用黏度杯量秒數|加溶劑回到標準黏度|TK|3|1|vis:hi
+- 刮刀設定不當|檢查刀片角度、壓力與左右平行|重裝刮刀，壓力盡量輕，單側起霧時先校正平行|SG TK|3|1|sde:one spd:better
+- 版滾筒表面粗糙|放大看鍍鉻面|拋光滾筒|SG RJ|2|3|pos:fix vis:ok
+- 刀架或襯刀髒污變形|拆下刀片檢查|清潔刀架，更換襯刀|TK|2|2|when:grow sde:one
+- 顏料比例過高|換新墨或加沖淡劑比較|加入透明沖淡劑|SG RJ|2|1|ink:better
+- 溶劑搭配不良或濕度過高|看溫濕度計與溶劑紀錄|加慢乾溶劑，或調整溶劑比例|SG RJ|2|1|hum:high
+- 料帶張力不當|看張力表|重新調整張力|SG|1|1|spd:same
+# line linemd|刀線|Railroads / Doctor blade lines||順著走紙方向的細長線|刀絲 線條 刮刀線
+- 刮刀缺口|讓刮刀擺動，看線是否跟著移動|更換刮刀|SG TK RJ|3|1|bld:go when:sudden
+- 刀下卡住雜質|擦淨刀口後看線是否消失|清潔刀口，過濾油墨|SG TK RJ|3|1|bld:go when:grow
+- 版滾筒刮傷|停機檢查同一位置|輕拋滾筒，嚴重時重新鍍鉻或重製|SG RJ|2|3|bld:stay pos:fix
+- 鍍鉻毛邊或凸點|用指尖或放大鏡檢查|輕拋去除毛邊|SG|1|2|bld:stay when:begin
+- 墨槽或濾網髒污|查看濾網與墨盤|換濾網，使用乾淨墨盤，必要時換墨|TK|2|1|ink:better col:one
+# miss missing|漏點|Missing dots / Snowflaking||淡網區隨機缺點，像撒了雪花|雪花點 網點缺失 跳點
+- 材料表面粗糙，網穴接觸不到|換光滑材料比較|開啟靜電吸墨裝置，或換較平滑的材料|SG TK RJ|3|2|pap:better
+- 壓印滾筒壓力或硬度不合|加壓觀察，量硬度|提高壓力，換合適硬度的壓印膠輥|SG TK|3|1|prp:better sde:one
+- 油墨黏度過高|量黏度|加溶劑降低黏度|SG RJ|2|1|vis:hi
+- 墨乾太快|看停機後是否更嚴重|加慢乾溶劑，或配合乾燥速度調整車速|SG RJ|2|1|when:stop spd:worse
+- 網穴塞墨|放大看網穴|清洗版滾筒|TK|2|2|cel:plug when:grow
+- 淡網處刮墨過度|改變刮刀角度比較|減小刮刀角度，或改用較薄襯刀|TK|1|1|pap:same
+# drag drag|拖墨|Drag-out / Slur||圖文後緣拖出一條墨尾|拖尾 拖影
+- 油墨太稀|量黏度|加原墨提高黏度|SG RJ|3|1|vis:lo
+- 刮刀不平或角度太平|檢查刀片是否波浪|重裝刀片，把角度調陡|SG RJ|3|1|sde:one vis:ok
+- 墨中有雜質|過濾後再試|過濾或換墨，找出來源|SG|2|1|ink:better pos:move
+- 張力控制不良|看張力是否跳動|重新調整張力|SG RJ|2|1|pos:move spd:better
+- 墨乾太慢|用快乾溶劑試印|加快乾溶劑；水性墨先量 pH|SG RJ|2|1|cur:wet
+- 版滾筒磨損|放大看網牆與鍍鉻|重新鍍鉻或重製|SG|1|3|cel:worn
+# dryi dryin|乾版|Drying-in||墨乾在網穴裡，淡網逐漸變淡消失|塞版 堵版 網穴乾墨
+- 墨乾太快|停機再開時是否更嚴重|加慢乾溶劑|SG RJ|3|1|when:stop spd:worse
+- 油墨黏度過高|量黏度|加溶劑降低黏度|SG RJ|3|1|vis:hi
+- 風吹到版滾筒|用細紙條測風|擋住風源與烘箱漏風|SG RJ|2|1|dra:y
+- 墨再溶性不足|換新墨比較|改用真溶劑，或請油墨廠調整配方|SG|1|2|ink:better
+- 刮刀到壓印點的條件不當|檢查刀片設定|重設刮刀|SG|1|1|sde:one
+- 供墨不足或車速過快|看墨盤液面|加大供墨或降低車速|SG|1|1|spd:better
+# scre cells|網穴紋|Screening||滿版看得到網格，墨沒有流平|網紋 流平不良
+- 油墨黏度過高|量黏度|加溶劑降低黏度|SG RJ|3|1|vis:hi
+- 墨乾太快|改用慢乾溶劑試印|加少量慢乾溶劑，或提高車速|SG RJ|3|1|spd:worse
+- 刮刀角度太陡|比較不同角度|把刮刀角度調平|SG RJ|2|1|vis:ok
+- 印壓不足|加壓觀察|檢查壓力與壓印膠輥硬度|SG|2|1|prp:better
+- 供墨不足|看墨盤液面|維持足夠墨位|SG|1|1|when:grow
+- 墨溫過高|量墨溫|冷卻油墨，或換慢乾溶劑|SG|1|2|when:grow vis:hi
+# gmot mottle|斑駁|Mottling||滿版墨色一塊深一塊淺|花斑 水紋
+- 油墨黏度過低|量黏度|加原墨提高黏度|SG RJ|3|1|vis:lo
+- 墨不潤濕材料|滴墨看是否縮起|更換溶劑，調整刮刀角度|SG RJ|2|2|srf:bead pap:better
+- 印壓過大|減壓觀察|減輕壓印|SG RJ|2|1|prs:better
+- 車速過慢|提高車速比較|提高車速|SG RJ|2|1|spd:worse
+- 油墨或材料太冷|量墨溫與材料溫度|先回到室溫|SG|1|1|tmp:cold
+- 網穴太深|量網穴深度|重製滾筒|SG|1|3|when:begin vis:ok
+- 回收墨比例過高|換新墨比較|補新墨與樹脂|SG|1|1|ink:better
+# gble bleed|咬色與滲色|Ink bleeding||兩色交界互相滲開|滲色 溶色 反黏
+- 前一色沒有乾透|在色間試擦前一色|提高色間溫度與風量|SG RJ|3|1|cur:wet spd:better
+- 前一色墨乾太慢|量黏度，檢查溶劑|前一色降低黏度並加快乾溶劑|SG RJ|2|1|vis:hi
+- 後一色溶劑攻擊前一色|換溶劑比例比較|後一色提高黏度，改用較溫和的溶劑|SG|2|2|cur:hard
+- 油墨類型不對|核對油墨與材料|換用正確油墨|SG RJ|1|2|ink:better new:y
+# whis whisker|靜電鬚|Static whiskers||圖文邊緣長出像毛髮的細絲|靜電絲 毛邊
+- 材料容易帶靜電|用靜電計量，換材料比較|加裝靜電刷或消除棒，並確實接地|SG RJ|3|2|pap:better
+- 環境或材料太乾|看溫濕度計|提高濕度，必要時加蒸氣|SG RJ|3|1|hum:low
+- 油墨黏度過低|量黏度|加新墨提高黏度|SG RJ|2|1|vis:lo
+- 溶劑導電性低|詢問油墨廠|改用極性溶劑|RJ|1|2|ink:better
+# bloc block|黏連|Blocking||收捲後層與層黏住，撕開時墨被帶走|反黏 粘捲 粘連
+- 墨沒乾透或溶劑殘留|出機後立即試擦|用快乾溶劑，加大風量|SG RJ FT|3|1|cur:wet spd:better
+- 收捲張力過大|看捲心是否比外圈嚴重|降低收捲張力|SG RJ FT|3|1|cur:hard
+- 收捲溫度過高|量收捲處料溫|加強冷卻輥，收捲溫度接近室溫|FT RJ|2|1|when:grow
+- 冷卻輥結露|看冷卻輥表面是否有水氣|冷卻輥溫度調到露點以上|SG|1|1|hum:high
+- 薄膜兩面都處理過|核對材料規格|改用單面處理的薄膜|SG FT|1|2|pap:better
+- 塑化劑過多或樹脂太軟|換墨比較|重新調整配方，加抗黏劑|SG RJ|1|3|ink:better
+# gadh flake|附著不良|Poor adhesion||膠帶一撕或揉一揉，墨就掉|掉墨 脫墨
+- 材料表面未處理或處理衰退|用測試筆量表面張力|重新處理表面，或先塗底劑|SG RJ|3|2|srf:bead tap:all
+- 油墨與材料不合|核對油墨適用材料|換用對應的油墨|SG RJ|3|2|tap:all new:y srf:flat
+- 乾燥不足|出機後立即試擦|用快乾溶劑，加大風量與溫度|SG RJ|2|1|cur:wet
+- 油墨稀釋過度|量黏度|加原墨恢復黏度|RJ|2|1|vis:lo tap:part
+- 材料表面污染|擦拭後比較|先做清潔塗佈，或換材料|RJ|1|2|pap:better
+- 墨膜太脆|彎折後看裂痕|加少量塑化劑|SG|1|2|tap:part cur:hard
+`, r: `
+# halo halo|暈圈|Halo|柔版|圖文外圍多一圈深色線，中間隔著淡色|擠墨邊 雙邊 白邊
+- 印壓過大|減壓到剛好印出|印版與網紋輥都用最小壓力|FT|3|1|prs:better
+- 貼版膠帶太薄或太硬|核對膠帶規格|改用可壓縮的泡棉膠帶|FT|2|2|prs:same when:begin
+- 印版太硬或邊緣翹曲|量版材硬度與厚度|用建議硬度重新製版|FT|2|3|pos:fix when:begin
+- 版滾筒偏擺|用千分錶量偏擺量|校正或更換滾筒|FT|1|3|rep:y
+# feat feather|毛邊|Feathering / Dirty print|柔版|圖文後緣長出絲狀毛邊|髒版 拖絲
+- 版上乾墨堆積|停機看印版邊緣|確認顏色後洗版，結束也要洗|FT|3|1|when:grow wsh:temp
+- 印壓過大|減壓觀察|印版與網紋輥都用最小壓力|FT|3|1|prs:better
+- 黏度或 pH 失控|量黏度與 pH|定時量測，墨槽加蓋|FT|2|1|vis:hi vis:lo
+- 溶劑搭配不當，乾太快|改用慢乾溶劑比較|調整溶劑比例|FT|2|1|dra:y
+- 靜電|看溫濕度計|加裝靜電消除棒|FT|1|2|hum:low
+- 材料粉塵|擦拭材料表面看是否有粉|加裝料帶清潔器|FT|1|2|pap:better
+- 刮刀或墨斗輥設定不當|檢查供墨量|重設刮刀或墨斗輥壓力|FT|1|1|cel:ok sde:one
+# fill gain|糊版|Fill-in / Dot gain|柔版|小字與細網被墨填滿|糊字 點大 堵版
+- 印壓過大|減壓觀察|用最小壓力|FT|3|1|prs:better
+- 網紋輥墨量過大|核對網穴容積|換用容積較小的網紋輥|FT|3|2|when:begin cov:y
+- 網紋輥線數不夠細|比較印版線數與網紋輥線數|網紋輥線數取印版線數的 3 到 4 倍|FT|2|2|when:begin prs:same
+- 黏度或 pH 失控|量黏度與 pH|維持在標準範圍，墨槽加蓋|FT|2|1|when:grow vis:hi
+- 印版浮雕太淺|量浮雕深度|加深浮雕，重新製版|FT|1|3|pos:fix prs:same
+- 膠帶太硬|核對膠帶規格|改用有緩衝的膠帶|FT|1|2|when:begin
+- 滾筒、齒輪或軸承磨損|量偏擺量|更換磨損零件|FT|1|3|rep:y
+# gear bandcd|齒輪痕與跳槓|Gear marks / Banding|柔版|與走紙方向垂直的等距橫條|齒輪槓 橫紋 震紋
+- 印版總厚度偏離節圓|橫條間距是否等於齒輪一齒|調整膠帶與版材總厚度，回到節圓|FT|3|2|rep:y
+- 齒輪或軸承磨損|檢查傳動側齒輪與軸承|更換磨損零件|TK TE|2|3|rep:y sde:one
+- 網紋輥與印版壓力不當|減壓觀察|重新調整接觸壓力|TK|2|1|prs:better
+- 車速造成共振|改變車速，看條痕是否變化|避開共振車速，改用不同硬度的泡棉膠帶|TK TE|2|1|spd:better
+- 版面空檔造成跳動|看條痕是否固定在空檔之後|版面錯開排列，或加承壓條|TK FT|2|2|pos:fix rep:n
+# rgho ghost|鬼影|Ghosting|柔版|滿版裡出現前面圖案的淡影|殘影
+- 網穴來不及補墨|淡影到圖案的距離是否等於網紋輥一圈|加大供墨，或換容積較大的網紋輥|FT TE|3|2|lay:y cov:y
+- 網紋輥沒洗乾淨|洗後比較|徹底清洗網紋輥|FT|3|1|ani:better cel:plug
+- 滾筒周長與網紋輥配合不佳|比較不同周長|更換版滾筒周長，或調整速差|FT|1|3|lay:y ani:same
+# pinh pinhole|針孔|Pinholing|柔版|滿版布滿細小白孔|白點 漏白
+- 墨乾太快，來不及流平|改用慢乾溶劑比較|換慢乾溶劑，或提高車速|FT|3|1|spd:worse dra:y
+- 墨膜不連續|加壓或加墨比較|增加墨膜，稍加版壓，加入 2 到 3% 防針孔劑|FT TE|3|1|prp:better
+- 材料凹凸、污染或處理不足|換材料，並測表面張力|請材料商確認|FT|2|2|pap:better srf:bead
+- 網紋輥磨損|放大看網牆|更換網紋輥，並指定 60 度網角|FT|1|3|cel:worn
+- 壓印滾筒髒污|停機檢查|清潔壓印滾筒|FT|1|1|pos:fix rep:y
+# rmot mottle|斑駁|Mottling|柔版|滿版墨色不均|花斑 不勻
+- 黏度或 pH 降得太低|量黏度與 pH|加新墨，回到標準範圍|FT|3|1|vis:lo
+- 網紋輥網牆磨損|放大檢查|更換網紋輥|FT|2|3|cel:worn
+- 印版表面不勻或有異物|洗版後比較|洗版，仍未改善就重新製版|FT|2|1|pos:fix wsh:gone
+- 油墨受污染|換新墨比較|更換油墨|FT|1|1|ink:better
+- 材料不平|換材料比較|提高油墨遮蓋力，用較軟的版材|FT|1|2|pap:better
+# skip skip|漏印|Skipping|柔版|部分圖文印不出來或特別淡|缺印 印不實
+- 印壓太輕|稍加版壓與網紋輥壓力|逐步加壓到印實|FT|3|1|prp:better
+- 印版厚度不均|量版厚，誤差是否超過 0.025 mm|換版或墊版|FT|2|2|pos:fix prp:same
+- 印刷單元沒有平行或沒有鎖緊|比較操作側與傳動側|重新校正平行並鎖緊|FT|2|2|sde:one
+- 版滾筒跳動|用千分錶量偏擺|檢查軸承與齒輪|FT|1|3|rep:y
+- 網紋輥塞墨|洗後比較|徹底清洗網紋輥|FT|2|1|ani:better cel:plug
+# rmoi moire|錯網|Moiré|柔版|網點區出現規則的紋路|撞網 水波紋 龜紋
+- 網紋輥線數太接近印版線數|比較兩者線數|網紋輥線數取印版線數的 3 到 4 倍|FT|3|2|col:one when:begin
+- 印版網角與網紋輥太接近|核對兩者角度|與網紋輥至少差 7.5 度|FT|2|2|col:one
+- 各色網角安排不當|單看各色沒有，疊印才出現|主要色相差 30 度，黃版與鄰色差 15 度|FT|3|2|col:many
+# radh flake|附著不良|Poor adhesion|柔版|膠帶測試或揉搓後掉墨|掉墨 脫墨
+- 材料處理不足|用測試筆量表面張力|重新電暈處理，聚乙烯與聚丙烯印 UV 墨時要 39 到 45 mN/m|FT SW|3|2|srf:bead tap:all
+- 油墨與材料不合|核對油墨適用材料|換用正確油墨|FT|3|2|tap:all srf:flat
+- 乾燥或固化不足|試擦墨面|加大溫度與風量；UV 墨檢查燈管輸出|FT SW|2|1|cur:wet spd:better
+- 黏度太低，樹脂不足|量黏度|恢復標準黏度|FT|2|1|vis:lo
+- 材料表面污染或需要底劑|擦拭後比較|先做清潔塗佈或上底劑|FT|1|2|pap:better
+- UV 固化過度，後一色附不上|只在疊印處掉墨|降低燈管輸出|SW|1|1|tap:part cur:hard
+# rreg misreg|套印不準|Misregister|柔版|各色對不齊|套不準
+- 裝版位置不正|看誤差是否固定|重新貼版|FT|3|2|pos:fix
+- 料帶張力不當|看誤差是否漂移|依材料調整張力|FT|3|1|pos:move
+- 料溫過高，材料伸長|量烘乾後的料溫|降低烘箱溫度|FT|2|1|when:grow
+- 導輥不順或傳動輥不平行|用手轉動導輥|潤滑或更換軸承，校正平行|FT|2|2|pos:move sde:one
+- 材料厚薄不均|量材料厚度|更換材料|FT|1|2|pap:better
+# lett uneven|印壓不均|Uneven impression|活版|有的字太重，有的字印不清楚|壓力不勻 字跡不清
+- 襯墊有凹痕或厚薄不一|換新的襯紙比較|更換襯墊，並統一襯紙厚度|VC|3|1|pos:fix
+- 活字磨損或字高不一|量字高，找出低的字|在低的字背後墊薄紙|VC LC|3|2|pos:fix prp:better
+- 鎖版過緊，版面拱起|稍微放鬆版鎖|放鬆版鎖，重新拍平版面|VC|2|1|when:begin
+- 版背有異物|取下版框檢查|清潔版背與版床|LC VC|2|1|when:sudden
+- 襯紙太少|一次加一張紙|由輕到重慢慢加襯紙|LC|2|1|prp:better pos:all
+# rlsl slur|輥痕與滑移|Roller slur|活版|字邊拖墨，或兩側出現深邊|拖墨 邊緣積墨
+- 墨輥高度不對|用墨輥規檢查墨線寬度|調整墨輥高度，墨線約一枚硬幣厚|VC LC|3|1|sde:both prs:same
+- 墨量過大|看墨盤上墨是否過亮|清潔墨盤後重新少量上墨|VC LC|3|1|cov:y
+- 襯墊鬆弛或厚度不對|檢查襯紙是否鼓起|重新包緊，調整厚度|VC|2|1|prs:better
+- 紙尾甩動或紙張皺|看滑移是否在紙尾|加壓紙條，或換平整的紙|VC|2|1|end:y pap:better
+- 墨輥硬化或有平點|檢查表面與硬度|更換墨輥；停機時讓墨輥離開墨盤|VC LC|1|3|rep:y
+# rlgh ghost|墨輥鬼影|Roller ghosting|活版|大塊滿版後面，出現前一塊的淡影|供墨不足
+- 滿版把墨輥的墨用光|淡影到圖案的距離是否等於墨輥一圈|增加墨量|VC|3|1|lay:y
+- 滿版前後對齊排列|看版面是否在同一直線|重新排版，把滿版錯開|VC|2|2|lay:y pos:fix
+# shou shoulder|空鉛沾墨|Inked shoulders|活版|字旁邊的低處也印出墨痕|髒邊 肩部沾墨
+- 墨輥太低|用墨輥規檢查|調高墨輥|VC LC|3|1|sde:both
+- 版面拱起或過高|檢查版高|重新拍平版面，版高調到 0.918 吋|VC|2|2|pos:fix sde:one
+- 墨輥太軟|量硬度|更換墨輥|VC|1|3|when:begin
+- 油墨太稀|與新墨比較|加碳酸鎂增稠|VC|1|1|ink:better
+`, s: `
+# sawt saw|鋸齒邊|Sawtooth||圖文邊緣呈鋸齒，沿網目起伏|邊緣不利 毛邊
+- 感光膜太薄|用膜厚計量膜厚|刮刀面多塗幾次，改用高固含乳劑|AV SF|3|2|when:begin pos:fix
+- 曝光不足或過度|用曝光測試片檢查|重新訂定曝光時間|AV SF|3|2|when:begin
+- 網目太粗|核對圖稿最細線|改用較細的網布|AV SF|2|2|when:begin cov:n
+- 曬版真空不足或光線散射|看底片與網版是否密貼|檢查真空，改用染色網布|AV|2|2|pos:move sde:one
+- 油墨太稀|查看調墨紀錄|用較稠的墨|SF|1|1|thn:much
+- 刮膠圓鈍或角度太低|檢查刃口|磨利刮膠，提高角度|SF|2|1|sqz:dull when:grow
+# spin extra|多餘墨點|Stencil pinholes||空白處每張同一位置都有小墨點|針孔 砂眼 漏墨點
+- 感光膜有針孔|在燈箱上看網版|用封網膠補點|AV SY|3|1|bck:y pos:fix
+- 網布脫脂不良|回想製版流程|重新脫脂製版，網布避免用手碰|AV|2|2|bck:y when:begin
+- 底片或曬版玻璃有灰塵|檢查底片與玻璃|清潔後重新曬版|AV|2|2|bck:y when:begin
+- 曝光不足，印刷中脫膜|用曝光測試片檢查|增加曝光|AV|2|2|bck:y when:grow
+- 乳劑未乾或濕度過高|量烘版箱溫濕度|加除濕，讓乳劑乾透再曝光|AV|2|1|bck:y hum:high
+- 網版背面沾墨|翻看網版背面|清潔網版背面|SY SF|2|1|bck:n
+# clog clog|塞網|Ink drying in screen||圖文局部印不出來，越來越缺|乾網 堵網 缺墨
+- 印刷中途停太久|停機後是否更嚴重|每印完一次就回墨覆蓋網版，減少停頓|AV|3|1|when:stop
+- 油墨太稠|查看調墨紀錄|加稀釋劑|AV SY|3|1|thn:none
+- 溫度高或有風吹到網版|量室溫，用紙條測風|控制室溫，移開風扇，加慢乾劑|AV SY|3|1|dra:y when:grow
+- 刮膠鈍或太軟|檢查刃口|換銳利、較硬的刮膠|SY|2|1|sqz:dull
+- UV 墨見光硬化|看網版是否靠近窗戶或燈管|遮蔽網版，停機時立刻清潔|SW|1|1|when:grow
+- 金屬或珠光顏料粒子太大|核對粒徑與網目開口|網目開口至少為粒徑的 2.5 倍|SW|1|2|when:begin
+# sble spread|滲墨暈開|Ink spreading||線條變粗，邊緣往外滲|暈墨 線條變胖 滲邊
+- 油墨太稀|查看調墨紀錄|加原墨或增稠劑|SY SF AV|3|1|thn:much
+- 刮膠壓力過大|減壓觀察|減輕刮印與回墨壓力|SF SY|3|1|prs:better
+- 刮膠鈍或太軟|檢查刃口|磨利，或換較硬的刮膠|SF SY|2|1|sqz:dull
+- 刮印次數太多或來回刮|觀察操作方式|單方向刮印，減少次數|SF|2|1|when:grow
+- 網版背面積墨|翻看網版背面|擦淨背面，並找出積墨原因|SY SF|2|1|when:grow wsh:gone
+- 網距不足|從側面看是否立刻彈離|加大網距|SF SY|2|1|off:slow
+# sdou doubletext|重影|Double image||圖案旁邊多一道影子|雙影 疊影
+- 網距不足，網版黏住印件|從側面看刮膠後方|加大網距，約一枚硬幣厚|SY SF|3|1|off:slow
+- 網版張力不足|用張力計量|重新繃網，目標 25 到 27 N/cm|SF MR|3|2|ten:lo
+- 印件移動|刮印後檢查定位|加強真空或定位膠|SF SY|3|1|pos:move
+- 重複刮印|觀察操作方式|一次刮印完成|SF|2|1|sde:both
+- 網框或版夾鬆動|用手輕推網框|鎖緊版夾，更換變形網框|SF MR|2|1|pos:move ten:ok
+- 靜電吸起印件|看溫濕度計|接地，加大真空，使用靜電消除器|SY|1|2|hum:low
+# sstr linemd|刮刀痕|Streaks||順著刮印方向的直條|刮痕 條紋
+- 刮膠有缺口|用指甲輕順刃口|磨平或更換刮膠|AV SY|3|1|sqz:nick pos:fix
+- 回墨刀有缺口|檢查回墨刀刃口|磨平或更換|SY|2|1|sqz:ok pos:fix
+- 檯面刮傷或有接縫|移動印件位置再印一次|修平檯面|AV SY|2|2|sqz:ok pos:fix
+- 刮膠前後殘留墨|看刮膠背面是否帶墨|擦乾淨，手印時固定使用同一面|AV|1|1|pos:move
+- 刮印壓力、速度或角度不穩|條紋與刮膠平行時最可疑|保持固定的壓力、速度與角度|AV|2|1|dir:cd
+# sbub bubble|氣泡|Bubbling||墨面布滿小氣泡或圓坑|起泡 火山口
+- 刮印速度過快|放慢觀察|降低刮印速度|AV SY|3|1|spd:better
+- 攪拌後帶入空氣|回想攪拌方式|靜置 10 到 15 分鐘後再印|AV SY|3|1|when:begin
+- 油墨太稠|查看調墨紀錄|加稀釋劑|SY|2|1|thn:none
+- 油墨太稀|查看調墨紀錄|加原墨，或改用較細網布|AV|1|1|thn:much
+- 沒有回墨|觀察操作方式|刮印前先回墨|AV|1|1|when:stop
+- 網距不當|從側面觀察|調整到只有刮膠下方接觸印件|AV|2|1|off:slow
+- 墨膜太厚|量墨膜|用較硬的刮膠減少墨量|SY|1|1|cov:y
+# smot mottle|斑駁與橘皮|Mottling / Orange peel||墨面不平，像橘子皮|橘皮 不平整 流平不良
+- 網版彈離太慢|從側面觀察|加大網距，繃緊網布|AV SF|3|1|off:slow
+- 稀釋劑不對或混合不勻|核對稀釋劑型號|照油墨廠建議使用，並攪勻|AV|3|1|ink:better
+- 油墨太稀|查看調墨紀錄|加原墨，或改用較細網布|AV|2|1|thn:much
+- 網版張力不足|用張力計量|重新繃網|SF|2|2|ten:lo
+- 刮膠壓力過大|減壓觀察|減輕壓力|SF|1|1|prs:better
+- 材料吸墨不均|換材料比較|先印一層透明底，或換材料|SY|1|2|pap:better
+# sopa opac|遮蓋不足|Poor opacity||底色透出來，顏色不飽和|蓋不住 印太薄
+- 網布太細|核對網目數|改用較粗的網布|SF SY|3|2|when:begin
+- 刮印太快或壓力不足|放慢並稍加壓力|降低速度，壓力加到剛好刮乾淨|SF|3|1|spd:better prp:better
+- 油墨遮蓋力不足|換高遮蓋油墨比較|深色底改用高遮蓋油墨|SF SY|3|2|ink:better
+- 油墨太稀|查看調墨紀錄|提高顏料比例|SY|2|1|thn:much
+- 沒有打底|先印一層再比較|印兩次，中間先表乾|SF|2|1|when:begin thn:ok
+- 前一色沒有乾透，或含矽過多|試擦前一色|讓第一色乾透，或更換第一色油墨|SY|1|1|cur:wet
+# sadh flake|附著不良|Poor adhesion||百格或膠帶測試時掉墨|掉墨 脫落
+- 材料表面張力不足|用測試筆量|電暈、火焰處理，或塗底劑|SW TR|3|2|srf:bead tap:all
+- 固化或乾燥不足|試擦墨面|降低速度，檢查 UV 燈輸出與烘乾溫度|SW TR|3|1|cur:wet spd:better
+- 材料表面有油污或脫模劑|用異丙醇擦拭後比較|印前清潔|TR RO AV|2|1|pap:better
+- 墨膜太厚，底層沒固化|看是否厚墨處先掉|用較細網布，或加光起始劑|SW|2|2|cov:y tap:part
+- 油墨與材料不合|核對適用材料|換墨，或加 2 到 3% 硬化劑、5% 附著促進劑|SW|2|2|tap:all srf:flat
+- UV 固化過度，後一色附不上|只在疊印處掉墨|降低燈管輸出|SW|1|1|cur:hard tap:part
+# sreg misreg|套印不準|Misregister||各色對不齊，或圖案尺寸變大|套不準 圖案變形
+- 網版張力太低或各版不同|量每一塊網版|張力 25 到 27 N/cm，各版相差 1 N/cm 以內|MR|3|2|ten:lo
+- 網距過大|量網距|控制在 1.0 到 1.6 mm，改以提高張力補足|MR|3|1|off:ok ten:ok
+- 刮膠壓力過大|減壓觀察|減輕壓力|SF|2|1|prs:better
+- 網框扭曲|放在平面上看四角|更換網框|MR|2|3|sde:one pos:fix
+- 印件定位鬆動|連印數張量十字線|清潔定位機構，鎖緊版夾|MR SF|3|1|pos:move
+- 檯面不平行或翹曲|量各檯面高度|校正檯面，每半年檢查一次|MR|1|3|sde:one
+# scob cobweb|拉絲|Cobwebbing||圖文之間牽出細絲|牽絲 靜電絲
+- 油墨太稠|查看調墨紀錄|加稀釋劑|AV|3|1|thn:none
+- 靜電|看溫濕度計|印檯接地，提高濕度|AV SY|3|1|hum:low
+# sgho meshghost|網布殘影|Ghost image||印出前一次圖案的淡影|鬼影 舊圖
+- 網版回收不乾淨|對著光看舊圖痕跡|用去鬼影劑清潔，重新製版|SF|3|2|when:begin pos:fix
+- 網布磨損或磨亮|放大看網絲|更換網布|SF|2|3|pos:fix new:n
+`, d: `
+# dnoz whiteband|白線|White banding|噴墨|規則的細白線，與噴頭移動方向平行|斷線 拉線 缺墨線
+- 噴嘴堵塞|列印噴嘴檢查圖|執行噴頭清潔，仍斷線時手動清潔或更換|HL LJ MT|3|1|noz:miss
+- 材料步進過大|印步進校正圖|重新校正材料步進|HL LJ|3|1|noz:ok bdc:white pas:better
+- 噴頭未對齊|印對位圖|重新對齊噴頭|HL|2|1|noz:ok
+- 環境太乾|看溫濕度計|濕度維持 40 到 60%|MT|1|2|hum:low when:grow
+# dstp bandstep|深淺橫帶|Dark / step banding|噴墨|一段深一段淺的橫帶|深線 橫紋 pass 痕
+- 材料步進不足|印步進校正圖|重新校正材料步進|HL LJ|3|1|bdc:dark
+- pass 數太少、速度太快|改用高品質模式比較|增加 pass 數|LJ HL|3|1|pas:better
+- 墨量過大，墨點匯聚|看滿版處是否更嚴重|降低墨量，提高乾燥溫度|HL|2|1|cov:y bdc:mix
+- 雙向列印未對齊|改單向列印比較|重新做雙向對位|HL|2|1|bdc:mix noz:ok
+- 固化或氣流不均造成光澤帶|側光看是否只有光澤不同|調整風量、溫度與列印模式|HL|1|2|cur:wet bdc:mix
+- 材料厚度或塗層不均|換材料比較|換用適合的材料，並重做設定|MT|1|2|pap:better
+# dblu doubletext|文字模糊|Blurry / Misaligned|噴墨|小字與細線有雙影或發毛|對位不準 毛邊
+- 噴頭未對齊|印對位圖|用平滑的白色材料重新對位|LJ HL|3|1|noz:ok when:begin
+- 噴頭離材料太高|量噴頭高度|降到可安全通過的最低高度|HL|3|1|pap:better when:begin
+- 解析度或 pass 數太低|用高品質模式比較|提高列印品質|LJ|2|1|pas:better
+- 原稿解析度不足|放大檢查原始檔|換高解析度檔案|LJ|2|1|pas:same pos:fix
+- 材料步進不準|印步進校正圖|重新校正|HL|1|1|bdc:dark
+# dbld coalesce|墨點匯聚與滲色|Bleed / Coalescence|噴墨|大墨量處結成顆粒，兩色交界滲開|積墨 暈開 顆粒感
+- 墨量上限過高|看滿版處是否較嚴重|在 RIP 降低墨量上限|HL LJ|3|1|cov:y
+- 材料設定檔不對|核對 RIP 設定|選用對應材料與 ICC 描述檔|LJ HL|3|1|new:y
+- 乾燥溫度太低|提高溫度比較|提高乾燥溫度|HL|2|1|cur:wet
+- pass 數太少|增加 pass 比較|增加 pass 數|HL|2|1|pas:better
+- 濕度過高或溫度過低|看溫濕度計|控制現場環境|HL MT|1|2|hum:high
+# dadh flake|UV 墨附著不良|Poor UV adhesion|噴墨|刮一刮或膠帶一撕就掉|掉墨 脫落
+- 材料表面張力低|用測試筆量|上附著促進劑，或做電暈、電漿、火焰處理|TR RO LJ|3|2|srf:bead tap:all
+- 表面有油污、指紋或脫模劑|擦拭前後比較|印前用異丙醇清潔|RO TR|3|1|srf:bead pap:better
+- 固化不足|試擦墨面|提高燈功率，增加 pass 數|LJ TR|3|1|cur:wet pas:better
+- 墨膜太厚或太脆|彎折後看裂痕|降低墨量|TR LJ|2|1|cov:y tap:part
+- 材料已有塗層，墨只附在塗層上|看脫落面是否連塗層一起掉|確認底層，改用其他材料或前處理|TR|1|2|tap:part srf:flat
+# dstk scrape|撞頭刮痕|Head strike|噴墨|圖面被噴頭刮出條痕或沾墨|刮痕 擦頭 沾墨
+- 噴頭高度太低|量材料厚度與噴頭高度|調高噴頭|LJ|3|1|pos:move
+- 材料翹起或不平|看材料兩側是否翹起|加大吸附真空，壓平或更換材料|LJ|3|1|sde:one pap:better
+- 固化溫度過高讓材料起皺|看材料出機後是否變形|降低固化溫度|HL|1|1|when:grow
+# daer aerosol|墨霧|Aerosol / Static|噴墨|圖文周圍有細小墨點|飛墨 噴濺
+- 靜電吸附墨霧|看溫濕度計，摸材料|用異丙醇擦拭材料，加裝離子風扇|HL HB|3|1|hum:low
+- 噴頭離材料太高|量噴頭高度|降低噴頭高度|HL|2|1|pap:same
+- 墨霧濾網堵塞|檢查濾網|更換濾網|HL|2|1|when:grow
+- 墨量過大|降低墨量比較|降低墨量或增加 pass|HL|1|1|cov:y
+# dtil tile|拼接色差|Tiling colour shift|噴墨|兩片拼起來顏色不同|拼接不合 左右色差
+- 分次列印，機台狀態不同|查看列印時間|同一組拼片一次連續印完|HL|3|1|new:n
+- 左右墨色本來就不同|把同一片左右對折比較|相鄰片轉 180 度交替列印|HL|3|1|sde:one
+- 沒有校色或換過材料批號|核對材料批號|重新校色，使用同一批材料|HL LJ|2|1|new:y
+- 邊緣第一滴墨不穩|看色差是否只在邊緣|兩側加噴墨條|HL|1|1|end:y
+# trep repeat|等距重複斑點|Repeating defects|碳粉|固定距離重複出現斑點或白點|重複印痕
+- 感光鼓受損或沾污|量間距，對照機台滾筒周長|更換感光鼓組件|HP LX|3|2|rep:y col:one
+- 定影輥或加壓輥沾粉受損|每一色都在同一位置|清潔定影單元，或更換|HP LX CN|3|2|rep:y col:many
+- 顯影輥或充電輥受損|量間距，對照機台滾筒周長|更換對應的碳粉或感光鼓組件|HP|2|2|rep:y col:one
+- 轉印輥或轉印帶受損|量間距，對照機台滾筒周長|更換轉印組件|HP LX|2|3|rep:y col:many
+# tfog fog|底灰|Background fogging|碳粉|空白處有一層細小碳粉|底灰 霧底 髒底
+- 濃度設定過高|降低濃度比較|降低碳粉濃度設定|LX|3|1|when:begin
+- 濕度過低|看溫濕度計|啟用防底灰或低濕度模式，並調整環境|CN|3|1|hum:low
+- 感光鼓組件老化|查看耗材壽命|更換碳粉匣或感光鼓組件|LX|2|2|when:grow
+- 充電輥不良|量底灰是否有週期|更換充電輥|LX|1|2|rep:y
+- 紙路有散落碳粉|打開機蓋檢查|請技術人員清潔|LX|1|2|pos:move
+# tfus rub|定影不良|Poor fusing|碳粉|用手一擦，碳粉就掉|掉粉 不牢
+- 紙張類型設定不對|核對紙張磅數與設定|改成正確的紙張類型|LX CN|3|1|pap:better
+- 紙張太厚，熱量不足|換較薄的紙比較|選厚紙模式，或提高定影等級|CN|3|1|pap:better spd:better
+- 紙面粗糙|換平滑紙比較|改用平滑紙，設定紙張紋理|LX|2|1|pap:better cov:n
+- 定影單元老化|換紙後仍然掉粉|更換定影單元|LX|2|3|pap:same when:grow
+# tlig fade|淺淡不均|Light / uneven print|碳粉|整張或局部變淡|顏色淡 白斑
+- 紙張受潮|拆一包新紙比較|用剛拆封的紙，剩紙包好|LX CN|3|1|pap:better hum:high
+- 碳粉不足或分布不均|查看碳粉量，取出搖勻|搖勻或更換碳粉匣|LX|3|1|col:one when:grow
+- 濕度過低|看溫濕度計|切換低濕度模式|CN|2|1|hum:low
+- 溫差造成機內結露|是否剛開冷氣或剛搬動機台|開啟防結露設定，等機台回溫|CN|1|1|when:begin tmp:cold
+- 紙張類型設定不對|核對設定|改成正確的紙張類型|LX|2|1|new:y pap:better
+# tgho ghost|殘影|Residual image|碳粉|前一個圖案在後面淡淡重複|鬼影 重複影像
+- 紙張類型設定不對|核對設定|改成正確的紙張類型|LX|3|1|pap:better
+- 定影溫度過高，碳粉黏回滾筒|看殘影是否每色都有|降低定影溫度|CN XR|3|1|col:many rep:y
+- 感光鼓清潔不良或磨損|看殘影是否只有一色|更換感光鼓組件|XR|2|2|col:one rep:y
+` };
+const FA = [];
+for (const [p, t] of Object.entries(RAW)) for (const l of t.trim().split('\n')) {
+  if (l[0] === '#') { const [h, zh, en, sub, de, al] = l.slice(2).split('|'), [id, art] = h.split(' '); FA.push({ id, p, art, zh, en, sub, de, al, c: [] }); }
+  else if (l[0] === '!') FA.at(-1).tip = l.slice(2);
+  else { const [zh, ck, fx, s, w, e, ev] = l.slice(2).split('|'), f = FA.at(-1); f.c.push({ k: `${f.id}.${f.c.length}`, zh, ck, fx, s: s.split(' '), w: +w, e: +e, ev: ev.split(' ').filter(Boolean).map(x => { const m = x.match(/^(\w+)([:!])(\w+)$/); return { q: m[1], a: m[3], y: m[2] === ':' }; }) }); }
+}
+
+/* ===== 診斷邏輯 =====
+   每個原因先給常見度分數，再依回答加減：符合線索乘 4，與線索相反乘 0.3，沒有相關線索維持原分。
+   分數只用來排先後，不代表實際發生機率。 */
+const faultOf = id => FA.find(f => f.id === id), UP = 4, DN = .3;
+/* 單一回答對單一原因的影響：1 符合、-1 不符、0 無關 */
+function hit(c, q, a) { const E = c.ev.filter(e => e.q === q); if (!E.length || a === 'na') return 0; if (E.some(e => e.a === a)) return E.find(e => e.a === a).y ? 1 : -1; return E.some(e => e.y) ? -1 : 0; }
+const mul = h => h > 0 ? UP : h < 0 ? DN : 1;
+/* 換料、調整後若「改善」，才指向對應原因；多項試驗互不排斥，因此不符時的扣分只作用在該線索 */
+function rank(f, ans, mark = {}) {
+  const R = f.c.map(c => { let s = [0, 1, 2, 3.6][c.w]; const y = [], n = []; for (const [q, a] of Object.entries(ans)) { const h = hit(c, q, a); s *= mul(h); if (h > 0) y.push(q); if (h < 0) n.push(q); } return { c, s: mark[c.k] === 'no' ? 0 : s, y, n, m: mark[c.k] || '' }; }), t = R.reduce((a, r) => a + r.s, 0) || 1;
+  for (const r of R) r.p = r.s / t; return R.sort((a, b) => (b.m === 'yes') - (a.m === 'yes') || b.p - a.p || a.c.e - b.c.e);
+}
+const ent = P => -P.reduce((a, p) => a + (p > 0 ? p * Math.log2(p) : 0), 0);
+const askable = f => [...new Set(f.c.flatMap(c => c.ev.map(e => e.q)))];
+/* 下一題：挑出最能縮小範圍的題目（期望資訊量最大） */
+function nextQ(f, ans, mark = {}) {
+  const R = rank(f, ans, mark).filter(r => r.p > 0); if (R.length < 2) return null; const H = ent(R.map(r => r.p)); let best = null;
+  for (const q of askable(f)) { if (ans[q]) continue; let e = 0, tot = 0; const A = QS[q].a.map(([a]) => a); const L = R.map(r => { const v = A.map(a => mul(hit(r.c, q, a))), t = v.reduce((x, y) => x + y, 0); return v.map(x => x / t); });
+    A.forEach((a, i) => { const J = R.map((r, j) => r.p * L[j][i]), t = J.reduce((x, y) => x + y, 0); tot += t; e += t * ent(J.map(x => x / t)); }); const g = H - e; if (!best || g > best.g + 1e-9) best = { q, g }; }
+  return best && best.g > .015 ? best : null;
+}
+/* 結論的把握程度 */
+function sure(R) { if (R[0].m === 'yes') return '已確認'; const [a, b] = R; if (!a.p) return '已全部排除'; if (!a.y.length) return '線索不足'; return a.p >= .5 && a.p > (b ? b.p : 0) * 2.2 ? '指向明確' : a.p >= .3 ? '方向初步浮現' : '仍有多種可能'; }
+/* 依文字找現象：名稱、別名、英文、描述都比對 */
+const norm = s => String(s).toLowerCase().replace(/[\s，。、·/]+/g, ''), bi = s => { const o = new Set(); for (let i = 0; i < s.length - 1; i++) o.add(s.slice(i, i + 2)); return o; };
+function find(text, p) {
+  const t = norm(text), L = FA.filter(f => !p || f.p === p); if (!t) return L; const B = bi(t);
+  return L.map(f => { const names = [f.zh, f.en, ...f.al.split(' ')].map(norm).filter(Boolean); let s = 0; for (const n of names) if (n.includes(t)) s += 12; else if (n.length > 1 && t.includes(n)) s += 10; const d = bi(norm(f.zh + '|' + f.al + '|' + f.de)); for (const b of B) if (d.has(b)) s += 3; if (norm(f.de).includes(t)) s += 5; return { f, s }; }).filter(x => x.s > 2).sort((a, b) => b.s - a.s).map(x => x.f);
+}
+
+/* ===== 間距判讀 =====
+   痕跡間距等於滾筒周長（直徑乘圓周率），或齒輪一齒對應的弧長（節圓周長除以齒數）。 */
+const circ = r => r.mode === 'c' ? r.v : Math.PI * r.v, stepOf = r => r.z > 0 ? circ(r) / r.z : circ(r);
+function matchGap(gap, tol, rolls) {
+  return rolls.map(r => { const C = circ(r), L = [{ t: 'one', v: C, zh: '轉一圈' }]; if (r.z > 0) L.push({ t: 'gear', v: C / r.z, zh: '齒輪一齒' }); for (const k of [2, 3]) L.push({ t: 'div', v: C / k, zh: `一圈有 ${k} 處` }); const b = L.map(x => ({ ...x, d: gap - x.v, e: Math.abs(gap - x.v) / x.v })).sort((p, q) => (p.e > tol) - (q.e > tol) || (p.t === 'div') - (q.t === 'div') || p.e - q.e)[0]; return { r, C, ...b, ok: b.e <= tol }; }).sort((a, b) => b.ok - a.ok || (a.t === 'div') - (b.t === 'div') || a.e - b.e);
+}
+/* ===== 銜接印刷品質檢驗 ===== 依缺點名稱找對應現象 */
+const LINK = [[/墨皮|髒點|魚眼/, ['hick', 'spin']], [/鬼影/, ['mgho', 'rgho', 'tgho', 'sgho', 'ggho']], [/套印/, ['misr', 'rreg', 'sreg']], [/背面沾|反印|背印/, ['seto', 'bloc']], [/墨色不均|不勻|斑/, ['mott', 'gmot', 'rmot', 'smot']], [/白點|紙粉/, ['pick', 'hick', 'miss', 'pinh']], [/刮痕|條痕|槓/, ['strk', 'line', 'sstr', 'gear', 'dstk']], [/滲|暈/, ['sble', 'gble', 'dbld']], [/掉墨|附著/, ['gadh', 'radh', 'sadh', 'dadh', 'tfus']], [/糊/, ['gain', 'fill']], [/底污|起髒/, ['scum', 'tint', 'haze', 'tfog']]];
+const linkOf = (zh, p) => { const m = LINK.find(([r]) => r.test(zh)); const L = m ? m[1].map(faultOf) : find(zh); return L.filter(f => !p || f.p === p); };
+/* 同一固定位置：3 張以上在相近位置（對角線 4%）出現同一缺點 */
+function fixedAt(b, t) { const P = []; (b.units || []).forEach((u, i) => (u || []).forEach(q => { if (q.t === t && q.x != null) P.push({ i, x: q.x * b.w, y: q.y * b.h }); })); const R = Math.hypot(b.w, b.h) * .04; return P.some(p => new Set(P.filter(q => Math.hypot(p.x - q.x, p.y - q.y) <= R).map(q => q.i)).size >= 3); }
+
+/* ===== 故障樣張：以程式畫出放大鏡下的樣子（示意圖） =====
+   座標系固定 400 x 260，走紙方向朝上。art(種類, 畫布, 版式, 是否正常) */
+const INKS = { o: '#16161a', g: '#a01552', r: '#0b5fa8', s: '#d6371f', d: '#16161a' }, PAPER = '#fbfaf5';
+function rng(s) { let a = s | 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function art(kind, cv, p = 'o', ok = false, px = 2) {
+  const W = 400, H = 260, g = cv.getContext('2d'), R = rng(kind.length * 977 + kind.charCodeAt(0) * 31 + kind.charCodeAt(1)), ink = INKS[p], C = '#0093c9', M = '#d5006d'; cv.width = W * px; cv.height = H * px; g.setTransform(px, 0, 0, px, 0, 0);
+  const fill = (c, a = 1) => { g.fillStyle = c; g.globalAlpha = a; }, box = (x, y, w, h, c = ink, a = 1) => { fill(c, a); g.fillRect(x, y, w, h); g.globalAlpha = 1; }, dot = (x, y, r, c = ink, a = 1) => { if (r <= 0) return; fill(c, a); g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.globalAlpha = 1; };
+  const ell = (x, y, a, b, t = 0, c = ink, al = 1) => { fill(c, al); g.beginPath(); g.ellipse(x, y, a, b, t, 0, 7); g.fill(); g.globalAlpha = 1; }, line = (P, w, c = ink, a = 1) => { g.strokeStyle = c; g.lineWidth = w; g.globalAlpha = a; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); P.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); g.globalAlpha = 1; };
+  const blob = (x, y, r, c, a = 1, k = .35) => { fill(c, a); g.beginPath(); const n = 11; for (let i = 0; i < n; i++) { const t = i / n * 6.283, q = r * (1 - k + R() * 2 * k); g.lineTo(x + q * Math.cos(t), y + q * Math.sin(t)); } g.closePath(); g.fill(); g.globalAlpha = 1; };
+  const txt = (s, x, y, z, c = ink, a = 1, w = 900) => { fill(c, a); g.font = `${w} ${z}px "Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s, x, y); g.globalAlpha = 1; };
+  /* 45 度網點；fn(x,y,覆蓋率) 可改寫每一點 */
+  const dots = (y0, y1, tone, fn = (x, y, r) => dot(x, y, r), P = 17, ang = .785) => { const c = Math.cos(ang), s = Math.sin(ang), n = 30; g.save(); g.beginPath(); g.rect(0, y0, W, y1 - y0); g.clip(); for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) { const x = 200 + (i * c - j * s) * P, y = 130 + (i * s + j * c) * P; if (x < -P || x > W + P || y < y0 - P || y > y1 + P) continue; const t = Math.max(0, Math.min(.92, tone(x / W, (y - y0) / (y1 - y0)))); fn(x, y, P * Math.sqrt(t / Math.PI), t); } g.restore(); };
+  const ramp = x => .12 + .6 * x, fuzz = (n, x, y, w, h, r, a, c = ink) => { for (let i = 0; i < n; i++) dot(x + R() * w, y + R() * h, r * (.35 + R()), c, a); };
+  const soft = (n, r, c, a, y0 = 0, y1 = H) => { for (let i = 0; i < n; i++) { const x = R() * W, y = y0 + R() * (y1 - y0), q = r * (.5 + R()), G = g.createRadialGradient(x, y, 0, x, y, q); G.addColorStop(0, c); G.addColorStop(1, c + '00'); g.globalAlpha = a; g.fillStyle = G; g.fillRect(x - q, y - q, 2 * q, 2 * q); } g.globalAlpha = 1; };
+  const letter = () => { txt('印', 200, 136, 210); }, solid = () => box(0, 0, W, H), shape = (a = 1, c = ink) => { box(48, 42, 138, 176, c, a); fill(c, a); g.beginPath(); g.arc(288, 130, 74, 0, 7); g.fill(); g.globalAlpha = 1; };
+  box(0, 0, W, H, PAPER); const K = {
+    scum() { dots(0, 128, ramp); if (!ok) { for (let i = 0; i < 260; i++) { const x = R() * W, y = 128 + Math.pow(R(), 1.5) * 132; ell(x, y, .8 + R() * 2.6, .8 + R() * 5, 0, ink, .75); } for (let i = 0; i < 8; i++) { const x = R() * W; line([[x, 130], [x + R() * 6 - 3, 160 + R() * 60]], 1 + R() * 2.4, ink, .4); } } },
+    tint() { if (!ok) { box(0, 0, W, H, ink, .16); soft(22, 70, ink, .1); } dots(0, 128, ramp); },
+    hickey() { solid(); if (!ok) for (const [x, y, r, q] of [[118, 92, 27, .5], [268, 172, 38, .56], [322, 62, 15, .4], [62, 204, 12, 0], [196, 40, 9, .3], [170, 218, 14, .5]]) { blob(x, y, r, PAPER, 1, .1); if (q) blob(x + 1, y, r * q, ink, 1, .16); } },
+    ghost() { box(0, 0, W, H, ink, .92); const S = [[40, 0, 90, 62], [172, 0, 56, 62], [270, 0, 90, 62]]; for (const s of S) box(...s, PAPER); if (!ok) for (const s of S) { box(s[0], 142, s[2], 74, '#ffffff', .27); } },
+    gghost() { solid(); const G = g.createLinearGradient(0, 0, W, H); G.addColorStop(0, '#ffffff'); G.addColorStop(.6, '#ffffff00'); g.globalAlpha = .2; g.fillStyle = G; g.fillRect(0, 0, W, H); g.globalAlpha = 1; if (!ok) { g.save(); g.translate(W, 0); g.scale(-1, 1); txt('反面', 200, 134, 150, '#ffffff', .26); g.restore(); } },
+    setoff() { if (!ok) { g.save(); g.translate(W, 0); g.scale(-1, 1); g.globalAlpha = 1; box(40, 50, 140, 160, ink, .2); txt('印刷', 285, 130, 82, ink, .3); g.restore(); g.globalCompositeOperation = 'source-atop'; soft(60, 26, PAPER, .8); g.globalCompositeOperation = 'source-over'; } box(0, 236, W, 24, '#d9d6c9'); line([[0, 236], [W, 236]], 1.5, '#8a877c'); },
+    slur() { dots(0, H, ramp, (x, y, r) => { if (ok) return dot(x, y, r); ell(x, y + r * .5, r * .92, r * 1.6); ell(x, y + r * 2, r * .6, r * 1.2, 0, ink, .4); }, 24); },
+    gain() { dots(0, H, x => .12 + .5 * x, (x, y, r) => dot(x, y, ok ? r : r * (1 + .52 * x / W)), 22); if (!ok) fuzz(60, 200, 0, 200, H, 3, .8); },
+    pick() { solid(); if (!ok) for (const [x, y, r] of [[110, 80, 34], [270, 150, 44], [200, 226, 18], [340, 50, 16], [54, 190, 14]]) { blob(x, y, r, '#efeadb', 1, .42); for (let i = 0; i < r; i++) { const t = R() * 6.28, q = r * (.6 + R() * .7), a = t + 1.4; line([[x + q * Math.cos(t), y + q * Math.sin(t)], [x + q * Math.cos(t) + 11 * Math.cos(a), y + q * Math.sin(t) + 11 * Math.sin(a)]], 1.1, '#fffdf4'); } blob(x + 3, y + 4, r * .5, '#d9d2bd', .8, .4); } },
+    pile() { dots(0, H, x => .3 + .15 * x, (x, y, r) => { if (ok) return dot(x, y, r); const k = y / H; blob(x + (R() - .5) * 6 * k, y + (R() - .5) * 6 * k, r * (1 + (R() - .35) * .9 * k), ink, 1, .12 + .3 * k); }, 20); if (!ok) fuzz(130, 0, 120, W, 140, 3.2, .75); },
+    mottle() { solid(); if (!ok) { soft(80, 34, '#ffffff', .34); soft(46, 26, '#000000', .3); } },
+    bandcd() { dots(0, H, () => .42, undefined, 13); if (!ok) for (let y = 26; y < H; y += 52) { const G = g.createLinearGradient(0, y - 11, 0, y + 11); G.addColorStop(0, ink + '00'); G.addColorStop(.5, ink); G.addColorStop(1, ink + '00'); g.fillStyle = G; g.globalAlpha = .82; g.fillRect(0, y - 11, W, 22); g.globalAlpha = 1; } },
+    wet() { box(34, 30, 332, 200); if (!ok) { for (let i = 0; i < 46; i++) { const y = 90 + R() * 84; line([[190 + R() * 90, y], [366 + R() * 34, y - 14 - R() * 10]], 1 + R() * 4, ink, .35); } g.save(); g.translate(206, 126); g.rotate(-.3); ell(0, 0, 44, 60, 0, '#ffffff', .4); g.strokeStyle = ink; g.lineWidth = 3; for (let r = 7; r < 58; r += 7.5) { g.globalAlpha = .6; g.beginPath(); g.ellipse(0, 6, r * .72, r, 0, 0, 7); g.stroke(); } g.restore(); g.globalAlpha = 1; } },
+    strip() { solid(); if (!ok) { for (const [x, w, a] of [[60, 66, .62], [188, 34, .45], [292, 78, .7]]) { const G = g.createLinearGradient(x, 0, x + w, 0); G.addColorStop(0, '#fbfaf500'); G.addColorStop(.3, PAPER); G.addColorStop(.7, PAPER); G.addColorStop(1, '#fbfaf500'); g.globalAlpha = a; g.fillStyle = G; g.fillRect(x, 0, w, H); } g.globalAlpha = 1; } },
+    blind() { dots(0, H, ramp, (x, y, r) => { if (ok) return dot(x, y, r); const k = y / H; if (R() > k * .55) blob(x, y, r * (1 - .5 * k), ink, 1 - .35 * k, .22 * k); }, 21); },
+    trap() { box(30, 56, 210, 150, C); g.globalCompositeOperation = 'multiply'; box(150, 30, 220, 200, '#ffd900'); g.globalCompositeOperation = 'source-over'; if (!ok) { g.save(); g.beginPath(); g.rect(150, 56, 90, 150); g.clip(); for (let i = 0; i < 60; i++) blob(150 + R() * 90, 56 + R() * 150, 4 + R() * 10, C, .85); g.restore(); } },
+    misreg() { const d = ok ? 0 : 1; g.globalCompositeOperation = 'multiply'; for (const [c, x, y] of [[C, -8, 5], [M, 7, -4], ['#ffd900', 0, 0]]) { box(46 + x * d, 60 + y * d, 124, 140, c); g.strokeStyle = c; g.lineWidth = 3.5; const X = 290 + x * d * 1.2, Y = 130 + y * d * 1.2; g.beginPath(); g.arc(X, Y, 44, 0, 7); g.moveTo(X - 74, Y); g.lineTo(X + 74, Y); g.moveTo(X, Y - 74); g.lineTo(X, Y + 74); g.stroke(); } g.globalCompositeOperation = 'source-over'; },
+    crease() { box(0, 60, W, 140, ink, .9); if (!ok) { const P = [[96, 0], [132, 72], [150, 120], [196, 188], [216, 260]], q = d => P.map(([x, y]) => [x + d, y]); line(q(13), 20, '#00000030'); line(q(0), 13, '#e9e5d6'); line(q(-5), 2, '#ffffff'); line(q(6), 2, '#8f8a78'); const Q = [[296, 0], [286, 84], [300, 170], [290, 260]]; line(Q.map(([x, y]) => [x + 6, y]), 8, '#00000026'); line(Q, 5, '#e9e5d6'); } },
+    haze() { if (!ok) { for (let i = 0; i < 900; i++) { const x = R() * W; dot(x, R() * H, .5 + R() * 1.2, ink, .38); } const G = g.createLinearGradient(0, 0, W, 0); G.addColorStop(0, ink + '08'); G.addColorStop(1, ink + '48'); g.fillStyle = G; g.fillRect(0, 0, W, H); } box(54, 54, 120, 152); fill(ink); g.beginPath(); g.arc(290, 130, 66, 0, 7); g.fill(); },
+    linemd() { box(0, 0, W, 104); dots(104, 180, () => .28, undefined, 13); if (!ok) for (const [x, w] of [[92, 2.4], [230, 5], [241, 1.4], [336, 1.8]]) { const P = [[x, 0], [x + 1.5, 90], [x - 1, 170], [x + 1, H]]; line(P, w * 2.2, PAPER, .9); line(P, w, p === 's' ? PAPER : ink, 1); } },
+    missing() { dots(0, H, x => .1 + .3 * x, (x, y, r) => { if (ok) return dot(x, y, r); const k = R(); if (k < .3) return; if (k < .42) return blob(x, y, r * .5, ink, .7); dot(x, y, r); }, 18); },
+    drag() { shape(); if (!ok) { for (let i = 0; i < 70; i++) { const x = 50 + R() * 134; line([[x, 218], [x + R() * 3, 224 + R() * 34]], 1 + R() * 3, ink, .5); } for (let i = 0; i < 60; i++) { const t = .4 + R() * 2.3, x = 288 + 74 * Math.cos(t), y = 130 + 74 * Math.sin(t); line([[x, y - 2], [x, y + 8 + R() * 32]], 1 + R() * 3, ink, .5); } box(48, 214, 138, 7); } },
+    dryin() { dots(0, H, (x, y) => .32 - .24 * x, (x, y, r) => { if (ok) return dot(x, y, r); const k = y / H; if (R() < k * 1.05 - r / 22) return; dot(x, y, r * (1 - .45 * k), ink, 1 - .3 * k); }, 17); },
+    cells() { solid(); if (!ok) { const P = 15; for (let i = -30; i < 40; i++) { line([[i * P, 0], [i * P + H, H]], 2.7, PAPER, .72); line([[i * P, H], [i * P + H, 0]], 2.7, PAPER, .72); } } },
+    bleed() { box(0, 0, 200, H, C); box(200, 0, 200, H, M); if (!ok) { for (let i = 0; i < 90; i++) { const y = R() * H, l = 8 + R() * 46; line([[196, y], [204 + l * .5, y + R() * 8 - 4], [204 + l, y + R() * 14 - 7]], 2 + R() * 5, C, .55); } for (let i = 0; i < 30; i++) { const y = R() * H; line([[204, y], [196 - R() * 28, y + R() * 10 - 5]], 2 + R() * 4, M, .5); } } },
+    whisker() { shape(); if (!ok) { for (let i = 0; i < 130; i++) { const e = R() * 4 | 0, u = R(), x = e < 2 ? 48 + 138 * u : e === 2 ? 48 : 186, y = e < 2 ? (e ? 218 : 42) : 42 + 176 * u, a = (e === 0 ? -1.57 : e === 1 ? 1.57 : e === 2 ? 3.14 : 0) + (R() - .5), l = 6 + R() * 22; line([[x, y], [x + l * .6 * Math.cos(a), y + l * .6 * Math.sin(a)], [x + l * Math.cos(a + .4), y + l * Math.sin(a + .4)]], .8 + R(), ink); } for (let i = 0; i < 130; i++) { const t = R() * 6.28, l = 6 + R() * 20, q = (r, d) => [288 + r * Math.cos(t + d), 130 + r * Math.sin(t + d)]; line([q(73, 0), q(74 + l * .6, .04), q(74 + l, .12)], .8 + R(), ink); } } },
+    block() { solid(); if (!ok) { blob(150, 120, 66, PAPER, 1, .3); blob(284, 170, 50, PAPER, 1, .34); blob(330, 58, 20, PAPER, 1, .3); fuzz(60, 90, 60, 130, 120, 6, .8); fuzz(26, 250, 130, 70, 80, 5, .8); } },
+    flake() { box(20, 14, 360, 232); if (!ok) { const L = [7, 9, 10, 13, 14, 15, 16, 20, 21, 22, 23, 26, 27, 28, 32]; for (let i = 0; i < 36; i++) { const x = 104 + i % 6 * 32, y = 34 + (i / 6 | 0) * 32; if (L.includes(i)) { g.save(); g.beginPath(); g.rect(x, y, 32, 32); g.clip(); blob(x + 16, y + 16, 25, PAPER, 1, .22); g.restore(); } } } for (let i = 0; i < 7; i++) { line([[104 + i * 32, 22], [104 + i * 32, 238]], 1.8, PAPER); line([[92, 34 + i * 32], [308, 34 + i * 32]], 1.8, PAPER); } },
+    halo() { const S = (e, c, a) => { fill(c, a); g.beginPath(); g.roundRect(56 - e, 48 - e, 122 + 2 * e, 164 + 2 * e, 6 + e); g.fill(); g.beginPath(); g.arc(288, 130, 68 + e, 0, 7); g.fill(); g.globalAlpha = 1; }; if (!ok) { S(13, ink, 1); S(9, PAPER, 1); S(9, ink, .22); S(1.5, PAPER, .8); } S(0, ink, ok ? 1 : .86); },
+    feather() { dots(0, H, x => .16 + .2 * x, (x, y, r) => { dot(x, y, r); if (!ok) for (let i = 0; i < 4; i++) { const a = 1.57 + (R() - .5) * 1.7; line([[x + r * .7 * Math.cos(a), y + r * .7 * Math.sin(a)], [x + (r + 9) * Math.cos(a), y + (r + 6 + R() * 7) * Math.sin(a)]], 1 + R() * 1.4, ink); } }, 30); },
+    pinhole() { solid(); if (!ok) for (let i = 0; i < 240; i++) dot(R() * W, R() * H, .8 + R() * 2.7, PAPER); },
+    skip() { letter(); if (!ok) { g.save(); const G = g.createLinearGradient(130, 0, 330, 0); G.addColorStop(0, '#fbfaf500'); G.addColorStop(.75, PAPER); g.fillStyle = G; g.fillRect(100, 0, 300, H); g.restore(); for (let i = 0; i < 130; i++) blob(120 + R() * 200, 30 + R() * 210, 2 + R() * 7, PAPER, .9); } },
+    moire() { dots(0, H, () => .3, undefined, 11, .785); if (!ok) dots(0, H, () => .34, undefined, 11.8, .87); },
+    saw() { g.save(); if (ok) { fill(ink); g.beginPath(); g.moveTo(0, 60); g.lineTo(W, 150); g.lineTo(W, H); g.lineTo(0, H); g.fill(); } else { const s = 17; for (let x = 0; x < W; x += s) { const y = 60 + 90 * x / W; box(x, Math.round(y / s) * s + (R() - .5) * 3, s + .5, H); if (R() < .4) blob(x + s / 2, Math.round(y / s) * s, 5, ink); } } g.restore(); },
+    extra() { box(30, 34, 118, 192); txt('版', 270, 104, 120); if (!ok) for (const [x, y, r] of [[178, 60, 4], [196, 190, 6], [262, 206, 3.4], [330, 214, 5], [364, 44, 4.4], [170, 134, 2.8], [348, 176, 2.6], [226, 230, 3]]) blob(x, y, r, ink, 1, .15); },
+    clog() { txt('印刷', 200, 134, 176); if (!ok) { for (const [x, y, r] of [[128, 100, 26], [64, 190, 24], [286, 170, 32], [344, 70, 20], [220, 64, 15]]) { blob(x, y, r, PAPER, 1, .4); for (let i = 0; i < 24; i++) blob(x + (R() - .5) * r * 3, y + (R() - .5) * r * 3, 1 + R() * 4, PAPER); } } },
+    spread() { for (let i = 0; i < 6; i++) { const w = 3 + i * 3.4, x = 40 + i * 62; box(x - w / 2, 24, w, 212); if (!ok) for (let y = 24; y < 236; y += 4) blob(x + (R() < .5 ? -1 : 1) * w / 2, y, 3.4 + R() * 4.6, ink, 1, .3); } },
+    doubletext() { if (!ok) txt('印刷', 214, 143, 170, ink, .38); txt('印刷', 198, 133, 170); },
+    bubble() { solid(); if (!ok) for (let i = 0; i < 74; i++) { const x = R() * W, y = R() * H, r = 3 + R() * R() * 17; dot(x, y, r, '#ffffff', .22); g.strokeStyle = '#ffffff'; g.globalAlpha = .8; g.lineWidth = 1.6; g.beginPath(); g.arc(x, y, r, 3.3, 5.3); g.stroke(); g.strokeStyle = '#000000'; g.globalAlpha = .4; g.beginPath(); g.arc(x, y, r, .2, 2.2); g.stroke(); g.globalAlpha = 1; } },
+    opac() { box(0, 0, W, H, '#23262c'); g.fillStyle = '#ffd21a'; g.globalAlpha = ok ? 1 : .52; g.beginPath(); g.roundRect(56, 40, 288, 180, 8); g.fill(); g.globalAlpha = 1; if (!ok) { g.save(); g.beginPath(); g.rect(56, 40, 288, 180); g.clip(); for (let x = 40; x < 360; x += 7) line([[x, 40], [x + 4, 220]], 1.4, '#23262c', .3); soft(26, 40, '#23262c', .34); g.restore(); } },
+    cobweb() { shape(); if (!ok) for (let i = 0; i < 44; i++) { const y = 46 + R() * 168, z = 60 + R() * 140, m = 200 + R() * 26; line([[184, y], [m - 10, (y + z) / 2 + R() * 24 - 12], [m, (y + z) / 2 + R() * 20 - 10], [226 + Math.abs(z - 130) * .5, z]], .7 + R() * .9, ink, .85); } },
+    meshghost() { if (ok) box(20, 20, 360, 220, ink); else { box(20, 20, 360, 220, ink); txt('舊版', 200, 134, 150, '#ffffff', .2); g.save(); g.globalAlpha = .06; for (let x = 20; x < 380; x += 5) line([[x, 20], [x, 240]], 1, '#ffffff', .1); g.restore(); } },
+    whiteband() { solid(); if (!ok) for (let y = 14; y < H; y += 33) { box(0, y, W, 2.2, PAPER); if (y % 2) box(0, y + 9, W, 1, PAPER, .8); } },
+    bandstep() { for (let i = 0; i < 8; i++) { box(0, i * 33, W, 33.5, ink, ok ? .72 : i % 2 ? .52 : .86); if (!ok) box(0, i * 33 - 1.4, W, 2.8, ink); } },
+    coalesce() { box(0, 0, 200, H, C); box(200, 0, 200, H, ok ? '#ffd900' : '#f2d21c'); if (!ok) { for (let i = 0; i < 230; i++) { const x = R() * 196; blob(x, R() * H, 3 + R() * 8, R() < .5 ? '#00709c' : '#4cbde2', .7, .3); } for (let i = 0; i < 60; i++) blob(196 + R() * R() * 60, R() * H, 4 + R() * 9, '#3f9d4a', .75, .4); } },
+    scrape() { shape(); if (!ok) { for (let i = 0; i < 24; i++) { const y = 92 + R() * 38; line([[30 + R() * 60, y], [310 + R() * 80, y + R() * 5]], .8 + R() * 2.6, R() < .5 ? PAPER : ink, .8); } blob(382, 112, 9, ink); } },
+    aerosol() { box(118, 58, 164, 144); if (!ok) for (let i = 0; i < 900; i++) { const t = R() * 6.28, q = 76 + Math.pow(R(), 2) * 130; dot(200 + q * Math.cos(t) * 1.15, 130 + q * Math.sin(t) * .95, .5 + R() * 1.5, ink, .75); } },
+    tile() { for (const [x, a] of [[0, 1], [201, 0]]) { const G = g.createLinearGradient(0, 0, 0, H); G.addColorStop(0, ok || a ? '#0084b8' : '#1a78a0'); G.addColorStop(1, ok || a ? '#7ed0ea' : '#a9d3cf'); g.fillStyle = G; g.fillRect(x, 0, 199, H); } box(199, 0, 2, H, '#6b6b66', .6); },
+    repeat() { dots(0, H, () => .13, undefined, 12); if (!ok) for (let y = 36; y < H; y += 62) { blob(132, y, 9, ink, 1, .2); blob(150, y + 9, 3.5, ink, 1, .2); blob(292, y - 8, 4.5, ink, 1, .2); } },
+    fog() { if (!ok) for (let i = 0; i < 2600; i++) dot(R() * W, R() * H, .4 + R() * 1.2, ink, .62); txt('印刷', 200, 134, 150); },
+    rub() { txt('印刷', 200, 134, 170); if (!ok) { for (let i = 0; i < 90; i++) { const x = 60 + R() * 260, y = 96 + R() * 60; line([[x, y], [x + 30 + R() * 50, y - 6]], 2 + R() * 4, PAPER, .85); } fuzz(420, 60, 40, 330, 180, 1.5, .55); } },
+    fade() { const G = g.createLinearGradient(0, 0, W, 0); if (ok) { box(20, 20, 360, 220); return; } G.addColorStop(0, ink); G.addColorStop(.35, ink); G.addColorStop(1, ink + '3a'); g.fillStyle = G; g.fillRect(20, 20, 360, 220); g.save(); g.beginPath(); g.rect(20, 20, 360, 220); g.clip(); soft(34, 38, PAPER, .6); g.restore(); },
+    uneven() { const L = [...'活版印刷'], w = ok ? [0, 0, 0, 0] : [9, 0, -1, 6]; L.forEach((c, i) => { const x = 58 + i * 95; txt(c, x, 130, 88, ink, w[i] < 0 ? .5 : 1, 700); if (w[i] > 0) { g.strokeStyle = ink; g.lineWidth = w[i]; g.strokeText(c, x, 130); } if (w[i] < 0) for (let k = 0; k < 60; k++) blob(x - 44 + R() * 88, 86 + R() * 90, 1 + R() * 4, PAPER); }); },
+    shoulder() { txt('鉛字', 200, 130, 140, ink, 1, 700); if (!ok) { for (const x of [130, 270]) { g.strokeStyle = ink; for (let i = 0; i < 26; i++) { const e = R() * 4 | 0, u = R() * 128 - 64, l = 6 + R() * 26; const a = e < 2 ? [[x + u, 130 + (e ? 72 : -72)], [x + u + l, 130 + (e ? 72 : -72)]] : [[x + (e === 2 ? 66 : -66), 130 + u], [x + (e === 2 ? 66 : -66), 130 + u + l]]; line(a, 2 + R() * 5, ink, .8); } } } },
+  };
+  (K[kind] || K.mottle)();
+}
+const ARTC = new Map();
+function artURL(f, ok = false, px = 1) { const k = [f.art, f.p, ok, px].join(); if (!ARTC.has(k)) { const c = document.createElement('canvas'); art(f.art, c, f.p, ok, px); ARTC.set(k, c.toDataURL('image/png')); } return ARTC.get(k); }
+
+/* ===== 示範資料（品項、機台、數值皆為虛構） ===== */
+const CASE0 = o => ({ id: Math.random().toString(36).slice(2, 10), p: 'o', f: null, ans: {}, mark: {}, job: '', press: '', mat: '', who: '', date: '', fix: '', min: null, waste: null, photo: '', pr: 1.5, done: false, ...o });
+const MACH0 = () => [
+  { id: 'm1', name: '示範四開平版機（虛構尺寸）', rolls: [['印版滾筒', 'd', 270, 90], ['橡皮布滾筒', 'd', 270, 90], ['壓印滾筒（倍徑）', 'd', 540, 180], ['著墨輥一', 'd', 60, 0], ['著墨輥二', 'd', 66, 0], ['著墨輥三', 'd', 72, 0], ['著水輥', 'd', 78, 0]] },
+  { id: 'm2', name: 'HP LaserJet M855（原廠公布間距）', rolls: [['充電輥', 'c', 41], ['顯影輥', 'c', 47], ['對位輥', 'c', 52], ['二次轉印輥', 'c', 72], ['定影套筒', 'c', 75], ['轉印帶張力輥', 'c', 82], ['加壓輥', 'c', 94], ['感光鼓', 'c', 94], ['轉印帶驅動輥', 'c', 95]] },
+  { id: 'm3', name: 'Lexmark X86x（原廠公布間距）', rolls: [['感光鼓組件', 'c', 44], ['轉印輥', 'c', 58.7], ['定影單元（一）', 'c', 78.5], ['定影單元（二）', 'c', 94.2]] },
+].map(m => ({ ...m, rolls: m.rolls.map(([n, mode, v, z]) => ({ n, mode, v, z: z || 0 })) }));
+function SAMPLE() {
+  const k = (f, c, o) => { const F = faultOf(f), y = c == null ? {} : { [`${f}.${c}`]: 'yes' }; return CASE0({ p: F.p, f, mark: y, done: true, ...o }); }, A = '四開四色機', B = '軟包裝凹版機', S = '半自動平面網印機';
+  return { demo: true, cases: [
+    k('seto', 1, { job: '畢業專刊封面', press: A, mat: '雪銅 200 g/m²', date: '2026-11-18', who: '示範', ans: { cov: 'y', pos: 'move' }, fix: '噴粉管局部堵塞，清潔後加大噴粉，並分三堆放置。', min: 40, waste: 320 }),
+    k('hick', 0, { job: '校慶海報', press: A, mat: '銅版 150 g/m²', date: '2026-11-25', who: '示範', ans: { prt: 'ring', pos: 'move', col: 'one' }, fix: '洋紅墨斗結皮，挑除後補新墨，換班前加蓋。', min: 25, waste: 180 }),
+    k('line', 0, { job: '茶包外袋', press: B, mat: 'OPP 20 µm', date: '2026-12-02', who: '示範', ans: { bld: 'go', when: 'sudden' }, fix: '更換刮刀，並清洗濾網。', min: 35, waste: 600 }),
+    k('hick', 0, { job: '系展摺頁', press: A, mat: '雪銅 150 g/m²', date: '2026-12-09', who: '示範', ans: { prt: 'ring', col: 'one' }, fix: '再次發現洋紅墨皮，改為每天收工清墨斗。', min: 20, waste: 150 }),
+    k('clog', 0, { job: '帆布袋', press: S, mat: '棉布', date: '2026-12-16', who: '示範', ans: { when: 'stop' }, fix: '換料停頓前先回墨，圖案恢復完整。', min: 15, waste: 24 }),
+    CASE0({ id: 'demo1', p: 'o', f: 'scum', ans: { spo: 'stay', when: 'grow' }, job: '印刷週導覽手冊', press: A, mat: '道林 100 g/m²', date: '2026-12-24', who: '示範' }),
+  ], cur: 'demo1', mach: MACH0(), gap: { m: 'm1', len: 565.5, n: 3, tol: 2 } };
+}
+
+/* ===== 輸出：診斷單、速查表 PDF 與履歷 CSV。字形內嵌（Type 3），免裝字型且可搜尋、複製 ===== */
+const MM = 72 / 25.4, F3 = v => String(+(+v).toFixed(3)), esc = v => String(v ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+let FONT = null; const MISS = new Set(); const GC = new Map();
+const pdfS = s => String(s).replace(/−/g, '-').replace(/≈/g, '約').replace(/σ/g, ' 標準差').replace(/Δ/g, 'd').replace(/？/g, '?').replace(/！/g, '!').replace(/²/g, '2').replace(/³/g, '3').replace(/µ/g, 'u').replace(/é/g, 'e');
+const glyphs = s => [...String(s)].map(c => /\s/.test(c) ? [c === '\u3000' ? 250 : 56, ''] : (FONT && (FONT[c] || (MISS.add(c), FONT['□']))) || [140, '']), textW = (s, z) => glyphs(s).reduce((a, g) => a + g[0], 0) * z / 250;
+function parseGlyph(d) {
+  if (GC.has(d)) return GC.get(d); const out = []; let x = 0, y = 0;
+  for (const m of d.matchAll(/([mlqcz])([^mlqcz]*)/g)) {
+    const v = m[2] ? m[2].trim().split(/[ ,]+/).map(Number) : [], q = [], a = x, b = y; for (let i = 0; i < v.length; i += 2) { x += v[i]; y += v[i + 1]; q.push(x, y); }
+    if (m[1] === 'z') out.push(['Z']); else if (m[1] === 'q') out.push(['C', a + (q[0] - a) * 2 / 3, b + (q[1] - b) * 2 / 3, q[2] + (q[0] - q[2]) * 2 / 3, q[3] + (q[1] - q[3]) * 2 / 3, q[2], q[3]]); else out.push([m[1].toUpperCase(), ...q]);
+  } GC.set(d, out); return out;
+}
+const YEL = '0 0.14 0.95 0', ZH_INK = { k: '0 0 0 1', g: '0 0 0 0.6', w: '0 0 0 0', r: '0 0.85 0.95 0', b: '0.95 0.8 0 0.05' };
+async function sheetDoc(title, PW, PH) {
+  const { PDFDocument, PDFName } = PDFLib, doc = await PDFDocument.create(), cx = doc.context, N = s => PDFName.of(s); doc.setTitle(title); doc.setCreator('圖文系印刷故障診斷');
+  const code = new Map(), pages = [], IM = {}; let ops = []; const n = (...v) => v.map(a => F3(a * MM)).join(' '), codeOf = c => { if (!code.has(c)) code.set(c, code.size); const i = code.get(c); return [Math.floor(i / 220), i % 220 + 32]; };
+  const D = {
+    y: 0, PW, PH, T(s, x, z, a = 0, c = 'k', yy = D.y) { s = pdfS(s ?? ''); if (!s) return; const x0 = x - textW(s, z) * a; let o = '', f = -1; for (const ch of s) { const [k, q] = codeOf(ch); if (k !== f) { o += `${f < 0 ? '' : '> Tj '}/T${k} ${F3(z * MM)} Tf <`; f = k; } o += q.toString(16).padStart(2, '0'); } ops.push(`${ZH_INK[c]} k BT ${n(x0, yy)} Td ${o}> Tj ET`); },
+    fit(s, x, z, w, a = 0, c = 'k', yy = D.y) { s = pdfS(s ?? ''); let q = z; while (q > z * .68 && textW(s, q) > w) q -= .1; if (textW(s, q) > w) { while (s && textW(s + '…', q) > w) s = [...s].slice(0, -1).join(''); s += '…'; } D.T(s, x, q, a, c, yy); },
+    wrap(s, z, w) { const o = []; for (const l of String(s).split('\n')) { let b = ''; for (const c of l) { if (textW(b + c, z) > w && b && !'，。、；：）」'.includes(c)) { o.push(b); b = ''; } b += c; } o.push(b); } return o; },
+    line(x, y, X, Y, w = .2, c = 'k') { ops.push(`${ZH_INK[c]} K ${F3(w * MM)} w ${n(x, y)} m ${n(X, Y)} l S`); }, box(x, y, w, h, t = .2) { ops.push(`0 0 0 1 K ${F3(t * MM)} w ${n(x, y, w, h)} re S`); }, raw(s) { ops.push(s); }, dot(x, y, r, c, fill = true) { const k = r * .5523; ops.push(`${c} ${fill ? 'k' : 'K 0.9 w'} ${n(x + r, y)} m ${n(x + r, y + k, x + k, y + r, x, y + r)} c ${n(x - k, y + r, x - r, y + k, x - r, y)} c ${n(x - r, y - k, x - k, y - r, x, y - r)} c ${n(x + k, y - r, x + r, y - k, x + r, y)} c ${fill ? 'f' : 's'}`); }, path(p, w, c, dash = '') { ops.push(`q ${dash ? `[${dash}] 0 d ` : ''}${c} K ${F3(w * MM)} w 1 j ${p.map(([x, y], i) => `${n(x, y)} ${i ? 'l' : 'm'}`).join(' ')} S Q`); }, rect(x, y, w, h, c) { ops.push(`${c} k ${n(x, y, w, h)} re f`); },
+    async img(url, x, y, w, h) { let k = Object.keys(IM).find(k => IM[k].url === url); if (!k) { k = 'I' + Object.keys(IM).length; IM[k] = { url, im: await doc.embedJpg(url) }; } ops.push(`q ${F3(w * MM)} 0 0 ${F3(h * MM)} ${n(x, y)} cm /${k} Do Q`); },
+    flush() { pages.push(ops); ops = []; }, get n() { return pages.length; },
+    async save(foot) {
+      for (const c of '0123456789 /') codeOf(c); const tail = pages.map((_, i) => { ops = []; D.T(foot, 12, 2.9, 0, 'g', 7); D.T(`${i + 1} / ${pages.length}`, PW - 12, 2.9, 1, 'g', 7); return ops; });
+      const all = [...code.keys()], F = {}, h2 = v => v.toString(16).padStart(2, '0'), u16 = c => [...Array(c.length).keys()].map(i => c.charCodeAt(i).toString(16).padStart(4, '0')).join('');
+      for (let f = 0; f * 220 < all.length; f++) {
+        const set = all.slice(f * 220, f * 220 + 220), pr = {}, wid = []; set.forEach((c, i) => { const g = glyphs(c)[0], d = parseGlyph(g[1]).map(o => o[0] === 'Z' ? 'h' : o.slice(1).map(v => +v.toFixed(2)).join(' ') + ' ' + { M: 'm', L: 'l', C: 'c' }[o[0]]).join(' '); wid.push(g[0]); pr['g' + i] = cx.register(cx.flateStream(`${g[0]} 0 -60 -80 320 260 d1 ${d}${d ? ' f' : ''}`)); });
+        const cm = `/CIDInit /ProcSet findresource begin 12 dict begin begincmap /CMapName /U def /CMapType 2 def 1 begincodespacerange <00> <FF> endcodespacerange\n` + Array.from({ length: Math.ceil(set.length / 100) }, (_, k) => { const p = set.slice(k * 100, k * 100 + 100); return `${p.length} beginbfchar\n${p.map((c, i) => `<${h2(k * 100 + i + 32)}> <${u16(c)}>`).join('\n')}\nendbfchar\n`; }).join('') + 'endcmap CMapName currentdict /CMap defineresource pop end end';
+        F['T' + f] = cx.register(cx.obj({ Type: 'Font', Subtype: 'Type3', FontBBox: [-60, -80, 320, 260], FontMatrix: [.004, 0, 0, .004, 0, 0], CharProcs: pr, Encoding: { Type: 'Encoding', Differences: [32, ...set.map((_, i) => N('g' + i))] }, FirstChar: 32, LastChar: 31 + set.length, Widths: wid, Resources: {}, ToUnicode: cx.register(cx.flateStream(cm)) }));
+      }
+      pages.forEach((o, i) => { const p = doc.addPage([PW * MM, PH * MM]); p.node.set(N('Resources'), cx.obj({ Font: F, XObject: Object.fromEntries(Object.entries(IM).map(([k, v]) => [k, v.im.ref])) })); p.node.set(N('Contents'), cx.register(cx.flateStream([...o, ...tail[i]].join('\n')))); }); return doc.save();
+    },
+  }; return D;
+}
+
+const n0 = v => Math.round(v).toLocaleString('en-US'), nf = (v, d = 4) => String(+(+v).toPrecision(d)), EZ = ['', '現場可調', '需停機處理', '需換料或送修'], prName = p => PR.find(q => q[0] === p)[1], src = k => SRC[k][0], ansZ = (q, a) => a === 'na' ? '不確定' : QS[q].a.find(x => x[0] === a)[1];
+function artJPG(f, ok) { const c = document.createElement('canvas'); art(f.art, c, f.p, ok, 2); return c.toDataURL('image/jpeg', .88); }
+/* 診斷單：現象、線索、原因排序、處置紀錄 */
+async function casePDF(k) {
+  const f = faultOf(k.f), Rk = rank(f, k.ans, k.mark), D = await sheetDoc(`${f.zh} 故障診斷單`, 210, 297), L = 16, R = 194, W = R - L; let y;
+  const para = (s, x, z, w, c = 'k', lh = 1.55) => { for (const l of D.wrap(pdfS(s), z, w)) { D.T(l, x, z, 0, c, y); y -= z * lh; } }, top = () => { D.rect(0, 280, 210, 17, YEL); D.T('印刷故障診斷單', L, 5, 0, 'k', 286.5); D.fit(`${f.zh}　${k.job || ''}`, R, 3.6, 100, 1, 'k', 287); y = 270; }, need = h => { if (y - h < 16) { D.flush(); top(); } };
+  D.rect(0, 262, 210, 35, YEL); D.T('印刷故障診斷單', L, 9, 0, 'k', 277); D.T('國立臺灣藝術大學 圖文傳播藝術學系', L, 3.3, 0, 'k', 269); D.T(`日期 ${k.date || '尚未填寫'}`, R, 3.6, 1, 'k', 277); D.T(prName(f.p) + (f.sub ? `（${f.sub}）` : ''), R, 3.6, 1, 'k', 269);
+  await D.img(artJPG(f), L, 204, 78, 50.7); D.T('示意圖', L, 2.8, 0, 'g', 199.5); if (k.photo) { const r = k.pr || 1.5, h = Math.min(38, 40 / r); await D.img(k.photo, R - h * r, 204, h * r, h); D.T('現場照片', R, 2.8, 1, 'g', 199.5); }
+  D.T(f.zh, 100, 8.4, 0, 'k', 246); D.T(f.en, 100, 3.5, 0, 'g', 240); y = 233; para(f.de, 100, 3.7, k.photo ? 50 : 92); y -= 1; for (const [z, v] of [['品項', k.job], ['機台', k.press], ['材料', k.mat], ['記錄人', k.who]]) if (v) { D.T(z, 100, 3.3, 0, 'g', y); D.fit(v, 114, 3.6, k.photo ? 38 : 80, 0, 'k', y); y -= 5.6; }
+  y = 190; D.T('觀察到的線索', L, 4.8, 0, 'k', y); y -= 2.6; D.line(L, y, R, y, .5); y -= 6; const A = Object.entries(k.ans); if (!A.length) { D.T('尚未作答，以下依常見度排列。', L, 3.6, 0, 'k', y); y -= 6; } for (const [q, a] of A) { need(8); D.fit(QS[q].q, L, 3.6, 118, 0, 'k', y); D.T(ansZ(q, a), R, 3.6, 1, 'k', y); y -= 6; }
+  need(40); y -= 5; D.T('可能原因，依優先順序', L, 4.8, 0, 'k', y); D.T(sure(Rk), R, 3.8, 1, 'k', y); y -= 2.6; D.line(L, y, R, y, .5); y -= 7;
+  for (const r of Rk) { const c = r.c, a = D.wrap(`確認：${c.ck}`, 3.5, 122), b = D.wrap(`處置：${c.fx}`, 3.5, 122), h = 6.5 + (a.length + b.length) * 5 + 6; need(h); D.box(L, y - .4, 3.6, 3.6, .3); if (r.m === 'yes') { D.line(L + .6, y + 1.6, L + 1.5, y + .4, .7); D.line(L + 1.5, y + .4, L + 3.2, y + 3, .7); } if (r.m === 'no') D.line(L + .4, y + 1.4, L + 3.2, y + 1.4, .7); D.T(c.zh, L + 7, 4.2, 0, r.m === 'no' ? 'g' : 'k', y); D.T(r.m === 'yes' ? '已確認' : r.m === 'no' ? '已排除' : EZ[c.e], R, 3.3, 1, r.m === 'yes' ? 'k' : 'g', y); if (r.m !== 'no') D.rect(160, y - 5.6, Math.max(.6, 34 * r.p), 2.2, YEL); y -= 5.6; for (const s of [...a, ...b]) { D.T(s, L + 7, 3.5, 0, r.m === 'no' ? 'g' : 'k', y); y -= 5; } D.T(`出處：${c.s.join('、')}`, L + 7, 2.8, 0, 'g', y + .4); y -= 6.4; }
+  if (f.tip) { need(16); para(f.tip, L, 3.5, W); y -= 3; } need(62); y -= 3; D.T('處置紀錄', L, 4.8, 0, 'k', y); y -= 2.6; D.line(L, y, R, y, .5); y -= 6.5; if (k.fix) para(k.fix, L, 3.8, W); else for (let i = 0; i < 3; i++) { y -= 4; D.line(L, y, R, y, .15); y -= 4; } if (k.min != null || k.waste != null) { y -= 1; D.T([k.min != null && `停機 ${n0(k.min)} 分鐘`, k.waste != null && `損耗 ${n0(k.waste)} 張`].filter(Boolean).join('　'), L, 3.8, 0, 'k', y); y -= 7; }
+  y -= 7; ['記錄', '覆核'].forEach((s, i) => { const x = L + i * 70; D.T(s, x, 3.4, 0, 'g', y); D.line(x + 10, y - 1, x + 58, y - 1, .25); }); y -= 10; const S = [...new Set(f.c.flatMap(c => c.s))]; need(S.length * 4.4 + 4); for (const s of S) { D.fit(`${s}　${src(s)}`, L, 2.9, W, 0, 'g', y); y -= 4.4; }
+  D.flush(); return D.save('排序依常見度與線索推得，僅供判斷先後，請以實際檢查結果為準');
+}
+/* 速查表：一個版式的全部現象，可列印貼在機台旁 */
+async function quickPDF(p) {
+  const z = prName(p), D = await sheetDoc(`${z}印刷故障速查表`, 210, 297), L = 12, R = 198, X = 66, W = R - X; let y; const top = () => { D.rect(0, 277, 210, 20, YEL); D.T(`${z}印刷故障速查表`, L, 7.6, 0, 'k', 284); D.T('國立臺灣藝術大學 圖文傳播藝術學系', R, 3.2, 1, 'k', 285); y = 270; }; top();
+  for (const f of FA.filter(f => f.p === p)) { const C = [...f.c].sort((a, b) => b.w - a.w || a.e - b.e), L2 = C.map(c => D.wrap(`${c.zh}：${c.fx}`, 3.1, W - 4)), h = Math.max(41, 12 + L2.reduce((a, l) => a + l.length * 4.5, 0)) + 6; if (y - h < 13) { D.flush(); top(); } await D.img(artJPG(f), L, y - 32, 49, 31.85); D.fit(f.de, L, 2.7, 49, 0, 'g', y - 36.5); D.T(f.zh, X, 5, 0, 'k', y - 4); D.T(f.en + (f.sub ? `（${f.sub}）` : ''), R, 3, 1, 'g', y - 4); let q = y - 11; for (const l of L2) { D.dot(X + .9, q + 1.1, .7, '0 0 0 1'); l.forEach((s, i) => { D.T(s, X + 4, 3.1, 0, 'k', q); q -= 4.5; }); } y -= h; D.line(L, y + 2, R, y + 2, .15); }
+  D.flush(); return D.save('原因依常見度排列，調整滾筒與清潔前請先停機並鎖定安全裝置');
+}
+const csvQ = v => { let s = String(v ?? ''); if (/^[=+@\t\r]|^-(?![\d.])/.test(s)) s = "'" + s; return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }, toCSV = r => '\ufeff' + r.map(a => a.map(csvQ).join(',')).join('\r\n');
+const logCSV = L => toCSV([['日期', '版式', '現象', '確認原因', '品項', '機台', '材料', '停機分鐘', '損耗張數', '處置', '記錄人', '狀態'], ...L.map(k => { const f = faultOf(k.f), y = f.c.find(c => k.mark[c.k] === 'yes'); return [k.date, prName(f.p), f.zh, y ? y.zh : '', k.job, k.press, k.mat, k.min ?? '', k.waste ?? '', k.fix, k.who, k.done ? '已結案' : '診斷中']; })]);
+
+/* ===== 介面 ===== */
+const $ = i => document.getElementById(i), KEY = 'gca-fault-v1', app = $('app'), DG = $('dlg'), uid = () => Math.random().toString(36).slice(2, 10);
+const val = v => { const s = String(v).replace(/[０-９．－]/g, c => String.fromCharCode(c.charCodeAt(0) - 65248)).replace(/[,\s]/g, ''); return s === '' ? NaN : Number(s); }, today = () => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(v => String(v).padStart(2, '0')).join('-'); };
+const VIEWS = [['diagnose', '診斷'], ['spacing', '間距判讀'], ['history', '處理履歷'], ['sources', '依據']];
+let S, hist = [], view = 'diagnose', qry = "", insp = null;
+const C = () => S.cases.find(k => k.id === S.cur) || S.cases[0], MC = () => S.mach.find(m => m.id === S.gap.m) || S.mach[0];
+const snap = () => { hist.push(JSON.stringify(S)); if (hist.length > 30) hist.shift(); $('undo').disabled = false; };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { say('瀏覽器的儲存空間不足，請用「存檔」留下備份'); } };
+let sayT = 0; const say = m => { $('say').textContent = m; clearTimeout(sayT); sayT = setTimeout(() => { $('say').textContent = ''; }, 5200); };
+const title = k => k.f ? `${faultOf(k.f).zh}${k.job ? '　' + k.job : ''}` : '新的診斷';
+
+function draw() {
+  const a = document.activeElement && document.activeElement.id; $('tabs').innerHTML = VIEWS.map(([k, z]) => `<button type="button" role="tab" id="tab-${k}" aria-selected="${k === view}" data-v="${k}">${z}</button>`).join('');
+  bar(); ({ diagnose: vDx, spacing: vGap, history: vLog, sources: vSrc })[view](); label(); save(); if (a && $(a)) $(a).focus({ preventScroll: true });
+}
+const label = () => { for (const c of app.querySelectorAll('.stack td')) c.dataset.l = c.closest('table').rows[0].cells[c.cellIndex]?.textContent || ''; };
+const FILE = '<button class="b" type="button" data-a="file">存檔與開檔</button>';
+function bar() {
+  const b = $('bar'), k = C(); b.hidden = view === 'sources';
+  if (view === 'diagnose') b.innerHTML = `<label for="job">診斷紀錄${S.demo ? '（含示範資料，內容為虛構）' : ''}<select id="job">${[...S.cases].reverse().map(q => `<option value="${q.id}"${q === k ? ' selected' : ''}>${esc(title(q))}　${q.done ? '已結案' : '診斷中'}</option>`).join('')}</select></label><button class="b" type="button" data-a="fresh">新的診斷</button><button class="b" type="button" data-a="del">刪除</button><span class="sp"></span><button class="b" type="button" data-a="link">從品質檢驗帶入</button>${FILE}<button class="b" type="button" data-a="quick">速查表 PDF</button>${k.f ? '<button class="b go" type="button" data-a="pdf">診斷單 PDF</button>' : ''}`;
+  else if (view === 'spacing') b.innerHTML = `<label for="mc">機台<select id="mc">${S.mach.map(m => `<option value="${m.id}"${m === MC() ? ' selected' : ''}>${esc(m.name)}</option>`).join('')}</select></label><button class="b" type="button" data-a="mnew">新增機台</button><button class="b" type="button" data-a="mdel">刪除</button><span class="sp"></span>${FILE}`;
+  else if (view === 'history') b.innerHTML = `<b style="flex:1">每次結案都會累積成廠內自己的故障紀錄${S.demo ? '（目前含示範資料，內容為虛構）' : ''}</b>${FILE}<button class="b go" type="button" data-a="csv">履歷 CSV</button>`;
+}
+
+/* ---------- 診斷 ---------- */
+function vDx() { C().f ? vCase() : vWall(); }
+function vWall() {
+  const k = C(); app.innerHTML = `<div class="yl pad"><div class="pick"><div class="pr" role="group" aria-label="版式">${PR.map(([p, z]) => `<button type="button" id="pr-${p}" data-p="${p}" aria-pressed="${k.p === p}">${z}</button>`).join('')}</div><label for="qry">描述看到的現象，或輸入俗稱<input id="qry" type="search" autocomplete="off" placeholder="例如：背印、魚眼、刀絲" value="${esc(qry)}"></label></div><div class="wall" id="wall"></div></div>`; wall();
+}
+function wall() {
+  const k = C(), L = find(qry, k.p), other = qry.trim() ? find(qry).filter(f => f.p !== k.p).slice(0, 6) : [], T = f => `<button type="button" data-f="${f.id}"><img src="${artURL(f)}" alt=""><b>${f.zh}</b><span>${other.includes(f) ? prName(f.p) + '：' : f.sub ? f.sub + '：' : ''}${f.de}</span></button>`;
+  $('wall').innerHTML = (L.length ? L.map(T).join('') : `<p style="grid-column:1/-1">${prName(k.p)}沒有符合「${esc(qry)}」的現象，請換個說法，或清空後直接看圖挑選。</p>`) + (other.length ? `<h2 style="grid-column:1/-1;margin-top:12px">其他版式的相近現象</h2>${other.map(T).join('')}` : '');
+}
+function vCase() {
+  const k = C(), f = faultOf(k.f); app.innerHTML = `<div class="yl pad"><div class="dx"><div class="who"><div class="loupe" id="loupe"><img src="${artURL(f, true, 2)}" alt="正常樣張"><img src="${artURL(f, false, 2)}" alt="${f.zh}的示意圖：${f.de}"><i></i></div><div class="cmp"><label for="cx" style="display:contents"><span>故障</span></label><input type="range" id="cx" min="0" max="100" value="0" aria-label="拖曳比較故障與正常樣張"><span>正常</span></div><div class="nm"><h2>${f.zh}</h2><small>${prName(f.p)}${f.sub ? `（${f.sub}）` : ''}　${f.en}</small><p>${f.de}</p></div><div class="acts"><button class="b" type="button" data-a="swap">換一個現象</button></div></div><div class="ask"><div class="ask" id="ask"></div><div id="tp"></div></div></div></div>
+  <div class="sec" id="rk"></div>
+  <div class="sec"><h2>處理紀錄</h2><div class="g">${tx('品項或工單', 'job', 'w2')}${tx('機台', 'press', '', 'pl')}<datalist id="pl">${[...new Set(S.cases.map(q => q.press).filter(Boolean))].map(v => `<option value="${esc(v)}">`).join('')}</datalist>${tx('材料', 'mat')}${tx('日期', 'date', '', '', 'date')}${tx('記錄人', 'who')}${nu('停機時間', 'min', '分鐘')}${nu('損耗', 'waste', '張')}<label class="w4" for="f-fix">實際處置與結果<textarea id="f-fix" data-k="fix" rows="3" maxlength="600">${esc(k.fix)}</textarea></label></div><div class="acts">${k.photo ? `<img class="ph" src="${k.photo}" alt="現場照片"><button class="b" type="button" data-a="phx">移除照片</button>` : '<label class="b" for="photo">加入現場照片<input type="file" id="photo" accept="image/*"></label>'}<span class="sp" style="flex:1"></span>${k.done ? '<b>已結案</b><button class="b" type="button" data-a="reopen">重新開啟</button>' : '<button class="b go" type="button" data-a="done">結案並存入履歷</button>'}</div></div>`; ask(); outRank();
+}
+const tx = (z, p, cls = '', list = '', type = 'text') => `<label class="${cls}" for="f-${p}">${z}<input type="${type}" id="f-${p}" data-k="${p}"${list ? ` list="${list}"` : ''} maxlength="60" autocomplete="off" value="${esc(C()[p])}"></label>`, nu = (z, p, u) => `<label for="f-${p}">${z}<span class="u"><input id="f-${p}" data-k="${p}" data-n="1" inputmode="numeric" autocomplete="off" value="${C()[p] ?? ''}"><i>${u}</i></span></label>`;
+function ask() {
+  const k = C(), f = faultOf(k.f), A = Object.entries(k.ans), N = k.done || Object.values(k.mark).includes('yes') ? null : nextQ(f, k.ans, k.mark), q = N && QS[N.q];
+  $('ask').innerHTML = `${q ? `<h3 id="qt" tabindex="-1">${q.q}</h3><p>${q.how}</p><div class="an" role="group" aria-labelledby="qt">${q.a.map(([a, z]) => `<button type="button" id="an-${a}" data-ans="${N.q}:${a}">${z}</button>`).join('')}<button class="na" type="button" id="an-na" data-ans="${N.q}:na">不確定，先跳過</button></div>` : `<h3 id="qt" tabindex="-1">${Object.values(k.mark).includes('yes') ? '原因已確認' : k.done ? '這筆紀錄已結案' : '線索已問完，請照下方順序逐項確認'}</h3><p>${Object.values(k.mark).includes('yes') ? '請依下方處置改善，並把結果寫進處理紀錄。' : '確認後按「就是這個」，不是的話按「排除」。'}</p>`}${A.length ? `<ul class="cl">${A.map(([q, a]) => `<li><span>${QS[q].q}</span><b>${ansZ(q, a)}</b>${k.done ? '' : `<button class="x" type="button" data-rm="${q}" aria-label="移除這個回答：${QS[q].q}">×</button>`}</li>`).join('')}</ul>` : ''}`;
+}
+function outRank() {
+  const k = C(), f = faultOf(k.f), R = rank(f, k.ans, k.mark), m = Math.max(...R.map(r => r.p), .01), P = S.cases.filter(q => q !== k && q.f === k.f && q.done && k.press && q.press === k.press).map(q => ({ q, c: f.c.find(c => q.mark[c.k] === 'yes') })).filter(x => x.c), ev = (L, z) => L.length ? `${z}：${L.map(q => ansZ(q, k.ans[q])).join('、')}` : '';
+  $('tp').innerHTML = `<div class="hd"><h4>${sure(R) === '已確認' ? '確認的原因' : '目前最可能'}</h4><span>${sure(R)}</span></div>${R.filter(r => r.p > 0).slice(0, R[0].m === 'yes' ? 1 : 3).map(r => `<div class="t3"><b>${r.c.zh}</b><i style="width:${(r.p / m * 100).toFixed(1)}%"></i></div>`).join('')}`;
+  $('rk').innerHTML = `<div class="hd"><h2>可能原因，由上往下查</h2><b id="sure">${sure(R)}</b></div>${P.length ? `<p class="note">${esc(k.press)}先前發生過 ${P.length} 次，確認原因是${[...new Set(P.map(x => `「${x.c.zh}」`))].join('、')}，最近一次在 ${esc(P.at(-1).q.date)}。</p>` : ''}<div>${R.map(r => { const c = r.c, y = r.m === 'yes', n = r.m === 'no'; return `<article class="ca ${r.m}"><div><h3>${c.zh}</h3><div class="bar"><i style="width:${n ? 0 : (r.p / m * 100).toFixed(1)}%"></i></div><p class="ev">${[r.y.length && `<b>${ev(r.y, '符合')}</b>`, ev(r.n, '不符'), EZ[c.e]].filter(Boolean).join('<br>')}</p></div><dl><dt>怎麼確認</dt><dd>${c.ck}</dd></dl><dl><dt>處置</dt><dd>${c.fx}</dd><dd class="src">出處：${c.s.map(s => `<a href="${SRC[s][1]}" target="_blank" rel="noopener" title="${esc(SRC[s][0])}">${esc(SRC[s][0].split(/[，,]/)[0])}</a>`).join('、')}</dd></dl><div class="acts"><button class="b${y ? ' on' : ''}" type="button" id="y-${c.k}" aria-pressed="${y}" data-mk="yes:${c.k}"${k.done ? ' disabled' : ''} aria-label="就是這個：${c.zh}">就是這個</button><button class="b${n ? ' on' : ''}" type="button" id="n-${c.k}" aria-pressed="${n}" data-mk="no:${c.k}"${k.done ? ' disabled' : ''} aria-label="排除：${c.zh}">排除</button></div></article>`; }).join('')}</div>${f.tip ? `<p class="note">${f.tip}</p>` : ''}<p class="hint">橫條代表檢查的優先順序，由常見度與你的回答推得，並非發生機率。</p>`;
+}
+const upd = foc => { bar(); ask(); outRank(); save(); if (foc && $(foc)) $(foc).focus({ preventScroll: true }); };
+
+/* ---------- 間距判讀 ---------- */
+function vGap() {
+  const G = S.gap, m = MC(); app.innerHTML = `<div class="yl pad"><div class="gp"><div class="f"><h2>量痕跡間距，找出是哪支滾筒</h2><p>沿走紙方向，從第一個痕跡量到最後一個，跨越越多間距越準。</p><div class="g" style="grid-template-columns:1fr 1fr">${gn('總長度', 'len', 'mm', .5, 1e5)}${gn('跨越幾個間距', 'n', '個', 1, 500, 1)}${gn('容許誤差', 'tol', '%', .1, 15)}</div><div id="gv"></div></div><div><svg id="sg" role="img"></svg></div></div></div><div class="sec" id="gm"></div>
+  <div class="sec"><h2>這台機的滾筒</h2><label for="mn" style="max-width:420px">機台名稱<input id="mn" maxlength="60" autocomplete="off" value="${esc(m.name)}"></label><div class="scroll"><table style="min-width:660px"><thead><tr><th>滾筒</th><th>量法</th><th>數值 mm</th><th>齒數，沒有就填 0</th><th class="r">一圈 mm</th><th></th></tr></thead><tbody>${m.rolls.map((r, i) => `<tr><td><input id="rn-${i}" data-ri="${i}" data-rk="n" aria-label="滾筒名稱" maxlength="30" autocomplete="off" value="${esc(r.n)}"></td><td><select id="rm-${i}" data-ri="${i}" data-rk="mode" aria-label="量法"><option value="d"${r.mode === 'd' ? ' selected' : ''}>直徑</option><option value="c"${r.mode === 'c' ? ' selected' : ''}>周長</option></select></td><td><input id="rv-${i}" data-ri="${i}" data-rk="v" data-lo="1" data-hi="20000" inputmode="decimal" autocomplete="off" aria-label="數值" value="${r.v}"></td><td><input id="rz-${i}" data-ri="${i}" data-rk="z" data-lo="0" data-hi="2000" inputmode="numeric" autocomplete="off" aria-label="齒數" value="${r.z}"></td><td class="r" id="rc-${i}">${circ(r).toFixed(1)}</td><td><button class="x" type="button" data-rx="${i}" aria-label="移除${esc(r.n)}">×</button></td></tr>`).join('')}</tbody></table></div><div class="acts"><button class="b" type="button" data-a="radd">新增滾筒</button></div><p class="hint">滾筒表面速度與印件相同時，痕跡間距等於滾筒一圈的長度，也就是直徑乘上圓周率。平版的墨輥痕跡，請從版頭開始量到第一條，再量條與條之間。</p></div>`; outGap();
+}
+const gn = (z, p, u, lo, hi, int) => `<label for="g-${p}">${z}<span class="u"><input id="g-${p}" data-g="${p}" data-lo="${lo}" data-hi="${hi}"${int ? ' data-int="1"' : ''} inputmode="decimal" autocomplete="off" value="${S.gap[p]}"><i>${u}</i></span></label>`;
+function outGap() {
+  const G = S.gap, m = MC(), d = G.len / G.n, L = matchGap(d, G.tol / 100, m.rolls), ok = L.filter(x => x.ok), a = ok[0], tie = a ? ok.filter(x => x.t === a.t && Math.abs(x.e - a.e) < .004) : [];
+  $('gv').innerHTML = `<p>每個間距</p><p class="big num">${nf(d, 4)} mm</p><p style="font-size:19px;font-weight:700">${a ? `${tie.map(x => esc(x.r.n)).join('或')}${a.t === 'one' ? '，正好轉一圈' : a.t === 'gear' ? '，等於齒輪一齒' : `，${a.zh}受損`}` : '沒有相符的滾筒，請檢查量測值或補齊滾筒資料'}</p>${tie.length > 1 ? '<p>尺寸相同時看顏色：每一色都有，先查共用的滾筒；只有一色，先查該色組的滾筒。</p>' : ''}`;
+  const e = $('sg'), W = e.clientWidth || 700, n = Math.min(4, Math.max(2, G.n)), H = 420, st = (H - 70) / n, X = Math.min(200, W * .3), r = Math.min(150, W * (W < 600 ? .17 : .21)), cx = Math.min(W - r - 14, X + 150 + r + (W > 600 ? 70 : 0)); let o = `<rect x="0" y="10" width="${X}" height="${H - 20}" fill="#fff"/><path d="M${X / 2} ${26 + st * .68}v${-st * .36}m-9 11l9-11 9 11" stroke="#14130e" stroke-width="2.5" fill="none"/><text x="${X / 2 + 16}" y="${26 + st / 2 + 5}">走紙</text>`;
+  for (let i = 0; i <= n; i++) { const y = 26 + i * st; o += `<rect x="12" y="${y - 4}" width="${X - 24}" height="8" fill="#14130e"/>`; if (i < n) o += `<path d="M${X + 14} ${y}v${st}M${X + 8} ${y}h12M${X + 8} ${y + st}h12" stroke="#14130e" stroke-width="1.5"/><text class="num" x="${X + 26}" y="${y + st / 2 + 5}" style="font-size:18px;font-weight:600">${nf(d, 4)}</text>`; }
+  if (a) { const cy = H / 2; o += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#14130e"/><circle cx="${cx}" cy="${cy}" r="${r * .16}" fill="#ffd400"/><path d="M${cx - r - 1} ${cy - 9}h13v18h-13z" fill="#c4005f"/><path d="M${cx - r * .5} ${cy - r * .5}a${r * .71} ${r * .71} 0 0 1 ${r} 0m-14 -3l14 3 1-15" stroke="#ffd400" stroke-width="3" fill="none"/><text x="${cx}" y="${cy + r + 28}" text-anchor="middle" style="font-size:17px;font-weight:700">${esc(a.r.n)}</text><text class="num" x="${cx}" y="${cy + r + 50}" text-anchor="middle" style="font-size:16px">一圈 ${circ(a.r).toFixed(1)} mm</text>`; }
+  e.setAttribute('viewBox', `0 0 ${W} ${H}`); e.setAttribute('aria-label', `間距 ${nf(d, 4)} mm，${a ? '符合' + a.r.n : '沒有相符的滾筒'}`); e.innerHTML = o;
+  $('gm').innerHTML = `<h2>逐支比對</h2><table class="stack"><thead><tr><th>滾筒</th><th>對應方式</th><th class="r">理論間距 mm</th><th class="r">差距 mm</th><th class="r">誤差</th><th>結果</th></tr></thead><tbody>${L.map(x => `<tr${x.ok ? ' class="yes"' : ''}><td>${esc(x.r.n)}</td><td>${x.zh}</td><td class="r">${x.v.toFixed(2)}</td><td class="r">${x.d >= 0 ? '+' : '−'}${Math.abs(x.d).toFixed(2)}</td><td class="r">${(x.e * 100).toFixed(1)}%</td><td>${x.ok ? x.t === 'div' ? '可能，先看一圈是否有多處受損' : '相符' : '不符'}</td></tr>`).join('')}</tbody></table>`; label();
+}
+
+/* ---------- 履歷 ---------- */
+function vLog() {
+  const D = S.cases.filter(k => k.f && k.done), grp = (fn, v) => { const M = new Map(); for (const k of D) { const z = fn(k); if (z) { const o = M.get(z) || { n: 0, t: 0 }; o.n++; o.t += k.min || 0; M.set(z, o); } } return [...M].sort((a, b) => b[1][v] - a[1][v] || b[1].n - a[1].n).slice(0, 7); }, tm = grp(k => prName(k.p) + ' ' + faultOf(k.f).zh, 't'), cs = grp(k => { const c = faultOf(k.f).c.find(c => k.mark[c.k] === 'yes'); return c && c.zh; }, 'n'), hb = (L, v, u) => { const m = Math.max(1, ...L.map(x => x[1][v])); return L.map(([z, o]) => `<span>${z}</span><i style="width:${o[v] / m * 100}%"></i><span class="num">${n0(o[v])} ${u}</span>`).join(''); }, all = S.cases.filter(k => k.f).sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0), T = D.reduce((a, k) => a + (k.min || 0), 0), Wt = D.reduce((a, k) => a + (k.waste || 0), 0);
+  app.innerHTML = D.length ? `<div class="yl pad"><h2 style="font-size:clamp(28px,3.4vw,44px);line-height:1.2;margin-bottom:22px">${D.length} 次故障，共停機 ${n0(T)} 分鐘，損耗 ${n0(Wt)} 張</h2><div class="st"><div><h3 style="margin-bottom:10px">停機時間花在哪裡</h3><div class="hb">${hb(tm, 't', '分')}</div></div><div><h3 style="margin-bottom:10px">最常確認的原因</h3><div class="hb">${hb(cs, 'n', '次')}</div></div></div></div>` : '<div class="yl pad"><h2>還沒有結案紀錄</h2><p>在「診斷」分頁確認原因並結案後，這裡會統計停機時間與常見原因。</p></div>';
+  app.innerHTML += `<div class="sec"><h2>全部紀錄</h2><table class="stack"><thead><tr><th>現象</th><th>日期</th><th>機台</th><th>品項</th><th>確認原因</th><th class="r">停機</th><th class="r">損耗</th><th>狀態</th></tr></thead><tbody>${all.map(k => { const f = faultOf(k.f), c = f.c.find(c => k.mark[c.k] === 'yes'); return `<tr><td><button class="lnk" type="button" data-go="${k.id}">${prName(f.p)}　${f.zh}</button></td><td class="num">${esc(k.date)}</td><td>${esc(k.press)}</td><td>${esc(k.job)}</td><td>${c ? c.zh : ''}</td><td class="r">${k.min == null ? '' : n0(k.min) + ' 分'}</td><td class="r">${k.waste == null ? '' : n0(k.waste) + ' 張'}</td><td>${k.done ? '已結案' : '診斷中'}</td></tr>`; }).join('')}</tbody></table></div>`;
+}
+
+/* ---------- 依據 ---------- */
+function vSrc() {
+  const nC = FA.reduce((a, f) => a + f.c.length, 0); app.innerHTML = `<div class="yl pad"><h2 style="font-size:clamp(28px,3.4vw,44px);line-height:1.2;max-width:24em">${FA.length} 種現象、${nC} 個原因，全部標明出處</h2></div>
+  <div class="sec"><h2>使用前請先了解</h2><ul style="display:grid;gap:10px;max-width:62em"><li><b>原因與處置</b>由下列油墨廠、紙廠、機台廠與協會的公開資料整理改寫，每一項都附連結。原始資料多為一般性建議，數值請以廠內機台、油墨與紙張的規格為準。</li><li><b>排序</b>是本工具的設計：先依常見度給分，符合線索乘 4，相反乘 0.3。常見度與線索對應是依出處敘述推定的，未經統計驗證，所以只用來決定先查哪一項。</li><li><b>樣張</b>是程式繪製的示意圖，實際外觀會隨線數、材料與油墨改變。</li><li><b>來源說法不同之處</b>：墨輥溫度，Sun Chemical 建議 22 到 26°C，海德堡建議 27 到 30°C。光澤鬼影，美國印刷協會建議兩面至少隔 24 小時，海德堡建議縮短間隔。</li><li><b>台灣用語</b>參考平版印刷技能檢定常用詞，並收錄業界俗稱供搜尋。</li></ul></div>
+  <div class="sec"><h2>出處</h2><table class="stack"><thead><tr><th>資料</th><th>範圍</th><th>代碼</th><th class="r">引用</th></tr></thead><tbody>${Object.entries(SRC).map(([k, [z, u, w]]) => `<tr><td><a href="${u}" target="_blank" rel="noopener">${esc(z)}</a></td><td>${w}</td><td class="num">${k}</td><td class="r">${FA.reduce((a, f) => a + f.c.filter(c => c.s.includes(k)).length, 0)} 項</td></tr>`).join('')}</tbody></table><p class="hint">Sun Chemical 平版與凹版各有多個分頁，連結指向其中一頁，其餘可由該頁選單進入。</p></div>`;
+}
+
+/* ---------- 存檔 ---------- */
+let dl; const inHost = !!(window.claude && window.claude.use); if (inHost) window.claude.use('downloads').then(v => { dl = v; }, () => { dl = null; });
+async function give(filename, data, type) {
+  const blob = new Blob([data], { type }); if (inHost) { if (!dl) return say(dl === null ? '目前檢視方式無法存檔，請改用離線版 HTML' : '存檔功能載入中，請再按一次'); try { await dl.save({ filename, data: blob }); say(`已存檔 ${filename}`); } catch (e) { say('這次沒有存檔，再按一次即可重新下載'); } }
+  else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 8000); say(`已下載 ${filename}`); }
+}
+const safe = s => String(s).replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 60), ready = () => FONT || (say('字型載入中，請再按一次'), false);
+const openD = h => { DG.innerHTML = `<form method="dialog">${h}</form>`; if (!DG.open) DG.showModal(); };
+/* 開檔與讀回瀏覽器資料時，把不合規則的值整理成可用的值 */
+function tidy(s) {
+  if (!s || !Array.isArray(s.cases)) return null; const n = (v, d, lo, hi) => v != null && v !== '' && Number.isFinite(+v) ? Math.min(hi, Math.max(lo, +v)) : d, st = (v, m = 60) => String(v ?? '').slice(0, m), used = new Set(), id = v => { let i = /^[\w-]{1,24}$/.test(v) ? String(v) : uid(); if (used.has(i)) i = uid(); used.add(i); return i; };
+  const cases = s.cases.filter(Boolean).slice(0, 3000).map(k => { const f = faultOf(k.f); return { id: id(k.id), p: f ? f.p : PR.some(p => p[0] === k.p) ? k.p : 'o', f: f ? f.id : null, ans: Object.fromEntries(Object.entries(f && k.ans || {}).filter(([q, a]) => Object.hasOwn(QS, q) && (a === 'na' || QS[q].a.some(x => x[0] === a)))), mark: Object.fromEntries(Object.entries(f && k.mark || {}).filter(([c, v]) => f.c.some(x => x.k === c) && /^(yes|no)$/.test(v))), job: st(k.job), press: st(k.press), mat: st(k.mat), who: st(k.who), date: /^\d{4}-\d\d-\d\d$/.test(k.date) ? k.date : '', fix: st(k.fix, 600), min: n(k.min, null, 0, 1e5), waste: n(k.waste, null, 0, 1e7), photo: /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(k.photo) ? k.photo : '', pr: n(k.pr, 1.5, .2, 5), done: !!(k.done && f) }; }); used.clear();
+  const mach = (Array.isArray(s.mach) ? s.mach : []).filter(m => m && Array.isArray(m.rolls)).map(m => ({ id: id(m.id), name: st(m.name) || '未命名機台', rolls: m.rolls.filter(Boolean).slice(0, 60).map(r => ({ n: st(r.n, 30) || '滾筒', mode: r.mode === 'c' ? 'c' : 'd', v: n(r.v, 60, 1, 20000), z: Math.round(n(r.z, 0, 0, 2000)) })) })); if (!mach.length) mach.push(...MACH0()); if (!cases.length) cases.push(CASE0({ date: today() })); const g = s.gap || {};
+  return { demo: !!s.demo, cases, cur: cases.some(k => k.id === s.cur) ? s.cur : cases.at(-1).id, mach, gap: { m: mach.some(m => m.id === g.m) ? g.m : mach[0].id, len: n(g.len, 188.5, .5, 1e5), n: Math.round(n(g.n, 1, 1, 500)), tol: n(g.tol, 2, .1, 15) } };
+}
+const addCase = o => { const last = S.cases.filter(k => k.press).at(-1); const k = CASE0({ date: today(), p: C().p, press: '', who: S.demo ? '' : last?.who || '', ...o }); S.cases.push(k); S.cur = k.id; return k; };
+const ACT = {
+  fresh() { snap(); if (C().f) addCase(); qry = ''; draw(); scrollTo(0, 0); }, swap() { snap(); const k = C(); if (k.done) addCase({ p: k.p }); else Object.assign(k, { f: null, ans: {}, mark: {} }); qry = ''; draw(); scrollTo(0, 0); }, del() { snap(); S.cases = S.cases.filter(k => k !== C()); if (!S.cases.length) S.cases.push(CASE0({ date: today() })); S.cur = S.cases.at(-1).id; draw(); say('已刪除，可按「復原」找回'); },
+  done() { snap(); const k = C(); k.done = true; if (!k.date) k.date = today(); draw(); say(Object.values(k.mark).includes('yes') ? '已結案，存入處理履歷' : '已結案，原因記為未確認'); }, reopen() { snap(); C().done = false; draw(); say('已重新開啟，可以修改紀錄'); }, phx() { snap(); C().photo = ''; draw(); },
+  async pdf() { if (!ready()) return; const k = C(); give(`診斷單_${safe(faultOf(k.f).zh + (k.job ? '_' + k.job : ''))}.pdf`, await casePDF(k), 'application/pdf'); }, async quick() { if (!ready()) return; const p = C().p; say('正在製作速查表'); give(`故障速查表_${prName(p)}.pdf`, await quickPDF(p), 'application/pdf'); }, csv() { give(`故障處理履歷_${today()}.csv`, logCSV(S.cases.filter(k => k.f)), 'text/csv'); },
+  mnew() { snap(); const m = { id: uid(), name: '新的機台', rolls: [{ n: '滾筒一', mode: 'd', v: 60, z: 0 }] }; S.mach.push(m); S.gap.m = m.id; draw(); $('mn').select(); }, mdel() { if (S.mach.length < 2) return say('至少要保留一台機台'); snap(); S.mach = S.mach.filter(m => m !== MC()); S.gap.m = S.mach[0].id; draw(); say('已刪除，可按「復原」找回'); }, radd() { snap(); MC().rolls.push({ n: '新的滾筒', mode: 'd', v: 60, z: 0 }); draw(); $('rn-' + (MC().rolls.length - 1)).select(); }, close() { DG.close(); },
+  file() { openD(`<h2>存檔與開檔</h2><p>存檔包含所有診斷紀錄、照片與機台滾筒資料。開檔會取代目前內容，取代後仍可按「復原」。</p><div class="acts"><button class="b go" type="button" data-a="saveJ">存檔</button><label class="b" for="open">開檔<input type="file" id="open" accept=".json,application/json"></label><button class="b" type="button" data-a="demo">載入示範資料</button><button class="b" type="button" data-a="wipe">清空，從頭開始</button></div><div class="end"><button class="b" type="button" data-a="close">關閉</button></div>`); },
+  saveJ() { give(`故障診斷資料_${today()}.json`, JSON.stringify({ app: 'gca-fault', v: 1, ...S }), 'application/json'); DG.close(); }, demo() { snap(); S = SAMPLE(); DG.close(); draw(); say('已載入示範資料，可按「復原」回到原本內容'); }, wipe() { snap(); S = { demo: false, cases: [CASE0({ date: today() })], cur: '', mach: S.mach, gap: S.gap }; S.cur = S.cases[0].id; DG.close(); view = 'diagnose'; qry = ''; draw(); say('已清空，可按「復原」找回'); },
+  link() { linkDlg(); },
+};
+function linkDlg() {
+  const rows = insp ? insp.batches.slice().reverse().flatMap(b => { const M = new Map(); (b.units || []).forEach((u, i) => (Array.isArray(u) ? u : []).forEach(q => { const o = M.get(q.t) || new Set(); o.add(i); M.set(q.t, o); })); return [...M].map(([t, u]) => ({ b, t, zh: String((insp.defs.find(d => d.id === t) || { zh: '未命名缺點' }).zh), n: u.size, fix: fixedAt(b, t) })); }).filter(r => linkOf(r.zh).length).slice(0, 40) : []; LR = rows;
+  openD(`<h2>從品質檢驗帶入</h2><p>選擇「印刷品質檢驗」的存檔，這裡會列出每批缺點與可能對應的故障現象。</p><div class="acts"><label class="b go" for="insp">選擇存檔<input type="file" id="insp" accept=".json,application/json"></label></div>${insp ? rows.length ? `<ul class="cl">${rows.map((r, i) => `<li style="flex-wrap:wrap;padding:8px 0"><span style="flex:1 1 240px"><b>${esc(r.zh)}</b>　${r.n} 件${r.fix ? '，位置固定' : ''}<br><span class="hint">${esc(r.b.name)} ${esc(r.b.no)}</span></span><span class="acts" style="flex:1 1 260px">${linkOf(r.zh).slice(0, 5).map(f => `<button class="b" type="button" data-lk="${i}:${f.id}">${prName(f.p)}　${f.zh}</button>`).join('')}</span></li>`).join('')}</ul>` : '<p>這份存檔裡沒有可對應到印刷故障的缺點。</p>' : ''}<div class="end"><button class="b" type="button" data-a="close">關閉</button></div>`);
+}
+let LR = [];
+
+/* ---------- 事件 ---------- */
+let armed = null; const ARM = { del: '再按一次刪除', mdel: '再按一次刪除', wipe: '再按一次清空' };
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; const d = b.dataset; if (d.v) { view = d.v; try { history.replaceState(null, '', '#' + view); } catch (x) { } draw(); return; }
+  if (b.id === 'undo') { if (hist.length) { S = JSON.parse(hist.pop()); b.disabled = !hist.length; draw(); say('已復原'); } return; }
+  if (d.p) { C().p = d.p; draw(); return; } if (d.f) { snap(); const f = faultOf(d.f), k = C(); Object.assign(k, { f: f.id, p: f.p, ans: {}, mark: {} }); qry = ''; draw(); scrollTo(0, 0); $('qt')?.focus({ preventScroll: true }); return; }
+  if (d.ans) { snap(); const [q, a] = d.ans.split(':'); C().ans[q] = a; return upd('qt'); } if (d.rm) { snap(); delete C().ans[d.rm]; return upd('qt'); }
+  if (d.mk) { snap(); const [v, c] = d.mk.split(':'), k = C(); if (k.mark[c] === v) delete k.mark[c]; else { if (v === 'yes') for (const x in k.mark) if (k.mark[x] === 'yes') delete k.mark[x]; k.mark[c] = v; } return upd(b.id); }
+  if (d.rx) { if (MC().rolls.length < 2) return say('至少要保留一支滾筒'); snap(); MC().rolls.splice(+d.rx, 1); return draw(); } if (d.go) { S.cur = d.go; view = 'diagnose'; draw(); scrollTo(0, 0); return; }
+  if (d.lk) { const [i, f] = d.lk.split(':'), r = LR[i], F = faultOf(f); snap(); const o = { p: F.p, f, job: `${r.b.name} ${r.b.no}`.slice(0, 60), ans: r.fix && askable(F).includes('pos') ? { pos: 'fix' } : {} }; if (C().f) addCase(o); else Object.assign(C(), o); DG.close(); draw(); scrollTo(0, 0); return say(r.fix && o.ans.pos ? '已帶入品項，並依標記位置填好「同一個位置」' : '已帶入品項'); }
+  const a = d.a; if (a && ACT[a]) { if (ARM[a] && armed !== b) { armed = b; b.classList.add('arm'); const z = b.textContent; b.textContent = ARM[a]; setTimeout(() => { if (armed === b) { armed = null; if (b.isConnected) { b.classList.remove('arm'); b.textContent = z; } } }, 3500); return; } armed = null; ACT[a](b); }
+});
+DG.addEventListener('submit', e => e.preventDefault());
+let snapped = null; document.addEventListener('focusin', () => { snapped = null; }); const once = id => { if (snapped !== id) { snap(); snapped = id; } };
+/* 數字欄：輸入中先檢查，離開時不合規則就還原 */
+function numIn(t, old, done, opt) { let v = val(t.value); if (opt && !t.value.trim()) { t.removeAttribute('aria-invalid'); return null; } if (t.dataset.int || t.dataset.rk === 'z' || t.dataset.n) v = Math.round(v); const lo = +(t.dataset.lo ?? 0), hi = +(t.dataset.hi ?? 1e6), ok = Number.isFinite(v) && v >= lo && v <= hi; if (ok) { t.removeAttribute('aria-invalid'); return v; } t.setAttribute('aria-invalid', 'true'); if (done) { say(`請輸入 ${n0(lo)} 到 ${n0(hi)} 之間的數字`); t.value = old ?? ''; t.removeAttribute('aria-invalid'); } return undefined; }
+function edit(t, done) {
+  const d = t.dataset; if (d.k) { const k = C(), v = d.n ? numIn(t, k[d.k], done, true) : t.value; if (v === undefined || k[d.k] === v) return; once(t.id); k[d.k] = v; save(); if (d.k === 'press') outRank(); return; }
+  if (d.g) { const v = numIn(t, S.gap[d.g], done); if (v === undefined || v === S.gap[d.g]) return; once(t.id); S.gap[d.g] = v; save(); return outGap(); }
+  if (d.ri) { const r = MC().rolls[+d.ri]; let v = d.rk === 'n' ? t.value : numIn(t, r[d.rk], done); if (d.rk === 'n' && done && !t.value.trim()) t.value = v = '滾筒'; if (v === undefined || r[d.rk] === v) return; once(t.id); r[d.rk] = v; save(); $('rc-' + d.ri).textContent = circ(r).toFixed(1); return outGap(); }
+  if (t.id === 'mn') { let v = t.value; if (done && !v.trim()) t.value = v = '未命名機台'; if (v !== MC().name) { once('mn'); MC().name = v; save(); } if (done) bar(); }
+}
+document.addEventListener('input', e => { const t = e.target; if (t.id === 'cx') return $('loupe').style.setProperty('--x', t.value + '%'), $('loupe').classList.toggle('mv', t.value > 0); if (t.id === 'qry') { qry = t.value; return wall(); } if (t.matches('input,textarea') && t.type !== 'file') edit(t); });
+document.addEventListener('change', async e => {
+  const t = e.target, d = t.dataset; if (t.id === 'job') { S.cur = t.value; qry = ''; return draw(); } if (t.id === 'mc') { S.gap.m = t.value; return draw(); } if (d.rk === 'mode') { snap(); const r = MC().rolls[+d.ri], c = circ(r); r.mode = t.value; r.v = +(r.mode === 'c' ? c : c / Math.PI).toFixed(2); return draw(); }
+  if (t.type === 'file') { const f = t.files[0]; t.value = ''; if (!f) return;
+    if (t.id === 'photo') { const u = URL.createObjectURL(f), im = new Image(); im.onload = () => { const s = Math.min(1, 900 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.max(1, im.width * s); c.height = Math.max(1, im.height * s); const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height); snap(); C().photo = c.toDataURL('image/jpeg', .72); C().pr = c.width / c.height; URL.revokeObjectURL(u); draw(); }; im.onerror = () => { URL.revokeObjectURL(u); say('這個檔案無法當作照片開啟，請用 JPG 或 PNG'); }; im.src = u; return; }
+    let j = null; try { j = JSON.parse(await f.text()); } catch (x) { }
+    if (t.id === 'insp') { if (!j || !Array.isArray(j.batches) || !Array.isArray(j.defs)) return say('這個檔案不是印刷品質檢驗的存檔'); insp = { batches: j.batches.filter(b => b && b.w > 0 && b.h > 0), defs: j.defs.filter(Boolean) }; return linkDlg(); }
+    const s = tidy(j); if (!s) return say('這個檔案不是故障診斷的存檔'); snap(); S = s; DG.close(); draw(); return say(`已開啟 ${S.cases.length} 筆診斷紀錄`); }
+  if (t.matches('input,textarea') && t.type !== 'range') edit(t, true); if (d.k === 'job') bar();
+});
+let rw = 0; addEventListener('resize', () => { if (innerWidth === rw) return; rw = innerWidth; if (view === 'spacing') outGap(); });
+addEventListener('hashchange', () => { const v = location.hash.slice(1); if (v !== view && VIEWS.some(q => q[0] === v)) { view = v; draw(); } });
+try { S = tidy(JSON.parse(localStorage.getItem(KEY))); } catch (e) { S = null; } if (!S) S = SAMPLE(); { const v = location.hash.slice(1); if (VIEWS.some(q => q[0] === v)) view = v; } rw = innerWidth; draw();
+/* 樣張內有文字，字型載入後重畫一次 */
+if (document.fonts) document.fonts.load('900 40px "Noto Sans TC"', '印刷反面版舊鉛字活').then(() => { ARTC.clear(); if (view === 'diagnose' && !DG.open) { if (C().f) { const f = faultOf(C().f), I = $('loupe').querySelectorAll('img'); I[0].src = artURL(f, true, 2); I[1].src = artURL(f, false, 2); } else wall(); } }).catch(() => { });
+(async () => {  $('glyphs').textContent = ''; FONT = await GCA.font('glyphs'); })();
+window.__t = { get S() { return S; }, C, draw, MISS, tidy, rank: () => rank(faultOf(C().f), C().ans, C().mark) };
+}</script>
+</body>
+</html>

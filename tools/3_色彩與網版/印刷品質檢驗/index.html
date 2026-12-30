@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<title>圖文系印刷品質檢驗</title>
+<meta name="claude:search" content="印刷品質檢驗工具：輸入批量與 AQL 得到抽樣張數、允收與拒收數，隨機抽號後逐張記錄缺點與位置，即時判定允收或拒收，並依歷史批次自動轉換正常、加嚴與減量檢驗。另有平均值全距、個別值、不良率、缺點數等管制圖與製程能力。群青色看樣台上排滿白色樣張，缺點以朱紅記號標出。Print quality inspection, AQL sampling plan, ISO 2859-1, SPC control chart, Cpk, defect map.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600&family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<script>/* 共用檔載入：字形與大型資料放在 tools/lib/，各工具共用，看過一次就留在瀏覽器裡 */
+window.GCA = (() => {
+const base = new URL('../../lib/', document.currentScript ? document.baseURI : location.href).href, NAME = 'gca-lib', R = {}, P = {}, F = {};
+let bar, busy = 0;
+const tip = (t, bad) => { if (!document.body) return; if (!bar) { bar = document.createElement('div'); bar.id = 'gca-load'; bar.setAttribute('role', 'status'); document.body.append(bar); } bar.className = bad ? 'bad' : ''; bar.textContent = t; if (bad) { const b = document.createElement('button'); b.type = 'button'; b.textContent = '重新載入'; b.onclick = () => location.reload(); bar.append(b); } };
+const get = f => F[f] ||= (async () => {
+let c = null; try { c = await caches.open(NAME); const h = await c.match(base + f); if (h) return await h.blob(); } catch (e) { /* 無法使用快取時直接下載 */ }
+const timer = setTimeout(() => tip('第一次開啟，正在下載字型與資料…'), 700); busy++;
+try {
+for (let k = 0; ; k++) try { const r = await fetch(base + f); if (!r.ok) throw Error(r.status); const t = await r.blob(); if (c) c.put(base + f, new Response(t)).then(async () => { const n = f.replace(/-\w+\.\w+$/, '-'); for (const q of await c.keys()) if (q.url.startsWith(base + n) && q.url !== base + f && !/-/.test(q.url.slice((base + n).length))) c.delete(q); }).catch(() => {}); return t; }
+catch (e) { if (k > 1) throw e; await new Promise(z => setTimeout(z, 600 * (k + 1))); }
+} catch (e) { tip('字型或資料沒有下載完整，請確認網路後再試一次。', 1); throw e; }
+finally { clearTimeout(timer); if (!--busy && bar && !bar.className) { bar.remove(); bar = null; } }
+})();
+/* 字形檔：字、字寬、指令、橫向與縱向座標分開壓縮，解開後還原成 { 字: [字寬, 路徑] } */
+const glyphs = async f => {
+const u = new Uint8Array(await new Response((await get(f)).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+const n = u.indexOf(10), h = JSON.parse(new TextDecoder().decode(u.subarray(0, n))), K = Array.from(h.k), D = {}; let o = n + 1, x = o + h.o, y = x + h.x;
+const X = () => { let v = 0, b; do v += b = u[x++]; while (b === 255); return v & 1 ? -(v + 1) / 2 : v / 2; }, Y = () => { let v = 0, b; do v += b = u[y++]; while (b === 255); return v & 1 ? -(v + 1) / 2 : v / 2; };
+for (let i = 0; i < K.length; i++) {
+let p = '', c; while ((c = u[o++]) !== 32) { const s = String.fromCharCode(c), l = s.toLowerCase(); p += s; if (l === 'q' || l === 's') p += X() + ',' + Y() + ' ' + X() + ',' + Y(); else if (l === 'c') p += X() + ',' + Y() + ' ' + X() + ',' + Y() + ' ' + X() + ',' + Y(); else if (l === 'h') p += X(); else if (l === 'v') p += Y(); else if (l !== 'z') p += X() + ',' + Y(); }
+D[K[i]] = [h.w[i], p];
+if (i % 1500 === 1499) await new Promise(z => setTimeout(z)); /* 讓手機畫面保持可以操作 */
+}
+return D;
+};
+return {
+/* lazy：用到時才下載 */
+set(o, lazy) { Object.assign(R, o); if (!lazy) for (const k in o) for (const f of R[k].t ? R[k].t.flatMap(q => q[1]) : [R[k]]) get(f).catch(() => {}); },
+text: async id => (await get(R[id])).text(),
+/* 字表：t 的每一列是 [位置, 共用字形檔, 直接寫在頁面的字]，j 是其餘設定 */
+font: id => P[id] ||= (async () => {
+let J = R[id].j; for (const [at, F, more] of R[id].t) { const d = Object.assign({}, ...await Promise.all(F.map(glyphs)), more); if (!at.length) return d; let o = J; for (const k of at.slice(0, -1)) o = o[k]; o[at[at.length - 1]] = d; }
+return J;
+})(),
+has: id => !!(R[id] && R[id].t),
+url: f => base + f
+};
+})();
+GCA.set({"glyphs":{"t":[[[],["glyph1a-230c50c3.bin"],{}]],"j":0}});</script>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1120);--ink:light-dark(#11131f,#eef0fb);--mut:light-dark(#555a70,#aeb3cc);--line:light-dark(#dcdfeb,#30344d);--fld:light-dark(#f0f2fa,#1c2036);--o:light-dark(#2437d6,#1b2794);--oi:#fff;--od:#dfe3ff;--k:#0c0e1a;--b:light-dark(#2437d6,#aab4ff);--bt:light-dark(#fff,#0c1140);--r:light-dark(#d92a0b,#ff8268);--p:light-dark(#fff,#eceefa);--pk:#11131f;--pr:#e0310f;--pm:#666b80}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+h1,h2,h3,p,ul,dl,dd,dt,figure{margin:0;padding:0}ul{list-style:none}button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}button:disabled{opacity:.42;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--b);outline-offset:2px}.fd :focus-visible,.bar :focus-visible,header :focus-visible{outline-color:#fff}
+.num,td.r{font-family:"Barlow Semi Condensed","Noto Sans TC",sans-serif;font-variant-numeric:tabular-nums}
+header{background:var(--k);color:#fff;display:flex;flex-wrap:wrap;align-items:end;gap:6px 28px;padding:14px 24px 0}header h1{font-size:clamp(22px,2.4vw,29px);font-weight:900;line-height:1.2}header p{font-size:14px;color:#c3c8e2;margin:2px 0 12px}
+#undo{align-self:center;margin-bottom:8px;background:none;border:1px solid #7f86ad;color:#fff;border-radius:4px;min-height:44px;padding:0 14px}
+#tabs{display:flex;margin-left:auto;overflow-x:auto}#tabs button{border:0;background:none;color:#fff;min-height:50px;padding:0 20px;font-size:17px;font-weight:700;white-space:nowrap}#tabs [aria-selected=true]{background:var(--o)}
+h2{font-size:22px;font-weight:900;line-height:1.3}h3{font-size:17px;font-weight:700}.hint{font-size:14px;color:var(--mut)}
+.b{border:1.5px solid currentColor;background:none;min-height:44px;border-radius:4px;padding:0 15px;font-weight:700;font-size:15px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;white-space:nowrap}.go{background:var(--b);border-color:var(--b);color:var(--bt)}.b.sm{min-height:40px;padding:0 11px}.fd .go,.bar .go{background:#fff;border-color:#fff;color:#16249c}.arm{background:var(--r)!important;border-color:var(--r)!important;color:var(--bg)!important}
+.acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+label{display:grid;gap:3px;font-size:14px;font-weight:500;align-content:start}input:not([type=file]):not([type=checkbox]),select,textarea{width:100%;min-height:44px;border:0;border-bottom:2px solid var(--mut);background:var(--fld);padding:6px 10px;font-size:16px;border-radius:0;color:var(--ink)}select option{background:var(--bg);color:var(--ink)}textarea{resize:vertical}
+input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}[aria-invalid=true]{box-shadow:0 0 0 2px var(--r)}.chk{display:flex;align-items:center;gap:8px;min-height:44px;font-size:15px}.chk input{width:20px;height:20px;accent-color:var(--b);flex:none}
+.u{position:relative;display:block}.u input{padding-right:46px!important}.u i{position:absolute;right:10px;bottom:11px;font-style:normal;font-size:14px;color:var(--mut);pointer-events:none}
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding:12px 24px;align-items:end;background:var(--o);color:var(--oi)}.bar label{flex:1 1 230px;max-width:380px}.bar .sp{flex:1}
+.two{display:grid;grid-template-columns:minmax(0,1fr)}.fd{background:var(--o);color:var(--oi)}.hero{padding:6px 24px 26px;display:grid;gap:18px;align-content:start}
+.fig{display:flex;flex-wrap:wrap;gap:4px 34px;align-items:end}.fig b{font:600 clamp(60px,8vw,112px)/.86 "Barlow Semi Condensed","Noto Sans TC",sans-serif}.fig p{font-size:18px;max-width:22em}.fig small{font-size:15px;color:var(--od);display:block}
+.fd table{font-size:16px}.fd th{color:var(--od)}.fd td{border-color:#ffffff4d}.fd td.r{font-size:21px}.fd .hint{color:var(--od)}
+#stack{display:block;width:100%;overflow:visible}#stack text{fill:#fff;font-size:14px}
+.form{padding:20px 24px 30px;display:grid;gap:22px;align-content:start}.form section{display:grid;gap:12px}.g{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}.g>*{grid-column:span 2;align-content:end}.g .w3{grid-column:span 3}.g .w4{grid-column:span 4}.g .w6{grid-column:span 6}.part{border-top:3px solid var(--ink);padding-top:12px}
+.sec{padding:28px 24px;border-top:1px solid var(--line)}.sec>*{max-width:1400px}.sec>*+*{margin-top:14px}.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}th{text-align:left;font-size:14px;font-weight:500;color:var(--mut);white-space:nowrap;padding:6px 14px 6px 0}td{padding:8px 14px 8px 0;border-top:1px solid var(--line);vertical-align:middle}.r{text-align:right;white-space:nowrap}td.r{font-size:17px}
+@media(min-width:761px){.r+td:not(.r),.r+th:not(.r){padding-left:20px}}
+.bad{color:var(--r);font-weight:700}.note{background:var(--fld);padding:11px 15px;font-size:15px}.fd .note{background:#ffffff1f}
+svg.ch{display:block;width:100%;overflow:visible}svg.ch text{font-size:14px;fill:var(--ink)}svg.ch .ax{fill:var(--mut);font-size:13px}
+.pk{columns:17em;column-gap:28px;font-size:15px}.pk li{break-inside:avoid;margin-bottom:14px}.pk h3{border-bottom:2px solid var(--ink);margin-bottom:4px}.pk span{display:inline-block;min-width:3.6em}.pk .dn{color:var(--mut);text-decoration:line-through}
+/* 檢驗 */
+.vd{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end}.vd>b{font-size:clamp(36px,3.4vw,50px);font-weight:900;line-height:1}.vd .rej{background:#fff;color:var(--pr);padding:4px 14px 8px}.vd .acc{background:#fff;color:#16249c;padding:4px 14px 8px}
+.pp{display:grid;gap:3px;font-size:15px}.pp>span:last-child{display:flex;gap:3px;flex-wrap:wrap}.pp i{width:11px;height:22px;border:1.5px solid #fff;display:block}.pp i.f{background:#fff}.pp i.x{border-style:dashed}.pp i.x.f{background:var(--pr);border-style:solid}
+#wall{display:block;width:100%;height:auto;overflow:visible;cursor:pointer}#wall .s{fill:#ffffff2b}#wall .d .s{fill:var(--p)}#wall .c .s{fill:#ffc9be}#wall .cur{fill:none;stroke:#fff;stroke-width:3}#wall text{fill:var(--pk)}#wall g:not(.d) text{fill:#fff}
+.mk{fill:var(--pr);stroke:var(--pr)}.mk.m{fill:none}
+.ins{padding:20px 24px 30px;display:grid;gap:16px;align-content:start}.hd{display:flex;gap:8px;align-items:center;justify-content:space-between}.hd h2{font-size:26px}.ins .hd .b{min-width:44px;padding:0 12px;font-size:20px}
+#sheet{display:block;width:100%;max-height:min(46vh,430px);background:var(--fld);touch-action:manipulation;cursor:crosshair}#sheet .pg{fill:var(--p);stroke:#8b90a8;stroke-width:1}#sheet .gl{stroke:#c7cbdc;stroke-width:1}#sheet text{fill:var(--pm);font-size:13px}#sheet .sel{fill:none;stroke:var(--o);stroke-width:3}
+.df{display:grid;grid-template-columns:repeat(auto-fill,minmax(136px,1fr));gap:6px}.df button{border:0;background:var(--fld);min-height:46px;padding:5px 10px;text-align:left;font-size:15px;line-height:1.3;border-radius:3px}.df button:hover:enabled{background:var(--b);color:var(--bt)}.dk{display:flex;align-items:center;gap:8px;font-weight:700;margin-bottom:5px}.dk svg{width:16px;height:16px;overflow:visible}
+.ul li{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);min-height:46px}.ul li>button:first-child{flex:1;border:0;background:none;text-align:left;min-height:44px;padding:0 4px}.ul .on{font-weight:700;color:var(--b)}.x{border:0;background:none;width:44px;height:44px;font-size:24px;line-height:1}
+/* 批次 */
+.srs{padding:22px 24px;display:grid;gap:12px;background:var(--o);color:var(--oi)}.srs+.srs{border-top:1px solid #ffffff66}.srs .hd{flex-wrap:wrap}.srs svg{display:block;overflow:visible}.srs text{fill:#fff;font-size:14px}.srs .lt{cursor:pointer}.srs .chk input{accent-color:#fff}
+/* 管制圖 */
+.paper{background:var(--p);color:var(--pk);padding:14px 16px 10px}#cc{display:block;width:100%;overflow:visible}#cc text{font-size:14px;fill:var(--pk)}#cc .ax{fill:var(--pm);font-size:13px}#cc .pt{cursor:pointer}
+.cap{display:flex;flex-wrap:wrap;gap:6px 34px}.cap dt{font-size:15px;color:var(--od)}.cap dd{font:600 44px/1 "Barlow Semi Condensed",sans-serif}
+.ed td{padding:4px 10px 4px 0}
+dialog{border:0;padding:0;width:min(620px,94vw);max-height:92vh;background:var(--bg);color:var(--ink);border-radius:4px}dialog::backdrop{background:#080a16b8}dialog form{padding:22px;display:grid;gap:14px}.end{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+#say{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--k);color:#fff;border:1px solid #7f86ad;padding:11px 18px;border-radius:4px;z-index:50;font-size:15px;max-width:92vw;width:max-content}#say:empty{display:none}
+footer{padding:20px 24px 40px;border-top:1px solid var(--line);font-size:14px;color:var(--mut);display:grid;gap:4px}footer a,.sec a{color:inherit}
+@media(min-width:1040px){.two{grid-template-columns:minmax(0,7fr) minmax(400px,5fr)}.two .fd>.hero{position:sticky;top:0}}
+@media(max-width:760px){header{padding:12px 14px 0;gap:0 10px}header>div:first-child{flex:1}header p{margin-bottom:6px}#tabs{margin:0 -14px;width:calc(100% + 28px)}#tabs button{flex:1;padding:0 10px;font-size:16px}.bar,.hero,.form,.sec,.ins,.srs,footer{padding-left:16px;padding-right:16px}.bar .sp{display:none}.bar label{flex:1 1 100%;max-width:none}.g>*,.g .w3,.g .w4{grid-column:span 3}.g .w6{grid-column:span 6}
+.fd table{font-size:14px}.fd td,.fd th{padding-right:7px;font-size:14px}.fd td.r{font-size:17px}.fd th.r{font-size:13px}
+.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-top:1px solid var(--line)}.stack td{display:flow-root;border:0!important;padding:3px 0 3px 6.5em!important;text-align:left;white-space:normal}.stack td::before{content:attr(data-l);float:left;width:6em;margin-left:-6.5em;font:14px "Noto Sans TC",sans-serif;color:var(--mut)}.stack td:empty{display:none}.stack td:first-child{padding-left:0!important;font-weight:700}.stack td:first-child::before{content:none}}
+</style>
+<style id="gca-mobile">#gca-load{position:fixed;z-index:99999;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));margin:auto;max-width:460px;padding:12px 16px;border-radius:10px;background:#17191c;color:#fff;font:15px/1.6 system-ui,"Noto Sans TC",sans-serif;box-shadow:0 6px 24px #0005;text-align:center}#gca-load button{margin-left:12px;min-height:40px;padding:0 14px;border:0;border-radius:7px;background:#fff;color:#17191c;font:inherit;font-weight:700}@media print{#gca-load{display:none}}
+@media (max-width:820px),(pointer:coarse){
+button.lk,button.lnk,.seg>button,.tg>button,ul.pl button.b,.pick>button{min-height:44px!important}
+button.lk,button.lnk{min-width:40px!important}
+label.chk{min-height:44px!important}
+input[type=range]{min-height:44px!important;touch-action:pan-y}
+td>input[type=checkbox],li>input[type=checkbox],.rw>input[type=checkbox]{width:28px!important;height:28px!important;margin:7px!important;flex:none}
+details>summary{padding-block:10px!important}
+ul.src>li>a,ul.ck>li>a,.chk>a{display:inline-block!important;padding-block:10px!important}
+}</style>
+</head>
+<body>
+<header><div><h1>圖文系印刷品質檢驗</h1><p>國立臺灣藝術大學 圖文傳播藝術學系</p></div><button id="undo" type="button" disabled>復原</button><nav id="tabs" role="tablist" aria-label="功能"></nav></header>
+<div class="bar" id="bar"></div>
+<main id="app"></main>
+<footer><p>資料存在這台電腦的瀏覽器裡，請用「存檔」留下備份。</p></footer>
+<dialog id="dlg"></dialog><p id="say" role="status"></p>
+<script type="application/octet-stream" id="glyphs"></script>
+<script src="../../lib/pdf-lib-45ad811f.js"></script>
+<script>{
+/* ===== 抽樣表與管制圖係數 =====
+   抽樣：ISO 2859-1 單次抽樣（CNS 2779、JIS Z 9015-1、GB/T 2828.1 為同一體系），收錄 AQL 0.065 到 10。
+   主表有固定的對角線規律：代字序號 + AQL 序號相同者，允收數相同，因此以 SEQ 表示。
+   核對：正常表對 hayamihyou.net 與 npm garment-aql-calculator；加嚴表對 R 套件 AQLSchemes；
+   減量表對 JIS 版公開表，並以標準表 5-C、6-C 的風險值反算（見 測試/calc.js）。 */
+const AQLS = [.065, .1, .15, .25, .4, .65, 1, 1.5, 2.5, 4, 6.5, 10], LET = 'ABCDEFGHJKLMNPQR';
+const NSZ = [2, 3, 5, 8, 13, 20, 32, 50, 80, 125, 200, 315, 500, 800, 1250, 2000], NRD = [2, 2, 2, 3, 5, 8, 13, 20, 32, 50, 80, 125, 200, 315, 500, 800];
+const LOTS = [8, 15, 25, 50, 90, 150, 280, 500, 1200, 3200, 10000, 35000, 150000, 500000, Infinity];
+const LEVELS = [['S1', 'S-1'], ['S2', 'S-2'], ['S3', 'S-3'], ['S4', 'S-4'], ['I', 'I'], ['II', 'II'], ['III', 'III']];
+const CODE = { S1: 'AAAABBBBCCCCDDD', S2: 'AAABBBCCCDDDEEE', S3: 'AABBCCDDEEFFGGH', S4: 'AABCCDEEFGGHJJK', I: 'AABCCDEFGHJKLMN', II: 'ABCDEFGHJKLMNPQ', III: 'BCDEFGHJKLMNPQR' };
+const SEQ = { normal: { 14: 0, 17: 1, 18: 2, 19: 3, 20: 5, 21: 7, 22: 10, 23: 14, 24: 21 }, tight: { 15: 0, 18: 1, 19: 2, 20: 3, 21: 5, 22: 8, 23: 12, 24: 18 }, reduced: { 14: 0, 18: 1, 19: 2, 20: 3, 21: 4, 22: 6, 23: 8, 24: 10 } };
+const SEV = { normal: '正常', tight: '加嚴', reduced: '減量', stop: '停止' };
+/* 管制圖：d2、d3 為常態分布全距的平均與標準差，其餘係數由此推得 */
+const d2 = [0, 0, 1.128, 1.693, 2.059, 2.326, 2.534, 2.704, 2.847, 2.970, 3.078], d3 = [0, 0, .8525, .8884, .8798, .8641, .8480, .8332, .8198, .8078, .7971];
+const lnG = x => { const c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, .1208650973866179e-2, -.5395239384953e-5]; let y = x, t = x + 5.5, s = 1.000000000190015; t -= (x + .5) * Math.log(t); for (const k of c) s += k / ++y; return -t + Math.log(2.5066282746310005 * s / x); };
+const c4 = n => Math.sqrt(2 / (n - 1)) * Math.exp(lnG(n / 2) - lnG((n - 1) / 2));
+const KF = n => { const R = n <= 10 ? { A2: 3 / (d2[n] * Math.sqrt(n)), D3: Math.max(0, 1 - 3 * d3[n] / d2[n]), D4: 1 + 3 * d3[n] / d2[n] } : {}, c = c4(n), k = 3 * Math.sqrt(1 - c * c) / c; return { ...R, A3: 3 / (c * Math.sqrt(n)), B3: Math.max(0, 1 - k), B4: 1 + k }; };
+
+/* ===== 計算核心：抽樣計畫、判定、轉換規則、OC 曲線、管制圖 ===== */
+const CLS = [['c', '嚴重'], ['M', '主要'], ['m', '次要']], CZ = Object.fromEntries(CLS), RANK = { c: 3, M: 2, m: 1 };
+const letterOf = (lot, lv) => CODE[lv][LOTS.findIndex(v => lot <= v)];
+/* 主表查詢，遇箭頭時改用箭頭指向的計畫，樣本數一併更換 */
+function planAt(lt, aql, sev) {
+  let i = LET.indexOf(lt); const a = AQLS.indexOf(aql) + 4, q = SEQ[sev], N = sev === 'reduced' ? NRD : NSZ, first = Math.min(...Object.keys(q)), from = lt;
+  if (sev === 'tight' && aql === 10 && i === 0) i = 3; /* 加嚴表 AQL 10 這一欄沒有 0 收的計畫，代字 A 以箭頭指向 D */
+  if (q[i + a] == null) { const s = i + a; let d = s > 24 || (s === first + 1 && sev !== 'tight') ? -1 : 1, j = i; while (j >= 0 && j < 16 && q[j + a] == null) j += d; if (j < 0 || j > 15) { d = -d; j = i; while (j >= 0 && j < 16 && q[j + a] == null) j += d; } i = j; }
+  return { letter: LET[i], from, n: N[i], Ac: q[i + a], Re: q[i + a] + 1, sev, aql };
+}
+/* 一批的抽樣計畫。各缺點等級可有不同樣本數；「不允許」以整份樣本判定 */
+function plansOf(b, sev) {
+  const lt = letterOf(b.lot, b.level), P = {}; for (const [k] of CLS) { if (b.aql[k] === 0) continue; const s = sev[k] === 'stop' ? 'tight' : sev[k] || 'normal', p = planAt(lt, b.aql[k], s); P[k] = { ...p, full: p.n >= b.lot, n: Math.min(p.n, b.lot) }; }
+  const n = Math.max(...Object.values(P).map(p => p.n)); for (const [k] of CLS) if (!P[k]) P[k] = { zero: true, n, Ac: 0, Re: 1, sev: 'normal', aql: 0, full: n >= b.lot }; return { letter: lt, n, P };
+}
+const worst = d => d.reduce((a, q) => !a || RANK[q.k] > RANK[a] ? q.k : a, null);
+/* 判定：每件只計入其最嚴重的等級；各等級只看抽樣編號在該等級樣本數以內的樣本 */
+function judge(units, pl) {
+  const R = {}; let seen = 0; for (let i = 0; i < pl.n; i++) if (units[i]) seen++;
+  for (const [k] of CLS) { const p = pl.P[k]; let bad = 0, ck = 0, num = 0; for (let i = 0; i < p.n; i++) { const u = units[i]; if (!u) continue; ck++; if (worst(u) === k) bad++; num += u.filter(q => q.k === k).length; } R[k] = { bad, ck, num, v: bad >= p.Re ? 'rej' : ck >= p.n ? 'acc' : 'wait' }; }
+  const v = Object.values(R).some(r => r.v === 'rej') ? 'rej' : Object.values(R).every(r => r.v === 'acc') ? 'acc' : 'wait'; return { R, seen, v };
+}
+/* 轉換規則（9.3、9.4）。lots：同一品項依序的已判定批 {acc, sev, Ac, tighterOk, resume}，重驗批事先排除 */
+const st0 = sev => ({ sev, score: 0, rec: [], run: 0, rej: 0 });
+function switching(lots, allow) {
+  let s = st0('normal'); const log = [];
+  for (const l of lots) {
+    if (s.sev === 'stop' ? l.resume : l.sev !== s.sev) { s = st0(s.sev === 'stop' ? 'tight' : l.sev); log.push(s.sev); } const was = s.sev;
+    if (was === 'normal') { s.rec.push(l.acc); if (s.rec.length > 5) s.rec.shift(); s.score = l.Ac >= 2 ? (l.acc && l.tighterOk ? s.score + 3 : 0) : l.acc ? s.score + 2 : 0; if (s.rec.filter(a => !a).length >= 2) s = st0('tight'); }
+    else if (was === 'tight') { if (l.acc) s.run++; else { s.run = 0; s.rej++; } if (s.rej >= 5) s = { ...st0('stop'), rej: 5 }; else if (s.run >= 5) s = st0('normal'); }
+    else if (was === 'reduced' && !l.acc) s = st0('normal');
+  }
+  if (s.sev === 'normal' && s.score >= 30) { s.can = true; if (allow) s = { ...s, sev: 'reduced' }; } return s;
+}
+function lotRec(b, k) { const p = b.fin.P[k], r = b.fin.R[k]; let t = false; if (p.Ac >= 2) { const i = AQLS.indexOf(p.aql); t = i === 0 ? r.bad <= p.Ac : r.bad <= planAt(p.letter, AQLS[i - 1], p.sev).Ac; } return { acc: r.v === 'acc', sev: p.sev, Ac: p.Ac, tighterOk: t, resume: !!b.resume }; }
+const lnC = (n, k) => lnG(n + 1) - lnG(k + 1) - lnG(n - k + 1);
+const Pa = (n, c, p) => { if (p <= 0) return 1; if (p >= 1) return c >= n ? 1 : 0; let s = 0; for (let k = 0; k <= Math.min(c, n); k++) s += Math.exp(lnC(n, k) + k * Math.log(p) + (n - k) * Math.log1p(-p)); return Math.min(1, s); };
+const pAt = (n, c, a) => { let lo = 0, hi = 1; for (let i = 0; i < 50; i++) { const m = (lo + hi) / 2; Pa(n, c, m) > a ? lo = m : hi = m; } return (lo + hi) / 2; };
+const rng = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+/* 不重複隨機抽號（Fisher–Yates，只記動過的位置），順序本身也是隨機 */
+function draws(lot, n, seed) { const r = rng(seed), m = new Map(), o = []; for (let i = 0; i < n; i++) { const j = i + Math.floor(r() * (lot - i)); o.push((m.get(j) ?? j) + 1); m.set(j, m.get(i) ?? i); } return o; }
+/* 固定位置重複：同一種缺點在 3 件以上樣本出現於相近位置（印張對角線 4% 以內） */
+function clusters(units, n, W, H) {
+  const by = {}; for (let i = 0; i < n; i++) for (const q of units[i] || []) if (q.x != null) (by[q.t] ||= []).push({ ...q, i }); const out = [], R = .04 * Math.hypot(W, H);
+  for (const t in by) { let L = by[t]; for (; ;) { let best = null; for (const a of L) { const g = L.filter(b => Math.hypot((a.x - b.x) * W, (a.y - b.y) * H) <= R), m = new Set(g.map(b => b.i)).size; if (m >= 3 && (!best || m > best.m)) best = { g, m }; } if (!best) break; const s = best.g; out.push({ t, m: best.m, x: s.reduce((a, b) => a + b.x, 0) / s.length, y: s.reduce((a, b) => a + b.y, 0) / s.length, ids: [...new Set(s.map(b => b.i))] }); L = L.filter(b => !s.includes(b)); } }
+  return out.sort((a, b) => b.m - a.m);
+}
+/* ---------- 管制圖 ---------- */
+const CT = { xr: ['平均值與全距', '每次量 2 到 10 個，例如同一張上的導表色塊'], xs: ['平均值與標準差', '每次量 2 到 25 個，樣本較多時使用'], im: ['個別值與移動全距', '每次只量 1 個，例如每 500 張抽一張量套印'], p: ['不良率 p', '每次檢查的張數可以不同，記錄不良張數'], np: ['不良數 np', '每次檢查張數相同，記錄不良張數'], c: ['缺點數 c', '每次檢查範圍相同，記錄缺點總數'], u: ['單位缺點數 u', '檢查範圍不同，記錄缺點總數與單位數'] };
+const isVar = t => t === 'xr' || t === 'xs' || t === 'im';
+/* 每列一組。第一欄若無法全部當數字用，或帶有冒號、斜線等，就當成標籤 */
+function parseRows(text, type) {
+  const need = type === 'im' || type === 'np' || type === 'c' ? 1 : type === 'p' || type === 'u' ? 2 : 0, rows = [], bad = [];
+  const lines = String(text).replace(/[０-９．－]/g, c => String.fromCharCode(c.charCodeAt(0) - 65248)).split(/\r?\n/);
+  lines.forEach((ln, i) => { if (!ln.trim()) return; const tab = /[\t,，]/.test(ln); let c = ln.trim().split(tab ? /\s*[\t,，]\s*/ : /\s+/).filter(s => s !== ''); let lab = ''; const num = s => /^[-+]?(\d+\.?\d*|\.\d+)$/.test(s); if (c.length && (!num(c[0]) || (need && c.length === need + 1))) lab = c.shift(); const v = c.map(Number); if (!c.length || !c.every(num) || (need && c.length !== need)) { if (rows.length || bad.length || i > 0 || c.some(num)) bad.push(i + 1); return; } rows.push({ lab: lab || String(rows.length + 1), v, ln: i + 1 }); });
+  const seen = {}; for (const r of rows) { const k = r.lab, c = seen[k] = (seen[k] || 0) + 1; if (c > 1) r.lab = `${k} (${c})`; } return { rows, bad };
+}
+const mean = a => a.reduce((s, v) => s + v, 0) / a.length, sdev = a => { const m = mean(a); return Math.sqrt(a.reduce((s, v) => s + (v - m) ** 2, 0) / (a.length - 1)); };
+const RULES = [[1, '1 點超出管制界限', '突發原因：換版、換墨、換紙或量測失誤'], [2, '連續 9 點在中心線同側', '整體偏移：墨量設定、環境或材料批次改變'], [3, '連續 6 點持續上升或下降', '逐漸漂移：墨鍵、水墨平衡、溫度、橡皮布或網版磨耗'], [4, '連續 14 點上下交替', '兩種來源交錯：雙機台、雙班或過度調整'], [5, '3 點中有 2 點落在同側 2σ 外', '即將失控的前兆，請先確認設定'], [6, '5 點中有 4 點落在同側 1σ 外', '小幅偏移，請比對前後批材料'], [7, '連續 15 點都在 1σ 內', '變異異常小：界限過寬或分組混合了不同來源'], [8, '連續 8 點都在 1σ 外且分居兩側', '混合兩種狀態：兩台機器或兩種紙']];
+/* z：各點離中心幾個標準差。回傳每點觸發的規則。被排除的點會中斷連續計數 */
+function runRules(z, raw, skip, on) {
+  const N = z.length, H = z.map(() => []), W = (i, n) => { if (i < n - 1) return null; const a = []; for (let j = i - n + 1; j <= i; j++) { if (skip[j]) return null; a.push(j); } return a; }, side = (a, f, m) => [1, -1].find(s => a.filter(j => z[j] * s > f).length >= m);
+  for (let i = 0; i < N; i++) { if (skip[i]) continue; const hit = r => { if (on.includes(r)) H[i].push(r); }; let a; if (Math.abs(z[i]) > 3) hit(1); if ((a = W(i, 9)) && side(a, 0, 9)) hit(2);
+    if ((a = W(i, 6)) && [1, -1].some(s => a.slice(1).every(j => (raw[j] - raw[j - 1]) * s > 0))) hit(3); if ((a = W(i, 14)) && a.slice(2).every(j => (raw[j] - raw[j - 1]) * (raw[j - 1] - raw[j - 2]) < 0)) hit(4);
+    let s; if ((a = W(i, 3)) && (s = side(a, 2, 2)) && z[i] * s > 2) hit(5); if ((a = W(i, 5)) && (s = side(a, 1, 4)) && z[i] * s > 1) hit(6); if ((a = W(i, 15)) && a.every(j => Math.abs(z[j]) < 1)) hit(7); if ((a = W(i, 8)) && a.every(j => Math.abs(z[j]) > 1) && a.some(j => z[j] > 0) && a.some(j => z[j] < 0)) hit(8); } return H;
+}
+function calcChart(c) {
+  const { rows, bad } = parseRows(c.text, c.type), t = c.type, N = rows.length, E = m => ({ err: m, rows, bad }); if (bad.length) return E(`第 ${bad.slice(0, 5).join('、')} 行讀不出數字，或欄數與圖的類型不符。`); if (N < 5) return E('資料至少需要 5 組，建議 20 到 25 組以上再訂界限。');
+  const k = rows[0].v.length; if (t === 'xr' || t === 'xs') { const u = rows.find(r => r.v.length !== k); if (u) return E(`第 ${u.ln} 行有 ${u.v.length} 個數值，其他組是 ${k} 個，每組個數需要相同。`); if (k < 2) return E('每組至少要有 2 個數值。只有 1 個時請改用「個別值與移動全距」。'); if (t === 'xr' && k > 10) return E('每組超過 10 個時，請改用「平均值與標準差」。'); if (k > 25) return E('每組最多 25 個數值。'); }
+  if ((t === 'p' || t === 'u') && rows.some(r => !(r.v[1] > 0) || r.v[0] < 0 || (t === 'p' && r.v[0] > r.v[1]))) return E('第一個數字請填不良數（缺點數），第二個填檢查數，不良數不可大於檢查數。'); if (!isVar(t) && rows.some(r => r.v[0] < 0 || !Number.isInteger(r.v[0]))) return E('不良數與缺點數請填 0 以上的整數。'); if (t === 'np' && !(c.n > 0)) return E('請填每次檢查的張數。'); if (t === 'np' && rows.some(r => r.v[0] > c.n)) return E('不良數大於每次檢查的張數，請確認。');
+  const ex = rows.map(r => c.ex.includes(r.lab)), base = c.base >= 5 && c.base < N ? c.base : N, B = rows.map((r, i) => i).filter(i => i < base && !ex[i]); if (B.length < 3) return E('用來訂界限的組數不足，請減少排除的點。');
+  const V = rows.map(r => r.v), on = c.rules, mk = (zh, y, cl, sg, opt = {}) => { const S = Array.isArray(sg) ? sg : y.map(() => sg), u = y.map((v, i) => opt.u ?? cl + 3 * S[i]), l = y.map((v, i) => opt.l ?? cl - 3 * S[i]), lo = opt.zero ? l.map(v => Math.max(0, v)) : l, z = y.map((v, i) => v == null ? 0 : S[i] > 0 ? (v - cl) / S[i] : 0), sk = y.map((v, i) => v == null || ex[i]), H = runRules(z, y, sk, opt.only ? on.filter(r => opt.only.includes(r)) : on); if (opt.u != null && on.includes(1)) y.forEach((v, i) => { H[i] = H[i].filter(r => r !== 1); if (!sk[i] && (v > opt.u + 1e-12 || v < opt.l - 1e-12)) H[i].unshift(1); }); return { zh, y, cl, S, u, l: lo, H, flat: !Array.isArray(sg) }; };
+  let P, sig = null, all = null;
+  if (t === 'xr' || t === 'xs') { const m = V.map(mean), q = V.map(v => t === 'xr' ? Math.max(...v) - Math.min(...v) : sdev(v)), cc = mean(B.map(i => m[i])), qb = mean(B.map(i => q[i])), f = KF(k), A = t === 'xr' ? f.A2 : f.A3; sig = t === 'xr' ? qb / d2[k] : qb / c4(k); all = B.flatMap(i => V[i]); P = [mk('平均值', m, cc, A * qb / 3), mk(t === 'xr' ? '全距' : '標準差', q, qb, ((t === 'xr' ? f.D4 : f.B4) - 1) * qb / 3, { u: (t === 'xr' ? f.D4 : f.B4) * qb, l: (t === 'xr' ? f.D3 : f.B3) * qb, zero: true, only: [1, 2] })]; }
+  else if (t === 'im') { const x = V.map(v => v[0]), r = x.map((v, i) => i && !ex[i] && !ex[i - 1] ? Math.abs(v - x[i - 1]) : null), rb = mean(B.filter(i => r[i] != null).map(i => r[i])); sig = rb / d2[2]; all = B.map(i => x[i]); P = [mk('個別值', x, mean(all), sig), mk('移動全距', r, rb, 3 * d3[2] / d2[2] * rb / 3, { u: KF(2).D4 * rb, l: 0, zero: true, only: [1] })]; }
+  else { const d = V.map(v => v[0]), n = V.map(v => t === 'np' ? c.n : v[1] ?? 1), sd = B.reduce((s, i) => s + d[i], 0), sn = B.reduce((s, i) => s + n[i], 0), m = sd / sn; if (t === 'p') P = [mk('不良率', d.map((v, i) => v / n[i]), m, n.map(q => Math.sqrt(m * (1 - m) / q)), { zero: true })]; if (t === 'np') P = [mk('不良數', d, m * c.n, Math.sqrt(m * (1 - m) * c.n), { zero: true })]; if (t === 'c') P = [mk('缺點數', d, m, Math.sqrt(m), { zero: true })]; if (t === 'u') P = [mk('單位缺點數', d.map((v, i) => v / n[i]), m, n.map(q => Math.sqrt(m / q)), { zero: true })]; }
+  let cap = null; const { lsl, usl } = c; if (isVar(t) && (lsl != null || usl != null) && sig > 0) { const m = P[0].cl, s = sdev(all), f = (a, b) => ({ p: lsl != null && usl != null ? (usl - lsl) / (6 * b) : null, k: Math.min(usl != null ? (usl - a) / (3 * b) : Infinity, lsl != null ? (a - lsl) / (3 * b) : Infinity) }), w = f(m, sig), o = f(mean(all), s); cap = { cp: w.p, cpk: w.k, pp: o.p, ppk: o.k, n: all.length, out: all.filter(v => (usl != null && v > usl) || (lsl != null && v < lsl)).length, off: usl != null && lsl != null ? m - (usl + lsl) / 2 : null }; }
+  const flags = []; P.forEach((q, a) => q.H.forEach((h, i) => h.forEach(r => flags.push({ a, i, r })))); return { rows, bad, P, ex, base, B, sig, cap, flags, k };
+}
+
+/* ===== 預設缺點表與示範資料（品項、客戶與數值皆為虛構） ===== */
+const DEFS0 = () => [['e1', 'c', '內容錯字或漏印'], ['e2', 'c', '條碼讀不到'], ['e3', 'c', '混入其他印件'], ['e4', 'c', '缺頁或倒頁'], ['a1', 'M', '套印不準'], ['a2', 'M', '色差超出容許'], ['a3', 'M', '滿版墨色不均'], ['a4', 'M', '背面沾髒'], ['a5', 'M', '裁切或軋型偏位'], ['a6', 'M', '摺線爆裂'], ['a7', 'M', '上光或上膜起泡'], ['b1', 'm', '髒點、墨皮'], ['b2', 'm', '細小刮痕'], ['b3', 'm', '紙粉白點'], ['b4', 'm', '輕微鬼影']].map(([id, k, zh]) => ({ id, k, zh }));
+const BATCH0 = o => ({ id: Math.random().toString(36).slice(2, 10), name: '新的品項', no: '第 1 批', client: '', unit: '張', lot: 5000, pack: 1000, w: 297, h: 210, level: 'II', aql: { c: 0, M: 2.5, m: 4 }, sevm: { M: 'auto', m: 'auto' }, seed: 1 + Math.floor(Math.random() * 1e9), date: '', who: '', resub: false, resume: false, disp: '', note: '', units: [], fin: null, ...o });
+const CHART0 = o => ({ id: Math.random().toString(36).slice(2, 10), name: '新的管制圖', item: '', type: 'xr', u: '', text: '', n: 100, base: 0, lsl: null, usl: null, ex: [], notes: {}, rules: [1, 2, 3, 5], ...o });
+function finish(b, sev, date) { const pl = plansOf(b, sev), j = judge(b.units, pl); b.fin = { P: pl.P, letter: pl.letter, n: pl.n, R: j.R, seen: j.seen, v: j.v, date }; return b; }
+function SAMPLE() {
+  const D = Object.fromEntries(DEFS0().map(d => [d.id, d.k])), q = (t, x, y) => ({ t, k: D[t], x, y }), B = [], put = (b, L) => { for (const [i, ...d] of L) b.units[i] = d; return b; }, fill = (b, n) => { b.units = Array.from({ length: n }, () => []); return b; };
+  const box = (i, o) => BATCH0({ id: 'bx' + i, name: '手工皂彩盒', no: `第 ${i} 批`, client: '示範客戶 甲', unit: '個', lot: 3000, pack: 1000, w: 312, h: 218, seed: 4100 + i * 37, date: `2026-12-${10 + i * 2}`, who: '示範檢驗員', ...o }), N = { M: 'normal', m: 'normal' }, T = { M: 'tight', m: 'normal' };
+  const mk = (r, a, t) => Array.from({ length: a }, (_, i) => [Math.floor(r() * 124), q(t, +r().toFixed(3), +r().toFixed(3))]).filter((v, i, s) => s.findIndex(w => w[0] === v[0]) === i), r = rng(88);
+  [[1, 2, 3, N], [2, 4, 5, N], [3, 11, 4, N, '整批全檢，剔除不良後重驗'], [4, 5, 6, N], [5, 12, 5, N, '退回重印'], [6, 2, 4, T]].forEach(([i, M, m, sev, disp]) => { const b = box(i); fill(b, 125); put(b, [...mk(r, m, 'b1'), ...mk(r, M, i === 3 ? 'a1' : 'a3')]); if (disp) b.disp = disp; B.push(finish(b, sev, b.date)); });
+  const cur = box(7, { date: '2026-12-24', units: Array.from({ length: 78 }, () => []) }); put(cur, [[4, q('b1', .713, .342)], [11, q('b2', .22, .81)], [19, q('b1', .708, .35)], [23, q('a1', .5, .12)], [31, q('b1', .716, .338)], [38, q('a3', .34, .56), q('b3', .4, .6)], [52, q('b1', .711, .345)], [60, q('b3', .15, .3)], [71, q('a1', .52, .15)]]); B.push(cur);
+  const s = rng(5); for (let i = 1; i <= 11; i++) { const b = BATCH0({ id: 'fl' + i, name: '音樂節傳單', no: `第 ${i} 批`, client: '示範客戶 乙', lot: 8000, pack: 2000, w: 210, h: 297, seed: 900 + i * 71, date: `2026-12-${String(i + 7).padStart(2, '0')}`, who: '示範檢驗員' }); fill(b, 200); put(b, [...mk(s, 2 + i % 4, 'b2'), ...mk(s, 1 + i % 3, 'a4')]); B.push(finish(b, N, b.date)); }
+  const g = rng(41), nz = () => { let t = 0; for (let i = 0; i < 12; i++) t += g(); return t - 6; }, hm = i => `${String(8 + Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`;
+  const den = Array.from({ length: 20 }, (_, i) => [hm(i), ...Array.from({ length: 5 }, () => (1.45 + nz() * .016 + (i > 13 ? (i - 13) * .011 : 0)).toFixed(2))].join('\t')).join('\n'), reg = Array.from({ length: 25 }, (_, i) => [(i + 1) * 500, (.04 + nz() * .018 + (i === 16 ? .125 : 0)).toFixed(3)].join('\t')).join('\n'), pr = Array.from({ length: 24 }, (_, i) => { const n = [200, 200, 315, 200, 500][i % 5]; return [`批${i + 1}`, Math.max(0, Math.round(n * (.024 + nz() * .009 + (i === 9 ? .045 : 0)))), n].join('\t'); }).join('\n'), hk = Array.from({ length: 25 }, (_, i) => [`第${i + 1}張`, Math.max(0, Math.round(4 + nz() * 1.8 + (i === 20 ? 9 : 0)))].join('\t')).join('\n');
+  return { batches: B, cur: 'bx7', defs: DEFS0(), allow: {}, charts: [CHART0({ id: 'c1', name: '洋紅滿版濃度', item: '每 30 分鐘抽 1 張，量 5 個色塊', type: 'xr', text: den, base: 14, lsl: 1.35, usl: 1.55 }), CHART0({ id: 'c2', name: '黑對洋紅套印誤差', item: '每 500 張抽 1 張，咬口方向', type: 'im', u: 'mm', text: reg, usl: .15, lsl: -.1 }), CHART0({ id: 'c3', name: '每批抽驗不良率', item: '主要缺點', type: 'p', text: pr }), CHART0({ id: 'c4', name: '海報髒點數', item: 'B2 海報，每次檢查 1 張', type: 'c', u: '點', text: hk })], cc: 'c1', demo: true };
+}
+
+/* ===== 輸出：檢驗報告、抽樣紀錄表、管制圖 PDF 與 CSV。字形內嵌（Type 3），免裝字型且可搜尋、複製 ===== */
+const MM = 72 / 25.4, F3 = v => String(+(+v).toFixed(3)), esc = v => String(v ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+let FONT = null; const MISS = new Set(); const GC = new Map();
+const pdfS = s => String(s).replace(/−/g, '-').replace(/≈/g, '約').replace(/σ/g, ' 標準差').replace(/Δ/g, 'd');
+const glyphs = s => [...String(s)].map(c => /\s/.test(c) ? [c === '\u3000' ? 250 : 56, ''] : (FONT && (FONT[c] || (MISS.add(c), FONT['□']))) || [140, '']), textW = (s, z) => glyphs(s).reduce((a, g) => a + g[0], 0) * z / 250;
+function parseGlyph(d) {
+  if (GC.has(d)) return GC.get(d); const out = []; let x = 0, y = 0;
+  for (const m of d.matchAll(/([mlqcz])([^mlqcz]*)/g)) {
+    const v = m[2] ? m[2].trim().split(/[ ,]+/).map(Number) : [], q = [], a = x, b = y; for (let i = 0; i < v.length; i += 2) { x += v[i]; y += v[i + 1]; q.push(x, y); }
+    if (m[1] === 'z') out.push(['Z']); else if (m[1] === 'q') out.push(['C', a + (q[0] - a) * 2 / 3, b + (q[1] - b) * 2 / 3, q[2] + (q[0] - q[2]) * 2 / 3, q[3] + (q[1] - q[3]) * 2 / 3, q[2], q[3]]); else out.push([m[1].toUpperCase(), ...q]);
+  } GC.set(d, out); return out;
+}
+const ZH_INK = { k: '0 0 0 1', g: '0 0 0 0.6', w: '0 0 0 0', r: '0 0.85 0.95 0', b: '0.95 0.8 0 0.05' };
+async function sheetDoc(title, PW, PH) {
+  const { PDFDocument, PDFName } = PDFLib, doc = await PDFDocument.create(), cx = doc.context, N = s => PDFName.of(s); doc.setTitle(title); doc.setCreator('圖文系印刷品質檢驗');
+  const code = new Map(), pages = []; let ops = []; const n = (...v) => v.map(a => F3(a * MM)).join(' '), codeOf = c => { if (!code.has(c)) code.set(c, code.size); const i = code.get(c); return [Math.floor(i / 220), i % 220 + 32]; };
+  const D = {
+    y: 0, PW, PH, T(s, x, z, a = 0, c = 'k', yy = D.y) { s = pdfS(s ?? ''); if (!s) return; const x0 = x - textW(s, z) * a; let o = '', f = -1; for (const ch of s) { const [k, q] = codeOf(ch); if (k !== f) { o += `${f < 0 ? '' : '> Tj '}/T${k} ${F3(z * MM)} Tf <`; f = k; } o += q.toString(16).padStart(2, '0'); } ops.push(`${ZH_INK[c]} k BT ${n(x0, yy)} Td ${o}> Tj ET`); },
+    fit(s, x, z, w, a = 0, c = 'k', yy = D.y) { s = pdfS(s ?? ''); let q = z; while (q > z * .68 && textW(s, q) > w) q -= .1; if (textW(s, q) > w) { while (s && textW(s + '…', q) > w) s = [...s].slice(0, -1).join(''); s += '…'; } D.T(s, x, q, a, c, yy); },
+    wrap(s, z, w) { const o = []; for (const l of String(s).split('\n')) { let b = ''; for (const c of l) { if (textW(b + c, z) > w && b && !'，。、；：）」'.includes(c)) { o.push(b); b = ''; } b += c; } o.push(b); } return o; },
+    line(x, y, X, Y, w = .2, c = 'k') { ops.push(`${ZH_INK[c]} K ${F3(w * MM)} w ${n(x, y)} m ${n(X, Y)} l S`); }, box(x, y, w, h, t = .2) { ops.push(`0 0 0 1 K ${F3(t * MM)} w ${n(x, y, w, h)} re S`); }, raw(s) { ops.push(s); }, dot(x, y, r, c, fill = true) { const k = r * .5523; ops.push(`${c} ${fill ? 'k' : 'K 0.9 w'} ${n(x + r, y)} m ${n(x + r, y + k, x + k, y + r, x, y + r)} c ${n(x - k, y + r, x - r, y + k, x - r, y)} c ${n(x - r, y - k, x - k, y - r, x, y - r)} c ${n(x + k, y - r, x + r, y - k, x + r, y)} c ${fill ? 'f' : 's'}`); }, path(p, w, c, dash = '') { ops.push(`q ${dash ? `[${dash}] 0 d ` : ''}${c} K ${F3(w * MM)} w 1 j ${p.map(([x, y], i) => `${n(x, y)} ${i ? 'l' : 'm'}`).join(' ')} S Q`); }, rect(x, y, w, h, c) { ops.push(`${c} k ${n(x, y, w, h)} re f`); },
+    flush() { pages.push(ops); ops = []; }, get n() { return pages.length; },
+    async save(foot) {
+      for (const c of '0123456789 /') codeOf(c); const tail = pages.map((_, i) => { ops = []; D.T(foot, 12, 2.9, 0, 'g', 7); D.T(`${i + 1} / ${pages.length}`, PW - 12, 2.9, 1, 'g', 7); return ops; });
+      const all = [...code.keys()], F = {}, h2 = v => v.toString(16).padStart(2, '0'), u16 = c => [...Array(c.length).keys()].map(i => c.charCodeAt(i).toString(16).padStart(4, '0')).join('');
+      for (let f = 0; f * 220 < all.length; f++) {
+        const set = all.slice(f * 220, f * 220 + 220), pr = {}, wid = []; set.forEach((c, i) => { const g = glyphs(c)[0], d = parseGlyph(g[1]).map(o => o[0] === 'Z' ? 'h' : o.slice(1).map(v => +v.toFixed(2)).join(' ') + ' ' + { M: 'm', L: 'l', C: 'c' }[o[0]]).join(' '); wid.push(g[0]); pr['g' + i] = cx.register(cx.flateStream(`${g[0]} 0 -60 -80 320 260 d1 ${d}${d ? ' f' : ''}`)); });
+        const cm = `/CIDInit /ProcSet findresource begin 12 dict begin begincmap /CMapName /U def /CMapType 2 def 1 begincodespacerange <00> <FF> endcodespacerange\n` + Array.from({ length: Math.ceil(set.length / 100) }, (_, k) => { const p = set.slice(k * 100, k * 100 + 100); return `${p.length} beginbfchar\n${p.map((c, i) => `<${h2(k * 100 + i + 32)}> <${u16(c)}>`).join('\n')}\nendbfchar\n`; }).join('') + 'endcmap CMapName currentdict /CMap defineresource pop end end';
+        F['T' + f] = cx.register(cx.obj({ Type: 'Font', Subtype: 'Type3', FontBBox: [-60, -80, 320, 260], FontMatrix: [.004, 0, 0, .004, 0, 0], CharProcs: pr, Encoding: { Type: 'Encoding', Differences: [32, ...set.map((_, i) => N('g' + i))] }, FirstChar: 32, LastChar: 31 + set.length, Widths: wid, Resources: {}, ToUnicode: cx.register(cx.flateStream(cm)) }));
+      }
+      pages.forEach((o, i) => { const p = doc.addPage([PW * MM, PH * MM]); p.node.set(N('Resources'), cx.obj({ Font: F })); p.node.set(N('Contents'), cx.register(cx.flateStream([...o, ...tail[i]].join('\n')))); }); return doc.save();
+    },
+  }; return D;
+}
+
+const n0 = v => Math.round(v).toLocaleString('en-US'), nf = (v, d = 4) => String(+(+v).toPrecision(d)), pc = v => `${nf(v * 100, 3)}%`, aqlZ = a => a === 0 ? '不允許' : String(a), VZ = { acc: '允收', rej: '拒收', wait: '檢驗中' };
+/* 位置分區：長邊分 4、短邊分 3，欄用英文、列用數字，例如 B2 */
+const grid = b => b.w >= b.h ? [4, 3] : [3, 4], zone = (q, b) => { if (q.x == null) return '未標位置'; const [c, r] = grid(b); return 'ABCD'[Math.min(c - 1, Math.floor(q.x * c))] + (Math.min(r - 1, Math.floor(q.y * r)) + 1); };
+const pickOf = (b, k) => { const m = Math.max(1, b.pack || b.lot); return { p: Math.floor((k - 1) / m) + 1, s: (k - 1) % m + 1 }; }, packs = b => Math.ceil(b.lot / Math.max(1, b.pack || b.lot));
+const tally = (units, n) => { const T = {}; for (let i = 0; i < n; i++) for (const q of units[i] || []) { const t = T[q.t] ||= { t: q.t, k: q.k, num: 0, u: new Set() }; t.num++; t.u.add(i); } return Object.values(T).sort((a, b) => RANK[b.k] - RANK[a.k] || b.u.size - a.u.size); };
+const mark = (D, k, x, y, r = 1.3) => { const c = '0 0.85 0.95 0'; if (k === 'c') D.rect(x - r, y - r, 2 * r, 2 * r, c); else D.dot(x, y, r, c, k === 'M'); };
+async function reportPDF(b, pl, j, defs, done) {
+  const D = await sheetDoc(`${b.name} ${b.no} 檢驗報告`, 210, 297), L = 16, R = 194, W = R - L, dz = t => (defs.find(d => d.id === t) || { zh: '已移除的缺點' }).zh, top = t => { D.T(t, L, 5.2, 0, 'k', 279); D.fit(`${b.name} ${b.no}`, R, 3.4, 90, 1, 'g', 279.6); D.line(L, 275, R, 275, .6); y = 267; }; let y;
+  D.T('印刷品質檢驗報告', L, 8.4, 0, 'k', 274); D.T('國立臺灣藝術大學 圖文傳播藝術學系', L, 3.2, 0, 'g', 267.5); D.T(`檢驗日期 ${done ? b.fin.date : b.date || '尚未填寫'}`, R, 3.2, 1, 'g', 267.5); D.line(L, 263, R, 263, .8);
+  D.fit(`${b.name}　${b.no}`, L, 6, W, 0, 'k', 253); D.fit([b.client, `批量 ${n0(b.lot)} ${b.unit}`, `成品 ${nf(b.w)} × ${nf(b.h)} mm`, b.who && `檢驗員 ${b.who}`, b.resub && '重驗批'].filter(Boolean).join('　'), L, 3.5, W, 0, 'k', 246.5);
+  const z = done ? j.v === 'acc' ? '允收' : '拒收' : '檢驗中'; D.rect(L, 214, 62, 25, j.v === 'rej' ? '0 0.85 0.95 0' : j.v === 'acc' ? '0.95 0.8 0 0.05' : '0 0 0 0.75'); D.T(z, L + 31, 14, .5, 'w', 221.5);
+  D.T(`抽驗 ${n0(pl.n)} ${b.unit}，已檢 ${n0(j.seen)} ${b.unit}`, 86, 4.6, 0, 'k', 232); D.T(`檢驗水準 ${LEVELS.find(l => l[0] === b.level)[1]}，樣本代字 ${pl.letter}，單次抽樣`, 86, 3.6, 0, 'k', 225.5); D.T(pl.n >= b.lot ? '樣本數大於或等於批量，採全數檢驗。' : `隨機抽號，種子碼 ${b.seed}，可重現同一組號碼。`, 86, 3.6, 0, 'g', 219.5);
+  y = 204; const H = [['缺點等級', L, 0], ['AQL %', 60, 1], ['檢驗方式', 84, 1], ['樣本數', 104, 1], ['允收', 121, 1], ['拒收', 137, 1], ['不良' + b.unit + '數', 158, 1], ['缺點數', 175, 1], ['判定', R, 1]]; H.forEach(([s, x, a]) => D.T(s, x, 3.2, a, 'g', y)); y -= 2.4; D.line(L, y, R, y, .3); y -= 6;
+  for (const [k, zh] of CLS) { const p = pl.P[k], r = j.R[k]; [[zh, L, 0], [aqlZ(p.aql), 60, 1], [p.zero ? '全樣本' : SEV[p.sev], 84, 1], [n0(p.n), 104, 1], [p.Ac, 121, 1], [p.Re, 137, 1], [r.bad, 158, 1], [r.num, 175, 1]].forEach(([s, x, a]) => D.T(s, x, 4, a, 'k', y)); D.T(VZ[r.v], R, 4, 1, r.v === 'rej' ? 'r' : 'k', y); y -= 2.6; D.line(L, y, R, y, .1); y -= 6; }
+  D.T('每件樣本只計入其最嚴重的缺點等級。', L, 3, 0, 'g', y + 1); y -= 10;
+  const T = tally(b.units, pl.n), C = clusters(b.units, pl.n, b.w, b.h), y0 = y; D.T('缺點統計', L, 4.6, 0, 'k', y); y -= 7.5; const mx = Math.max(1, ...T.map(t => t.num)); if (!T.length) D.T('未發現缺點。', L, 3.6, 0, 'k', y);
+  for (const t of T.slice(0, 12)) { D.fit(dz(t.t), L, 3.5, 32, 0, 'k', y); D.T(CZ[t.k], 50, 3.1, 0, 'g', y); D.rect(60, y - .8, t.num / mx * 30, 4, t.k === 'm' ? '0 0 0 0.4' : t.k === 'M' ? '0 0 0 0.8' : '0 0.85 0.95 0'); D.T(t.num, 97, 3.5, 1, 'k', y); y -= 6.6; } if (T.length > 12) { D.T(`另有 ${T.length - 12} 種，見明細`, L, 3, 0, 'g', y); y -= 6; }
+  const mw = 84, sc = Math.min(mw / b.w, 66 / b.h), pw = b.w * sc, ph = b.h * sc, px = R - mw, py = y0 - 7.5 + 3.5 - ph; D.T('缺點位置（所有樣本疊合）', px, 4.6, 0, 'k', y0); D.box(px, py, pw, ph, .4); const [gc, gr] = grid(b); for (let i = 1; i < gc; i++) D.path([[px + pw * i / gc, py], [px + pw * i / gc, py + ph]], .1, '0 0 0 0.35'); for (let i = 1; i < gr; i++) D.path([[px, py + ph * i / gr], [px + pw, py + ph * i / gr]], .1, '0 0 0 0.35');
+  for (let c = 0; c < gc; c++) for (let r = 0; r < gr; r++) D.T('ABCD'[c] + (r + 1), px + pw * c / gc + 1, 2.4, 0, 'g', py + ph * (1 - r / gr) - 3); for (let i = 0; i < pl.n; i++) for (const q of b.units[i] || []) if (q.x != null) mark(D, q.k, px + q.x * pw, py + (1 - q.y) * ph); for (const c of C) D.dot(px + c.x * pw, py + (1 - c.y) * ph, 4, '0.95 0.8 0 0.05', false);
+  let yy = py - 5; D.rect(px, yy - .2, 2.4, 2.4, '0 0.85 0.95 0'); D.T('嚴重', px + 4, 3, 0, 'k', yy); D.dot(px + 17, yy + 1, 1.2, '0 0.85 0.95 0'); D.T('主要', px + 20, 3, 0, 'k', yy); D.dot(px + 33, yy + 1, 1.2, '0 0.85 0.95 0', false); D.T('次要', px + 36, 3, 0, 'k', yy); y = Math.min(y, yy - 8) - 2;
+  const para = (h, s) => { const q = D.wrap(s, 3.6, W); if (y - q.length * 5.8 - 8 < 40) { D.flush(); top('檢驗報告'); } D.T(h, L, 4.6, 0, 'k', y); y -= 7; for (const l of q) { D.T(l, L, 3.6, 0, 'k', y); y -= 5.8; } y -= 4; };
+  if (C.length) para('固定位置重複', C.map(c => `「${dz(c.t)}」在 ${c.m} ${b.unit}樣本的 ${zone(c, b)} 區相近位置出現，請優先檢查印版、橡皮布、壓印滾筒或刀模的對應部位。`).join('\n')); if (b.disp) para('處置', b.disp); if (b.note) para('備註', b.note);
+  if (y < 44) { D.flush(); top('檢驗報告'); } ['檢驗', '覆核', '核准'].forEach((s, i) => { const x = L + i * 61; D.T(s, x, 3.4, 0, 'g', 29); D.line(x + 10, 28, x + 55, 28, .25); });
+  const L2 = []; for (let i = 0; i < pl.n; i++) for (const q of b.units[i] || []) L2.push([i, q]); if (L2.length) { D.flush(); top('缺點明細'); const nums = draws(b.lot, pl.n, b.seed), hd = () => { [['樣本', L, 0], ['抽取位置', 34, 0], ['缺點', 90, 0], ['等級', 146, 0], ['位置', R, 1]].forEach(([s, x, a]) => D.T(s, x, 3.1, a, 'g', y)); y -= 2.4; D.line(L, y, R, y, .3); y -= 5.6; }; hd(); for (const [i, q] of L2) { if (y < 18) { D.flush(); top('缺點明細'); hd(); } const p = pickOf(b, nums[i]); D.T(`${i + 1}`, L, 3.5, 0, 'k', y); D.T(packs(b) > 1 ? `第 ${p.p} 疊第 ${n0(p.s)} ${b.unit}` : `第 ${n0(p.s)} ${b.unit}`, 34, 3.5, 0, 'k', y); D.fit(dz(q.t), 90, 3.5, 52, 0, 'k', y); D.T(CZ[q.k], 146, 3.5, 0, 'k', y); D.T(zone(q, b), R, 3.5, 1, 'k', y); y -= 6; } }
+  D.flush(); return D.save('抽樣計畫依 ISO 2859-1 單次抽樣體系（CNS 2779 相同體系）');
+}
+/* 現場用抽樣紀錄表：依疊別排序的抽取位置與勾選欄 */
+async function recordPDF(b, pl, defs) {
+  const D = await sheetDoc(`${b.name} ${b.no} 抽樣紀錄表`, 210, 297), L = 14, R = 196; let y, col, pg = 0; const nums = draws(b.lot, pl.n, b.seed).map((k, i) => ({ k, i, ...pickOf(b, k) })).sort((a, c) => a.k - c.k), cw = 60, gap = 1, mp = packs(b) > 1;
+  const top = () => { pg++; D.T('抽樣紀錄表', L, 7, 0, 'k', 280); D.fit(`${b.name} ${b.no}　批量 ${n0(b.lot)} ${b.unit}，抽 ${n0(pl.n)} ${b.unit}`, L, 3.8, R - L, 0, 'k', 272.5); let s = CLS.map(([k, z]) => { const p = pl.P[k]; return `${z} ${p.Ac} 收 ${p.Re} 退${p.n < pl.n ? `（看樣本 1 到 ${p.n}）` : ''}`; }).join('　'); D.fit(s, L, 3.6, R - L, 0, 'k', 266.5); D.line(L, 263, R, 263, .6); if (pg === 1) { let yy = 257.5; const t = CLS.map(([k, z]) => `${z}：${defs.map((d, i) => d.k === k ? `${i + 1} ${d.zh}` : '').filter(Boolean).join('　')}`).join('\n'); for (const l of D.wrap(t, 3.2, R - L)) { D.T(l, L, 3.2, 0, 'k', yy); yy -= 5; } y = yy - 3; } else y = 256; col = 0; return y; };
+  let y0 = top(); const hd = () => { const x = L + col * (cw + gap); D.T('抽取位置', x, 2.8, 0, 'g', y); D.T('樣本', x + 32, 2.8, 1, 'g', y); D.T('缺點代號與位置', x + 34, 2.8, 0, 'g', y); D.line(x, y - 1.6, x + cw - 1, y - 1.6, .3); y -= 6.4; }; hd();
+  for (const q of nums) { if (y < 32) { col++; if (col > 2) { D.flush(); y0 = top(); } y = y0; hd(); } const x = L + col * (cw + gap); D.fit(mp ? `${q.p} 疊 ${n0(q.s)}` : n0(q.s), x, 3.4, 24, 0, 'k', y); D.T(q.i + 1, x + 32, 3.4, 1, 'k', y); D.line(x, y - 1.7, x + cw - 1, y - 1.7, .1); y -= 5.8; }
+  D.T('檢驗員', L, 3.4, 0, 'g', 18); D.line(L + 13, 17, L + 60, 17, .25); D.T('日期', L + 70, 3.4, 0, 'g', 18); D.line(L + 80, 17, L + 120, 17, .25); D.flush(); return D.save(`隨機抽號種子碼 ${b.seed}`);
+}
+const fmtC = (c, v) => { const s = Math.max(...(c.text.match(/\.\d+/g) || ['.']).map(q => q.length - 1)); return isVar(c.type) ? v.toFixed(Math.min(6, s + 1)) : c.type === 'p' ? (v * 100).toFixed(2) + '%' : v.toFixed(2); };
+async function chartPDF(c, r, day) {
+  const D = await sheetDoc(`${c.name} 管制圖`, 297, 210), L = 16, R = 281; const top = t => { D.T(t, L, 7, 0, 'k', 191); D.T(`製圖日期 ${day}`, R, 3.2, 1, 'g', 191); D.fit([c.item, CT[c.type][0] + '管制圖', `${r.rows.length} 組`, r.base < r.rows.length ? `界限取自前 ${r.base} 組` : '界限取自全部資料', r.ex.some(Boolean) && `排除 ${r.ex.filter(Boolean).length} 組`].filter(Boolean).join('　'), L, 3.5, R - L, 0, 'k', 184); D.line(L, 180.5, R, 180.5, .6); }; top(c.name);
+  const two = r.P.length > 1, X0 = 32, X1 = 252, N = r.rows.length, x = i => X0 + (X1 - X0) * (i + .5) / N, bx = r.P.map((p, i) => two ? i ? [40, 88] : [102, 172] : [44, 170]);
+  r.P.forEach((p, a) => { const [y0, y1] = bx[a], vs = [...p.y.filter(v => v != null), ...p.u, ...p.l, ...(a === 0 && c.usl != null ? [c.usl] : []), ...(a === 0 && c.lsl != null ? [c.lsl] : [])], lo = Math.min(...vs), hi = Math.max(...vs), pd = (hi - lo) * .05 || 1, Y = v => y0 + (v - lo + pd) / (hi - lo + 2 * pd) * (y1 - y0), st = q => { const o = []; for (let i = 0; i < N; i++) o.push([X0 + (X1 - X0) * i / N, Y(q[i])], [X0 + (X1 - X0) * (i + 1) / N, Y(q[i])]); return o; };
+    D.T(`${p.zh}${c.u && c.type !== 'p' ? `（${c.u}）` : ''}`, X0, 3.6, 0, 'k', y1 + 2.5); D.line(X0, y0, X0, y1, .2); D.path(st(p.u), .3, '0 0.85 0.95 0', '4 2'); D.path(st(p.l), .3, '0 0.85 0.95 0', '4 2'); D.line(X0, Y(p.cl), X1, Y(p.cl), .3); const lab = [[p.u[N - 1], '上限'], [p.cl, '中心'], [p.l[N - 1], '下限']]; if (a === 0) { if (c.usl != null) { D.path([[X0, Y(c.usl)], [X1, Y(c.usl)]], .35, '0.95 0.8 0 0.05'); lab.push([c.usl, '規格上限']); } if (c.lsl != null) { D.path([[X0, Y(c.lsl)], [X1, Y(c.lsl)]], .35, '0.95 0.8 0 0.05'); lab.push([c.lsl, '規格下限']); } }
+    let ly = Infinity; for (const [v, z] of lab.sort((q, w) => w[0] - q[0])) { ly = Math.min(ly - 4, Y(v) - 1); D.T(`${z} ${fmtC(c, v)}`, X1 + 2, 3, 0, 'k', ly); } let g = []; const cut = () => { if (g.length > 1) D.path(g, .35, '0 0 0 1'); g = []; }; p.y.forEach((v, i) => { if (v == null) return cut(); g.push([x(i), Y(v)]); }); cut(); p.y.forEach((v, i) => { if (v == null) return; if (r.ex[i]) D.dot(x(i), Y(v), 1, '0 0 0 0.6', false); else D.dot(x(i), Y(v), p.H[i].length ? 1.6 : .9, p.H[i].length ? '0 0.85 0.95 0' : '0 0 0 1'); }); if (a === r.P.length - 1) { const k = Math.ceil(N / 16); r.rows.forEach((q, i) => { if (i % k === 0) D.fit(q.lab, x(i), 2.8, (X1 - X0) / N * k - 1, .5, 'g', y0 - 4.5); }); } });
+  let y = 26; const cap = r.cap; D.T(cap ? [cap.cp != null && `Cp ${cap.cp.toFixed(2)}`, `Cpk ${cap.cpk.toFixed(2)}`, cap.pp != null && `Pp ${cap.pp.toFixed(2)}`, `Ppk ${cap.ppk.toFixed(2)}`, `規格外 ${cap.out} / ${cap.n}`].filter(Boolean).join('　　') : `中心線 ${fmtC(c, r.P[0].cl)}`, X0, 5, 0, 'k', y); D.T(r.flags.length ? `${new Set(r.flags.map(f => f.i)).size} 組觸發判讀規則，見次頁` : '所有點都在管制狀態內。', X0, 3.6, 0, r.flags.length ? 'r' : 'k', y - 7);
+  if (r.flags.length) { D.flush(); top(`${c.name}　異常判讀`); y = 172; for (const f of flagRows(r)) { if (y < 22) { D.flush(); top(`${c.name}　異常判讀`); y = 172; } D.fit(f.lab, L, 3.6, 40, 0, 'k', y); D.T(f.zh, 60, 3.6, 0, 'k', y); D.fit(f.hint, 142, 3.4, R - 142, 0, 'g', y); y -= 5.4; if (c.notes[f.last]) { D.fit(`處理紀錄：${c.notes[f.last]}`, 60, 3.4, R - 60, 0, 'k', y); y -= 5.4; } D.line(L, y + 2.6, R, y + 2.6, .1); y -= 2; } }
+  D.flush(); return D.save('管制界限為 3 倍標準差，係數取自標準統計表');
+}
+/* 同一規則連續觸發時併成一列 */
+function flagRows(r) { const o = []; r.P.forEach((p, a) => { for (const [k, zh, hint] of RULES) { let s = null; for (let i = 0; i <= r.rows.length; i++) { const h = i < r.rows.length && p.H[i].includes(k); if (h && s == null) s = i; if (!h && s != null) { o.push({ a, k, i: s, e: i - 1, last: r.rows[i - 1].lab, lab: s === i - 1 ? r.rows[s].lab : `${r.rows[s].lab} 到 ${r.rows[i - 1].lab}`, zh: `${p.zh}：${zh}`, hint }); s = null; } } } }); return o.sort((x, y) => x.i - y.i || x.k - y.k); }
+const csvQ = v => { let s = String(v ?? ''); if (/^[=+@\t\r]|^-(?![\d.])/.test(s)) s = "'" + s; return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }, toCSV = r => '\ufeff' + r.map(a => a.map(csvQ).join(',')).join('\r\n');
+function batchCSV(b, pl, j, defs) { const nums = draws(b.lot, pl.n, b.seed), dz = t => (defs.find(d => d.id === t) || { zh: t }).zh, r = [['品項', b.name], ['批號', b.no], ['客戶', b.client], ['批量', b.lot], ['樣本數', pl.n], ['判定', VZ[j.v]], [], ['等級', 'AQL', '檢驗方式', '樣本數', '允收數', '拒收數', '不良件數', '缺點數', '判定']]; for (const [k, z] of CLS) { const p = pl.P[k]; r.push([z, aqlZ(p.aql), p.zero ? '全樣本' : SEV[p.sev], p.n, p.Ac, p.Re, j.R[k].bad, j.R[k].num, VZ[j.R[k].v]]); } r.push([], ['樣本', '批內序號', '疊', '疊內序號', '結果', '缺點', '等級', '分區', 'X mm', 'Y mm']); nums.forEach((k, i) => { const p = pickOf(b, k), u = b.units[i], a = [i + 1, k, p.p, p.s]; if (!u) r.push([...a, '未檢']); else if (!u.length) r.push([...a, '合格']); else for (const q of u) r.push([...a, '不良', dz(q.t), CZ[q.k], zone(q, b), q.x == null ? '' : (q.x * b.w).toFixed(1), q.y == null ? '' : (q.y * b.h).toFixed(1)]); }); return toCSV(r); }
+function chartCSV(c, r) { const h = ['組別', '原始數據']; r.P.forEach(p => h.push(p.zh, `${p.zh}中心線`, `${p.zh}上限`, `${p.zh}下限`, `${p.zh}觸發規則`)); return toCSV([['管制圖', c.name], ['類型', CT[c.type][0]], ['單位', c.u], ...(r.cap ? [['Cp', r.cap.cp?.toFixed(3) ?? ''], ['Cpk', r.cap.cpk.toFixed(3)], ['Pp', r.cap.pp?.toFixed(3) ?? ''], ['Ppk', r.cap.ppk.toFixed(3)]] : []), [], [...h, '排除', '處理紀錄'], ...r.rows.map((q, i) => [q.lab, q.v.join(' '), ...r.P.flatMap(p => [p.y[i] == null ? '' : nf(p.y[i], 7), nf(p.cl, 7), nf(p.u[i], 7), nf(p.l[i], 7), p.H[i].join(' ')]), r.ex[i] ? '是' : '', c.notes[q.lab] || ''])]); }
+
+/* ===== 工單袋：各工具共用的工單資料（母檔在「圖文系印刷工具總入口/原始碼/共用/job.js」，各工具 src/job.js 為同一份） =====
+   一張工單 = 拼版與報價的 gca-job v1（規格與印量，不含成本與售價）＋ uid ＋ log（各站紀錄）。
+   離線版放在同一個資料夾並用 Chrome 或 Edge 開啟時，各工具共用同一份 localStorage；網頁版各自獨立，改用複製貼上。 */
+const JobBag = (() => {
+  const KEY = 'gca-jobbag-v1', MAX = 80, E = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), N = v => Math.round(v).toLocaleString('en-US');
+  /* k 站名、z 名稱、d 資料夾、p 分類、u 網頁版、f 適用的工單種類 */
+  const ST = [['quote', '報價', '拼版與報價系統', 1, 'YZwaBYxGVcTaXN9Lo4J7ax'], ['cover', '封面', '書背與封面展開', 0, 'XnApfxdj23wQZzaVytWZtR', 'book'], ['die', '刀模', '刀模產生器', 0, 'T6GwzyJBmwU8o2C4p1GqTm', 'box'], ['order', '工單', '工單與排程', 1, 'BKSKxuM6b7gbS46VkqMzM5'], ['paper', '領紙', '紙張換算與庫存', 1, 'TFyKW5QHSPf4DevYMkqoa5'], ['press', '上機', '稼動率與損耗分析', 1, 'R2KDQTS2wSwUN3njkBRphE'], ['qc', '檢驗', '印刷品質檢驗', 2, 'LqN2TXDxYHyTR9AzwwC3yy'], ['pack', '裝箱', '裝箱與棧板', 1, 'V5SKRX197dGk1j5nDQdMtC'], ['co2', '碳排', '碳足跡估算', 1, 'FUhvvh9h2remxqp83dBgYb']].map(([k, z, d, p, u, f]) => ({ k, z, d, p, u, f }));
+  const DIR = ['1_印前與設計', '2_接單與生產', '3_色彩與網版', '4_教學'], str = (v, n) => String(v ?? '').replace(/[\u0000-\u0008\u000b-\u001f]/g, '').slice(0, n), pos = (v, d = 0) => { const n = Number(v); return Number.isFinite(n) && n >= 0 ? Math.min(n, 1e8) : d; }, arr = v => Array.isArray(v) ? v : [], obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : null;
+  const hash = s => { let a = 5381, b = 52711; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a, 33) ^ c; b = Math.imul(b, 31) ^ c; } return (a >>> 0).toString(36) + (b >>> 0).toString(36); };
+
+  /* 只取用已知欄位 */
+  const POS = new Set(['at', 'good', 'waste', 'n', 'boxes', 'pallets', 'per', 'kg', 'g', 'spine', 'w', 'h', 'done', 'total', 'price']);
+  function logOf(l) { const o = {}; for (const s of ST) { const q = obj(l) && obj(l[s.k]); if (!q) continue; const r = { s: +q.s === 2 ? 2 : 1, at: pos(q.at), src: str(q.src, 20), t: str(q.t, 40) }; for (const k in q) if (!(k in r) && Object.keys(r).length < 16 && /^[a-z]\w{0,11}$/i.test(k)) { if (POS.has(k)) r[k] = pos(q[k]); else if (typeof q[k] === 'string') r[k] = str(q[k], 60); } if (s.k === 'paper' && Array.isArray(q.ps)) r.ps = q.ps.slice(0, 20).map(x => ({ zh: str(x && x.zh, 20), price: pos(x && x.price) })); o[s.k] = r; } return o; }
+  function norm(j) {
+    if (!obj(j) || j.app !== 'gca-job' || !arr(j.parts).length || !(+j.qty > 0)) return null; const z = obj(j.size), b = obj(j.box), k = obj(j.book);
+    const o = { app: 'gca-job', v: 1, kind: ['flat', 'book', 'box', 'gang'].includes(j.kind) ? j.kind : 'flat', no: str(j.no, 24), name: str(j.name, 60) || '印件', client: str(j.client, 60), qty: Math.round(pos(j.qty, 1)), unit: str(j.unit, 4) || '張', days: pos(j.days, 7), spec: arr(j.spec).slice(0, 60).map(s => str(s, 300)), binding: ['saddle', 'perfect'].includes(j.binding) ? j.binding : '', folds: pos(j.folds), glued: !!j.glued, glueParts: pos(j.glueParts, 1), extras: arr(j.extras).slice(0, 12).map(s => str(s, 30)),
+      parts: j.parts.slice(0, 20).map(p => obj(p) || {}).map(p => ({ zh: str(p.zh, 20) || '印件', sets: pos(p.sets, 1) || 1, plates: pos(p.plates), passes: pos(p.passes, 1) || 1, sheets: pos(p.sheets), good: pos(p.good), ups: pos(p.ups, 1), press: str(p.press, 20), pressName: str(p.pressName, 30), style: str(p.style, 20), paper: str(p.paper, 40), coated: !!p.coated, caliper: pos(p.caliper, .15), parent: str(p.parent, 30), split: pos(p.split, 1) || 1, sheet: str(p.sheet, 30), parents: pos(p.parents), laminate: pos(p.laminate), coat: str(p.coat, 20), diecut: !!p.diecut, pages: pos(p.pages) })) };
+    if (z && +z.w > 0 && +z.h > 0) o.size = { w: pos(z.w), h: pos(z.h) }; if (b && [b.L, b.W, b.H].every(v => +v > 0)) o.box = { type: str(b.type, 12), L: pos(b.L), W: pos(b.W), H: pos(b.H), basis: b.basis === 'out' ? 'out' : 'in', t: pos(b.t) }; if (k && +k.pages > 0) o.book = { pages: Math.round(pos(k.pages)), paper: str(k.paper, 40), t: pos(k.t), cover: str(k.cover, 40), ct: pos(k.ct) };
+    const h = hash(JSON.stringify(o)); return { ...o, uid: typeof j.uid === 'string' && /^[a-z0-9]{6,20}$/.test(j.uid) ? j.uid : hash([o.kind, o.no, o.name, o.client].join('|')), h, at: pos(j.at), log: logOf(j.log) };
+  }
+  const parse = t => { const m = /\{[\s\S]*\}/.exec(t || ''); try { return norm(JSON.parse(m ? m[0] : t)); } catch (e) { return null; } };
+  /* 讀寫：每次都重讀再寫，多個分頁同時使用時各站紀錄都會保留 */
+  let mem = [], ls = true; const read = () => { try { const s = localStorage.getItem(KEY); if (s) mem = arr(JSON.parse(s).jobs).map(norm).filter(Boolean); else if (ls) mem = []; } catch (e) { ls = false; } return mem; }, write = L => { mem = L.sort((a, b) => b.at - a.at).slice(0, MAX); try { localStorage.setItem(KEY, JSON.stringify({ v: 1, jobs: mem })); ls = true; } catch (e) { ls = false; } paint(); };
+  const get = uid => uid ? read().find(j => j.uid === uid) || null : null;
+  function put(j, noQuote) { const n = norm(j); if (!n) return null; const L = read(), old = L.find(q => q.uid === n.uid), now = Date.now(); if (old) for (const k in old.log) if (!n.log[k] || old.log[k].at > n.log[k].at) n.log[k] = old.log[k]; if (noQuote) ; else if (!n.log.quote) n.log.quote = { s: 2, at: now, src: n.h, t: n.no }; else if (n.log.quote.src !== n.h) n.log.quote = { ...n.log.quote, at: now, src: n.h, t: n.no }; n.at = now; write([n, ...L.filter(q => q.uid !== n.uid)]); return n; }
+  /* 把本工具目前的狀態寫回工單袋。m：{ uid: { src, s, t, … } }；上次有、這次沒有的（刪除或復原）會一併清掉 */
+  let was = {}, wasS = '';
+  function sync(k, m) {
+    const s = JSON.stringify(m); if (s === wasS) return; const L = read(), old_ = was; let ch = false; was = m; wasS = s;
+    for (const u in m) { const j = L.find(q => q.uid === u); if (!j) continue; const n = logOf({ [k]: { ...m[u], at: 0 } })[k], o = j.log[k] ? { ...j.log[k], at: 0 } : null; if (JSON.stringify(n) === JSON.stringify(o)) continue; j.log[k] = { ...n, at: Date.now() }; j.at = Date.now(); ch = true; }
+    for (const u in old_) if (!m[u]) { const j = L.find(q => q.uid === u); if (j && j.log[k]) { delete j.log[k]; ch = true; } } if (ch) write(L);
+  }
+  const ref = j => ({ u: j.uid, h: j.h }), tag = b => obj(b) && /^[a-z0-9]{6,20}$/.test(b.u) ? { u: b.u, h: str(b.h, 20), ...(b.ok ? { ok: 1 } : {}) } : undefined;
+  const drop = uid => write(read().filter(j => j.uid !== uid)), old = (j, k) => k !== 'quote' && j.log[k] && j.log[k].src !== j.h, stages = j => ST.filter(s => !s.f || s.f === j.kind);
+  const text = j => JSON.stringify(j), noOf = j => (j.log.order && j.log.order.no) || (j.no ? 'W' + j.no : ''), dueOf = j => (j.log.order && j.log.order.due) || '';
+
+  /* ---------- 連結：在「印刷工具」資料夾內用相對路徑，其他情況開網頁版 ---------- */
+  const here = () => { let p = ''; try { p = decodeURIComponent(location.pathname); } catch (e) {} if (false) return null; if (DIR.some(d => p.includes(`/${d}/`))) return '../../'; return /\/tools\/(index\.html)?$/.test(p) ? '' : null; };
+  const href = (s, uid) => { const r = here(); return r === null ? `https://claude.ai/artifact/${s.u}` : encodeURI(`${r}${DIR[s.p]}/${s.d}/`) + (uid ? '#job=' + uid : ''); };
+
+  /* ---------- 畫面 ---------- */
+  const CSS = `:host{--p:light-dark(#fff,#1d1d1c);--i:light-dark(#161616,#f3f3ef);--m:light-dark(#595955,#b4b4ad);--l:light-dark(#cfcfc9,#4a4a46);--f:light-dark(#efefeb,#2c2c2a);--h:light-dark(#ffe45c,#7a6700);--r:light-dark(#b3123a,#ff9fb4);color:var(--i);font:500 16px/1.5 "GCA TC","Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif}
+*{box-sizing:border-box;min-width:0}h2,h3,p,ul{margin:0;padding:0}ul{list-style:none}button,textarea{font:inherit;color:inherit}button{cursor:pointer}a{color:inherit;text-decoration:none}[hidden]{display:none!important}:focus-visible{outline:3px solid var(--i);outline-offset:2px}
+dialog{border:0;padding:0;width:min(900px,95vw);max-height:92vh;background:var(--f);color:var(--i);overscroll-behavior:contain}dialog::backdrop{background:#000a}
+.top{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:12px;background:var(--f);padding:16px 22px 12px}.top h2{font-size:24px;font-weight:900;line-height:1.2;flex:1}
+.b{min-height:44px;padding:0 14px;border:1.5px solid currentColor;border-radius:3px;background:none;font-size:15px;font-weight:700;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center}.go{background:var(--i);border-color:var(--i);color:var(--p)}
+.L{padding:0 22px;display:grid;gap:14px}.L.home{padding:0}
+.t{background:var(--p);padding:16px 18px 16px 42px;position:relative;display:grid;gap:12px}.t::before{content:"";position:absolute;left:14px;top:18px;width:14px;height:14px;border-radius:50%;background:var(--hole,var(--f))}.t.on{box-shadow:inset 6px 0 0 var(--i)}
+.hd{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 18px;align-items:start}.hd h3{font-size:20px;font-weight:900;line-height:1.3;overflow-wrap:anywhere}.hd p{font-size:14px;color:var(--m);overflow-wrap:anywhere}.q{text-align:right;font-size:20px;font-weight:900;line-height:1.3;white-space:nowrap}.q small{display:block;font-size:14px;font-weight:500;color:var(--m)}
+.s{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));border:1.5px solid var(--i)}.s li+li{border-left:1.5px solid var(--i)}.s a{display:block;height:100%;padding:6px 8px 7px;font-size:13px;line-height:1.35}.s b{display:block;font-size:15px;font-weight:900}.s span{display:block;overflow-wrap:anywhere}.s .d2 a{background:var(--i);color:var(--p)}.s .d1 a{background:var(--h)}.s .d2+.d2{border-left-color:var(--p)}.s .d0{color:var(--m)}.s a:hover b{text-decoration:underline;text-underline-offset:3px}.s em{font-style:normal;font-weight:700;display:block}
+.a{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.w{font-size:14px;color:var(--m)}.old{font-size:14px;color:var(--r);font-weight:700}
+.in{padding:18px 22px 24px;display:grid;gap:8px}.in label{font-size:15px;font-weight:700}textarea{width:100%;min-height:76px;resize:vertical;border:1.5px solid var(--i);border-radius:0;background:var(--p);padding:8px 10px;font-size:14px}.e{padding:22px;background:var(--p);display:grid;gap:6px;font-size:15px}.e b{font-size:18px;font-weight:900}input[type=file]{position:absolute;opacity:0;width:1px;height:1px}label.b:focus-within{outline:3px solid var(--i);outline-offset:2px}
+.x{border:0;background:none;min-height:44px;padding:0 8px;font-size:15px;text-decoration:underline;text-underline-offset:4px}.x.arm{color:var(--r);font-weight:700}
+@media(max-width:640px){.top,.L,.in{padding-left:14px;padding-right:14px}.L.home{padding:0}.t{padding:14px 14px 14px 34px}.t::before{left:10px;width:12px;height:12px}.s{grid-template-columns:repeat(4,minmax(0,1fr));border-width:1.5px 0 0 1.5px}.s li,.s li+li,.s .d2+.d2{border:0;border-right:1.5px solid var(--i);border-bottom:1.5px solid var(--i)}.hd{grid-template-columns:minmax(0,1fr)}.q{text-align:left}.q small{display:inline;margin-left:8px}}`;
+  const cells = (j, me) => `<ul class="s" style="--n:${stages(j).length}">${stages(j).map(s => { const l = j.log[s.k], o = l && old(j, s.k); return `<li class="d${l ? l.s : 0}"><a href="${href(s, j.uid)}" ${s.k === me ? 'aria-current="step"' : 'target="_blank" rel="noopener"'} data-s="${s.k}" data-u="${j.uid}" title="${l ? '' : '尚未處理，'}開啟「${s.d}」"><b>${s.z}</b><span>${l ? E(l.t || (l.s === 2 ? '完成' : '進行中')) : ''}</span>${o ? '<em>報價已改</em>' : ''}</a></li>`; }).join('')}</ul>`;
+  const head = j => `<div class="hd"><div><h3>${E(j.name)}</h3><p>${E([noOf(j), j.client].filter(Boolean).join('，'))}</p></div><p class="q">${N(j.qty)} ${E(j.unit)}<small>${dueOf(j) ? '交期 ' + E(dueOf(j)) : j.days + ' 個工作天'}</small></p></div>`;
+  let O = null, R = null, D = null, hot = '', msg = '', arm = '', HM = null;
+  function host(el) { const h = el || document.createElement('div'), r = h.attachShadow({ mode: 'open' }); if (!el) { h.id = 'jobbag'; document.body.append(h); } for (const e of ['click', 'keydown', 'keyup', 'input', 'change', 'paste', 'drop', 'dragover', 'pointerdown', 'pointerup', 'focusin', 'focusout']) h.addEventListener(e, v => v.stopPropagation()); return r; }
+  function list() {
+    const L = read().filter(j => !O.kind || O.kind === j.kind); if (hot) L.sort((a, b) => (b.uid === hot) - (a.uid === hot));
+    return L.length ? L.map(j => { const l = j.log[O.me], again = l, no = O.can ? O.can(j) : ''; return `<li class="t${j.uid === hot ? ' on' : ''}">${head(j)}${cells(j, O.me)}<div class="a">${!O.take ? '' : no ? `<span class="w">${E(no)}</span>` : `<button class="b go" type="button" data-take="${j.uid}">${again ? (old(j, O.me) ? '依新報價重新帶入' : '再帶入一次') : O.act}</button>`}<button class="b" type="button" data-copy="${j.uid}">複製工單資料</button><button class="x${arm === j.uid ? ' arm' : ''}" type="button" data-drop="${j.uid}">${arm === j.uid ? '再按一次移除' : '移除'}</button></div></li>`; }).join('') : `<li class="e"><b>工單袋是空的</b><p>${O.me === 'quote' ? '確認報價後按「轉成工單」，這張工單就會放進來。' : `在「<a href="${href(ST[0])}" target="_blank" rel="noopener" style="text-decoration:underline">拼版與報價系統</a>」按「轉成工單」，${here() === null ? '再把複製的內容貼到下方。' : '這裡就會出現。'}`}${O.kind ? `這項工具只列出${{ book: '書刊', box: '盒型' }[O.kind]}類的工單。` : ''}</p></li>`;
+  }
+  function paint() { if (HM) home(HM.el, HM.o); const b = document.getElementById('jbag'); if (b) { const n = mem.length; b.lastChild.textContent = n ? ` ${n}` : ''; } if (!D || !D.open) return; const v = R.querySelector('textarea').value; R.querySelector('.L').innerHTML = list(); R.querySelector('textarea').value = v; R.querySelector('#m').textContent = msg; }
+  async function copy(j) { try { await navigator.clipboard.writeText(text(j)); return true; } catch (e) { const t = document.createElement('textarea'); t.value = text(j); (D && D.open ? D : document.body).append(t); t.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (x) {} t.remove(); return ok; } }
+  const say = m => { msg = m; if (R) R.querySelector('#m').textContent = m; };
+  function ingest(t) { if (!t.trim()) return say(''); const j = parse(t); if (!j) return say('讀不到工單資料，請確認貼上的是「轉成工單」或「複製工單資料」的完整內容。'); put(j); hot = j.uid; msg = `已放進工單袋：${j.name}`; const a = R.querySelector('textarea'); a.value = ''; paint(); D.scrollTop = 0; const g = O.kind && O.kind !== j.kind; if (g) say('這張工單不是這項工具適用的種類，已放進工單袋供其他工具使用。'); }
+  function build() {
+    R = host(); R.innerHTML = `<style>${CSS}</style><dialog aria-label="工單袋"><div class="top"><h2>工單袋</h2><button class="b" type="button" id="c">關閉</button></div><ul class="L"></ul><div class="in"><label for="i">貼上工單資料</label><textarea id="i" spellcheck="false"></textarea><div class="a"><label class="b">選擇工單資料檔<input type="file" accept=".json,.txt,application/json,text/plain"></label><span id="m" role="status" class="w"></span></div><p class="w">${here() === null ? '網頁版的各項工具資料分開存放，請用「複製工單資料」帶到下一項工具。' : '這個網站的各項工具共用同一個工單袋，資料只存在您的瀏覽器裡。'}最多保留 ${MAX} 張，移除後，各工具裡已建立的資料仍會保留。</p></div></dialog>`;
+    D = R.querySelector('dialog'); R.querySelector('#c').onclick = () => D.close(); D.addEventListener('close', () => { hot = msg = arm = ''; });
+    R.querySelector('textarea').addEventListener('input', e => ingest(e.target.value)); R.querySelector('input').addEventListener('change', async e => { const f = e.target.files[0]; if (f) ingest(await f.text()); e.target.value = ''; });
+    R.addEventListener('click', async e => {
+      const c = e.target.closest('a[data-s]'); if (c) { if (c.dataset.s === O.me) e.preventDefault(); else if (here() === null) { const j = get(c.dataset.u); if (j && await copy(j)) say('工單資料已複製，到下一項工具打開「工單袋」貼上。'); } return; }
+      const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+      if (d.take) { const j = get(d.take); if (!j) return paint(); let r; try { r = await O.take(j); } catch (x) { console.error(x); r = '這張工單帶入時發生問題，請核對報價資料後再試一次。'; } if (typeof r === 'string') say(r); else D.close(); }
+      if (d.copy) { const j = get(d.copy); say(j && await copy(j) ? `已複製「${j.name}」的工單資料` : '瀏覽器擋下了複製，請改用 Chrome 或 Edge 再試一次。'); }
+      if (d.drop) { if (arm === d.drop) { arm = ''; drop(d.drop); say('已移除'); } else { arm = d.drop; paint(); } }
+    });
+  }
+  function open(uid, note) { if (!D) build(); hot = uid || ''; arm = msg = ''; if (!D.open) D.showModal(); paint(); D.scrollTop = 0; if (uid && !get(uid)) say('工單袋裡找不到這張工單，可能已移除。'); if (note) say(note); const f = R.querySelector('.go'); if (f) f.focus({ preventScroll: true }); }
+  /* o：me 站名、act 帶入按鈕文字、take(工單) 帶入（回傳字串代表未成功的原因）、kind 只列出的種類、can(工單) 回傳不能帶入的原因 */
+  function init(o) {
+    O = o; const h = document.querySelector('header'); if (h && !document.getElementById('jbag')) { const b = document.createElement('button'); b.type = 'button'; b.id = 'jbag'; b.setAttribute('aria-haspopup', 'dialog'); b.style.cssText = 'flex:none;align-self:center;background:none;border:1px solid currentColor;color:inherit;border-radius:4px;min-height:44px;padding:0 14px;font-weight:700;font-size:15px;cursor:pointer;white-space:pre'; if (getComputedStyle(h).alignItems === 'end') b.style.marginBottom = '8px'; b.append('工單袋', ''); b.addEventListener('click', e => { e.stopPropagation(); open(); }); const at = h.querySelector(':scope>#undo,:scope>button,:scope>a,:scope>nav'); at ? at.before(b) : h.append(b); }
+    read(); paint(); addEventListener('storage', e => { if (e.key === KEY || e.key === null) { read(); paint(); if (O.changed) O.changed(); } });
+    const go = () => { const m = /^#job=([a-z0-9]{6,20})$/.exec(location.hash); if (!m) return; try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} open(m[1]); }; go(); addEventListener('hashchange', go);
+  }
+  /* 首頁：列出進行中的工單 */
+  function home(el, o = {}) {
+    const first = !HM; if (first) { HM = { el, o, r: host(el), all: false }; read(); HM.r.addEventListener('click', e => { if (e.target.closest('#all')) { HM.all = !HM.all; home(el, o); } }); addEventListener('storage', e => { if (e.key === KEY || e.key === null) { read(); home(el, o); } }); addEventListener('focus', () => { read(); home(el, o); }); }
+    const L = mem, S = HM.all ? L : L.slice(0, 3); el.hidden = !L.length; HM.r.innerHTML = L.length ? `<style>${CSS}:host{display:block;--hole:var(--bg)}[hidden]{display:none}.top{position:static;padding:0 0 14px;background:none}</style><div class="top"><h2>進行中的工單</h2>${L.length > 3 ? `<button class="b" type="button" id="all">${HM.all ? '只看最近 3 張' : `全部 ${L.length} 張`}</button>` : ''}</div><ul class="L home">${S.map(j => `<li class="t">${head(j)}${cells(j)}</li>`).join('')}</ul>` : '';
+  }
+  return { init, open, put, get, sync, ref, tag, parse, norm, copy, home, noOf, dueOf, all: read, KEY, ST };
+})();
+
+/* ===== 介面 ===== */
+const $ = i => document.getElementById(i), KEY = 'gca-inspect-v1', app = $('app'), DG = $('dlg'), uid = () => Math.random().toString(36).slice(2, 10);
+const val = v => { const s = String(v).replace(/[０-９．－]/g, c => String.fromCharCode(c.charCodeAt(0) - 65248)).replace(/[,\s]/g, ''); return s === '' ? NaN : Number(s); }, today = () => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(v => String(v).padStart(2, '0')).join('-'); };
+const VIEWS = [['plan', '抽樣'], ['inspect', '檢驗'], ['lots', '批次履歷'], ['chart', '管制圖'], ['rules', '缺點與依據']];
+const firstOpen = () => { cu = 0; const b = B(); if (b.fin) return; calc(); for (let i = 0; i < PL.n; i++) if (!b.units[i]) { cu = i; return; } };
+let S, hist = [], view = 'plan', cu = 0, sel = null, PL, JR, SV, CR, pt = null;
+const B = () => S.batches.find(b => b.id === S.cur) || S.batches[0], CC = () => S.charts.find(c => c.id === S.cc) || S.charts[0], dz = t => (S.defs.find(d => d.id === t) || { zh: '已移除的缺點' }).zh;
+const snap = () => { hist.push(JSON.stringify(S)); if (hist.length > 40) hist.shift(); $('undo').disabled = false; };
+/* 工單袋：檢驗進度與判定；拒收維持未完成，等處置後重驗 */
+const bagSync = () => JobBag.sync('qc', Object.fromEntries(S.batches.filter(b => b.bag).map(b => { const n = b.units.filter(Boolean).length; return [b.bag.u, { src: b.bag.h, s: b.fin && b.fin.v === 'acc' ? 2 : 1, t: b.fin ? VZ[b.fin.v] : n ? `已看 ${n0(n)} ${b.unit}` : '待檢驗', n }]; })));
+const save = () => { bagSync(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { say('瀏覽器的儲存空間無法使用，請用「存檔」留下備份'); } };
+let sayT = 0; const say = m => { $('say').textContent = m; clearTimeout(sayT); sayT = setTimeout(() => { $('say').textContent = ''; }, 5200); };
+
+/* ---------- 轉換狀態：由同品項、已判定、非重驗的前面各批推得，各缺點等級分開計算 ---------- */
+const past = (name, before) => { const i = before ? S.batches.indexOf(before) : S.batches.length; return S.batches.filter((b, k) => k < i && b.name === name && b.fin && !b.resub); };
+const stateOf = (name, k, before) => switching(past(name, before).filter(b => !b.fin.P[k].zero && b.fin.R[k].v !== 'wait').map(b => lotRec(b, k)), !!S.allow[name]);
+function sevOf(b) { const o = {}; for (const k of ['M', 'm']) { const s = stateOf(b.name, k, b); o[k] = b.sevm[k] !== 'auto' ? b.sevm[k] : s.sev === 'stop' ? (b.resume ? 'tight' : 'stop') : s.sev; } o.c = 'normal'; return o; }
+function calc() { const b = B(); if (b.fin) { SV = Object.fromEntries(CLS.map(([k]) => [k, b.fin.P[k].sev])); PL = { letter: b.fin.letter, n: b.fin.n, P: b.fin.P }; JR = { R: b.fin.R, seen: b.fin.seen, v: b.fin.v }; } else { SV = sevOf(b); PL = plansOf(b, SV); JR = judge(b.units, PL); } cu = Math.min(cu, PL.n - 1); }
+const halted = () => !B().fin && ['M', 'm'].some(k => SV[k] === 'stop');
+
+/* ---------- 欄位 ---------- */
+const getP = (o, p) => p.split('.').reduce((a, k) => a == null ? a : a[k], o), setP = (o, p, v) => { const k = p.split('.'), l = k.pop(); k.reduce((a, q) => a[q], o)[l] = v; };
+const root = t => t.dataset.o === 'c' ? CC() : B();
+const num = (zh, p, u, lo, hi, cls = '', int, o = 'b', opt) => { const v = getP(o === 'c' ? CC() : B(), p); return `<label class="${cls}" for="f-${p}">${zh}<span class="u"><input id="f-${p}" data-p="${p}" data-o="${o}" inputmode="decimal" autocomplete="off" data-lo="${lo}" data-hi="${hi}"${int ? ' data-int="1"' : ''}${opt ? ' data-opt="1"' : ''} value="${v ?? ''}">${u ? `<i>${esc(u)}</i>` : ''}</span></label>`; };
+const txt = (zh, p, cls = '', o = 'b', type = 'text', max = 60) => `<label class="${cls}" for="f-${p}">${zh}<input type="${type}" id="f-${p}" data-p="${p}" data-o="${o}" data-s="1" maxlength="${max}" autocomplete="off" value="${esc(getP(o === 'c' ? CC() : B(), p))}"></label>`;
+const pickS = (zh, p, opts, cls = '', o = 'b') => { const v = getP(o === 'c' ? CC() : B(), p); return `<label class="${cls}" for="f-${p}">${zh}<select id="f-${p}" data-p="${p}" data-o="${o}">${opts.map(([k, t]) => `<option value="${k}"${String(v) === String(k) ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`; };
+const chk = (zh, p, o = 'b') => `<label class="chk"><input type="checkbox" id="f-${p}" data-p="${p}" data-o="${o}"${getP(o === 'c' ? CC() : B(), p) ? ' checked' : ''}>${zh}</label>`;
+
+/* ---------- 畫面 ---------- */
+function draw() {
+  const a = document.activeElement && document.activeElement.id; $('tabs').innerHTML = VIEWS.map(([k, z]) => `<button type="button" role="tab" id="tab-${k}" aria-selected="${k === view}" data-v="${k}">${z}</button>`).join('');
+  calc(); bar(); ({ plan: vPlan, inspect: vIns, lots: vLots, chart: vChart, rules: vRules })[view](); label(); save(); if (a && a !== 'undo' && $(a)) $(a).focus({ preventScroll: true });
+}
+const label = () => { for (const c of app.querySelectorAll('.stack td')) c.dataset.l = c.closest('table').rows[0].cells[c.cellIndex]?.textContent || ''; };
+const FILE = '<button class="b" type="button" data-a="file">存檔與開檔</button>';
+function bar() {
+  const b = $('bar'); b.hidden = false;
+  if (view === 'plan' || view === 'inspect') b.innerHTML = `<label for="job">批次${S.demo ? '（含示範資料，內容為虛構）' : ''}<select id="job">${[...S.batches].reverse().map(q => `<option value="${q.id}"${q === B() ? ' selected' : ''}>${esc(q.name)}　${esc(q.no)}　${q.fin ? VZ[q.fin.v] : '檢驗中'}</option>`).join('')}</select></label><button class="b" type="button" data-a="next">新增下一批</button><button class="b" type="button" data-a="fresh">新品項</button><button class="b" type="button" data-a="del">刪除</button><span class="sp"></span>${FILE}<button class="b" type="button" data-a="csv">明細 CSV</button><button class="b" type="button" data-a="rec">現場紀錄表</button><button class="b go" type="button" data-a="pdf">檢驗報告 PDF</button>`;
+  else if (view === 'chart') b.innerHTML = `<label for="cs">管制圖${S.demo ? '（含示範資料，數值為虛構）' : ''}<select id="cs">${S.charts.map(c => `<option value="${c.id}"${c === CC() ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label><button class="b" type="button" data-a="cnew">新增</button><button class="b" type="button" data-a="cdel">刪除</button><span class="sp"></span>${FILE}<button class="b" type="button" data-a="ccsv">數據 CSV</button><button class="b go" type="button" data-a="cpdf">管制圖 PDF</button>`;
+  else if (view === 'lots') b.innerHTML = `<b style="flex:1">每個品項依序記錄，下一批該用哪種檢驗會自動算好</b>${FILE}`; else b.hidden = true;
+}
+
+/* ---------- 抽樣 ---------- */
+function vPlan() {
+  const b = B(), lock = !!b.fin, A = [[0, '不允許（有 1 件就拒收）'], ...AQLS.map(a => [a, String(a)])], names = [...new Set(S.batches.map(q => q.name))];
+  app.innerHTML = `<div class="two"><div class="fd"><div class="hero" id="hero"></div></div><div class="form">${lock ? '<p class="note">這一批已判定，抽樣條件已鎖定。要修改請到「檢驗」分頁重新開啟。</p>' : ''}<fieldset style="border:0;margin:0;padding:0;display:contents"${lock ? ' disabled' : ''}>
+  <section><h2>這一批</h2><div class="g">${txt('品項', 'name', 'w4').replace('<input ', '<input list="nm" ')}<datalist id="nm">${names.map(n => `<option value="${esc(n)}">`).join('')}</datalist>${txt('批號', 'no')}${num('批量', 'lot', b.unit, 2, 1e7, '', 1)}${pickS('單位', 'unit', [...new Set(['張', '本', '個', '份', '套', b.unit])].map(u => [esc(u), esc(u)]))}${num('每疊或每箱數量', 'pack', b.unit, 1, 1e7, '', 1)}${num('成品寬', 'w', 'mm', 5, 6000)}${num('成品高', 'h', 'mm', 5, 6000)}${txt('檢驗日期', 'date', '', 'b', 'date')}${txt('客戶', 'client', 'w3')}${txt('檢驗員', 'who', 'w3')}</div><div class="acts">${chk('這是退回後重驗的批', 'resub')}${['M', 'm'].some(k => stateOf(b.name, k, b).sev === 'stop') ? chk('已完成改善，以加嚴檢驗恢復', 'resume') : ''}</div></section>
+  <section class="part"><h2>容許水準</h2><div class="g">${pickS('檢驗水準', 'level', LEVELS.map(([k, z]) => [k, `${z}${k === 'II' ? '　一般使用' : k === 'I' ? '　樣本較少' : k === 'III' ? '　樣本較多' : '　破壞性或昂貴測試'}`]), 'w6')}${pickS('嚴重缺點 AQL %', 'aql.c', A, 'w6')}${pickS('主要缺點 AQL %', 'aql.M', A, 'w3')}${pickS('主要缺點檢驗方式', 'sevm.M', SVO('M'), 'w3')}${pickS('次要缺點 AQL %', 'aql.m', A, 'w3')}${pickS('次要缺點檢驗方式', 'sevm.m', SVO('m'), 'w3')}</div><p class="hint">主要 2.5、次要 4.0 是貿易驗貨常見的起始值，請以客戶合約為準。</p></section></fieldset></div></div>
+  <div class="sec"><h2>這個計畫擋得住多差的批</h2><p id="ocs"></p><svg class="ch" id="oc" role="img"></svg></div><div class="sec" id="plist"></div>`; outPlan();
+}
+const SVO = k => { const b = B(), s = b.sevm[k] === 'auto' && b.fin ? b.fin.P[k].sev : stateOf(b.name, k, b).sev; return [['auto', `依履歷自動（目前${SEV[s]}）`], ['normal', '正常'], ['tight', '加嚴'], ['reduced', '減量']]; };
+function outPlan() {
+  const b = B(), pl = PL, full = pl.n >= b.lot; $('hero').innerHTML = `${halted() ? '<p class="note"><b>加嚴檢驗期間已累計 5 批拒收，依規則應停止抽樣檢驗。</b>請先完成改善，再到右側勾選「已完成改善」。</p>' : ''}<div class="fig"><b class="num">${n0(pl.n)}</b><p>${full ? `批量只有 ${n0(b.lot)} ${esc(b.unit)}，需要全數檢驗` : `從 ${n0(b.lot)} ${esc(b.unit)}裡隨機抽 ${n0(pl.n)} ${esc(b.unit)}`}<small>檢驗水準 ${LEVELS.find(l => l[0] === b.level)[1]}，樣本代字 ${pl.letter}</small></p></div>
+  <table><thead><tr><th>缺點等級</th><th>檢驗方式</th><th class="r">樣本</th><th class="r">允收</th><th class="r">拒收</th></tr></thead><tbody>${CLS.map(([k, z]) => { const p = pl.P[k]; return `<tr><td><b>${z}</b></td><td>${p.zero ? '不允許' : SEV[p.sev] + '，AQL ' + p.aql}</td><td class="r">${n0(p.n)}</td><td class="r">${p.Ac}</td><td class="r">${p.Re}</td></tr>`; }).join('')}</tbody></table>${CLS.some(([k]) => pl.P[k].n < pl.n) ? '<p class="hint">各等級的樣本數不同時，樣本少的等級只看編號在前面的樣本，例如 50 就看樣本 1 到 50。</p>' : ''}<svg id="stack" role="img" aria-label="抽樣位置在各疊中的分布"></svg>`;
+  stack(); oc(); plist();
+}
+/* 每疊畫成一個紙堆，白線是抽取的高度 */
+function stack() {
+  const e = $('stack'), b = B(), N = packs(b), nums = draws(b.lot, PL.n, b.seed), W = e.clientWidth || 700, show = Math.min(N, W < 500 ? 8 : 14), gap = Math.max(6, 24 - show), w = Math.min(420, (W - gap * (show - 1)) / show), TH = W > 640 && innerHeight > 800 ? 330 : 200, by = {}; for (const k of nums) { const p = pickOf(b, k); if (p.p <= show) (by[p.p] ||= []).push(p.s); }
+  let o = ''; for (let i = 1; i <= show; i++) { const x = (i - 1) * (w + gap), c = Math.min(b.pack, b.lot - (i - 1) * b.pack), h = Math.max(4, TH * c / Math.min(b.pack, b.lot)), y = TH + 8 - h, L = by[i] || []; o += `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#ffffff2e"/>${L.map(s => `<rect x="${x}" y="${(y + (s - .5) / c * h - .8).toFixed(1)}" width="${w}" height="1.6" fill="#fff"/>`).join('')}<rect x="${x}" y="${TH + 10}" width="${w}" height="6" fill="#0c0e1a"/><text x="${x}" y="${TH + 36}">${w > 90 ? `第 ${i} 疊，抽 ${L.length} ${esc(b.unit)}` : w > 40 ? `${i}：${L.length}` : i}</text>`; }
+  if (N > show) o += `<text x="0" y="${TH + 60}">圖中為前 ${show} 疊，全部 ${n0(N)} 疊的位置列在下方</text>`; e.setAttribute('viewBox', `0 0 ${W} ${TH + (N > show ? 66 : 42)}`); e.innerHTML = o;
+}
+function oc() {
+  const e = $('oc'), W = e.clientWidth || 900, H = 300, L = 46, R = W < 600 ? 14 : 130, T = 14, Bm = 44, cs = CLS.filter(([k]) => !PL.P[k].zero).map(([k, z]) => ({ k, z, p: PL.P[k] })); if (!cs.length) { cs.push({ k: 'c', z: '嚴重', p: PL.P.c }); } for (const c of cs) c.q = pAt(c.p.n, c.p.Ac, .1); const mx = Math.min(1, Math.max(...cs.map(c => c.q)) * 1.35), X = p => L + p / mx * (W - L - R), Y = v => T + (1 - v) * (H - T - Bm);
+  $('ocs').innerHTML = cs.map(c => `${c.z}缺點：不良率 ${c.p.aql ? `${c.p.aql}% 的批有 ${(Pa(c.p.n, c.p.Ac, c.p.aql / 100) * 100).toFixed(0)}% 會允收，` : ''}<b>不良率高到 ${(c.q * 100).toFixed(1)}% 時仍有一成機會過關</b>。`).join('<br>') + (PL.n >= B().lot ? '<br>這一批採全數檢驗，曲線僅供參考。' : ''); let o = ''; for (const v of [0, .25, .5, .75, 1]) o += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text class="ax num" x="${L - 8}" y="${Y(v) + 4}" text-anchor="end">${v * 100}%</text>`;
+  const st = [.001, .002, .005, .01, .02, .05, .1, .2].find(s => mx / s <= (W < 600 ? 5 : 9)) || .25; for (let p = 0; p <= mx + 1e-9; p += st) o += `<text class="ax num" x="${X(p)}" y="${H - 22}" text-anchor="middle">${nf(p * 100, 3)}%</text>`; o += `<text class="ax" x="${W - R}" y="${H - 3}" text-anchor="end">整批實際的不良率</text>`;
+  const ds = ['', '9 5', '2 5']; cs.forEach((c, i) => { let d = ''; for (let j = 0; j <= 90; j++) { const p = mx * j / 90; d += `${j ? 'L' : 'M'}${X(p).toFixed(1)} ${Y(Pa(c.p.n, c.p.Ac, p)).toFixed(1)}`; } o += `<path d="${d}" fill="none" stroke="var(--b)" stroke-width="3" stroke-dasharray="${ds[i]}"/><circle cx="${X(c.q)}" cy="${Y(.1)}" r="5" fill="var(--r)"/>`; const lx = W < 600 ? W - 120 : W - R + 10, ly = W < 600 ? T + 14 + i * 24 : T + 20 + i * 26; o += `<path d="M${lx} ${ly - 5}h30" stroke="var(--b)" stroke-width="3" stroke-dasharray="${ds[i]}"/><text x="${lx + 38}" y="${ly}">${c.z}缺點</text>`; });
+  e.setAttribute('viewBox', `0 0 ${W} ${H}`); e.setAttribute('aria-label', '允收機率隨不良率變化的曲線'); e.innerHTML = o;
+}
+function plist() {
+  const b = B(), by = {}; draws(b.lot, PL.n, b.seed).forEach((k, i) => { const p = pickOf(b, k); (by[p.p] ||= []).push([p.s, i]); }); const K = Object.keys(by), cap = K.slice(0, 60);
+  $('plist').innerHTML = `<div class="hd"><h2>抽取位置</h2><button class="b" type="button" data-a="seed"${b.fin || b.units.some(Boolean) ? ' disabled' : ''}>重新抽號</button></div><p class="hint">數字是由上往下數的第幾${esc(b.unit)}，括號內是樣本編號。號碼由種子碼 ${b.seed} 產生，可重現。${b.units.some(Boolean) && !b.fin ? '已開始檢驗，號碼固定。' : ''}</p><ul class="pk num">${cap.map(p => `<li><h3>${packs(b) > 1 ? `第 ${p} 疊，${by[p].length} ${esc(b.unit)}` : `共 ${by[p].length} ${esc(b.unit)}`}</h3>${by[p].sort((x, y) => x[0] - y[0]).map(([s, i]) => `<span${b.units[i] ? ' class="dn"' : ''}>${s}<small>（${i + 1}）</small></span>`).join(' ')}</li>`).join('')}</ul>${K.length > 60 ? `<p>這裡列出前 60 疊，全部 ${K.length} 疊請見「現場紀錄表」。</p>` : ''}`;
+}
+
+/* ---------- 檢驗 ---------- */
+const shape = (k, x, y, r) => k === 'c' ? `<rect class="mk" x="${x - r}" y="${y - r}" width="${2 * r}" height="${2 * r}"/>` : `<circle class="mk ${k}" cx="${x}" cy="${y}" r="${r}"${k === 'm' ? ` stroke-width="${r * .7}"` : ''}/>`;
+function vIns() {
+  app.innerHTML = `<div class="two"><div class="fd"><div class="hero"><div class="vd" id="vd"></div><svg id="wall" role="img" aria-label="全部樣本，點選可跳到該張"></svg><div id="find"></div></div></div><div class="ins" id="ins"></div></div>`; outIns();
+}
+function outIns() {
+  const b = B(), pl = PL, j = JR, lock = !!b.fin;
+  $('vd').innerHTML = `<b class="${j.v}">${VZ[j.v]}</b><p class="num" style="font-size:22px">${n0(j.seen)} / ${n0(pl.n)}<small style="font-size:15px"> 已檢</small></p>${CLS.map(([k, z]) => { const p = pl.P[k], r = j.R[k], m = Math.max(p.Re, 1); return `<div class="pp"><span>${z}　<span class="num">${r.bad}</span> 件，${p.Re} 件拒收</span><span>${Array.from({ length: m }, (_, i) => `<i class="${i < r.bad ? 'f ' : ''}${i === m - 1 ? 'x' : ''}"></i>`).join('')}</span></div>`; }).join('')}`;
+  wall(); const C = clusters(b.units, pl.n, b.w, b.h); $('find').innerHTML = C.length ? C.map(c => `<p class="note" style="margin-top:6px"><b>「${esc(dz(c.t))}」在 ${c.m} ${esc(b.unit)}樣本的同一位置（${zone(c, b)} 區）重複出現。</b>屬於固定位置的缺點，請先檢查印版、橡皮布、壓印滾筒或刀模的對應部位。</p>`).join('') : '';
+  const u = b.units[cu], nums = draws(b.lot, pl.n, b.seed), p = pickOf(b, nums[cu]), vw = 520, sc = Math.min(vw / b.w, 340 / b.h), sw = b.w * sc, sh = b.h * sc, ox = (vw + 24 - sw) / 2, [gc, gr] = grid(b); let g = `<rect class="pg" x="${ox}" y="12" width="${sw}" height="${sh}"/>`; for (let i = 1; i < gc; i++) g += `<line class="gl" x1="${ox + sw * i / gc}" x2="${ox + sw * i / gc}" y1="12" y2="${12 + sh}"/>`; for (let i = 1; i < gr; i++) g += `<line class="gl" x1="${ox}" x2="${ox + sw}" y1="${12 + sh * i / gr}" y2="${12 + sh * i / gr}"/>`; for (let c = 0; c < gc; c++) for (let r = 0; r < gr; r++) g += `<text x="${ox + sw * c / gc + 6}" y="${12 + sh * r / gr + 17}">${'ABCD'[c]}${r + 1}</text>`; (u || []).forEach((q, i) => { if (q.x == null) return; const x = ox + q.x * sw, y = 12 + q.y * sh; g += shape(q.k, x, y, 7) + (i === sel ? `<circle class="sel" cx="${x}" cy="${y}" r="15"/>` : ''); });
+  $('ins').innerHTML = `<div class="hd"><button class="b" id="prev" type="button" data-a="prev" aria-label="上一張">‹</button><div style="text-align:center"><h2>樣本 ${cu + 1}</h2><p class="hint">${packs(b) > 1 ? `第 ${p.p} 疊，` : ''}由上往下第 ${n0(p.s)} ${esc(b.unit)}</p></div><button class="b" id="nxt" type="button" data-a="nxt" aria-label="下一張">›</button></div>
+  <svg id="sheet" viewBox="0 0 ${vw + 24} ${sh + 24}" data-ox="${ox}" data-sw="${sw}" data-sh="${sh}" role="img" aria-label="印張，選定缺點後點一下標出位置">${g}</svg>
+  ${u && u.length ? `<ul class="ul">${u.map((q, i) => `<li><button type="button" id="q-${i}" data-q="${i}" class="${i === sel ? 'on' : ''}"${lock ? ' disabled' : ''}>${CZ[q.k]}　${esc(dz(q.t))}　${q.x == null ? '點上圖標出位置' : zone(q, b) + ' 區'}</button>${lock ? '' : `<button class="x" type="button" data-qx="${i}" aria-label="移除${esc(dz(q.t))}">×</button>`}</li>`).join('')}</ul>` : `<p>${u ? '這張合格。' : lock ? '這張未檢。' : '看完沒有問題就按「合格，下一張」；有問題就點選缺點，再點印張標出位置。'}</p>`}
+  ${lock ? `<div class="part" style="display:grid;gap:10px"><p>${esc(b.fin.date)} 判定${VZ[b.fin.v]}。${b.disp ? '處置：' + esc(b.disp) : ''}</p>${b.note ? `<p>備註：${esc(b.note)}</p>` : ''}<div class="acts"><button class="b" type="button" data-a="reopen">重新開啟這一批</button><button class="b go" type="button" data-a="next">新增下一批</button></div></div>` : `<div class="acts"><button class="b go" id="okn" type="button" data-a="okn">${u && u.length ? '記錄完成，下一張' : '合格，下一張'}</button>${u ? '<button class="b" type="button" data-a="clr">清除這張</button>' : ''}${j.seen < pl.n ? `<button class="b" type="button" data-a="rest">其餘 ${n0(pl.n - j.seen)} ${esc(b.unit)}都合格</button>` : ''}</div>
+  ${CLS.map(([k, z]) => `<div><p class="dk"><svg viewBox="0 0 16 16" aria-hidden="true">${shape(k, 8, 8, 6)}</svg>${z}缺點</p><div class="df">${S.defs.filter(d => d.k === k).map(d => `<button type="button" id="d-${d.id}" data-d="${d.id}">${esc(d.zh)}</button>`).join('')}</div></div>`).join('')}
+  ${j.v !== 'wait' ? `<div class="part" style="display:grid;gap:12px"><h2>${j.v === 'rej' ? '已達拒收數，這一批應拒收' : '全部檢完，這一批可以允收'}</h2>${j.v === 'rej' ? `<label for="f-disp">處置<input id="f-disp" data-p="disp" data-o="b" data-s="1" maxlength="80" list="dl" value="${esc(b.disp)}"></label><datalist id="dl"><option value="整批全檢，剔除不良後重驗"><option value="退回重印"><option value="與客戶協議特採"><option value="報廢"></datalist>` : ''}<label for="f-note">備註<input id="f-note" data-p="note" data-o="b" data-s="1" maxlength="200" value="${esc(b.note)}"></label><div class="acts"><button class="b go" type="button" data-a="fin">完成判定</button></div></div>` : ''}`}`;
+}
+function wall() {
+  const e = $('wall'), b = B(), n = PL.n, W = e.clientWidth || 800, ar = Math.min(2.4, Math.max(.45, b.w / b.h)), mh = Math.max(300, Math.min(innerHeight - 220, 760)); let c = 1; for (; c < n; c++) { const cw = W / c; if (Math.ceil(n / c) * (cw / ar) <= mh && cw <= 150) break; } const cw = Math.min(W / c, 150), ch = cw / ar, g = Math.max(1, Math.min(8, cw * .1)), w = cw - g, h = ch - g, r = Math.max(1.8, Math.min(6, w * .07)); let o = '';
+  for (let i = 0; i < n; i++) { const u = b.units[i], x = i % c * cw, y = Math.floor(i / c) * ch; o += `<g data-u="${i}" class="${u ? 'd' : ''}${u && worst(u) === 'c' ? ' c' : ''}"><rect class="s" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}"/>${w > 34 ? `<text x="${x + 4}" y="${y + 13}" font-size="11">${i + 1}</text>` : ''}${(u || []).map((q, a) => shape(q.k, +(x + (q.x ?? (.2 + a * .2) % 1) * w).toFixed(1), +(y + (q.y ?? .88) * h).toFixed(1), r)).join('')}${i === cu ? `<rect class="cur" x="${(x - 2.5).toFixed(1)}" y="${(y - 2.5).toFixed(1)}" width="${(w + 5).toFixed(1)}" height="${(h + 5).toFixed(1)}"/>` : ''}</g>`; }
+  e.setAttribute('viewBox', `-4 -4 ${W + 8} ${Math.ceil(n / c) * ch + 6}`); e.innerHTML = o;
+}
+const goNext = () => { const b = B(); for (let i = 1; i <= PL.n; i++) { const k = (cu + i) % PL.n; if (!b.units[k]) { cu = k; return; } } cu = Math.min(cu + 1, PL.n - 1); };
+const upd = () => { const a = document.activeElement?.id; calc(); save(); outIns(); bar(); if (a && $(a)) $(a).focus({ preventScroll: true }); };
+
+/* ---------- 批次履歷 ---------- */
+function vLots() {
+  const names = [...new Set(S.batches.map(b => b.name))].reverse(); app.innerHTML = names.map((n, ni) => {
+    const L = S.batches.filter(b => b.name === n), st = { M: stateOf(n, 'M'), m: stateOf(n, 'm') }, cw = 74, W = Math.max(300, 92 + L.length * cw), yy = { tight: 24, normal: 58, reduced: 92, stop: 24 }; let o = ''; for (const [k, z] of [['tight', '加嚴'], ['normal', '正常'], ['reduced', '減量']]) o += `<line x1="56" x2="${W}" y1="${yy[k]}" y2="${yy[k]}" stroke="#ffffff55"/><text x="0" y="${yy[k] + 5}">${z}</text>`;
+    const pth = (k, dy, da) => { let d = ''; L.forEach((b, i) => { const s = b.fin ? b.fin.P[k].sev : sevOf(b)[k], x = 66 + i * cw, y = yy[s] + dy; d += `${d ? 'L' : 'M'}${x} ${y}L${x + cw - 14} ${y}`; }); return `<path d="${d}" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="${da}"/>`; }; o += pth('M', -4, '') + pth('m', 4, '3 4');
+    L.forEach((b, i) => { const x = 66 + i * cw, v = b.fin ? b.fin.v : 'wait'; o += `<g class="lt" data-go="${b.id}"><rect x="${x}" y="112" width="${cw - 14}" height="42" fill="${v === 'acc' ? '#fff' : v === 'rej' ? '#e0310f' : 'transparent'}" stroke="#fff" stroke-width="1.5"${v === 'wait' ? ' stroke-dasharray="4 4"' : ''}/><text x="${x + (cw - 14) / 2}" y="138" text-anchor="middle" style="fill:${v === 'acc' ? '#16249c' : '#fff'};font-weight:700">${v === 'wait' ? '檢驗中' : VZ[v]}</text><text x="${x + (cw - 14) / 2}" y="173" text-anchor="middle" style="font-size:13px">${esc(b.no.length > 6 ? b.no.slice(0, 5) + '…' : b.no)}</text></g>`; });
+    const tip = (k, z) => { const s = st[k]; return `<b>${z}：下一批${s.sev === 'stop' ? '應停止檢驗' : '用' + SEV[s.sev]}</b>，${s.sev === 'stop' ? '加嚴期間累計 5 批拒收，改善後才能恢復' : s.sev === 'tight' ? `已連續允收 ${s.run} 批，滿 5 批回到正常；加嚴期間累計拒收 ${s.rej} 批` : s.sev === 'reduced' ? '有 1 批拒收就回到正常' : s.can ? '轉換分數已達 30，可改用減量' : `轉換分數 ${s.score}，滿 30 可改用減量`}`; };
+    return `<section class="srs"><div class="hd"><h2>${esc(n)}</h2><div class="acts"><label class="chk"><input type="checkbox" id="al-${ni}" data-al="${esc(n)}"${S.allow[n] ? ' checked' : ''}>生產穩定且主管同意，可用減量檢驗</label><button class="b" type="button" data-a="nx" data-n="${esc(n)}">新增下一批</button></div></div><p>${tip('M', '主要缺點')}。<br>${tip('m', '次要缺點')}。</p><div class="scroll"><svg width="${W}" height="182" viewBox="0 0 ${W} 182" role="img" aria-label="${esc(n)}各批的檢驗方式與判定">${o}</svg></div></section>`;
+  }).join('') + `<div class="sec"><p class="hint">上方折線是各批採用的檢驗方式，實線為主要缺點、點線為次要缺點。</p><div class="scroll"><table class="stack"><thead><tr><th>批次</th><th>日期</th><th class="r">批量</th><th class="r">樣本</th><th class="r">嚴重</th><th class="r">主要</th><th class="r">次要</th><th>判定</th><th>處置</th><th></th></tr></thead><tbody>${[...S.batches].reverse().map(b => { const f = b.fin, sv = f ? null : sevOf(b), pl = f ? f : plansOf(b, sv), R = f ? f.R : judge(b.units, pl).R; return `<tr><td>${esc(b.name)}　${esc(b.no)}${b.resub ? '（重驗）' : ''}</td><td class="num">${esc(f ? f.date : b.date)}</td><td class="r">${n0(b.lot)}</td><td class="r">${n0(pl.n)}</td>${CLS.map(([k]) => `<td class="r">${R[k].bad} / ${pl.P[k].Re}</td>`).join('')}<td class="${f && f.v === 'rej' ? 'bad' : ''}">${f ? VZ[f.v] : '檢驗中'}</td><td>${esc(b.disp)}</td><td><button class="b sm" type="button" data-go="${b.id}">開啟</button></td></tr>`; }).join('')}</tbody></table></div><p class="hint">各等級欄位為「不良件數 / 拒收數」。</p></div>`;
+}
+
+/* ---------- 管制圖 ---------- */
+function vChart() {
+  const c = CC(), v = isVar(c.type); app.innerHTML = `<div class="two"><div class="fd"><div class="hero" id="chero"></div></div><div class="form"><section><h2>資料</h2><div class="g">${txt('名稱', 'name', 'w6', 'c')}${txt('抽樣方式說明', 'item', 'w6', 'c')}${pickS('圖的類型', 'type', Object.entries(CT).map(([k, q]) => [k, q[0]]), 'w4', 'c')}${txt('單位', 'u', '', 'c', 'text', 8)}${c.type === 'np' ? num('每次檢查張數', 'n', '張', 1, 1e7, 'w3', 1, 'c') : ''}</div><p class="hint">${CT[c.type][1]}。</p><label for="ct">每行一組，可直接貼上 Excel${c.type === 'p' || c.type === 'u' ? '（標籤、不良數、檢查數）' : '（第一欄可放時間或張次）'}<textarea id="ct" rows="10" class="num" spellcheck="false">${esc(c.text)}</textarea></label><div class="acts"><label class="b sm" for="cf">讀入 CSV<input type="file" id="cf" accept=".csv,.txt,.tsv,text/csv,text/plain"></label></div></section>
+  <section class="part"><h2>界限與規格</h2><div class="g">${num('用前幾組訂界限（0 為全部）', 'base', '組', 0, 1e4, 'w6', 1, 'c')}${v ? num('規格下限', 'lsl', c.u, -1e9, 1e9, 'w3', 0, 'c', 1) + num('規格上限', 'usl', c.u, -1e9, 1e9, 'w3', 0, 'c', 1) : ''}</div><p class="hint">製程調整好以後先收 20 到 25 組訂出界限，之後沿用同一組界限監看。</p></section>
+  <section class="part"><h2>判讀規則</h2><div>${RULES.map(([k, z]) => `<label class="chk"><input type="checkbox" id="r-${k}" data-rule="${k}"${c.rules.includes(k) ? ' checked' : ''}>${z}</label>`).join('')}</div><p class="hint">規則開得越多，誤報也越多。</p></section></div></div><div class="sec" id="flg"></div>`; outChart();
+}
+function outChart() {
+  const c = CC(), r = CR = calcChart(c), h = $('chero'); if (r.err) { h.innerHTML = `<p class="note"><b>${esc(r.err)}</b></p>`; $('flg').innerHTML = ''; $('flg').hidden = true; return; } $('flg').hidden = false; const n = new Set(r.flags.map(f => f.i)).size, q = r.cap;
+  h.innerHTML = `<div><h2 style="font-size:clamp(26px,3vw,38px)">${n ? `${n} 組觸發判讀規則，製程需要處理` : '製程在管制狀態內'}</h2><p style="margin-top:4px">${esc(c.item)}${c.item ? '，' : ''}共 ${r.rows.length} 組${r.base < r.rows.length ? `，界限取自前 ${r.base} 組` : ''}</p></div>${q ? `<dl class="cap">${[['Cp', q.cp], ['Cpk', q.cpk], ['Pp', q.pp], ['Ppk', q.ppk]].filter(a => a[1] != null).map(([z, v]) => `<div><dt>${z}</dt><dd>${v.toFixed(2)}</dd></div>`).join('')}<div><dt>規格外</dt><dd>${q.out}<span style="font-size:22px"> / ${q.n}</span></dd></div></dl><p>${capSay(q, r)}</p>` : ''}<div class="paper"><svg id="cc" role="img" aria-label="${esc(c.name)}管制圖，點選資料點可排除或記錄原因"></svg></div><p class="hint">點選任一點，可以記錄原因或排除它。</p>`; chartSvg(); flg();
+}
+const capSay = (q, r) => { const f = q.cpk, s = f < 0 ? '平均值已在規格外，請先調整中心。' : f < 1 ? '製程變異比規格寬，會持續產生不良。' : f < 1.33 ? '勉強符合規格，變動時容易出現不良。' : f < 1.67 ? '製程能力足夠，維持目前條件並持續監看。' : '製程能力充裕。', b = r.B.length, o = r.flags.some(x => r.B.includes(x.i)); return `以訂界限的 ${b} 組計算，` + s + (q.cp != null && q.cp - f > .25 ? `平均值偏離規格中心 ${nf(Math.abs(q.off), 2)}，把中心調回來，Cpk 最高可到 ${q.cp.toFixed(2)}。` : '') + (o ? '訂界限的資料裡仍有異常點，請先處理再引用這個數值。' : b < 20 ? '組數少於 20，數值僅供初步參考。' : ''); };
+function chartSvg() {
+  const c = CC(), r = CR, e = $('cc'), W = e.clientWidth || 800, N = r.rows.length, sm = W < 520, L = 4, Rr = sm ? 74 : 112, two = r.P.length > 1, hs = two ? [250, 130] : [330], X = i => L + 6 + (W - L - Rr - 12) * (i + .5) / N; let o = '', top = 26;
+  r.P.forEach((p, a) => { const h = hs[a], sp = a === 0 ? [c.usl, c.lsl].filter(v => v != null && isVar(c.type)) : [], vs = [...p.y.filter(v => v != null), ...p.u, ...p.l, ...sp], lo = Math.min(...vs), hi = Math.max(...vs), pd = (hi - lo) * .06 || 1, Y = v => top + (1 - (v - lo + pd) / (hi - lo + 2 * pd)) * h, st = q => { let d = ''; const w = (W - L - Rr - 12) / N; q.forEach((v, i) => { d += `${i ? 'L' : 'M'}${(L + 6 + w * i).toFixed(1)} ${Y(v).toFixed(1)}h${w.toFixed(1)}`; }); return d; };
+    o += `<text x="${L}" y="${top - 9}" style="font-weight:700">${p.zh}${c.u && c.type !== 'p' ? `（${esc(c.u)}）` : ''}</text>`; if (r.base < N) { const x = (X(r.base - 1) + X(r.base)) / 2; o += `<rect x="${L}" y="${top}" width="${x - L}" height="${h}" fill="#2437d60d"/><line x1="${x}" x2="${x}" y1="${top}" y2="${top + h}" stroke="#666b80" stroke-dasharray="3 4"/>${a ? '' : `<text class="ax" x="${x - 6}" y="${top - 9}" text-anchor="end">訂界限的資料</text>`}`; }
+    if (p.flat && a === 0) for (const k of [1, 2]) for (const s of [1, -1]) { const v = p.cl + s * k * p.S[0]; if (v > lo - pd && v < hi + pd && !(p.l[0] === 0 && v < 0)) o += `<line x1="${L}" x2="${W - Rr}" y1="${Y(v)}" y2="${Y(v)}" stroke="#d5d9ea"/>`; }
+    o += `<path d="${st(p.u)}" fill="none" stroke="var(--pr)" stroke-width="1.5" stroke-dasharray="7 4"/><path d="${st(p.l)}" fill="none" stroke="var(--pr)" stroke-width="1.5" stroke-dasharray="7 4"/><line x1="${L}" x2="${W - Rr}" y1="${Y(p.cl)}" y2="${Y(p.cl)}" stroke="var(--pk)" stroke-width="1"/>`; const lb = [[p.u[N - 1], '上限'], [p.cl, '中心'], [p.l[N - 1], '下限']]; sp.forEach(v => { o += `<line x1="${L}" x2="${W - Rr}" y1="${Y(v)}" y2="${Y(v)}" stroke="#2437d6" stroke-width="2"/>`; lb.push([v, v === c.usl ? '規格上' : '規格下']); }); let ly = -99; for (const [v, z] of lb.sort((x, y) => y[0] - x[0])) { ly = Math.max(ly + 16, Y(v) + 5); o += `<text class="ax num" x="${W - Rr + 6}" y="${ly}">${z} ${fmtC(c, v)}</text>`; }
+    let d = '', on = false; p.y.forEach((v, i) => { if (v == null) { on = false; return; } d += `${on ? 'L' : 'M'}${X(i).toFixed(1)} ${Y(v).toFixed(1)}`; on = true; }); o += `<path d="${d}" fill="none" stroke="var(--pk)" stroke-width="1.8"/>`;
+    p.y.forEach((v, i) => { if (v == null) return; const f = p.H[i].length, x = X(i), y = Y(v); o += `<g class="pt" data-pt="${i}"><circle cx="${x}" cy="${y}" r="13" fill="transparent"/>${r.ex[i] ? `<path d="M${x - 5} ${y - 5}l10 10m0 -10l-10 10" stroke="#666b80" stroke-width="2.5"/>` : `<circle cx="${x}" cy="${y}" r="${f ? 6.5 : 3.6}" fill="${f ? 'var(--pr)' : 'var(--pk)'}"/>`}<title>${esc(r.rows[i].lab)}：${fmtC(c, v)}${f ? '\n' + p.H[i].map(k => RULES[k - 1][1]).join('\n') : ''}</title></g>`; }); top += h + (a === r.P.length - 1 ? 0 : 44); });
+  const k = Math.ceil(N / Math.max(3, Math.floor((W - Rr) / 62))); r.rows.forEach((q, i) => { if (i % k === 0) o += `<text class="ax num" x="${X(i)}" y="${top + 20}" text-anchor="middle">${esc(q.lab.slice(0, 7))}</text>`; }); e.setAttribute('viewBox', `0 0 ${W} ${top + 28}`); e.innerHTML = o;
+}
+function flg() {
+  const c = CC(), r = CR, F = flagRows(r), X = r.rows.filter((_, i) => r.ex[i]); $('flg').innerHTML = `<h2>${F.length ? '異常與可能原因' : '沒有觸發任何判讀規則'}</h2>${F.length ? `<table class="stack"><thead><tr><th>位置</th><th>觸發規則</th><th>先從這裡查</th><th>處理紀錄</th><th></th></tr></thead><tbody>${F.map(f => `<tr><td class="num">${esc(f.lab)}</td><td>${f.zh}</td><td>${f.hint}</td><td>${esc(c.notes[f.last] || '')}</td><td><button class="b sm" type="button" data-pt="${f.e}">記錄處理</button></td></tr>`).join('')}</tbody></table>` : `<p>${c.rules.length} 條規則都已檢查。</p>`}${X.length ? `<h3>已排除的組</h3><ul class="ul">${X.map(q => `<li><span style="flex:1"><b class="num">${esc(q.lab)}</b>　${esc(c.notes[q.lab] || '尚未填寫原因')}</span><button class="b sm" type="button" data-inc="${esc(q.lab)}">放回計算</button></li>`).join('')}</ul>` : ''}`; label();
+}
+function ptDlg(i) { const c = CC(), q = CR.rows[i], ex = CR.ex[i]; openD(`<h2>${esc(q.lab)}</h2><p class="num">${q.v.join('　')} ${esc(c.u)}</p>${CR.P.flatMap(p => p.H[i].map(k => `<p class="bad">${p.zh}：${RULES[k - 1][1]}</p>`)).join('')}<label for="pn">原因與處理<input id="pn" maxlength="120" autocomplete="off" value="${esc(c.notes[q.lab] || '')}"></label><label class="chk"><input type="checkbox" id="px"${ex ? ' checked' : ''}>排除這組，不列入界限計算</label><p class="hint">找到特殊原因並已改善的點才適合排除，並請寫下原因。</p>${endB('儲存')}`, () => { const n = $('pn').value.trim(), x = $('px').checked; if (x && !n) { $('pn').setAttribute('aria-invalid', 'true'); $('pn').focus(); return say('排除前請寫下原因'); } snap(); if (n) c.notes[q.lab] = n; else delete c.notes[q.lab]; c.ex = c.ex.filter(l => l !== q.lab); if (x) c.ex.push(q.lab); DG.close(); save(); outChart(); }); }
+
+/* ---------- 缺點與依據 ---------- */
+function vRules() {
+  app.innerHTML = `<div class="sec"><h2>缺點表</h2><p>改成貴廠或客戶合約的分級。更動只影響之後記錄的缺點，已記錄的維持當時的等級。</p><table class="ed"><thead><tr><th>缺點名稱</th><th style="width:8em">等級</th><th style="width:48px"></th></tr></thead><tbody>${S.defs.map((d, i) => `<tr><td><input id="dn-${d.id}" data-dn="${i}" maxlength="24" aria-label="缺點名稱" value="${esc(d.zh)}"></td><td><select id="dk-${d.id}" data-dk="${i}" aria-label="${esc(d.zh)}的等級">${CLS.map(([k, z]) => `<option value="${k}"${k === d.k ? ' selected' : ''}>${z}</option>`).join('')}</select></td><td><button class="x" type="button" data-dx="${i}" aria-label="移除${esc(d.zh)}">×</button></td></tr>`).join('')}</tbody></table><div class="acts"><button class="b" type="button" data-a="dadd">新增缺點</button><button class="b" type="button" data-a="dres">還原預設缺點表</button></div></div>
+  <div class="sec"><h2>怎麼分級</h2><table class="stack"><thead><tr><th>等級</th><th>定義</th><th>印刷上的例子</th></tr></thead><tbody><tr><td>嚴重</td><td>印件無法用於原本的用途</td><td>內容錯字、條碼讀不到、缺頁</td></tr><tr><td>主要</td><td>一般人看得出來，可能引起客訴</td><td>套印不準、色差明顯、墨色不均</td></tr><tr><td>次要</td><td>單獨出現影響不大，數量多才有問題</td><td>小髒點、細小刮痕</td></tr></tbody></table><p class="hint">定義整理自<a href="https://www.canada.ca/en/public-services-procurement/services/acquisitions/communication/guide-inspection-printed-products.html" target="_blank" rel="noopener">加拿大公共服務採購部《印刷品檢驗指南》</a>。</p></div>
+  <div class="sec"><h2>轉換規則</h2><table class="stack"><thead><tr><th>轉換</th><th>條件</th></tr></thead><tbody><tr><td>正常轉加嚴</td><td>連續 5 批以內有 2 批拒收</td></tr><tr><td>加嚴轉正常</td><td>連續 5 批允收</td></tr><tr><td>正常轉減量</td><td>轉換分數達 30，且生產穩定、主管同意。允收數 2 以上的計畫，若換成嚴一級的 AQL 仍會允收，每批加 3 分；允收數 0 或 1 的計畫，允收每批加 2 分；其他情況歸零</td></tr><tr><td>減量轉正常</td><td>1 批拒收，或生產不穩定（請自行取消減量勾選）</td></tr><tr><td>停止檢驗</td><td>加嚴期間累計 5 批拒收，改善後以加嚴恢復</td></tr></tbody></table><p class="hint">退回後重驗的批不計入轉換。主要與次要缺點各自計算。</p></div>
+  <div class="sec"><h2>依據與查核</h2><ul style="display:grid;gap:12px;max-width:62em"><li><b>抽樣計畫</b>採 ISO 2859-1 單次抽樣體系，臺灣對應標準為 CNS 2779。收錄 AQL 0.065 到 10，遇箭頭時連同樣本數一起更換。</li><li><b>核對方式</b>：正常檢驗對照<a href="https://hayamihyou.net/aql/" target="_blank" rel="noopener">日本 AQL 早見表</a>，加嚴檢驗對照 <a href="https://rdrr.io/cran/AQLSchemes/src/R/AAZ14Single.R" target="_blank" rel="noopener">R 套件 AQLSchemes</a>，減量檢驗對照<a href="https://qcplanets.com/method/sampling-inspection/aql-inspection-table-three-conditions/" target="_blank" rel="noopener">QCプラネッツ的主抽樣表</a>。</li><li><b>有一格各來源不同</b>：減量檢驗在 3 收 4 退之後，日本版為 4 收 5 退，網路上的 GB/T 2828.1-2003 主表寫成 5 收 6 退。以同一份 GB/T 標準附的風險表反算，只有 4 收 5 退相符，因此採用 4 收 5 退。</li><li><b>提早判定</b>：某一等級達到拒收數就可以結束檢驗。此時還沒檢完的其他等級不列入轉換計算。</li><li><b>版本</b>：<a href="https://webstore.ansi.org/preview-pages/ISO/preview_ISO+2859-1-2026.pdf" target="_blank" rel="noopener">ISO 2859-1 已於 2026 年 1 月發行第三版</a>，新增跳批抽樣並調整表格編排。本工具依第二版體系製作，未含跳批抽樣。合約指定版本時，請以標準原文為準。</li><li><b>轉換規則</b>整理自 <a href="https://kikakurui.com/z9/Z9015-1-2006-01.html" target="_blank" rel="noopener">JIS Z 9015-1:2006</a> 第 9.3、9.4 節，該標準與 ISO 2859-1:1999 對應。</li><li><b>管制圖係數</b>由 d2、d3、c4 推算，並對照<a href="https://www.york.ac.uk/depts/maths/histstat/tables/controlfactors.pdf" target="_blank" rel="noopener">英國約克大學統計表</a>。</li><li><b>判讀規則</b>採 <a href="https://en.wikipedia.org/wiki/Nelson_rules" target="_blank" rel="noopener">Nelson 八條規則</a>。只看 3 倍標準差時平均約 371 點誤報一次，加開其他規則會更頻繁，說明見 <a href="https://itl.nist.gov/div898/handbook/pmc/section3/pmc32.htm" target="_blank" rel="noopener">NIST 統計手冊</a>。</li><li><b>製程能力</b>：Cp、Cpk 用組內變異估計，Pp、Ppk 用全部數據的標準差，兩者都假設數據接近常態分布。</li></ul></div>`;
+}
+
+/* ---------- 存檔 ---------- */
+let dl; const inHost = !!(window.claude && window.claude.use); if (inHost) window.claude.use('downloads').then(v => { dl = v; }, () => { dl = null; });
+async function give(filename, data, type) {
+  const blob = new Blob([data], { type }); if (inHost) { if (!dl) return say(dl === null ? '目前檢視方式無法存檔，請改用離線版 HTML' : '存檔功能載入中，請再按一次'); try { await dl.save({ filename, data: blob }); say(`已存檔 ${filename}`); } catch (e) { say('這次沒有存檔，再按一次即可重新下載'); } }
+  else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 8000); say(`已下載 ${filename}`); }
+}
+const safe = s => String(s).replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 60), ready = () => FONT || (say('字型載入中，請再按一次'), false);
+let OK = null; function openD(h, ok) { OK = ok; DG.innerHTML = `<form method="dialog">${h}</form>`; DG.showModal(); }
+const endB = z => `<div class="end"><button class="b" type="button" data-a="close">取消</button><button class="b go" type="submit" id="ok">${z}</button></div>`;
+/* 開檔與讀回瀏覽器資料時，把不合規則的值整理成可用的值 */
+function tidy(s) {
+  if (!s || !Array.isArray(s.batches) || !Array.isArray(s.charts)) return null; const n = (v, d, lo, hi) => v != null && v !== '' && Number.isFinite(+v) ? Math.min(hi, Math.max(lo, +v)) : d, st = (v, d = '', m = 80) => String(v ?? d).slice(0, m), one = (v, l, d) => l.includes(v) ? v : d, used = new Set(), id = v => { let i = /^[\w-]{1,24}$/.test(v) ? String(v) : uid(); if (used.has(i)) i = uid(); used.add(i); return i; };
+  const defs = (Array.isArray(s.defs) ? s.defs : []).filter(d => d && CZ[d.k]).map(d => ({ id: id(d.id), k: d.k, zh: st(d.zh, '缺點', 24) || '缺點' })); if (!defs.length) defs.push(...DEFS0()); used.clear(); const fr = v => v == null ? null : n(v, null, 0, 1), aq = (v, d) => v === 0 ? 0 : one(+v, AQLS, d), sv = v => one(v, ['auto', 'normal', 'tight', 'reduced'], 'auto');
+  const batches = s.batches.filter(Boolean).map(b => { const o = { bag: JobBag.tag(b.bag), id: id(b.id), name: st(b.name, '未命名品項', 60) || '未命名品項', no: st(b.no, '', 60), client: st(b.client, '', 60), unit: st(b.unit, '張', 2) || '張', lot: Math.round(n(b.lot, 1000, 2, 1e7)), pack: Math.round(n(b.pack, 1000, 1, 1e7)), w: n(b.w, 210, 5, 6000), h: n(b.h, 297, 5, 6000), level: one(b.level, LEVELS.map(l => l[0]), 'II'), aql: { c: aq(b.aql?.c, 0), M: aq(b.aql?.M, 2.5), m: aq(b.aql?.m, 4) }, sevm: { M: sv(b.sevm?.M), m: sv(b.sevm?.m) }, seed: Math.round(n(b.seed, 1, 1, 2e9)), date: /^\d{4}-\d\d-\d\d$/.test(b.date) ? b.date : '', who: st(b.who, '', 60), resub: !!b.resub, resume: !!b.resume, disp: st(b.disp), note: st(b.note, '', 200), units: (Array.isArray(b.units) ? b.units : []).slice(0, 2000).map(u => Array.isArray(u) ? u.filter(q => q && CZ[q.k]).slice(0, 40).map(q => { const x = fr(q.x), y = fr(q.y); return { t: /^[\w-]{1,24}$/.test(q.t) ? q.t : 'x', k: q.k, x: y == null ? null : x, y: x == null ? null : y }; }) : null), fin: null };
+    if (b.fin && b.fin.P && CLS.every(([k]) => b.fin.P[k])) { const sev = Object.fromEntries(['M', 'm'].map(k => [k, one(b.fin.P[k].sev, ['normal', 'tight', 'reduced'], 'normal')])), pl = plansOf(o, sev), j = judge(o.units, pl); if (j.v !== 'wait') o.fin = { P: pl.P, letter: pl.letter, n: pl.n, R: j.R, seen: j.seen, v: j.v, date: /^\d{4}-\d\d-\d\d$/.test(b.fin.date) ? b.fin.date : o.date }; } return o; }); used.clear();
+  const charts = s.charts.filter(Boolean).map(c => ({ id: id(c.id), name: st(c.name, '管制圖', 60) || '管制圖', item: st(c.item, '', 60), type: one(c.type, Object.keys(CT), 'im'), u: st(c.u, '', 8), text: st(c.text, '', 2e5), n: Math.round(n(c.n, 100, 1, 1e7)), base: Math.round(n(c.base, 0, 0, 1e4)), lsl: n(c.lsl, null, -1e9, 1e9), usl: n(c.usl, null, -1e9, 1e9), ex: (Array.isArray(c.ex) ? c.ex : []).map(String), notes: Object.fromEntries(Object.entries(c.notes || {}).map(([k, v]) => [k, st(v, '', 120)])), rules: (Array.isArray(c.rules) ? c.rules : [1, 2, 3, 5]).filter(k => k >= 1 && k <= 8) }));
+  if (!batches.length || !charts.length) return null; return { batches, cur: batches.some(b => b.id === s.cur) ? s.cur : batches.at(-1).id, defs, allow: Object.fromEntries(Object.entries(s.allow || {}).map(([k, v]) => [k, !!v])), charts, cc: charts.some(c => c.id === s.cc) ? s.cc : charts[0].id, demo: !!s.demo };
+}
+function nextOf(name) { const p = S.batches.filter(b => b.name === name).at(-1), m = p.no.match(/^(.*?)(\d+)(\D*)$/), { client, unit, lot, pack, w, h, level, who } = p; const b = BATCH0({ name, no: m ? m[1] + String(+m[2] + 1).padStart(m[2].length, '0') + m[3] : p.no + ' 2', client, unit, lot, pack, w, h, level, who, aql: { ...p.aql }, date: today() }); snap(); S.batches.push(b); S.cur = b.id; cu = 0; sel = null; view = 'plan'; draw(); scrollTo(0, 0); const s = sevOf(b); say(`已新增${b.no}，主要缺點用${SEV[s.M]}檢驗，次要缺點用${SEV[s.m]}檢驗`); }
+/* 由工單建立檢驗批：沿用同品項上一批的容許水準；同一張工單尚未開始檢驗時直接更新 */
+function takeBag(j) {
+  const mine = S.batches.filter(b => b.bag && b.bag.u === j.uid), cur_ = mine.find(b => !b.fin && !b.units.some(Boolean)), p = S.batches.filter(b => b.name === j.name && b !== cur_).at(-1), wo = JobBag.noOf(j), pk = j.log.pack && j.log.pack.per, z = j.size;
+  const o = { name: j.name, no: cur_ ? cur_.no : `${wo} 第 ${mine.length + 1} 批`.trim(), client: j.client, unit: j.unit.slice(0, 2), lot: Math.max(2, Math.min(1e7, j.qty)), pack: pk > 0 ? pk : p ? p.pack : Math.min(j.qty, { book: 50, box: 200 }[j.kind] || 500), ...(z && z.w >= 5 && z.h >= 5 && z.w <= 6000 && z.h <= 6000 ? { w: z.w, h: z.h } : p ? { w: p.w, h: p.h } : {}), bag: JobBag.ref(j) };
+  snap(); for (const b of mine) if (b !== cur_) delete b.bag; if (cur_) { Object.assign(cur_, o); S.cur = cur_.id; } else { const b = BATCH0({ date: today(), ...(p ? { level: p.level, who: p.who, aql: { ...p.aql } } : {}), ...o }); S.batches.push(b); S.cur = b.id; } cu = 0; sel = null; view = 'plan'; draw(); scrollTo(0, 0); say(`${cur_ ? '已更新' : '已建立'}檢驗批，批量 ${n0(o.lot)} ${o.unit}${z ? '' : '，請填入成品尺寸'}`);
+}
+const ACT = {
+  next() { nextOf(B().name); }, nx(b) { nextOf(b.dataset.n); }, fresh() { snap(); const b = BATCH0({ date: today() }); let n = b.name, i = 2; while (S.batches.some(q => q.name === n)) n = `${b.name} ${i++}`; b.name = n; S.batches.push(b); S.cur = b.id; cu = 0; sel = null; view = 'plan'; draw(); $('f-name').select(); },
+  del() { snap(); S.batches = S.batches.filter(b => b !== B()); if (!S.batches.length) S.batches.push(BATCH0({ date: today() })); S.cur = S.batches.at(-1).id; cu = 0; sel = null; draw(); say('已刪除，可按「復原」找回'); }, seed() { snap(); B().seed = 1 + Math.floor(Math.random() * 1e9); draw(); },
+  prev() { cu = (cu + PL.n - 1) % PL.n; sel = null; upd(); }, nxt() { cu = (cu + 1) % PL.n; sel = null; upd(); }, okn() { if (halted()) return stopSay(); snap(); const b = B(); if (!b.units[cu]) b.units[cu] = []; sel = null; goNext(); upd(); }, clr() { snap(); B().units[cu] = null; sel = null; upd(); }, rest() { if (halted()) return stopSay(); snap(); const b = B(); for (let i = 0; i < PL.n; i++) if (!b.units[i]) b.units[i] = []; upd(); },
+  fin() { if (halted()) return stopSay(); snap(); const b = B(); b.units = Array.from({ length: PL.n }, (_, i) => b.units[i] || null); if (JR.v === 'acc') b.disp = ''; b.fin = { P: PL.P, letter: PL.letter, n: PL.n, R: JR.R, seen: JR.seen, v: JR.v, date: today() }; sel = null; draw(); const s = ['M', 'm'].map(k => stateOf(b.name, k).sev); say(`已判定${VZ[b.fin.v]}。下一批主要缺點${s[0] === 'stop' ? '應停止檢驗' : `用${SEV[s[0]]}檢驗`}`); }, reopen() { snap(); const b = B(); for (const k of ['M', 'm']) if (!b.fin.P[k].zero) b.sevm[k] = b.fin.P[k].sev; b.fin = null; draw(); say('已重新開啟，可以修改紀錄'); },
+  async pdf() { if (!ready()) return; const b = B(); give(`檢驗報告_${safe(b.name + '_' + b.no)}.pdf`, await reportPDF(b, PL, JR, S.defs, !!b.fin), 'application/pdf'); }, async rec() { if (!ready()) return; const b = B(); give(`抽樣紀錄表_${safe(b.name + '_' + b.no)}.pdf`, await recordPDF(b, PL, S.defs), 'application/pdf'); }, csv() { const b = B(); give(`檢驗明細_${safe(b.name + '_' + b.no)}.csv`, batchCSV(b, PL, JR, S.defs), 'text/csv'); },
+  cnew() { snap(); const c = CHART0({ text: '' }); S.charts.push(c); S.cc = c.id; draw(); $('f-name').select(); }, cdel() { snap(); S.charts = S.charts.filter(c => c !== CC()); if (!S.charts.length) S.charts.push(CHART0()); S.cc = S.charts[0].id; draw(); say('已刪除，可按「復原」找回'); }, async cpdf() { if (CR.err) return say('請先補齊資料'); if (!ready()) return; const c = CC(); give(`管制圖_${safe(c.name)}.pdf`, await chartPDF(c, CR, today()), 'application/pdf'); }, ccsv() { if (CR.err) return say('請先補齊資料'); give(`管制圖數據_${safe(CC().name)}.csv`, chartCSV(CC(), CR), 'text/csv'); },
+  dadd() { snap(); const d = { id: uid(), k: 'M', zh: '新的缺點' }; S.defs.push(d); draw(); $('dn-' + d.id).select(); }, dres() { snap(); const cur = S.defs.filter(d => S.batches.some(b => !b.fin && b.units.some(u => u && u.some(q => q.t === d.id)))), std = DEFS0(); S.defs = [...std, ...cur.filter(d => !std.some(x => x.id === d.id))]; draw(); say('已還原，可按「復原」找回'); }, close() { DG.close(); },
+  file() { openD(`<h2>存檔與開檔</h2><p>存檔包含所有批次、管制圖與缺點表。開檔會取代目前內容，取代後仍可按「復原」。</p><div class="acts"><button class="b go" type="button" data-a="saveJ">存檔</button><label class="b" for="open">開檔<input type="file" id="open" accept=".json,application/json"></label><button class="b" type="button" data-a="demo">載入示範資料</button><button class="b" type="button" data-a="wipe">清空，從頭開始</button></div><div class="end"><button class="b" type="button" data-a="close">關閉</button></div>`); },
+  saveJ() { give(`品質檢驗資料_${today()}.json`, JSON.stringify({ app: 'gca-inspect', v: 1, ...S }), 'application/json'); DG.close(); }, demo() { snap(); S = SAMPLE(); firstOpen(); sel = null; DG.close(); draw(); say('已載入示範資料，可按「復原」回到原本內容'); }, wipe() { snap(); const b = BATCH0({ date: today() }), c = CHART0(); S = { batches: [b], cur: b.id, defs: S.defs, allow: {}, charts: [c], cc: c.id, demo: false }; cu = 0; sel = null; DG.close(); view = 'plan'; draw(); say('已清空，可按「復原」找回'); },
+};
+const stopSay = () => say('依規則應停止檢驗，請先到「抽樣」分頁勾選已完成改善');
+
+/* ---------- 事件 ---------- */
+let armed = null; const ARM = { del: '再按一次刪除', cdel: '再按一次刪除', rest: '再按一次確認都看過', wipe: '再按一次清空', dres: '再按一次還原' };
+document.addEventListener('click', e => {
+  const t = e.target; if (t.closest('#sheet')) { const v = t.closest('#sheet'), b = B(); if (b.fin) return; const u = b.units[cu]; if (!u || !u.length) return say('請先在下方點選缺點，再點印張標出位置'); if (sel == null) return say('請先點選清單中的一項缺點'); const m = v.getScreenCTM(), p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse()), x = (p.x - v.dataset.ox) / v.dataset.sw, y = (p.y - 12) / v.dataset.sh; if (x < 0 || x > 1 || y < 0 || y > 1) return; snap(); u[sel].x = +x.toFixed(4); u[sel].y = +y.toFixed(4); return upd(); }
+  const w = t.closest('[data-u]'); if (w) { cu = +w.dataset.u; sel = null; return upd(); } const q = t.closest('[data-pt]'); if (q) return ptDlg(+q.dataset.pt);
+  const g = t.closest('[data-go]'); if (g) { S.cur = g.dataset.go; firstOpen(); sel = null; view = 'inspect'; draw(); scrollTo(0, 0); return; }
+  const b = t.closest('button'); if (!b) return; const d = b.dataset; if (d.v) { view = d.v; try { history.replaceState(null, '', '#' + view); } catch (x) { } draw(); return; }
+  if (b.id === 'undo') { if (hist.length) { S = JSON.parse(hist.pop()); b.disabled = !hist.length; sel = null; draw(); say('已復原'); } return; }
+  if (d.d) { if (halted()) return stopSay(); snap(); const f = S.defs.find(x => x.id === d.d), B_ = B(), u = B_.units[cu] ||= []; u.push({ t: f.id, k: f.k, x: null, y: null }); sel = u.length - 1; upd(); return; } if (d.q != null) { sel = +d.q; return upd(); } if (d.qx != null) { snap(); B().units[cu].splice(+d.qx, 1); sel = null; return upd(); }
+  if (d.inc != null) { snap(); const c = CC(); c.ex = c.ex.filter(l => l !== d.inc); save(); return outChart(); } if (d.dx != null) { if (S.defs.length < 2) return say('缺點表至少要有一項'); const f = S.defs[+d.dx]; if (S.batches.some(q => q.units.some(u => u && u.some(z => z.t === f.id)))) return say('這項缺點已有紀錄，為了保留名稱請用改名的方式調整'); snap(); S.defs.splice(+d.dx, 1); return draw(); }
+  const a = d.a; if (a && ACT[a]) { if (ARM[a] && armed !== b) { armed = b; b.classList.add('arm'); const z = b.textContent; b.textContent = ARM[a]; setTimeout(() => { if (armed === b) { armed = null; if (b.isConnected) { b.classList.remove('arm'); b.textContent = z; } } }, 3500); return; } armed = null; ACT[a](b); }
+});
+DG.addEventListener('submit', e => { e.preventDefault(); if (OK) OK(); });
+document.addEventListener('keydown', e => { if (view !== 'inspect' || DG.open || e.ctrlKey || e.metaKey || e.altKey || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || e.target.closest?.('#tabs')) return; if (e.key === 'ArrowLeft') { e.preventDefault(); ACT.prev(); } if (e.key === 'ArrowRight') { e.preventDefault(); ACT.nxt(); } });
+let snapped = null; document.addEventListener('focusin', () => { snapped = null; }); const once = id => { if (snapped !== id) { snap(); snapped = id; } };
+const live = t => { if (t.dataset.o === 'c') { save(); outChart(); } else { calc(); save(); if (view === 'plan') outPlan(); } };
+function edit(t, done) {
+  const p = t.dataset.p, R = root(t); let v; if (t.dataset.s) v = t.value; else { v = val(t.value); if (t.dataset.opt && t.value.trim() === '') v = null; else { if (t.dataset.int) v = Math.round(v); let ok = Number.isFinite(v) && v >= +t.dataset.lo && v <= +t.dataset.hi, m = `請輸入 ${n0(+t.dataset.lo)} 到 ${n0(+t.dataset.hi)} 之間的數字`; if (ok && ((p === 'lsl' && R.usl != null && v >= R.usl) || (p === 'usl' && R.lsl != null && v <= R.lsl))) { ok = false; m = '規格上限要大於規格下限'; } t.removeAttribute('aria-invalid'); if (!ok) { t.setAttribute('aria-invalid', 'true'); if (done) { say(m); t.value = getP(R, p) ?? ''; t.removeAttribute('aria-invalid'); } return; } } }
+  if (t.dataset.s && done && p === 'name' && !v.trim()) { v = t.dataset.o === 'c' ? '未命名管制圖' : '未命名品項'; t.value = v; } if (getP(R, p) !== v) { once(t.id); setP(R, p, v); live(t); }
+}
+app.addEventListener('input', e => { const t = e.target; if (t.matches('input[data-p]:not([type=checkbox])')) edit(t); else if (t.id === 'ct') { once('ct'); CC().text = t.value; save(); outChart(); } else if (t.dataset.dn != null) { once(t.id); S.defs[+t.dataset.dn].zh = t.value; save(); } });
+document.addEventListener('change', async e => {
+  const t = e.target, d = t.dataset; if (t.id === 'job') { S.cur = t.value; firstOpen(); sel = null; return draw(); } if (t.id === 'cs') { S.cc = t.value; return draw(); }
+  if (t.id === 'open') { const f = t.files[0]; t.value = ''; if (!f) return; let s = null; try { s = tidy(JSON.parse(await f.text())); } catch (x) { } if (!s) return say('這個檔案不是品質檢驗的存檔'); snap(); S = s; cu = 0; sel = null; DG.close(); draw(); return say(`已開啟 ${S.batches.length} 批與 ${S.charts.length} 張管制圖`); }
+  if (t.id === 'cf') { const f = t.files[0]; t.value = ''; if (!f) return; const buf = await f.arrayBuffer(); let s = new TextDecoder('utf-8').decode(buf); if (s.includes('\ufffd')) s = new TextDecoder('big5').decode(buf); snap(); CC().text = s.replace(/^\ufeff/, '').slice(0, 2e5); return draw(); }
+  if (d.al != null) { snap(); S.allow[d.al] = t.checked; return draw(); } if (d.rule) { snap(); const c = CC(), k = +d.rule; c.rules = t.checked ? [...c.rules, k].sort() : c.rules.filter(x => x !== k); save(); return outChart(); }
+  if (d.dn != null) { if (!t.value.trim()) { S.defs[+d.dn].zh = t.value = '未命名缺點'; save(); } return; } if (d.dk != null) { snap(); S.defs[+d.dk].k = t.value; return draw(); }
+  if (t.matches('select[data-p],input[type=checkbox][data-p]')) { snap(); let v = t.type === 'checkbox' ? t.checked : t.value; if (d.p.startsWith('aql.')) v = +v; setP(root(t), d.p, v); return draw(); } if (t.matches('input[data-p]')) { edit(t, true); if (/^(name|no|lot|pack)$/.test(d.p)) { const s = t.id; setTimeout(() => { bar(); if (d.p === 'name' && view === 'plan') draw(); }); } }
+});
+let rw = 0; addEventListener('resize', () => { if (innerWidth === rw) return; rw = innerWidth; if (view === 'plan') { stack(); oc(); } if (view === 'inspect') wall(); if (view === 'chart' && !CR.err) chartSvg(); });
+addEventListener('hashchange', () => { const v = location.hash.slice(1); if (v !== view && VIEWS.some(q => q[0] === v)) { view = v; draw(); } });
+try { S = tidy(JSON.parse(localStorage.getItem(KEY))); } catch (e) { S = null; } if (!S) { S = SAMPLE(); } { const v = location.hash.slice(1); if (VIEWS.some(q => q[0] === v)) view = v; } rw = innerWidth; firstOpen(); draw();
+if (document.fonts) document.fonts.ready.then(() => { if (view === 'chart' && !CR.err) chartSvg(); });
+(async () => {  $('glyphs').textContent = ''; FONT = await GCA.font('glyphs'); })();
+JobBag.init({ me: 'qc', act: '建立檢驗批', take: takeBag });
+window.__t = { get S() { return S; }, get PL() { return PL; }, get JR() { return JR; }, get CR() { return CR; }, get cu() { return cu; }, B, CC, draw, MISS };
+}</script>
+</body>
+</html>

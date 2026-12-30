@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<title>圖文系印刷工安與化學品訓練</title>
+<meta name="claude:search" content="印刷工場的安全訓練與上機資格管理工具。學生學習溶劑、UV 墨、裁紙機、滾筒與顯影等八個單元，完成情境測驗、找危害圖與分步決定；老師勾選實機確認後核發各機台上機資格，並列印資格卡、總表與簽到紀錄。橙色掛牌板上掛著八張機台牌與鑰匙。Printing lab safety training, SDS and machine authorization tracker.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Semi+Condensed:wght@500;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<script>/* 共用檔載入：字形與大型資料放在 tools/lib/，各工具共用，看過一次就留在瀏覽器裡 */
+window.GCA = (() => {
+const base = new URL('../../lib/', document.currentScript ? document.baseURI : location.href).href, NAME = 'gca-lib', R = {}, P = {}, F = {};
+let bar, busy = 0;
+const tip = (t, bad) => { if (!document.body) return; if (!bar) { bar = document.createElement('div'); bar.id = 'gca-load'; bar.setAttribute('role', 'status'); document.body.append(bar); } bar.className = bad ? 'bad' : ''; bar.textContent = t; if (bad) { const b = document.createElement('button'); b.type = 'button'; b.textContent = '重新載入'; b.onclick = () => location.reload(); bar.append(b); } };
+const get = f => F[f] ||= (async () => {
+let c = null; try { c = await caches.open(NAME); const h = await c.match(base + f); if (h) return await h.blob(); } catch (e) { /* 無法使用快取時直接下載 */ }
+const timer = setTimeout(() => tip('第一次開啟，正在下載字型與資料…'), 700); busy++;
+try {
+for (let k = 0; ; k++) try { const r = await fetch(base + f); if (!r.ok) throw Error(r.status); const t = await r.blob(); if (c) c.put(base + f, new Response(t)).then(async () => { const n = f.replace(/-\w+\.\w+$/, '-'); for (const q of await c.keys()) if (q.url.startsWith(base + n) && q.url !== base + f && !/-/.test(q.url.slice((base + n).length))) c.delete(q); }).catch(() => {}); return t; }
+catch (e) { if (k > 1) throw e; await new Promise(z => setTimeout(z, 600 * (k + 1))); }
+} catch (e) { tip('字型或資料沒有下載完整，請確認網路後再試一次。', 1); throw e; }
+finally { clearTimeout(timer); if (!--busy && bar && !bar.className) { bar.remove(); bar = null; } }
+})();
+/* 字形檔：字、字寬、指令、橫向與縱向座標分開壓縮，解開後還原成 { 字: [字寬, 路徑] } */
+const glyphs = async f => {
+const u = new Uint8Array(await new Response((await get(f)).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+const n = u.indexOf(10), h = JSON.parse(new TextDecoder().decode(u.subarray(0, n))), K = Array.from(h.k), D = {}; let o = n + 1, x = o + h.o, y = x + h.x;
+const X = () => { let v = 0, b; do v += b = u[x++]; while (b === 255); return v & 1 ? -(v + 1) / 2 : v / 2; }, Y = () => { let v = 0, b; do v += b = u[y++]; while (b === 255); return v & 1 ? -(v + 1) / 2 : v / 2; };
+for (let i = 0; i < K.length; i++) {
+let p = '', c; while ((c = u[o++]) !== 32) { const s = String.fromCharCode(c), l = s.toLowerCase(); p += s; if (l === 'q' || l === 's') p += X() + ',' + Y() + ' ' + X() + ',' + Y(); else if (l === 'c') p += X() + ',' + Y() + ' ' + X() + ',' + Y() + ' ' + X() + ',' + Y(); else if (l === 'h') p += X(); else if (l === 'v') p += Y(); else if (l !== 'z') p += X() + ',' + Y(); }
+D[K[i]] = [h.w[i], p];
+if (i % 1500 === 1499) await new Promise(z => setTimeout(z)); /* 讓手機畫面保持可以操作 */
+}
+return D;
+};
+return {
+/* lazy：用到時才下載 */
+set(o, lazy) { Object.assign(R, o); if (!lazy) for (const k in o) for (const f of R[k].t ? R[k].t.flatMap(q => q[1]) : [R[k]]) get(f).catch(() => {}); },
+text: async id => (await get(R[id])).text(),
+/* 字表：t 的每一列是 [位置, 共用字形檔, 直接寫在頁面的字]，j 是其餘設定 */
+font: id => P[id] ||= (async () => {
+let J = R[id].j; for (const [at, F, more] of R[id].t) { const d = Object.assign({}, ...await Promise.all(F.map(glyphs)), more); if (!at.length) return d; let o = J; for (const k of at.slice(0, -1)) o = o[k]; o[at[at.length - 1]] = d; }
+return J;
+})(),
+has: id => !!(R[id] && R[id].t),
+url: f => base + f
+};
+})();
+GCA.set({"glyphs":{"t":[[[],["glyph1a-230c50c3.bin","glyph1b-de043ed9.bin"],{"≤":[142,"m133,64l-123,45l0,20l123,45l0,-23l-94,-32l94,-32zm-123,-65l0,21l123,0l0,-21z"],"≥":[142,"m10,64l123,45l0,20l-123,45l0,-23l94,-32l-94,-32zm0,-65l0,21l123,0l0,-21z"]}]],"j":0}});</script>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#17110d);--ink:light-dark(#1d1410,#fbeee6);--mut:light-dark(#6a564b,#c9b2a5);--line:light-dark(#e7dad2,#43342b);--fld:light-dark(#fff4ec,#2a1f18);--o:light-dark(#ff6a13,#b9450a);--oi:light-dark(#1d0d04,#fff);--peg:light-dark(#d94f00,#8c3104);--act:light-dark(#1d1410,#ffd9c2);--actt:light-dark(#fff,#2a1206);--red:light-dark(#c2001a,#ff8f8f);--grn:light-dark(#00704b,#66d6a8);--link:light-dark(#a33c00,#ffb084)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+h1,h2,h3,p,ul,ol,dl,dd{margin:0;padding:0}ul,ol{list-style:none}button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}a{color:var(--link)}
+:focus-visible{outline:3px solid light-dark(#1f66d6,#8fc0ff);outline-offset:2px}
+.num{font-family:"Saira Semi Condensed","Noto Sans TC",sans-serif;font-weight:700;font-variant-numeric:tabular-nums}
+header{background:var(--o);color:var(--oi);display:flex;flex-wrap:wrap;align-items:center;gap:6px 28px;padding:16px max(20px,calc(50vw - 640px)) 8px}
+h1{font-size:clamp(22px,2.4vw,31px);font-weight:900;line-height:1.2}
+#tabs{display:flex;gap:2px;overflow-x:auto;margin-left:auto}#tabs button{flex:none;border:0;background:none;color:inherit;min-height:44px;padding:0 13px;font-weight:500;border-radius:6px}#tabs [aria-current=page]{background:var(--oi);color:light-dark(#fff,#7a2a00);font-weight:700}
+#role{display:flex;border:2px solid currentColor;border-radius:8px;overflow:hidden}#role button{border:0;background:none;color:inherit;min-height:40px;padding:0 14px;font-weight:700}#role [aria-pressed=true]{background:var(--oi);color:light-dark(#fff,#7a2a00)}
+.board{background-color:var(--o);background-image:radial-gradient(circle,var(--peg) 2.6px,transparent 3.2px);background-size:26px 26px;color:var(--oi);padding:16px max(20px,calc(50vw - 640px)) 34px}
+.lead{display:flex;flex-wrap:wrap;gap:6px 26px;align-items:end;margin-bottom:22px}.lead p{background:var(--o);padding:2px 8px 2px 0}.lead b{font-size:clamp(30px,4vw,46px);line-height:1}
+.tags{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:14px}
+.tag{position:relative;border:0;background:none;padding:18px 0 0;text-align:left;color:#1d1410;filter:drop-shadow(0 5px 0 #0003)}
+.tag::before{content:"";position:absolute;z-index:1;left:50%;top:0;width:12px;height:32px;margin-left:-6px;border:4px solid light-dark(#5c6468,#cfd6d4);border-bottom-color:transparent;border-radius:8px}
+.tag>span{display:flex;flex-direction:column;height:100%;min-height:236px;background:#fffdfa;clip-path:polygon(16% 0,84% 0,100% 24px,100% 100%,0 100%,0 24px);padding:30px 12px 12px;border-radius:0 0 8px 8px}
+.tag>span::before{content:"";position:absolute;left:50%;top:26px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--o)}
+.tag b{font-size:16px;line-height:1.25;min-height:2.5em;margin-top:12px;font-weight:900}.tag .mi{width:100%;margin:4px 0}.tag .big{font-size:36px;line-height:1}.tag small{font-size:13.5px;line-height:1.35;color:#5b473c}.tag small.w{color:#c2001a;font-weight:700}
+.tag[aria-pressed=true]>span{background:#1d1410;color:#fff}.tag[aria-pressed=true] small{color:#f3d9ca}.tag[aria-pressed=true] small.w{color:#ffb3a6}.tag[aria-pressed=true] .mi{background:#fffdfa;border-radius:4px}
+.key{width:74px;height:35px;margin-top:auto;fill:#e4d9d1}.key.on{fill:#00875a}
+main{max-width:1320px;margin:auto;padding:26px 20px 60px}
+h2{font-size:clamp(22px,2.2vw,28px);font-weight:900;line-height:1.25}h3{font-size:18px;font-weight:700;margin-bottom:8px}
+.row{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}.row.end{align-items:end}.sp{margin-left:auto}.mut{color:var(--mut);font-size:14.5px}
+.bt{min-height:44px;border:2px solid var(--act);background:none;border-radius:8px;padding:4px 16px;font-weight:700}.bt.p{background:var(--act);color:var(--actt)}.bt.d{border-color:var(--red);color:var(--red)}.bt.s{border-color:var(--line);font-weight:500}
+.seg{display:flex;flex-wrap:wrap;gap:4px}.seg button{min-height:44px;border:0;background:var(--fld);padding:0 15px;border-radius:8px}.seg [aria-pressed=true]{background:var(--act);color:var(--actt);font-weight:700}
+label{display:grid;gap:3px;font-size:14.5px;color:var(--mut)}input,select,textarea{border:1.5px solid var(--line);background:var(--fld);border-radius:8px;min-height:44px;padding:6px 11px;font-size:16px;color:var(--ink);width:100%}textarea{line-height:1.5}
+input[type=checkbox]{width:22px;height:22px;min-height:0;flex:none;accent-color:#00875a;margin:0}label.c{display:flex;align-items:center;gap:10px;min-height:44px;color:var(--ink);font-size:16px}
+.st{white-space:nowrap;font-weight:700}.st.ok{color:var(--grn)}.st.soon,.st.exp,.st.hold,.st.ready{color:var(--red)}.st.lrn,.st.none{color:var(--mut);font-weight:500}
+.ros>li{border-top:1px solid var(--line)}.ros .r{display:grid;grid-template-columns:150px minmax(0,1fr) 116px 150px 116px;gap:4px 18px;align-items:center;padding:9px 0}.ros b{font-size:17px}.ros small{color:var(--mut);font-size:13.5px;display:block}
+.md{display:flex;flex-wrap:wrap;gap:3px 14px;font-size:14.5px;color:var(--mut)}.md i{font-style:normal}.md .y{color:var(--grn);font-weight:700}
+.pan{background:var(--fld);border-radius:10px;padding:16px 18px;margin:2px 0 16px;display:grid;gap:14px}.ck{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:0 24px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:middle}th{font-weight:700;font-size:14.5px}.mx td,.mx th{min-width:96px}.mx td:first-child,.mx th:first-child{position:sticky;left:0;background:var(--bg);min-width:120px}.mx button{border:0;background:none;padding:0;min-height:36px;width:100%;text-align:left}
+.lrn{display:grid;grid-template-columns:290px minmax(0,1fr);gap:36px;align-items:start}.mods button{width:100%;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;padding:11px 12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;line-height:1.4}.mods small{color:var(--mut);grid-column:1/-1;font-size:14px}.mods [aria-pressed=true]{background:var(--o);color:var(--oi);border-radius:8px}.mods [aria-pressed=true] *{color:inherit}
+.les{display:grid;margin:14px 0 20px}.les li{padding:14px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:minmax(0,240px) minmax(0,1fr);gap:4px 26px}.les b{font-size:18px;line-height:1.4}.les p{max-width:62ch}.src{font-size:13.5px}
+.ghsw{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:14px;margin:14px 0 26px;font-size:15px;line-height:1.4}.ghsw .ghs{margin-bottom:4px;width:100%;max-width:104px;height:auto;display:block}
+.ex{max-width:920px;margin:auto}.bar{height:8px;background:var(--fld);border-radius:4px;overflow:hidden;margin:12px 0 22px}.bar i{display:block;height:100%;background:var(--o)}
+.q{font-size:clamp(20px,2.2vw,25px);font-weight:700;line-height:1.45;margin-bottom:16px}.qg{display:flex;gap:20px;align-items:center}.qg svg{flex:none}
+.op{display:grid;gap:9px}.op button{display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;align-items:center;text-align:left;min-height:56px;border:2px solid var(--line);background:var(--bg);border-radius:10px;padding:9px 14px;font-size:17px;line-height:1.45}.op button:not(:disabled):hover{border-color:var(--o)}.op button:disabled{opacity:1;cursor:default}.op i{font-style:normal;width:32px;height:32px;border-radius:50%;background:var(--fld);display:grid;place-items:center;font-weight:700}
+.op [aria-pressed=true]{border-color:var(--act)}.op [aria-pressed=true] i{background:var(--act);color:var(--actt)}.op .y{border-color:var(--grn);background:light-dark(#e6f6ef,#123527)}.op .n{border-color:var(--red);background:light-dark(#ffecec,#431a1a)}
+.op em{font-style:normal;grid-column:2;font-size:15px;color:var(--ink)}
+.fb{margin-top:18px;padding:16px 18px;background:var(--fld);border-radius:10px}.fb b{font-size:19px}.k{color:var(--red);font-size:15px;font-weight:700}
+.sc{border-radius:10px;overflow-x:auto}.sc svg{display:block;width:100%;min-width:720px;height:auto}.sp0{fill:transparent;cursor:pointer}.sp0:hover{fill:#fff4}.spg:focus-visible{outline:none}.spg:focus-visible .sp0{stroke:#1f66d6;stroke-width:5}.on .sp0{stroke:#1d1410;stroke-width:5;fill:#fff5}.hit .sp0{stroke:#00875a;stroke-width:6;fill:none}.bad .sp0,.mis .sp0{stroke:#d5001c;stroke-width:6;fill:none}.mis .sp0{stroke-dasharray:12 8}
+.res{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 34px;align-items:center;margin-bottom:24px}.res .num{font-size:clamp(70px,11vw,124px);line-height:.95}.mis>li,.miss>li{border-top:1px solid var(--line);padding:12px 0}
+.chem{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 44px}.chem>li{border-top:2px solid var(--ink);padding:14px 0 20px}.chem h3{margin:0}.chem .g{display:flex;gap:6px;margin:8px 0}.chem dl{display:grid;grid-template-columns:52px minmax(0,1fr);gap:3px 12px;font-size:15px}.chem dt{color:var(--mut)}.warn{color:var(--red);font-weight:700;font-size:14.5px}
+.vap{background:var(--fld);border-radius:12px;padding:20px;display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:14px 40px;margin:12px 0 34px}.vap .f{display:grid;gap:12px;align-content:start}.vb{display:grid;gap:10px;align-content:start}.vb div{display:grid;grid-template-columns:8.5em minmax(0,1fr) 6.6em;gap:12px;align-items:center;font-size:15px}.vb u{display:block;height:22px;background:var(--o);text-decoration:none;border-radius:3px}.vb div:nth-of-type(n+2) u{background:var(--act)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 44px}.g3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px;align-items:end}.sec{margin-top:36px}.stack>*+*{margin-top:14px}
+.srcs li{border-top:1px solid var(--line);padding:11px 0}.srcs p{font-size:15px;color:var(--mut)}
+#say{position:fixed;z-index:9;left:50%;bottom:18px;transform:translateX(-50%);background:var(--act);color:var(--actt);padding:10px 20px;border-radius:9px;max-width:92vw;font-weight:500}#say:empty{display:none}
+@media(max-width:1240px){.tags{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.nar{display:none}@media(max-width:780px){.nar{display:inline}}
+@media(max-width:1080px){.tags{grid-template-columns:repeat(4,minmax(0,1fr))}.ghsw{grid-template-columns:repeat(4,minmax(0,1fr))}.lrn{grid-template-columns:230px minmax(0,1fr);gap:24px}.ros .r{grid-template-columns:130px minmax(0,1fr) 116px;}.les li{grid-template-columns:minmax(0,1fr)}#tabs{margin-left:0;order:3;width:100%}#role{margin-left:auto}}
+@media(max-width:700px){header{padding:12px 16px 6px;column-gap:10px}h1{font-size:21px}#role button{padding:0 11px}.board{padding:12px 16px 26px}.tags{grid-template-columns:repeat(2,minmax(0,1fr))}.tag>span{min-height:210px}main{padding:20px 16px 60px}.lrn,.two,.chem,.vap{grid-template-columns:minmax(0,1fr)}.mods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.mods small{display:none}.mods button{min-height:52px}.ros .r{grid-template-columns:minmax(0,1fr) auto}.ros .md{grid-column:1/-1;order:5}.res{grid-template-columns:minmax(0,1fr)}.vb div{grid-template-columns:7em minmax(0,1fr) 6em;gap:8px}#tabs button{padding:0 10px}.sp{margin-left:0}}
+@media(prefers-reduced-motion:no-preference){.tag{transition:transform .15s}.tag:hover{transform:rotate(-1.2deg)}}
+</style>
+<style id="gca-mobile">#gca-load{position:fixed;z-index:99999;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));margin:auto;max-width:460px;padding:12px 16px;border-radius:10px;background:#17191c;color:#fff;font:15px/1.6 system-ui,"Noto Sans TC",sans-serif;box-shadow:0 6px 24px #0005;text-align:center}#gca-load button{margin-left:12px;min-height:40px;padding:0 14px;border:0;border-radius:7px;background:#fff;color:#17191c;font:inherit;font-weight:700}@media print{#gca-load{display:none}}
+@media (max-width:820px),(pointer:coarse){
+button.lk,button.lnk,.seg>button,.tg>button,ul.pl button.b,.pick>button{min-height:44px!important}
+button.lk,button.lnk{min-width:40px!important}
+label.chk{min-height:44px!important}
+input[type=range]{min-height:44px!important;touch-action:pan-y}
+td>input[type=checkbox],li>input[type=checkbox],.rw>input[type=checkbox]{width:28px!important;height:28px!important;margin:7px!important;flex:none}
+details>summary{padding-block:10px!important}
+ul.src>li>a,ul.ck>li>a,.chk>a{display:inline-block!important;padding-block:10px!important}
+}</style>
+</head>
+<body>
+<header><h1>印刷工安與化學品訓練</h1><nav id="tabs" aria-label="分頁"></nav><div id="role" style="display:none" role="group" aria-label="使用身分"><button id="r-stu" data-do="role" data-x="stu">學生</button><button id="r-tea" data-do="role" data-x="tea">老師</button></div></header>
+<div id="top"></div>
+<main id="main"></main>
+<div id="say" role="status" aria-live="polite"></div>
+<input type="file" id="u-in" accept=".json,.txt,.csv" multiple hidden>
+<script type="application/octet-stream" id="glyphs"></script>
+<script src="../../lib/pdf-lib-45ad811f.js"></script>
+<script src="../../lib/js-d7f7777f.js"></script>
+<script>{
+/* ===== 資料：出處、危害圖式、學習單元、試題、情境、機台、化學品 =====
+   試題寫法：t 為 one（單選，第一個選項為正解）、many（複選，前 a 個為正解）、order（排序，依正確順序寫）。
+   k:1 為關鍵題，答對才算通過；w 為解說；s 為出處代號；g 為危害圖式代號。選項順序在作答時會重新排列。 */
+const SRC = {
+  H1: ['危害性化學品標示及通識規則（115 年 8 月 26 日修正）', 'https://law.moj.gov.tw/LawClass/LawAll.aspx?PCode=N0060054', '第 5 條標示、第 12 條安全資料表、第 15 條至少每三年檢討、第 17 條危害通識措施。新的分類標示附表一與安全資料表附表四自 118 年 1 月 1 日施行'],
+  T1: ['職業安全衛生教育訓練規則（115 年 6 月 25 日修正）', 'https://law.moj.gov.tw/LawClass/LawAll.aspx?PCODE=N0060010', '第 17 條與附表十四：一般訓練至少 3 小時，使用危害性化學品增列 3 小時，操作生產性機械增列 3 小時。第 19 條：在職每三年至少 3 小時。第 31 條：紀錄保存三年'],
+  F1: ['職業安全衛生設施規則（115 年 6 月 30 日修正）', 'https://law.moj.gov.tw/LawClass/LawAll.aspx?PCODE=N0060009', '第 45 條緊急制動、第 57 條停機上鎖與標示（新條文自 116 年 1 月 1 日施行）、第 58 條捲胴護罩、第 155 條搬運、第 184 條易燃液體、第 193 條油污破布、第 277 至 288 條防護具、第 300 條噪音、第 318 條洗眼與沖淋'],
+  O1: ['有機溶劑中毒預防規則（114 年 5 月 14 日修正）', 'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=N0060017', '第 6 條通風設備、第 16 條作業中持續運轉、第 20 條作業主管、第 23 條作業場所禁菸與飲食、第 27 條儲藏、第 28 條空容器'],
+  E1: ['勞工作業場所容許暴露標準（114 年 4 月 11 日修正）', 'https://law.moj.gov.tw/LawClass/LawAll.aspx?PCode=N0060004', '附表一。甲苯由 100 ppm 改為 50 ppm，自 116 年 1 月 1 日施行'],
+  E2: ['行政院公報：容許暴露標準修正總說明與附表一', 'https://gazette.nat.gov.tw/EG_FileManager/eguploadpub/eg031065/ch08/type1/gov82/num34/images/AA.pdf', '甲苯、異丙醇、丁酮、環己酮、臭氧的數值'],
+  L1: ['職業安全衛生法（114 年 12 月 19 日修正）', 'https://www.hhvs.tp.edu.tw/ischool/rfile/c7ca800032bb8b931f04bb5bfcb4b522', '第 10 條標示與安全資料表、第 18 條立即危險時停止作業並退避、第 32 條教育訓練'],
+  G1: ['英國 HSE INDG282《Safety at power-operated paper cutting guillotines》', 'https://www.printexfinishing.co.uk/wp-content/uploads/2022/02/guillotine-safety.pdf', '雙手按鍵 0.5 秒內同時、光幕測試、換刀程序、每日與換刀後檢查、每六個月由合格技師檢查'],
+  G2: ['紐西蘭 WorkSafe：Paper cutting guillotines', 'https://www.worksafe.govt.nz/topic-and-industry/machinery/safe-working-with-printing-machinery/paper-cutting-guillotines/', '壓紙器與裁刀的夾捲危害、推紙棒、維修前鎖定所有動力'],
+  U1: ['英國 HSE COSHH Essentials P22：UV 網版印刷', 'https://www.hse.gov.uk/PUBNS/guidance/p22.pdf', '護罩與連鎖、臭氧抽氣、0.2 mm 丁腈手套、溫水與溫和清潔劑、每週看抽氣指示'],
+  U2: ['英國 HSE COSHH Essentials P40：UV 噴墨印刷', 'https://www.hse.gov.uk/PUBNS/guidance/p40.pdf', '密閉與抽氣、沾墨布巾放入有蓋耐火金屬容器、容器用後加蓋'],
+  U3: ['英國 HSE COSHH Essentials P7：UV 平版印刷', 'https://www.hse.gov.uk/PUBNS/guidance/p7.pdf', '0.4 mm 丁腈手套、護罩與連鎖確認、皮膚炎觀察'],
+  U4: ['Mimaki MH-110 UV 墨水安全資料表（繁體中文，2025 年 6 月 10 日）', 'https://taiwan.mimaki.com/archives/258/037-U145355_MH-110%20PCL_TW_Ver.1.1.pdf', '示範 UV 固化墨水的危害：可能造成皮膚過敏、嚴重眼睛損傷'],
+  D1: ['英國 HSE：印刷業皮膚炎', 'https://hse.gov.uk/printing/dermatitis/index.htm', '早期徵兆為乾燥、發癢、泛紅'],
+  R1: ['英國 HSE COSHH Essentials P24：人工洗版', 'https://www.hse.gov.uk/PUBNS/guidance/p24.pdf', '沖洗前先刮除溶劑、最低有效壓力、0.4 mm 丁腈手套僅供防噴濺且 30 分鐘內更換、面罩與防水圍裙'],
+  P1: ['英國 HSE：清潔印刷機的安全作業方式', 'https://www.hse.gov.uk/printing/machine/safe-systems-cleaning-presses.htm', '寸動、停止、清潔；多人作業時寸動、停止、上鎖、清潔'],
+  P2: ['英國 HSE：印刷機護罩', 'https://www.hse.gov.uk/printing/machine/safeguarding-printing-presses.htm', '除墨皮用專用器具、啟動前警示、各單元緊急停止'],
+  P3: ['英國 HSE：印刷機械常見問題', 'https://www.hse.gov.uk/printing/faqs.htm', '裁紙機操作者訓練內容、圓盤機每日或每班檢查'],
+  J1: ['日本厚生勞動省：印刷業危害與災害事例', 'https://anzeninfo.mhlw.go.jp/risk/insatu04_6_2.html', '裁刀交換切傷、壓紙器夾傷、約 180 °C 熱熔膠燙傷、版邊割傷'],
+  N0: ['臺藝大化學品安全資料表一覽表（圖文系 12 項）', 'https://portal2.ntua.edu.tw/~d09/dowmload/%E7%89%A9%E8%B3%AA%E5%AE%89%E5%85%A8%E8%B3%87%E6%96%99%E8%A1%A8/MSDS%E4%B8%80%E8%A6%BD%E8%A1%A8.pdf', '製表日期為民國 98 至 101 年'],
+  I1: ['異丙醇安全資料表（勞動部職安署委託製作，成大公開）', 'https://cmnst-cfc.ncku.edu.tw/var/file/197/1197/img/2964/SDS_C-003.pdf', '閃火點 12 °C、爆炸界限 2.0 到 12%、蒸氣密度 2.07'],
+  C1: ['NOAA CAMEO：甲苯', 'https://cameochemicals.noaa.gov/report?key=CH4654', '閃火點 40 °F（約 4 °C）、爆炸下限 1.27%、蒸氣密度 3.14'],
+  C2: ['NOAA CAMEO：丁酮', 'https://cameochemicals.noaa.gov/report?key=CH1105', '閃火點 20 到 26 °F（約 -7 到 -3 °C）、爆炸下限 1.8%、蒸氣密度 2.42'],
+  C3: ['NOAA CAMEO：環己酮', 'https://cameochemicals.noaa.gov/report?key=CH3044', '閃火點 111 °F（約 44 °C）、爆炸下限 1.2%、蒸氣密度 3.4'],
+  K1: ['氫氧化鉀安全資料表（臺大化學系公開）', 'https://teaching.ch.ntu.edu.tw/gclab/wp-content/uploads/sds-1310-58-3.pdf', '眼睛與皮膚沖洗 15 分鐘以上並就醫'],
+  A1: ['衛生福利部：兒童燒燙傷防護（115 年 1 月 5 日更新）', 'https://mohw.gov.tw/cp-16-84404-1.html', '沖冷水 15 到 30 分鐘，沖、脫、泡、蓋、送'],
+  A2: ['高雄市政府：發生斷指意外怎麼辦', 'https://orgws.kcg.gov.tw/001/KcgOrgUploadFiles/373/relfile/0/90279/dfe8bdf2-04e9-4b25-bfa8-af0e5ac69150.pdf', '紗布包覆、密封防水袋、外置冰水'],
+  A3: ['香港消防處：出血處理', 'https://hkfsd.gov.hk/chi/education/ambulance_knowledge/bleeding.html', '直接加壓 5 到 10 分鐘；傷口有異物時壓傷口邊緣'],
+  A4: ['臺南應用科技大學：滅火器使用方式及注意事項', 'https://tutforms.tut.edu.tw/Uploads/20230425085254-%E6%BB%85%E7%81%AB%E5%99%A8%E4%BD%BF%E7%94%A8%E6%96%B9%E5%BC%8F%E5%8F%8A%E6%B3%A8%E6%84%8F%E4%BA%8B%E9%A0%85.pdf', '提、拉、握、壓、掃；適用初期火苗'],
+  X: ['教學整理', '', '依一般安全原則整理，實際做法以原廠手冊、安全資料表與系上規定為準'],
+};
+/* GHS 危害圖式：名稱、代表的危害 */
+const GHS = { flame: ['火焰', '易燃'], bang: ['驚嘆號', '刺激、皮膚過敏、吞食或吸入有害'], health: ['健康危害', '致癌、生殖危害、呼吸道過敏、吸入性危害'], corr: ['腐蝕', '皮膚灼傷、嚴重眼睛損傷、金屬腐蝕'], env: ['環境', '對水生生物有害'], skull: ['骷髏與兩根交叉骨', '急毒性'], ox: ['圓圈上一團火焰', '氧化性，會助燃'], gas: ['氣體鋼瓶', '加壓氣體'] };
+const MODS = {
+  sds: { n: '標示與安全資料表', s: '看懂瓶身與十六項資料', L: [
+    ['先看圖式與警示語', '菱形紅框告訴您危害種類，警示語「危險」比「警告」嚴重。', 'H1'],
+    ['分裝也要貼標示', '分裝後下次還要用的容器，貼上名稱、危害成分、圖式、警示語、危害警告訊息、防範措施與廠商資料。100 毫升以下的小瓶，至少寫名稱、圖式與警示語。', 'H1'],
+    ['安全資料表共十六項', '急用時先翻第四項急救、第五項滅火、第六項洩漏、第八項防護。', 'H1'],
+    ['資料要保持最新', '安全資料表至少每三年檢討一次。日期較舊的，向供應商索取新版。', 'H1']] },
+  emg: { n: '緊急應變', s: '沖洗、止血、滅火與通報', L: [
+    ['先停、再退、再報', '有立即危險時停止作業，退到安全處，馬上告訴老師。校外求援撥 119。', 'L1'],
+    ['化學品入眼或沾皮膚', '立刻用清水沖 15 分鐘以上，脫下沾染衣物，帶著安全資料表就醫。', 'K1'],
+    ['切傷與斷指', '乾淨紗布直接加壓。斷指用紗布包好、裝入密封袋，再把袋子放進冰水。', 'A2'],
+    ['燙傷', '沖、脫、泡、蓋、送。沖冷水 15 到 30 分鐘。', 'A1'],
+    ['滅火器只用在初期火苗', '提起、拉插梢、握住皮管對準火源根部、壓手柄、左右掃射。火勢變大就撤離。', 'A4']] },
+  sol: { n: '溶劑與清潔劑', s: '易燃、蒸氣與皮膚吸收', L: [
+    ['蒸氣比空氣重', '甲苯、丁酮、異丙醇的蒸氣會往低處流，沿地面碰到遠處火源後可能回火。', 'C1'],
+    ['室溫就可能點燃', '閃火點低於室溫的溶劑，倒出來就能形成可燃蒸氣。作業區遠離熱源、火花與靜電。', 'F1'],
+    ['抽氣全程開著', '使用有機溶劑時，局部排氣與換氣設備要持續運轉。', 'O1'],
+    ['抹布進金屬桶', '沾油墨與溶劑的抹布放進有蓋的不燃性容器，每天清空。', 'F1'],
+    ['手套有使用時間', '洗版時 0.4 mm 丁腈手套用來防噴濺，30 分鐘內更換。浸泡作業依安全資料表選材質。', 'R1']] },
+  uv: { n: 'UV 墨與紫外線', s: '皮膚過敏、光與臭氧', L: [
+    ['未固化的 UV 墨會引起過敏', '丙烯酸酯可能造成皮膚過敏。一旦過敏，日後接觸少量也會發作。', 'U4'],
+    ['拋棄式手套脫下就換新', '噴墨與網版 UV 作業可用 0.2 mm 丁腈手套，每次脫下即丟棄。', 'U1'],
+    ['護罩關好才亮燈', '護罩與連鎖把紫外線留在機器裡。以反射光看固化也會傷眼睛。', 'U1'],
+    ['臭氧靠抽氣帶走', '部分 UV 燈會產生臭氧，抽氣與燈管電源連動最可靠。臭氧容許濃度為 0.1 ppm。', 'E2'],
+    ['沾到皮膚馬上洗', '用溫水與溫和清潔劑，油墨清潔溶劑只用在機器上。', 'U2']] },
+  cut: { n: '電動裁紙機', s: '雙手按鍵、光幕與換刀', L: [
+    ['裁刀與壓紙器都會傷人', '壓紙器下降也能夾傷手指。雙手離開壓紙器下方才開始裁切。', 'G2'],
+    ['一人操作、雙手按鍵', '兩個按鍵要在 0.5 秒內同時按下，放開任一手，機器就停止或回到上方。', 'G1'],
+    ['開機先測安全裝置', '每天開工、每次換刀後，都用測試棒確認光幕遮斷時刀與壓紙器會停。', 'G1'],
+    ['換刀使用提刀把手與刀盒', '依原廠步驟，周圍圍開，大型機器兩人合作。', 'G1'],
+    ['測試沒過就停用', '掛牌停用，請合格技師檢查。', 'G1']] },
+  nip: { n: '滾筒與壓盤', s: '捲入點、寸動與上鎖', L: [
+    ['找出捲入點', '兩支滾筒相向轉入的那一側就是捲入點，衣袖、頭髮、抹布都會被帶進去。', 'P1'],
+    ['寸動、停止、再清潔', '轉一小段，完全停止，擦停住的那一段，雙手離開後再轉下一段。', 'P1'],
+    ['多人作業要上鎖', '清潔與維修時鎖住電源、掛上牌子，鑰匙由作業者自己保管。', 'F1'],
+    ['啟動前先出聲', '鳴鈴、喊話、看到同伴離開護罩後才啟動。', 'P2'],
+    ['護罩是機器的一部分', '護罩或連鎖失效時停用，修好再開。', 'P3']] },
+  alk: { n: '顯影、剝膜與沖版', s: '強鹼、酸與高壓水', L: [
+    ['顯影劑是強鹼', '系上一份 PS 版顯影劑的 pH 為 13.8，會造成眼睛與皮膚嚴重灼傷。', 'N0'],
+    ['酸鹼分開放', '版面清潔劑 pH 1.7、顯影劑 pH 13.8，分櫃存放、分桶回收。', 'N0'],
+    ['先加水，再慢慢加濃液', '稀釋時把濃液加進水裡，緩慢攪拌。', 'X'],
+    ['沖版前刮掉溶劑', '把版上多餘的溶劑刮除並收集，再開高壓水，使用能洗乾淨的最低壓力。', 'R1'],
+    ['護目鏡、面罩、手套、防水圍裙', '沖版會起霧滴，臉與身體都要防護。', 'R1']] },
+  ergo: { n: '高溫、搬運與噪音', s: '熱熔膠、紙棧與耳塞', L: [
+    ['熱熔膠約 180 °C', '膠鍋旁戴隔熱手套、穿長袖，關機後掛上高溫標示。', 'J1'],
+    ['超過 40 公斤用車輛', '紙令先估重，再決定單手、兩人或板車。', 'F1'],
+    ['噪音達 85 分貝戴耳塞', '八小時平均超過 85 分貝時，全程戴耳塞或耳罩。', 'F1'],
+    ['版邊與紙邊也會割手', '搬運鋁版、裁刀與整疊紙時戴合適的手套，走道保持淨空。', 'J1']] },
+};
+const MK = Object.keys(MODS);
+const q1 = (id, m, q, o, w, s, x = {}) => ({ id, m, t: 'one', q, o, w, s, ...x }), qm = (id, m, q, a, o, w, s, x = {}) => ({ id, m, t: 'many', q, a, o, w, s, ...x }), qo = (id, m, q, o, w, s, x = {}) => ({ id, m, t: 'order', q, o, w, s, ...x });
+const K = { k: 1 };
+const QS = [
+  /* 標示與安全資料表 */
+  q1('s1', 'sds', '瓶身貼著這個圖式，代表什麼危害？', ['易燃，遠離熱源與火花', '助燃，會讓別的東西燒得更旺', '高溫，瓶身會燙手', '加壓，瓶子可能爆開'], '火焰圖式代表易燃。圓圈上有火焰才是氧化性，也就是助燃。', 'H1', { g: 'flame' }),
+  q1('s2', 'sds', 'UV 墨水瓶上常見這個圖式，最需要留意什麼？', ['皮膚刺激或過敏', '瓶內有高壓氣體', '會腐蝕金屬容器', '碰到水會起火'], '驚嘆號涵蓋刺激、皮膚過敏、吞食或吸入有害等危害，請再讀危害警告訊息確認是哪一項。', 'H1', { g: 'bang' }),
+  q1('s3', 'sds', '洗車水的標示上出現這個圖式，提醒哪一類危害？', ['長期或嚴重的健康危害', '只有吸煙的人才受影響', '運送時需要冷藏', '會讓皮膚立刻起水泡'], '健康危害圖式涵蓋致癌、生殖危害、呼吸道過敏與吸入性危害等。', 'H1', { g: 'health' }),
+  q1('s4', 'sds', '顯影劑桶身貼著這個圖式，操作時優先保護哪裡？', ['眼睛與皮膚', '耳朵與聽力', '腰部與膝蓋', '鞋底與褲管'], '腐蝕圖式代表皮膚灼傷與嚴重眼睛損傷，先戴護目鏡與手套。', 'H1', { g: 'corr' }),
+  q1('s5', 'sds', '您把洗版劑從 20 公升桶分裝到 500 毫升壓瓶，下週還要用。貼標示時怎麼做？', ['貼上名稱、成分、圖式、警示語、警告訊息、防範措施與廠商資料', '用奇異筆寫「洗版用」與分裝日期，全班都看得懂，用完再擦掉重寫', '在瓶蓋畫一個紅點，再口頭告訴同組同學', '大桶已經有標示，分裝瓶放在大桶旁邊就可以'], '分裝容器要能獨立說明內容物。只有從有標示的容器取出、由取用的人當班立即用完，才可以免標示。', 'H1', K),
+  q1('s6', 'sds', '80 毫升的小滴瓶空間有限，標示至少要有哪些內容？', ['名稱、危害圖式、警示語', '名稱、購買日期、價格', '危害圖式、保管人、座號', '警示語、廠商電話、地址'], '容積 100 毫升以下的容器，可以只標示名稱、危害圖式與警示語。', 'H1'),
+  q1('s7', 'sds', '兩瓶清潔劑，一瓶寫「危險」，一瓶寫「警告」，哪一瓶的危害程度較高？', ['寫「危險」的那瓶', '寫「警告」的那瓶', '兩個詞的意思相同', '要看瓶子大小決定'], '警示語分兩級，「危險」用在較嚴重的危害，「警告」用在較輕的危害。', 'H1'),
+  q1('s8', 'sds', '清潔劑噴到同學眼睛，翻開安全資料表，先看哪一項？', ['第四項　急救措施', '第一項　化學品與廠商資料', '第九項　物理及化學性質', '第十四項　運送資料'], '一邊沖水、一邊請同學翻第四項急救措施，就醫時把整份資料表帶去。', 'H1'),
+  q1('s9', 'sds', '要挑選洗版用的手套材質，查安全資料表的哪一項？', ['第八項　暴露預防措施', '第三項　成分辨識資料', '第十二項　生態資料', '第十五項　法規資料'], '第八項列出通風、容許濃度，以及手部、眼睛與呼吸的防護方式。', 'H1'),
+  q1('s10', 'sds', '溶劑櫃裡的安全資料表印著民國 100 年 12 月，您會怎麼處理？', ['告訴老師，向供應商索取最新版', '內容看得懂，就繼續沿用', '把日期改成今年再放回去', '先影印一份放在溶劑櫃旁，原本的收進抽屜'], '安全資料表至少每三年檢討一次。配方與分類都可能已經更新。', 'H1'),
+  qm('s11', 'sds', '一張完整的化學品標示包含哪些內容？（選三項）', 3, ['危害圖式與警示語', '危害警告訊息與防範措施', '廠商名稱、地址與電話', '採購單號與價格', '保管人的學號'], '另外還有名稱與危害成分，文字以中文為主。', 'H1'),
+  q1('s12', 'sds', '櫃子深處有一瓶無標示的透明液體，聞起來有點像酒精。', ['原地放好並隔開，請老師依不明化學品處理', '當成酒精，拿來擦印版', '倒進水槽，邊倒邊沖水', '倒一點在盤子上點火，由火焰顏色判斷是哪一種'], '沒有標示就無法判斷危害。維持原狀、隔離、通報，由老師安排處理。', 'X', K),
+  q1('s13', 'sds', '某洗版劑的資料表寫主成分 CAS 108-88-3（甲苯），閃火點卻寫 75。您會怎麼管理它？', ['先以高度易燃液體管理，並向供應商確認', '以 75 °C 為準，放在機器旁邊即可', '兩個數字取平均值當作閃火點', '改用紙杯分裝，減少存放量'], '甲苯閃火點約 4 °C，與 75 相差很大，而且那份資料沒有寫單位。資料互相矛盾時，先採用較嚴格的管理方式。', 'C1'),
+  /* 緊急應變 */
+  qo('e1', 'emg', '垃圾桶剛冒出小火，把滅火器的操作步驟排好。', ['提起滅火器，站在有退路的位置', '拉開安全插梢', '握住皮管，對準火源根部', '用力壓下手柄', '左右掃射，直到火熄滅', '持續監看，防止復燃'], '噴嘴要對準根部。站位時讓出口在您背後，方便撤離。', 'A4'),
+  q1('e2', 'emg', '溶劑櫃旁起火，火焰已經燒到天花板。', ['帶大家撤離、關門，撥 119', '再拿第二支滅火器繼續噴', '先把旁邊的溶劑桶一桶一桶搬到走廊', '打開窗戶與電扇讓煙散掉'], '滅火器適合初期火苗。火勢擴大時，人員撤離與通報優先。', 'A4', K),
+  q1('e3', 'emg', '洗版溶劑著火，屬於哪一類火災？', ['B 類，油類與溶劑火災', 'A 類，紙張與布料火災', 'C 類，通電設備火災', 'D 類，可燃金屬火災'], '溶劑與油料屬於 B 類，選用乾粉、二氧化碳或泡沫滅火器。水柱會讓溶劑浮在水面擴散。', 'A4'),
+  q1('e4', 'emg', '顯影劑噴進同學的眼睛。', ['立刻沖水 15 分鐘以上，同時請人聯絡就醫', '用面紙吸乾，觀察半小時', '滴幾滴醋中和鹼性，再沖水', '馬上叫車送到醫院，由醫護人員用專業設備開始沖洗'], '強鹼會持續往深處侵蝕，第一時間沖水最重要。撐開眼皮，讓水從眼睛流過。', 'K1', K),
+  qo('e5', 'emg', '熱熔膠滴到手背，把燙傷處理的順序排好。', ['沖：用流動冷水沖 15 到 30 分鐘', '脫：在水中小心脫去或剪開衣物', '泡：繼續浸泡冷水 30 分鐘', '蓋：蓋上乾淨的紗布', '送：儘速就醫'], '黏在皮膚上的膠與衣物保持原位，由醫護人員處理。', 'A1'),
+  q1('e6', 'emg', '裁紙意外造成斷指，斷指該怎麼帶去醫院？', ['紗布包好、裝密封袋，再把袋子放進冰水', '直接泡在裝滿冰塊的杯子裡', '直接泡在酒精裡消毒，瓶口封好後一起帶去', '用衛生紙包著，放進口袋保溫'], '斷指要保持低溫、乾淨、乾燥，避免直接碰到水或冰塊。', 'A2', K),
+  q1('e7', 'emg', '同學被版邊割傷，血一直流，傷口裡看不到異物。', ['用乾淨紗布持續直接加壓 5 到 10 分鐘', '每隔幾秒掀開看看是否止血', '撒上衛生紙屑幫助凝血', '用橡皮筋緊緊綁住手指根部，走到健康中心再鬆開'], '持續均勻加壓最有效。傷口有異物時，改壓傷口邊緣並保留異物。', 'A3'),
+  q1('e8', 'emg', '有人誤喝了裝在飲料瓶裡的洗車水。', ['保持呼吸道暢通、避免催吐，立即送醫並帶安全資料表', '灌大量牛奶稀釋，再用手指刺激喉嚨讓他全部吐出來', '讓他躺平睡一下，觀察到下課', '給他喝熱茶稀釋'], '洗車水含石油系溶劑，嘔吐時吸進肺部會造成嚴重損傷。', 'N2', K),
+  q1('e9', 'emg', '因為化學品就醫，除了健保卡，最該帶什麼？', ['安全資料表，或拍下瓶身標示', '那瓶化學品的發票與採購紀錄', '當天的實習單', '沾到化學品的抹布'], '醫師需要知道成分與危害。第一線處理時，請同學用手機拍下完整標示。', 'X'),
+  q1('e10', 'emg', '您聞到很濃的溶劑味，開始頭痛，抽風機也沒有聲音。', ['停止作業，離開現場並馬上告訴老師', '戴上布口罩，把這一版洗完', '打開窗戶坐著休息一下，再回來繼續工作', '打開手機查症狀，再決定'], '發現有立即危險時，可以自行停止作業、退到安全處，並立刻報告。', 'L1', K),
+  q1('e11', 'emg', '同學倒在密閉的溶劑室裡，叫他沒有反應。', ['先呼救、撥 119，從外面打開門與通風，等待具備防護的人進入', '吸一口氣憋住，馬上衝進去把他拖到走廊，再打電話請求支援', '戴上布口罩，進去幫他量體溫', '關上門，避免氣味散出來'], '密閉空間裡的蒸氣也會讓救援者倒下。先確保自己安全，才能幫助別人。', 'X', K),
+  /* 溶劑 */
+  q1('o1', 'sol', '異丙醇的閃火點是 12 °C。夏天在 28 °C 的教室裡使用，代表什麼？', ['室溫就能產生可點燃的蒸氣', '要加熱到 40 °C 才會著火', '溫度高於 12 °C 就會自己燒起來', '只有冬天才需要防火'], '閃火點是能產生可燃蒸氣的最低溫度。低於室溫的溶劑，旁邊有火花就可能著火。', 'I1'),
+  q1('o2', 'sol', '甲苯蒸氣的密度約為空氣的 3 倍。打翻後，蒸氣容易聚在哪裡？', ['地面與低處', '天花板附近', '冷氣出風口', '均勻散在整間教室'], '較重的蒸氣貼著地面流動，碰到遠處的插座或馬達火花後可能回火。', 'C1'),
+  q1('o3', 'sol', '擦完橡皮布，手上的溶劑抹布放哪裡？', ['有蓋的金屬廢布桶', '一般塑膠垃圾桶', '攤在機台護罩上晾乾', '塞進工作服口袋'], '油污破布要放進不燃性容器並蓋好，防止蒸氣散出與起火。', 'F1', K),
+  q1('o4', 'sol', '容許濃度表上，甲苯與環己酮註記「皮」，代表什麼？', ['容易經皮膚吸收進入體內', '一定會造成皮膚過敏', '只要戴口罩就能完全防護', '會讓皮革製品褪色'], '「皮」表示會從皮膚進入體內，除了通風，也要戴對手套。', 'E1'),
+  q1('o5', 'sol', '自 116 年 1 月 1 日起，甲苯的八小時容許濃度是多少？', ['50 ppm', '100 ppm', '200 ppm', '400 ppm'], '由 100 ppm 降為 50 ppm，註記「皮」。可以的話，改用危害較低的清潔劑。', 'E2'),
+  q1('o6', 'sol', '洗版時戴 0.4 mm 丁腈手套，多久換一次？', ['30 分鐘內，破損時立即更換', '一個學期換一次', '用到顏色變淡再換', '每次洗乾淨晾乾，可以重複使用'], '溶劑會慢慢滲過手套。資料表沒有指定時，0.4 mm 丁腈手套只適合防噴濺，時間以 30 分鐘為限。', 'R1'),
+  q1('o7', 'sol', '使用溶劑洗版時，抽氣設備怎麼開？', ['作業前打開，全程持續運轉', '味道變重時再打開', '開 5 分鐘、關 5 分鐘輪流', '收工前打開 1 分鐘'], '有機溶劑作業時，排氣裝置要持續運轉，排氣口前也要保持淨空。', 'O1'),
+  qm('o8', 'sol', '哪些做法可以減少吸入溶劑蒸氣？（選三項）', 3, ['改用水性清潔劑', '用壓瓶取用，用完馬上蓋上', '在抽氣罩前方作業', '關緊門窗保持溫度', '一次倒一大盆備用'], '先替換、再密閉、再抽氣，最後才是個人防護具。', 'R1'),
+  q1('o9', 'sol', '洗版劑用完了，剩下空桶。', ['蓋緊，放到指定的室外空桶區', '打開蓋子放在走廊晾乾', '用清水沖三次，拿來分裝其他清潔劑', '剪開後當成筆筒'], '空桶裡仍有蒸氣，要密閉，或集中放在室外的固定地點。', 'O1'),
+  q1('o10', 'sol', '洗版洗到一半口渴了。', ['離開溶劑作業區，洗手後再喝', '把水壺放在洗版槽旁邊', '摘下一隻手套，快速喝一口', '用沾到溶劑的手拿吸管喝'], '有機溶劑作業場所禁止飲食與吸菸。離開、洗手，再喝水。', 'O1', K),
+  q1('o11', 'sol', '洗網版剩下的廢溶劑怎麼處理？', ['倒入貼好標示的廢溶劑桶', '倒進水槽，再放水沖 5 分鐘', '倒進花圃，讓它自然揮發', '混進酸鹼廢液桶一起收'], '廢液依類別收集並貼標示，由合格業者清運。', 'N2'),
+  q1('o12', 'sol', '手指沾到油墨，怎麼清潔？', ['溫水加溫和清潔劑，再擦乾與保養', '倒一點洗車水搓掉', '用去漬油擦乾淨，再抹上厚厚的護手霜', '用菜瓜布用力刷'], '溶劑會帶走皮脂，也會讓化學品更容易滲入皮膚。', 'U2'),
+  q1('o13', 'sol', '洗版區旁邊的同學正要用熱風槍烘乾網版。', ['請他停下，先把溶劑收好並移到指定烘乾區', '請他把溫度調低一點繼續吹', '自己站遠一點繼續洗', '請他把溫度調低，並站到抽氣罩旁邊繼續吹乾'], '易燃液體要遠離煙火與發火源。熱風槍的表面溫度足以點燃蒸氣。', 'F1', K),
+  /* UV */
+  q1('u1', 'uv', '哪一種狀態的 UV 墨最容易造成皮膚過敏？', ['還沒固化的液體墨', '完全固化的成品墨層', '印好放一週的樣張', '裝在密封瓶裡的墨'], '危害主要來自未反應的丙烯酸酯。墨水、廢墨、沾墨布與未乾透的樣張，都當作未固化處理。', 'U4'),
+  q1('u2', 'uv', '同學對 UV 墨過敏後休息了兩個月，皮膚恢復正常。回來操作時要注意什麼？', ['少量接觸也可能再度發作，先告訴老師並調整工作', '已經痊癒，可以直接恢復操作', '多接觸幾次，身體就會習慣', '戴兩層手套就能完全隔絕，照原本的工作繼續操作'], '致敏後，身體會記住這個物質，日後接觸少量也可能再發作。', 'U4'),
+  q1('u3', 'uv', '清潔噴頭時，未固化的墨沾到手腕。', ['停下來，立刻用肥皂與大量清水洗', '用異丙醇擦掉就好', '照一下 UV 燈，讓它硬化後剝掉', '等工作結束再一起洗'], '沾到就洗。溶劑會幫助墨滲進皮膚，紫外線則會直接傷害皮膚。', 'U4', K),
+  q1('u4', 'uv', '拋棄式丁腈手套脫下來接電話，回來後怎麼做？', ['丟掉舊的，換一雙新的', '翻面再戴一次', '用酒精把內外都擦過再戴', '只戴慣用手那一隻'], '拋棄式手套脫下後就丟棄。重複穿戴容易把墨帶進手套內側。', 'U1'),
+  q1('u5', 'uv', 'UV 燈的護罩歪了，縫隙透出藍紫色的光。', ['停機關燈，掛牌停用並通知老師', '用紙板擋住縫隙繼續印', '戴上太陽眼鏡，把剩下幾件盡快印完', '站到另一側就可以'], '護罩與連鎖是主要防護。漏光時先停機，修好再使用。', 'U1', K),
+  q1('u6', 'uv', '開啟 UV 燈後聞到刺鼻的味道，像影印機旁邊的氣味。最可能是什麼？', ['臭氧，檢查抽氣是否運作', '油墨裡的香料，屬於正常氣味', '紙張燒焦，灑一點水', '冷氣濾網太髒'], '部分 UV 燈會產生臭氧，容許濃度只有 0.1 ppm。抽氣要與燈管同時運轉。', 'E2'),
+  q1('u7', 'uv', '想確認墨層是否固化，怎麼看最安全？', ['停燈、樣張完全移出後再檢查', '打開護罩，直接看燈下的樣張', '用手機鏡頭貼近燈管錄影', '戴普通眼鏡，從側面看反射光'], '直射與反射的紫外線都會傷眼睛與皮膚。', 'U1', K),
+  q1('u8', 'uv', '擦過廢墨的無塵布丟在哪裡？', ['有蓋的耐火金屬桶，依有害廢棄物處理', '紙類回收桶', '洗手台旁的小垃圾桶', '先用塑膠袋綁緊，再丟進一般垃圾桶'], '沾墨的布、手套與紙巾都集中到有蓋金屬桶。', 'U2'),
+  q1('u9', 'uv', '抽氣設備的氣流指示，多久確認一次比較合適？', ['至少每週一次，並留下紀錄', '每學年評鑑前一次', '聞到味道或有人不舒服時再看', '機器搬動時'], '英國 HSE 的印刷業指引建議至少每週看一次氣流指示，並每 14 個月內請專業人員完整檢測。', 'U1'),
+  q1('u10', 'uv', '工作服胸口被 UV 墨潑濕一大片。', ['馬上換下，沾到的皮膚用肥皂與水清洗', '用紙巾壓乾，繼續穿', '到戶外曬太陽，等墨固化後就能放心繼續穿', '反穿工作服，把濕的那面朝外'], '濕衣物會讓墨長時間貼著皮膚。換下後交由專業洗滌，與家中衣物分開。', 'U1'),
+  qm('u11', 'uv', '哪些是手部皮膚炎的早期徵兆？（選三項）', 3, ['乾燥脫皮', '泛紅', '發癢', '指甲長得變快', '手掌變得比較厚實'], '有這些徵兆就告訴老師，及早調整手套與工作內容。', 'D1'),
+  /* 裁切 */
+  q1('c1', 'cut', '開始裁切前，您的雙手在哪裡？', ['各按住一個按鍵，身體站在機器正前方', '左手按住按鍵，右手輕輕扶住紙疊避免滑動', '一隻手橫跨兩個按鍵', '雙手扶著後規，請同學按鍵'], '雙手按鍵的目的，是讓兩隻手在裁刀落下時都離開危險區。', 'G1', K),
+  q1('c2', 'cut', '有人用膠帶固定住其中一個按鍵，單手就能裁切。', ['停止使用，拆除膠帶並告訴老師', '小心一點，照樣使用', '等他裁完這一批，再私下提醒他拆掉', '改用膠帶固定另一個按鍵'], '安全裝置被解除後，機器就失去保護。停用、恢復原狀，測試通過後再開。', 'G1', K),
+  q1('c3', 'cut', '合格的雙手按鍵，兩鍵要在多短的時間內按下才會動作？', ['0.5 秒以內', '2 秒以內', '5 秒以內', '先後按都可以'], '超過 0.5 秒，或放開其中一鍵後，兩鍵都要放開再重新按。', 'G1'),
+  q1('c4', 'cut', '每天開工前，怎麼測試光幕？', ['裁刀與壓紙器下降時，用測試棒遮光，確認立即停止', '把手快速伸進去再抽出來', '確認電源與光幕的指示燈都亮著，再空裁一次聽聲音', '用力拍打機身，看會不會停'], '使用測試棒，手全程留在外面。結果記在檢查表上。', 'G1'),
+  q1('c5', 'cut', '裁刀停在半途，紙屑卡在刀口。', ['關閉電源、上鎖掛牌，請老師處理', '先按急停，再伸手很快把紙屑撥掉', '請同學按住按鍵，自己清紙屑', '再按一次裁切，把紙屑切斷'], '停在半途的刀仍可能落下。先鎖定所有動力，再由受過訓練的人排除。', 'G2', K),
+  qo('c6', 'cut', '更換裁刀，把步驟排好。', ['閱讀原廠步驟，備妥提刀把手與刀盒', '圍開周圍區域，請無關人員離開', '依原廠步驟停機並鎖定動力', '裝上提刀把手，兩人合作取下舊刀', '舊刀立刻放進刀盒固定', '裝上新刀並鎖緊，工具歸位', '護罩復位，測試所有安全裝置'], '各機型停機與轉動刀架的時機有差異，請以原廠手冊為準。', 'G1'),
+  q1('c7', 'cut', '剛換好刀，第一件事是什麼？', ['完成安全裝置檢查並記錄', '直接裁正式產品', '用手指輕觸刀口，確認銳利', '把舊刀靠在牆邊，下次再收'], '換刀會動到護罩與刀架，換刀後的檢查與每日檢查同樣重要。', 'G1'),
+  q1('c8', 'cut', '裁台上有細碎紙條，怎麼清？', ['刀與壓紙器停在上方後，用推紙棒或刷子', '趁裁刀正在回升的時候，順手把紙條撥出來', '用嘴巴吹掉', '趁壓紙器壓住時用手撥'], '工具比手長，手就能留在危險區外。日本的災害事例中，就有裁刀尚未升到頂就伸手而切傷。', 'G2'),
+  q1('c9', 'cut', '您在操作裁紙機，同學想靠近看刻度。', ['請他站在操作區外，裁完停機後再一起看', '請他站到機器側面，順便幫忙扶住紙疊', '讓他幫忙按另一個按鍵', '請他從後台看後規'], '一人操作、一人負責按鍵。旁邊的人留在操作區外。', 'X'),
+  q1('c10', 'cut', '測試時遮住光幕，刀還是繼續下降。', ['停用掛牌，請合格技師檢查', '再測一次，有停就繼續用', '改用雙手按鍵，光幕先不管', '把速度調慢再使用'], '任一項測試沒過，就讓機器退出使用，直到合格技師確認修復。', 'G1', K),
+  q1('c11', 'cut', '除了裁刀，裁紙機哪個部位也會夾傷手指？', ['壓紙器', '側規刻度', '工作燈', '腳墊'], '壓紙器會先下降壓住紙疊。踩踏板試壓時，手也要離開。', 'G2'),
+  q1('c12', 'cut', '合格技師對裁紙機的完整檢查，建議間隔多久？', ['每六個月', '每五年', '壞掉再檢查', '每次開學拍照即可'], '項目包含煞車、離合器、連鎖、開關與凸輪，並測量壓紙力。', 'G1'),
+  /* 滾筒 */
+  q1('n1', 'nip', '兩支滾筒相向轉動，手最容易被捲入的是哪一側？', ['兩支滾筒表面一起往內轉的那一側', '兩支滾筒表面一起往外轉的那一側', '滾筒的正上方', '兩側的風險相同'], '往內轉的一側會把手、抹布與紙一起帶進去，這裡就是捲入點。', 'P1'),
+  q1('n2', 'nip', '清潔橡皮布，正確節奏是什麼？', ['寸動一小段、完全停止、擦停住的那一段', '用最低速連續轉動，抹布輕輕靠著滾筒擦', '高速轉動，清得比較快', '請同學按著寸動，自己跟著擦'], '停止時才接觸滾筒。手離開後，再寸動到下一段。', 'P1', K),
+  q1('n3', 'nip', '兩個人一起清潔多色機，比單人作業多哪一個步驟？', ['每次停止後，上鎖再清潔', '一個人負責看時間並喊口令', '把護罩全部拆下來', '兩人輪流按啟動'], '另一個人可能從別的操作台啟動機器。英國 HSE 的做法是寸動、停止、上鎖、再清潔。', 'P1'),
+  q1('n4', 'nip', '印刷中版面黏了一小塊墨皮，樣張出現甜甜圈形白點。', ['用機上的除墨皮器，或停機後再處理', '用指甲快速摳掉', '降到最低速，拿抹布在版面上輕按一下', '用美工刀刀尖挑掉'], '轉動中的版面旁邊就是捲入點，抹布會把手一起帶進去。', 'P2', K),
+  qm('n5', 'nip', '上機前的服裝儀容，哪些要做到？（選三項）', 3, ['長髮束起並收好', '取下手環、戒指與識別證帶', '袖口束緊、衣襬收好', '戴上圍巾保暖', '戴寬鬆的棉紗手套'], '任何鬆垂的東西都可能被滾筒帶進去。', 'X'),
+  q1('n6', 'nip', '準備啟動四色機。', ['鳴鈴、喊話，看到每個人都離開護罩後啟動', '從操作台看一圈，前方沒有人就直接啟動機器', '先啟動，再提醒大家', '請最遠的同學幫忙啟動'], '多人作業時，啟動前的警示與回覆，是最後一道保護。', 'P2', K),
+  q1('n7', 'nip', '打開護罩，機器卻繼續轉。', ['按緊急停止，掛牌停用並通報', '小心操作，離滾筒遠一點', '把感應器用磁鐵貼住', '先用低速完成這一批，下課再報修'], '護罩連鎖失效代表機器少了一道保護，要修好再使用。', 'P3', K),
+  q1('n8', 'nip', '您上鎖維修滾筒，鑰匙放哪裡？', ['自己隨身保管，完成後親自解鎖', '插在鎖上，方便別人緊急時使用', '交給路過的同學', '放在機台上的工具盒'], '鎖在、人在。誰上鎖，就由誰解鎖。', 'X'),
+  q1('n9', 'nip', '關掉電源後，氣壓缸裡還有壓力。', ['釋放或阻隔殘壓，確認歸零後再拆', '電源已經關掉，放慢動作就可以直接拆', '用手壓住氣壓缸再拆', '等一分鐘就會自己消失'], '彈簧、液壓、氣壓與真空都可能在停機後突然動作。', 'F1'),
+  q1('n10', 'nip', '圓盤機合壓途中，發現紙張放歪了。', ['讓這一張空壓過去，停機後再取出', '伸手快速扶正', '用尺從旁邊推一下', '請同學從另一側用鑷子把紙拉出來'], '壓盤合攏只需要一瞬間。損失一張紙，保住一雙手。', 'X', K),
+  q1('n11', 'nip', '捲筒紙收捲機的捲入點，應該有什麼保護？', ['護罩、護圍，或有連鎖的安全門', '貼上「請小心捲入」的標示與黃線', '請同學站在旁邊提醒', '把轉速調慢 10%'], '有捲入點的紙捲作業機械，要設置護罩、護圍或具連鎖性能的安全門。', 'F1'),
+  q1('n12', 'nip', '自 116 年 1 月 1 日起，清潔或維修機械前，新規定多了哪項準備？', ['訂定危害防止計畫，讓作業的人都知道內容', '每次都要停課一天', '清潔與維修全部改由原廠技師到場處理', '只要口頭提醒就可以'], '計畫內容包括危害辨識、作業方法、許可程序與安全檢點方法。', 'F1'),
+  /* 顯影 */
+  q1('a1', 'alk', 'PS 版顯影劑的 pH 值是 13.8，屬於哪一種？', ['強鹼，會造成嚴重灼傷', '弱酸，像檸檬汁', '中性，跟自來水差不多', '弱鹼，像小蘇打水'], '主要成分含矽酸鈉、氫氧化鈉與氫氧化鉀。沾到時會有滑滑的感覺，代表皮膚已經受到侵蝕。', 'N5'),
+  q1('a2', 'alk', '顯影劑濺濕了袖子。', ['脫下衣物，患部沖水 15 分鐘以上，再就醫檢查', '把袖子捲起來繼續顯影', '用衛生紙擦乾就好', '倒一點酸性的版面清潔劑中和，再用衛生紙擦乾淨'], '衣物會讓鹼液持續接觸皮膚。先脫，同時沖水。', 'K1', K),
+  q1('a3', 'alk', '稀釋濃縮顯影劑，順序怎麼安排？', ['先倒水，再慢慢加入濃縮液', '先倒濃縮液，再一次加滿水', '兩種同時快速倒入', '順序都一樣'], '大量的水可以吸收放出的熱，減少飛濺。', 'X'),
+  qm('a4', 'alk', '沖洗網版時，要穿戴哪些防護具？（選三項）', 3, ['護目鏡或面罩', '合適的防護手套', '防水圍裙與防水鞋', '隱形眼鏡', '夾腳拖鞋'], '沖版會把藥水打成霧滴，臉、手、身體與腳都要保護。', 'R1'),
+  q1('a5', 'alk', '網版上還有溶劑，準備用高壓水槍沖洗。', ['先刮除並收集溶劑，再沖水', '直接沖，水可以稀釋溶劑', '開最大壓力，一次沖乾淨', '先點火把溶劑燒掉'], '高壓水會把溶劑打成霧，吸入量大增。英國 HSE 明確要求先處理溶劑，再沖水。', 'R1', K),
+  q1('a6', 'alk', '高壓水槍的壓力怎麼設定？', ['能洗乾淨的最低壓力', '每次都開到最大', '看當天心情', '越高越省水，所以越高越好'], '壓力越高，霧滴與噴濺越多，也更容易傷到網布。', 'R1'),
+  q1('a7', 'alk', '版面清潔劑 pH 1.7，顯影劑 pH 13.8，兩種廢液怎麼收？', ['分桶收集、分開存放並標示', '倒在一起互相中和', '輪流倒進水槽', '倒進同一桶，加滿清水稀釋後再回收'], '酸鹼混合會放熱與噴濺，也可能產生有害氣體。', 'N3', K),
+  q1('a8', 'alk', '顯影劑要換容器，選哪一種材質？', ['原廠指定的耐鹼塑膠桶', '導熱快、好清洗的鋁製臉盆', '鍍鋅鐵桶', '喝完的飲料瓶'], '強鹼會腐蝕鋁、錫、鋅，並可能產生氫氣。飲料瓶容易讓人誤飲。', 'N5'),
+  q1('a9', 'alk', '進到洗版室，第一件要確認的事是什麼？', ['洗眼器與沖淋的位置，走道保持暢通', '水槍的品牌', '水槽與水槍的位置，方便快速開始工作', '有沒有音樂可以聽'], '真的噴到眼睛時，您需要閉著眼也走得到。', 'F1'),
+  q1('a10', 'alk', '洗版室地板積了一灘水與剝膜液。', ['停下來清掉，並放置防滑警示', '跨過去繼續洗', '鋪幾張報紙吸水，踩上去繼續洗', '等下課再說'], '滑倒時手上可能正拿著網框或藥水。先處理地面，再繼續工作。', 'X'),
+  q1('a11', 'alk', '剝膜粉要倒進水裡攪拌。', ['戴護目鏡、手套與口罩，在抽氣旁慢慢加入', '打開窗戶站在上風處，整包一次倒完再快速攪拌', '用手直接攪拌溶解', '整包快速倒入'], '粉塵會揚起並刺激眼睛與呼吸道。實際防護以該產品的安全資料表為準。', 'X'),
+  /* 高溫搬運噪音 */
+  q1('h1', 'ergo', '膠裝機的熱熔膠大約幾度？', ['180 °C 左右', '40 °C 左右', '60 °C 左右', '900 °C 左右'], '遠高於沸水。清膠鍋與補膠時，戴隔熱手套並穿長袖。', 'J1'),
+  q1('h2', 'ergo', '熱熔膠滴在手指上，已經黏住。', ['馬上沖冷水 15 到 30 分鐘，膠留在原位並就醫', '趁熱把膠撕下來', '塗牙膏降溫', '先用去漬油把膠慢慢溶掉，再擦燙傷藥膏包起來'], '強行撕除會連皮膚一起撕下。先降溫，再交給醫護人員。', 'A1', K),
+  q1('h3', 'ergo', '摺紙機旁的八小時平均噪音量到 88 分貝。', ['全程戴耳塞或耳罩', '把音樂開大聲一點', '習慣了就不需要防護', '只有老師需要戴'], '八小時平均超過 85 分貝，就要使用有效的防音防護具。', 'F1'),
+  q1('h4', 'ergo', '一疊紙大約 55 公斤，要搬到裁紙機旁。', ['用油壓板車或升降台', '找最壯的同學一個人搬', '抱在胸前，快步走過去', '頂在頭上比較省力'], '40 公斤以上的物品以車輛或工具搬運為原則。', 'F1'),
+  q1('h5', 'ergo', '從地上搬起一令紙，正確姿勢是什麼？', ['蹲下、紙貼近身體，用腿的力量站起來', '膝蓋打直、彎腰抓住兩側，用腰力慢慢提起', '單手抓住一角甩上肩', '側身扭腰，一口氣拉起'], '背部保持自然挺直，轉向時移動腳步。', 'X'),
+  q1('h6', 'ergo', '收工後，膠裝機剛關掉電源。', ['掛上「高溫」標示，並告訴下一組同學', '用手背靠近試試看，涼了就可以離開', '蓋上塑膠布', '把紙張放在膠鍋上'], '膠鍋冷卻需要一段時間，外觀看不出溫度。', 'J1'),
+  q1('h7', 'ergo', '紙棧板暫時放在逃生門前，只放五分鐘。', ['移到指定區域，走道與出口保持淨空', '寫張紙條說明五分鐘就好', '斜斜靠著門放，留下一個人可以通過的縫', '請同學站在旁邊顧著'], '緊急狀況隨時會發生，出口與滅火器前方要全時淨空。', 'X', K),
+  q1('h8', 'ergo', '搬運剛裁好的鋁版，如何保護雙手？', ['戴防割手套，兩人平抬大尺寸版材', '用雙手手掌夾緊版邊，順著邊緣滑動', '用衛生紙墊著拿', '抓住一角拖著走'], '版邊很薄，滑動時最容易割傷。', 'J1'),
+  q1('h9', 'ergo', '膠鍋冒出明顯的煙與刺鼻味。', ['檢查溫度設定，確認抽氣並告訴老師', '打開膠鍋蓋並調高溫度，讓煙快點散掉', '蓋上紙板悶住', '靠近確認是什麼味道'], '過熱會讓膠裂解冒煙。降回材料建議溫度，並維持通風。', 'X'),
+  q1('h10', 'ergo', '拉油壓板車載紙，轉角看不到對面。', ['放慢、出聲提醒，確認淨空後再過', '加速通過，減少占用時間', '倒著跑，方便看貨物', '請同學坐在紙疊上面，幫忙看路並指揮方向'], '滿載板車的煞車距離比想像中長。', 'X'),
+];
+/* 情境：逐步決定，選錯會看到後果，再重新選擇。每步第一個選項為建議做法 */
+const STORY = [
+  { id: 'y1', m: 'sol', n: '洗版劑打翻了', p: '下午三點，您在洗版區打翻半瓶洗版劑，液體往牆邊的插座流去。旁邊還有三位同學。', st: [
+    ['第一個動作是什麼？', [['出聲提醒大家離開、遠離插座與開關，並通知老師', '同學退到上風處，老師收到通知。現場人數降到最少。'], ['馬上拔掉插頭', '拔插頭時跳出火花，而蒸氣正貼著地面聚集。現場人員先遠離，由老師從外部的總開關斷電。'], ['拿紙巾蹲下去擦', '蒸氣比空氣重，蹲下時您吸進最濃的那一層，開始頭暈。']], 1],
+    ['老師請您協助清理，您先穿戴什麼？', [['丁腈手套、護目鏡、防水圍裙', '手與眼睛都受到保護，可以開始清理。'], ['棉紗手套', '溶劑立刻滲透棉紗，手套變成持續接觸皮膚的濕布。'], ['徒手比較靈活', '甲苯與環己酮會經皮膚吸收，雙手開始乾裂發紅。']]],
+    ['怎麼把液體收乾淨？', [['用吸收棉或吸收砂由外往內圍，再鏟進有蓋金屬桶', '液體集中在中央，沒有擴散到排水孔。'], ['開水龍頭沖進排水孔', '溶劑浮在水面進入排水管，蒸氣跟著水管擴散到其他樓層。'], ['開電扇吹乾', '電扇馬達是火源，也把蒸氣吹向走廊的同學。']]],
+    ['清完之後，還要做什麼？', [['保持抽氣，廢棄物貼標示，並填寫事件紀錄', '味道散去，大家也知道下次把瓶子放進防漏盤。'], ['直接恢復作業', '地面仍有殘留蒸氣，烘乾機一啟動就有風險。'], ['當作沒發生', '下一組同學踩到殘液滑倒，原因再也查不出來。']]]] },
+  { id: 'y2', m: 'uv', n: '墨管接頭噴濺', p: '更換 UV 平台的白墨管時，接頭鬆脫，墨噴到您的護目鏡、左手腕與工作服。', st: [
+    ['您先做什麼？', [['停止作業，請同學關閉供墨並停機', '墨停止流出，範圍沒有擴大。'], ['用手按住接頭', '墨從指縫噴得更遠，另一隻手也沾到了。'], ['拿毛巾擦護目鏡，邊擦邊繼續接', '毛巾把墨抹到臉頰上。']]],
+    ['手腕上有未固化的白墨。', [['脫下手套，用肥皂與大量溫水清洗', '墨在滲入皮膚前被洗掉。'], ['用異丙醇擦掉', '溶劑帶走皮脂，墨反而更容易滲入。'], ['伸到 UV 燈下照乾', '皮膚直接曝露在強紫外線下，產生灼傷。']], 1],
+    ['工作服濕了一片。', [['換下，裝袋標示，交給專業洗滌', '皮膚與墨不再接觸，也不會帶回家。'], ['等它自然乾', '沒有紫外線，UV 墨會一直保持未固化狀態。'], ['帶回家跟衣服一起洗', '墨沾到家人的衣物，風險擴散到家裡。']]],
+    ['隔天手腕發紅、發癢。', [['告訴老師並就醫，帶上墨水的安全資料表', '醫師確認是接觸性皮膚炎，您調整到不接觸墨水的工作。'], ['擦護手霜，繼續換墨', '再次接觸後，發紅的範圍擴大到手臂。'], ['戴兩層手套就沒事', '尚未確認原因前繼續接觸，過敏反應可能加劇。']]]] },
+  { id: 'y3', m: 'cut', n: '裁到一半，紙卡住了', p: '趕畢展手冊的晚上，裁紙機在裁切途中停住，裁刀停在紙疊中間，壓紙器還壓著。', st: [
+    ['您第一步做什麼？', [['雙手離開，按緊急停止並關閉主電源', '機器失去動力，刀架位置固定。'], ['再按一次雙手鍵', '裁刀突然繼續下降，紙疊彈開。'], ['抓住紙疊往外拉', '手指進到壓紙器與刀口下方。']], 1],
+    ['同學說他看過影片，可以幫忙排除。', [['上鎖、掛牌，請老師或合格技師處理', '沒有人能意外送電，等受過訓練的人到場。'], ['讓他試試看', '他鬆開螺栓時，裁刀因自重落下。'], ['兩人合力把刀往上推', '刀口沿著手套滑過。']]],
+    ['技師排除後，機器恢復供電。', [['用測試棒檢查光幕、雙手鍵與急停，並記錄', '三項都正常，可以安心使用。'], ['直接裁剩下的手冊', '光幕在這次故障中偏移，保護範圍出現缺口。'], ['先裁一刀看看', '用正式工作當測試，等於用手當測試棒。']]],
+    ['離截止時間只剩 30 分鐘。', [['告知老師調整交件時間，照正常步驟完成', '手冊晚一小時送達，所有人都平安。'], ['一人按鍵、一人扶紙，加快速度', '兩個人的節奏不同步，扶紙的手還在刀下。'], ['站在機器後方幫忙接紙', '後台沒有光幕保護。']]]] },
+  { id: 'y4', m: 'nip', n: '清橡皮布時，有人要啟動', p: '您和同學正在清潔四色機第二單元的橡皮布。機長台邊，另一組同學準備試車。', st: [
+    ['清潔前，您先做什麼？', [['停機、上鎖、掛上寫有姓名的牌子', '機長台的啟動鍵失去作用，牌子也讓大家知道您在裡面。'], ['跟同學說「等一下不要按」', '另一組剛走進來，沒有聽到這句話。'], ['把護罩打開就好', '有些功能在護罩打開時仍可寸動。']], 1],
+    ['需要把滾筒轉到下一段。', [['人與抹布都離開，自己解鎖寸動，停止後再上鎖', '只有您知道什麼時候可以轉。'], ['請機長台的同學幫忙按寸動', '他看不到您的手，時機差了一秒。'], ['用手推滾筒，抹布靠著擦', '齒輪帶動旁邊的滾筒，抹布被捲入。']]],
+    ['抹布的一角被捲住了。', [['放開抹布，按緊急停止', '抹布損失一條，手完整無傷。'], ['用力把抹布拉回來', '滾筒的力量比手臂大，手跟著被帶進去。'], ['用另一隻手去拿', '兩隻手都進到捲入點。']], 1],
+    ['清潔完成，準備試車。', [['清點工具與人員、關上護罩、自己解鎖，鳴鈴後啟動', '大家回應「好」，機器平順啟動。'], ['把鑰匙交給另一組，請他們解鎖', '您還蹲在踏板上收抹布。'], ['直接啟動，邊轉邊檢查', '一支扳手還留在滾筒上。']]]] },
+  { id: 'y5', m: 'alk', n: '顯影劑濺到眼睛', p: '同組同學倒顯影劑時沒有戴護目鏡，藥水濺進右眼，他用手揉著眼睛喊痛。', st: [
+    ['您立刻做什麼？', [['帶他到洗眼器，撐開眼皮持續沖水', '水流帶走鹼液，也稀釋殘留的藥水。'], ['請他坐下，先問發生什麼事', '強鹼每一秒都在往深處侵蝕。'], ['用版面清潔劑中和', '酸性液體造成第二次灼傷。']], 1],
+    ['沖了兩分鐘，他說好多了。', [['繼續沖到 15 分鐘以上', '疼痛減輕不代表鹼液已經清除，持續沖洗保住角膜。'], ['停止沖水，請他休息', '殘留的鹼液仍在作用，視力受到影響。'], ['改用人工淚液', '水量太少，沖不掉鹼液。']]],
+    ['同時，其他人可以幫什麼忙？', [['通知老師、聯絡就醫，並拿安全資料表', '到院時，醫師馬上知道是 pH 13.8 的強鹼。'], ['圍過來關心', '走道塞住，老師進不來。'], ['先把藥水擦乾淨', '沒戴手套的手也沾到了藥水。']]],
+    ['事後，怎麼讓它不再發生？', [['記錄事件，護目鏡移到顯影台入口，倒藥水前互相確認', '下一組同學進門就能拿到護目鏡。'], ['請那位同學自己小心', '位置與流程都沒改，風險還在。'], ['以後都由老師倒', '同學沒有機會學會安全操作。']]]] },
+];
+/* 圖面找危害：spots 為 [編號, 名稱, x, y, w, h, 是否需要改善, 說明] */
+const SCENES = [
+  { id: 'z1', m: 'sol', n: '洗版區', q: '這張洗版區有 5 處需要改善，請點出來。', s: 'F1', spots: [
+    ['a', '敞開的溶劑桶', 268, 268, 96, 128, 1, '用完立即加蓋，蒸氣才不會持續散出。'], ['b', '塑膠垃圾桶裡的溶劑抹布', 632, 330, 104, 136, 1, '改放有蓋的金屬廢布桶。'], ['c', '洗版槽旁的飲料', 462, 196, 48, 72, 1, '溶劑作業區禁止飲食。'], ['d', '沒有標示的壓瓶', 384, 184, 52, 84, 1, '分裝瓶貼上完整標示。'], ['e', '地面的熱風機', 790, 372, 116, 90, 1, '蒸氣沿地面流動，熱風機是發火源。'], ['f', '運轉中的抽氣罩', 90, 40, 300, 92, 0, '飄帶向上，表示正在抽氣。'], ['g', '牆上的滅火器', 706, 128, 62, 126, 0, '位置明顯，前方淨空。'], ['h', '洗眼器', 830, 128, 90, 120, 0, '靠近作業區，走道暢通。']] },
+  { id: 'z2', m: 'uv', n: 'UV 平台區', q: '這張 UV 平台區有 5 處需要改善，請點出來。', s: 'U1', spots: [
+    ['a', '燈座護罩開著、漏出紫外光', 300, 120, 170, 120, 1, '護罩關好並由連鎖確認，才亮燈。'], ['b', '徒手拿著未固化樣張', 548, 176, 120, 84, 1, '戴丁腈手套，或固化後再拿。'], ['c', '敞開的墨水瓶', 60, 262, 72, 92, 1, '用完立即加蓋。'], ['d', '桌面上用過的手套', 690, 248, 90, 48, 1, '拋棄式手套脫下就丟進有蓋金屬桶。'], ['e', '抽氣管脫落', 380, 20, 130, 92, 1, '臭氧與墨氣需要接好的抽氣管帶走。'], ['f', '有蓋金屬廢棄物桶', 812, 316, 96, 146, 0, '沾墨布巾的正確去處。'], ['g', '貼在牆上的安全資料表', 620, 36, 96, 104, 0, '隨時查得到。'], ['h', '急停按鈕', 226, 268, 58, 58, 0, '顏色明顯，前方沒有遮擋。']] },
+  { id: 'z3', m: 'cut', n: '裁切區', q: '這張裁切區有 5 處需要改善，請點出來。', s: 'G1', spots: [
+    ['a', '用膠帶貼住的雙手鍵', 262, 334, 66, 48, 1, '雙手鍵恢復原狀並測試後，才能使用。'], ['b', '靠在牆邊的裁刀', 58, 196, 58, 226, 1, '裁刀立刻放進刀盒固定。'], ['c', '放在壓紙器下的手', 402, 222, 120, 74, 1, '壓紙器與裁刀下方，手隨時離開。'], ['d', '地上散落的紙條', 560, 432, 180, 54, 1, '紙條會讓人滑倒，隨時掃除。'], ['e', '擋住出口的紙棧板', 772, 330, 152, 134, 1, '出口與走道全時淨空。'], ['f', '光幕', 232, 180, 40, 130, 0, '下降時遮光就會停止。'], ['g', '推紙棒', 560, 292, 100, 32, 0, '用工具清紙屑，手留在外面。'], ['h', '牆上的檢查表', 150, 60, 78, 100, 0, '每日與換刀後都有紀錄。']] },
+];
+/* 機台與區域：名稱、簡稱、所需單元、實機確認項目、對應的實習單元 */
+const MACH = {
+  cut: ['電動裁紙機', ['sds', 'emg', 'cut', 'ergo'], ['指出裁刀、壓紙器與後台三個危險區', '用測試棒完成光幕測試並記錄', '雙手鍵、急停與主電源位置操作正確', '用推紙棒清除紙屑', '在老師陪同下完成三刀裁切', '說出卡紙時的停機與上鎖步驟'], ['bind']],
+  off: ['平版印刷機', ['sds', 'emg', 'sol', 'nip', 'ergo'], ['服儀檢查：束髮、袖口、飾品', '指出各單元捲入點與急停', '示範寸動、停止、清潔一段橡皮布', '啟動前鳴鈴並等待回應', '溶劑抹布放進有蓋金屬桶', '示範上鎖與掛牌'], ['off']],
+  scr: ['網版印刷與洗版區', ['sds', 'emg', 'sol', 'alk'], ['確認抽氣運轉並站在正確位置', '穿戴手套、護目鏡與圍裙', '先刮除溶劑，再用低壓沖洗', '分裝瓶完成標示', '廢液倒入正確的回收桶', '指出洗眼器與滅火器位置'], ['scr']],
+  exp: ['曬版與顯影區', ['sds', 'emg', 'uv', 'alk'], ['曝光時蓋板完全關閉', '倒顯影劑前戴好護目鏡與手套', '示範先加水、再加濃縮液', '說出藥水入眼的處理步驟', '酸鹼廢液分桶回收'], ['exp']],
+  uvp: ['UV 平台印表機', ['sds', 'emg', 'sol', 'uv'], ['確認護罩、連鎖與抽氣', '示範手套穿脫，脫下即丟棄', '換墨時穿戴護目鏡', '廢墨與沾墨布放進金屬桶', '指出急停與安全資料表位置'], ['uv']],
+  chm: ['溶劑櫃與廢液區', ['sds', 'emg', 'sol', 'alk'], ['依安全資料表找出急救與滅火方式', '完成一瓶分裝標示', '示範吸收砂由外往內圍', '說出易燃、酸、鹼的分櫃方式', '填寫一筆領用與廢液紀錄'], []],
+  bnd: ['膠裝與摺紙設備', ['sds', 'emg', 'nip', 'ergo'], ['指出膠鍋高溫區與夾書器', '穿戴隔熱手套與長袖', '停機後才清除卡紙', '關機後掛上高溫標示', '示範兩人搬運與板車使用'], ['bind']],
+  let: ['凸版、柔版與軋型機', ['sds', 'emg', 'sol', 'nip'], ['指出壓盤與滾筒的捲入點', '示範急停與飛輪停止確認', '紙張放歪時讓該次空壓', '停機、上鎖後才調整版台', '清潔版面後抹布放進金屬桶'], ['let', 'flx']],
+};
+const MA = Object.keys(MACH);
+const LABU = { exp: '網版製版與曝光', scr: '網版雙色套印', off: '平版四色印刷', uv: 'UV 平台列印', dig: '數位印刷與色彩校正', let: '凸版活版印刷', flx: '柔版打樣', bind: '裁切與膠裝' };
+/* 系上化學品：名稱、資料日期、類別、圖式、重點、急救、備註、出處。前六項為已讀過的公開資料，後六項目前只查到名稱與日期 */
+const CHEM = [
+  { n: 'PS 版洗車水', d: '2011-04-11', g: ['flame', 'health', 'bang', 'env'], c: '石油精 60% 以上、輕芳烴溶劑石腦油、乳化劑', f: '閃火點 38 °C', p: '誤吞時避免催吐，防止吸入肺部。化學護目鏡、PVC 等化學防護手套、局部排氣。', a: '入眼用流動清水沖洗；沾皮膚用肥皂與清水沖洗；誤吞保持呼吸道暢通並立即就醫。', w: '', s: 'N2' },
+  { n: 'PS 版面清潔劑', d: '2012-05-30', g: ['corr', 'flame', 'env'], c: '石油醚 30% 以下、石腦油、磷酸 5% 以下', f: '閃火點 66 °C，pH 1.7', p: '酸性。與顯影劑分櫃存放、分桶回收。', a: '入眼持續沖水並就醫；沾染衣物脫下，皮膚用水與肥皂清洗。', w: '', s: 'N3' },
+  { n: 'PS 版橡皮布清潔劑', d: '2009-07-23', g: ['flame', 'health', 'bang', 'env'], c: '己二酸二甲酯等酯類、輕芳烴溶劑石腦油', f: '閃火點 44 °C', p: '會刺激眼睛、皮膚與呼吸道。使用防爆型局部排氣，備有洗眼裝置。', a: '入眼長時間沖水；沾皮膚用肥皂水徹底清洗；誤吞避免催吐並就醫。', w: '', s: 'N4' },
+  { n: 'PS 版顯影劑 E', d: '2009-01-15', g: ['corr'], c: '矽酸鈉 10 到 25%、氫氧化鈉 2 到 3%、氫氧化鉀 1 到 2%', f: 'pH 13.8', p: '強鹼，造成嚴重眼睛與皮膚灼傷，會腐蝕鋁、錫、鋅。', a: '入眼沖水 15 分鐘以上並就醫；沾皮膚用大量清水與肥皂清洗。', w: '', s: 'N5' },
+  { n: '網版 MPV 油墨', d: '2011-12-09', g: ['flame', 'health', 'bang'], c: '乙二醇丁醚醋酸酯 10 到 18%、乙二醇乙醚醋酸酯 10 到 20%', f: '閃火點 75（原文未寫單位）', p: '乙二醇乙醚醋酸酯列為第二種有機溶劑。使用局部排氣、耐化學手套與護目鏡。', a: '入眼沖水 15 分鐘以上並就醫；誤吞漱口並避免催吐。', w: '圖式為本工具依成分判斷，請以新版資料表為準。', s: 'N9' },
+  { n: '網版 SW-002 洗版劑', d: '2011-12-09', g: ['flame', 'health', 'bang'], c: '芳香族溶劑 60 到 80%、環己酮 5 到 15%、Cellosolve acetate 10 到 15%', f: '閃火點 75（原文未寫單位）', p: '成分 CAS 108-88-3 就是甲苯，會經皮膚吸收。手套材質以 4H 為佳。', a: '入眼或沾皮膚沖水 20 分鐘；誤吞避免催吐並立即就醫。', w: '甲苯閃火點約 4 °C，與資料表的 75 不相符，請先以高度易燃液體管理並向供應商確認。', s: 'N11' },
+  ...[['PS 版水槽液 FS12-100', '2011-11-24'], ['網版 BS-012 稀釋劑', '2011-12-09'], ['網版 EM-409 鋁框接著劑', '2011-12-03'], ['網版 EM-1251 剝膜粉', '2011-12-09'], ['網版 SW-301 中乾溶劑', '2011-12-09'], ['網版脫酯劑', '2012-02-03']].map(([n, d]) => ({ n, d, g: [], c: '', f: '', p: '', a: '', w: '目前只查到名稱與製表日期，請向供應商索取新版資料表後補上。', s: 'N0' })),
+];
+const NT = 'https://portal2.ntua.edu.tw/~d09/dowmload/%E7%89%A9%E8%B3%AA%E5%AE%89%E5%85%A8%E8%B3%87%E6%96%99%E8%A1%A8/%E5%9C%96%E6%96%87/';
+Object.assign(SRC, {
+  N2: ['臺藝大公開：PS 版洗車水安全資料表（2011）', NT + '20130109%E6%8F%90%E4%BE%9B%E6%9B%B4%E6%96%B0/2.PS%E7%89%88%E6%B4%97%E8%BB%8A%E6%B0%B4.pdf', 'Saphira Wash WH23B'],
+  N3: ['臺藝大公開：PS 版面清潔劑安全資料表（2012）', NT + '20130109%E6%8F%90%E4%BE%9B%E6%9B%B4%E6%96%B0/3.PS%E7%89%88%E9%9D%A2%E6%B8%85%E6%BD%94%E5%8A%91.pdf', 'pH 1.7、閃火點 66 °C'],
+  N4: ['臺藝大公開：PS 版橡皮布清潔劑安全資料表（2009）', NT + '20130109%E6%8F%90%E4%BE%9B%E6%9B%B4%E6%96%B0/4.PS%E7%89%88%E6%A9%A1%E7%9A%AE%E5%B8%83%E6%B8%85%E6%BD%94%E5%8A%91.pdf', '閃火點 44 °C'],
+  N5: ['臺藝大公開：PS 版顯影劑安全資料表（2009）', NT + '20130109%E6%8F%90%E4%BE%9B%E6%9B%B4%E6%96%B0/5.PS%E7%89%88%E9%A1%AF%E5%BD%B1%E5%8A%91-E.pdf', 'pH 13.8，腐蝕鋁、錫、鋅'],
+  N9: ['臺藝大公開：網版 MPV 油墨安全資料表（2011）', NT + '20130307%E4%BF%AE%E6%AD%A3-%E5%9C%96%E6%96%87/9.%E7%B6%B2%E7%89%88mpv%E6%B2%B9%E5%A2%A82013.pdf', '含乙二醇醚醋酸酯類'],
+  N11: ['臺藝大公開：網版 SW-002 洗版劑安全資料表（2011）', NT + '20130307%E4%BF%AE%E6%AD%A3-%E5%9C%96%E6%96%87/11.%E7%B6%B2%E7%89%88SW-002%E6%B4%97%E7%89%88%E5%8A%912013.pdf', '成分 CAS 108-88-3、108-94-1、110-80-5'],
+});
+/* 蒸氣試算用：名稱、密度 g/mL、分子量、容許濃度 ppm（可隨日期）、爆炸下限 %、閃火點 °C、蒸氣比重、出處 */
+const SOLV = { tol: ['甲苯', .867, 92.14, d => d >= '2027-01-01' ? 50 : 100, 1.27, 4, 3.14, 'C1'], ipa: ['異丙醇', .785, 60.1, () => 400, 2, 12, 2.07, 'I1'], mek: ['丁酮', .805, 72.11, () => 200, 1.8, -7, 2.42, 'C2'], cyc: ['環己酮', .948, 98.15, () => 25, 1.2, 44, 3.4, 'C3'] };
+
+/* ===== 圖：危害圖式、機台圖示、找危害場景。皆為自繪簡化圖 ===== */
+const GP = {
+  flame: '<path d="M52 24C55 36 68 42 66 57C65 66 58 71 50 71C41 71 34 65 34 56C34 48 40 45 41 36C46 39 48 43 48 47C52 41 54 33 52 24Z"/><path d="M50 71C45 70 43 66 44 62C45 58 49 56 50 52C54 56 57 60 56 65C55 69 53 71 50 71Z" fill="#fff"/><path d="M34 75H66V79H34Z"/>',
+  bang: '<path d="M43 26H57L54 57H46Z"/><circle cx="50" cy="68" r="6.4"/>',
+  health: '<circle cx="50" cy="30" r="8"/><path d="M34 74V52C34 44 40 40 46 40H54C60 40 66 44 66 52V74Z"/><path d="M50 45L52.6 54L61 50L56.5 58L65 61L56.5 63.5L61 71L52.6 67.6L50 76L47.4 67.6L39 71L43.5 63.5L35 61L43.5 58L39 50L47.4 54Z" fill="#fff"/>',
+  corr: '<path d="M27 38L46 30L48 34L29 42Z"/><path d="M54 34L56 30L75 38L73 42Z"/><path d="M32 45C34 48 35 50 35 52A3 3 0 0 1 29 52C29 50 30 48 32 45ZM39 46C41 49 42 51 42 53A3 3 0 0 1 36 53C36 51 37 49 39 46ZM63 46C65 49 66 51 66 53A3 3 0 0 1 60 53C60 51 61 49 63 46ZM70 44C72 47 73 49 73 51A3 3 0 0 1 67 51C67 49 68 47 70 44Z"/><path d="M24 62H31L34 58L38 63L42 58L45 62H48V70H24Z"/><path d="M53 66C58 65 60 60 65 60C70 60 76 62 77 65V70H53Z"/><path d="M60 60L64 56L67 60Z" fill="#fff"/>',
+  env: '<path d="M22 66C32 60 42 70 52 64C60 60 68 64 78 62V66C68 68 60 64 52 68C42 74 32 64 22 70Z"/><path d="M40 62L42 44L33 36L43 40L42 28L47 38L56 30L49 42L49 62Z"/><path d="M58 54C62 48 70 48 74 53L79 49V59L74 55C70 60 62 60 58 54Z"/><circle cx="64" cy="53" r="1.4" fill="#fff"/>',
+  skull: '<path d="M50 24C38 24 33 32 34 40C34 45 38 47 40 49V55H60V49C62 47 66 45 66 40C67 32 62 24 50 24Z"/><circle cx="43.500" cy="40" r="4.400" fill="#fff"/><circle cx="56.500" cy="40" r="4.400" fill="#fff"/><path d="M50 44L47 49H53Z" fill="#fff"/><path d="M29 58L71 74M71 58L29 74" fill="none" stroke="#111" stroke-width="5" stroke-linecap="round"/>',
+  ox: '<circle cx="50" cy="60" r="13" fill="none" stroke="#111" stroke-width="5"/><path d="M50 22C53 31 62 35 60 45C64 43 65 40 65 37C70 44 66 50 62 52H38C34 49 32 43 36 36C37 40 39 42 41 42C41 34 50 32 50 22Z"/><path d="M32 77H68V81H32Z"/>',
+  gas: '<g transform="rotate(-24 50 50)"><rect x="26" y="42" width="42" height="15" rx="7"/><rect x="67" y="46" width="9" height="7"/></g>',
+};
+const ghs = (k, sz = 64) => `<svg class="ghs" width="${sz}" height="${sz}" viewBox="0 0 100 100" role="img" aria-label="危害圖式：${GHS[k][0]}"><path d="M50 4L96 50L50 96L4 50Z" fill="#fff" stroke="#d5001c" stroke-width="6" stroke-linejoin="round"/><g fill="#111" transform="translate(9 9) scale(.82)">${GP[k]}</g></svg>`;
+/* 機台圖示：120×80。b 機身、d 深色、p 紙、a 強調 */
+const MB = '#cfd6d4', MD = '#20262a', MP = '#fff', MO = '#ff6a13';
+const MI = {
+  cut: `<path d="M8 50H112V56H8Z" fill="${MB}"/><path d="M18 56H30V76H18ZM90 56H102V76H90Z" fill="${MD}"/><path d="M22 10H98V24H22Z" fill="${MD}"/><path d="M22 10H32V50H22ZM88 10H98V50H88Z" fill="${MB}"/><path d="M34 24H86V36L34 31Z" fill="#eef2f2"/><path d="M34 31L86 36" /><path d="M42 40H78V50H42Z" fill="${MP}"/><path d="M42 43.500H78M42 47H78" stroke-width="1"/><circle cx="37" cy="60" r="3.500" fill="${MO}"/><circle cx="83" cy="60" r="3.500" fill="${MO}"/>`,
+  off: `${[0, 1, 2].map(i => `<g transform="translate(${10 + i * 28} 0)"><path d="M2 28L10 14H24V66H2Z" fill="${MB}"/><circle cx="15" cy="28" r="6" fill="${MP}"/><circle cx="15" cy="41" r="6" fill="${['#00a0d2', '#e5007e', '#ffd400'][i]}"/><circle cx="15" cy="55" r="7.500" fill="${MD}"/></g>`).join('')}<path d="M94 34H112V66H94Z" fill="${MD}"/><path d="M97 52H109V62H97Z" fill="${MP}"/><path d="M6 66H114V72H6Z" fill="${MD}"/>`,
+  scr: `<path d="M10 56H110V62H10Z" fill="${MB}"/><path d="M20 62H28V76H20ZM92 62H100V76H92Z" fill="${MD}"/><path d="M16 50L104 18L107 26L19 57Z" fill="${MD}"/><path d="M25 50.500L99 23.500" stroke="#fff" stroke-width="3"/><path d="M52 14L66 9L74 30L60 35Z" fill="${MO}"/><path d="M34 52H78V56H34Z" fill="${MP}"/>`,
+  exp: `<path d="M12 40H108V72H12Z" fill="${MD}"/><path d="M18 34H102V40H18Z" fill="#bfe9ff"/><path d="M20 30L98 8L102 14L22 36Z" fill="${MB}"/>${[34, 60, 86].map(x => `<rect x="${x - 7}" y="58" width="14" height="6" rx="3" fill="#ffe14a"/><path d="M${x} 54V45M${x - 8} 55L${x - 12} 46M${x + 8} 55L${x + 12} 46" stroke="#ffe14a"/>`).join('')}`,
+  uvp: `<path d="M8 48H112V58H8Z" fill="${MB}"/><path d="M16 58H26V74H16ZM94 58H104V74H94Z" fill="${MD}"/><path d="M38 14H86V34H38Z" fill="${MD}"/><path d="M30 22H38V48H30ZM86 22H94V48H86Z" fill="${MB}"/><path d="M46 34H56L60 47H42Z" fill="#8f5bff"/><path d="M66 34H78V40H66Z" fill="${MO}"/><path d="M24 44H76V48H24Z" fill="${MP}"/>`,
+  chm: `<path d="M22 6H98V74H22Z" fill="#ffd400"/><path d="M60 6V74"/><path d="M55 38V46M65 38V46" stroke-width="4"/><g transform="translate(29 14) scale(.24)"><path d="M50 4L96 50L50 96L4 50Z" fill="#fff" stroke="#d5001c" stroke-width="8"/><g fill="#111" stroke="none" transform="translate(9 9) scale(.82)">${GP.flame}</g></g><g transform="translate(67 14) scale(.24)"><path d="M50 4L96 50L50 96L4 50Z" fill="#fff" stroke="#d5001c" stroke-width="8"/><g fill="#111" stroke="none" transform="translate(9 9) scale(.82)">${GP.corr}</g></g>`,
+  bnd: `<path d="M8 56H112V74H8Z" fill="${MD}"/><path d="M34 12H58V52H34Z" fill="${MP}"/><path d="M38 12V52M42 12V52M46 12V52M50 12V52M54 12V52" stroke-width="1"/><path d="M26 18H34V44H26ZM58 18H66V44H58Z" fill="${MB}"/><path d="M28 52H64V56H28Z" fill="${MO}"/><path d="M76 44H106V56H76Z" fill="${MB}"/><path d="M84 38C80 32 88 30 84 24M92 38C88 32 96 30 92 24M100 38C96 32 104 30 100 24" stroke="${MO}"/>`,
+  let: `<circle cx="92" cy="44" r="25" fill="${MB}"/><circle cx="92" cy="44" r="17" fill="none"/><path d="M92 20V68M68 44H116"/><circle cx="92" cy="44" r="5" fill="${MD}"/><path d="M14 66H78V74H14Z" fill="${MD}"/><path d="M50 16H60V66H50Z" fill="${MD}"/><path d="M22 14L30 12L46 58L38 62Z" fill="${MB}"/><path d="M31 18L35 17L45 48L41 50Z" fill="${MP}"/><circle cx="44" cy="10" r="7" fill="${MO}"/>`,
+};
+const mach = k => `<svg class="mi" viewBox="0 0 120 80" aria-hidden="true"><g stroke="${MD}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" fill="none">${MI[k]}</g></svg>`;
+const KEYP = 'M17 4A13 13 0 1 0 17 30A13 13 0 0 0 28.500 23H47L51 19L55 23L59 19L63 23L68 17L63 11H28.500A13 13 0 0 0 17 4ZM12 12.500A4.500 4.500 0 1 1 12 21.500A4.500 4.500 0 0 1 12 12.500Z';
+const key = c => `<svg class="key ${c}" viewBox="0 0 72 34" aria-hidden="true"><path fill-rule="evenodd" d="${KEYP}"/></svg>`;
+/* ---------- 場景 960×500 ---------- */
+const R = (x, y, w, h, f, o = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" ${o}/>`, Pp = (d, f, o = '') => `<path d="${d}" fill="${f}" ${o}/>`, Ln = (d, c, w = 4) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`, Cc = (x, y, r, f, o = '') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${o}/>`;
+const room = (w, f, line) => R(0, 0, 960, 392, w) + R(0, 392, 960, 108, f) + R(0, 386, 960, 8, line), INK = '#241a14';
+const bottle = (x, y, w, h, c, cap = '#241a14') => R(x + w * .32, y, w * .36, h * .2, cap) + Pp(`M${x + w * .3} ${y + h * .18}H${x + w * .7}L${x + w} ${y + h * .4}V${y + h}H${x}V${y + h * .4}Z`, c) + Pp(`M${x + w * .78} ${y + h * .3}L${x + w} ${y + h * .4}V${y + h}H${x + w * .78}Z`, '#0002');
+const bin = (x, y, w, h, c, d) => Pp(`M${x} ${y + 14}H${x + w}L${x + w - 9} ${y + h}H${x + 9}Z`, c) + Pp(`M${x + w * .74} ${y + 14}H${x + w}L${x + w - 9} ${y + h}H${x + w * .7}Z`, '#0002') + d;
+const ART = {
+  z1: () => room('#ffe3cf', '#c9b3a2', '#a58a78') +
+    Pp('M90 40H390L356 104H124Z', '#8d9a9e') + Pp('M124 104H356V130H124Z', '#6d7b80') + R(216, 0, 48, 42, '#8d9a9e') + [150, 200, 250, 300].map(x => Ln(`M${x} 128C${x + 6} 116 ${x - 4} 108 ${x + 3} 92`, '#fff', 3)).join('') +
+    Pp('M76 176H236V386H76Z', '#dfe7e8') + Pp('M90 190H222V356H90Z', '#fff') + `<g transform="rotate(-7 156 270)">${R(104, 196, 104, 146, '#b97a4a')}${R(114, 206, 84, 126, '#ffcf6b')}${Ln('M128 236H184M128 256H176M128 276H184', '#d1561b', 8)}</g>` + R(70, 356, 172, 34, '#aab7ba') +
+    R(372, 266, 250, 16, '#7a5238') + R(384, 282, 16, 122, '#5e3d29') + R(594, 282, 16, 122, '#5e3d29') + R(400, 340, 194, 8, '#7a5238') +
+    /* a 桶 */ Pp('M272 290H360L354 396H278Z', '#2f6db3') + Pp('M338 290H360L354 396H334Z', '#0003') + `<ellipse cx="316" cy="290" rx="44" ry="11" fill="#17395f"/><ellipse cx="316" cy="291" rx="35" ry="7" fill="#e9c04a"/>` + Ln('M298 276C292 268 304 264 298 254M320 274C314 264 326 260 320 250M338 276C332 268 344 264 338 256', '#c47a2c', 3) + Pp('M270 386L262 396H246L252 384Z', '#17395f') +
+    /* d 壓瓶 */ bottle(388, 188, 44, 78, '#f4f0ea', '#d5001c') + /* 有標示的瓶 */ bottle(530, 190, 46, 76, '#f4f0ea', '#241a14') + R(533, 226, 40, 32, '#fff') + `<g transform="translate(536 228) scale(.26)"><path d="M50 4L96 50L50 96L4 50Z" fill="#fff" stroke="#d5001c" stroke-width="10"/></g>` + Ln('M566 238H570M566 246H570', INK, 2) +
+    /* c 飲料 */ Pp('M466 214H506L500 266H472Z', '#e8f6ff') + Pp('M468 232H504L500 266H472Z', '#b5651d') + R(462, 208, 48, 8, '#fff') + Ln('M488 208L496 182', '#d5001c', 5) +
+    /* b 塑膠桶 */ bin(636, 346, 96, 118, '#59b7a5', '') + Pp('M640 360C646 334 668 344 676 336C690 326 704 346 728 342L732 360Z', '#f3ead9') + Pp('M654 346C664 340 674 352 686 342L694 356H656Z', '#d1561b') + Ln('M664 332C660 324 668 320 664 312M696 330C692 322 700 318 696 310', '#c47a2c', 3) +
+    /* g 滅火器 */ R(716, 146, 42, 98, '#d5001c', 'rx="12"') + R(728, 130, 18, 18, INK) + Ln('M746 138C764 142 766 168 764 206', INK, 5) + R(722, 178, 30, 34, '#fff') + Ln('M727 188H747M727 198H741', INK, 3) +
+    /* h 洗眼器 */ R(838, 132, 74, 34, '#00875a') + `<path d="M858 149C864 140 886 140 892 149C886 158 864 158 858 149Z" fill="#fff"/>` + Cc(875, 149, 5, '#00875a') + Pp('M836 204H914C912 226 896 234 875 234S838 226 836 204Z', '#dfe7e8') + Ln('M862 204C862 186 872 186 872 196M888 204C888 186 878 186 878 196', '#3a9ad9', 4) + R(869, 232, 12, 154, '#aab7ba') +
+    /* e 熱風機 */ Pp('M800 384H872V446H800Z', '#ff6a13') + Pp('M848 384H872V446H848Z', '#0002') + Pp('M872 396L900 388V442L872 434Z', '#4a4f52') + Ln('M906 400C914 404 902 410 912 414M906 424C914 428 902 432 910 438', '#d5001c', 4) + Cc(822, 414, 14, '#fff3') + Cc(822, 414, 6, INK) + Ln('M800 440C770 452 780 470 748 470', INK, 4) + R(808, 446, 14, 14, INK) + R(852, 446, 14, 14, INK),
+  z2: () => room('#e6defa', '#b9aed3', '#8f82ad') +
+    /* e 抽氣管 */ R(560, 0, 40, 58, '#8d9a9e') + R(552, 52, 56, 12, '#6d7b80') + `<g transform="rotate(24 440 66)">${R(396, 44, 92, 42, '#b9c4c7')}${[404, 420, 436, 452, 468].map(x => Ln(`M${x} 44V86`, '#6d7b80', 4)).join('')}${Pp('M488 40H500V90H488Z', '#4a4f52')}</g>` +
+    /* 機身 */ R(150, 238, 390, 26, '#cfd6d4') + R(166, 264, 358, 74, '#4a4f52') + R(184, 338, 26, 62, '#20262a') + R(478, 338, 26, 62, '#20262a') + R(176, 226, 330, 12, '#eef2f2') +
+    /* a 燈座 */ R(256, 132, 40, 94, '#cfd6d4') + R(296, 140, 178, 54, '#20262a') + Pp('M306 140L322 104L488 88L474 140Z', '#6d7b80') + Pp('M320 194H448L484 226H284Z', '#9b62ff') + Pp('M338 194H430L452 226H314Z', '#dcc6ff') + R(322, 150, 126, 38, '#7a3df0') + R(332, 160, 106, 14, '#f3eaff') + Ln('M478 150L500 142M482 166H506M478 182L500 190', '#7a3df0', 5) +
+    /* h 急停 */ R(228, 270, 54, 54, '#ffd400') + Cc(255, 297, 20, '#a90016') + Cc(255, 294, 17, '#e4002b') + R(330, 284, 120, 34, '#20262a') + R(338, 290, 60, 22, '#7be0c3') +
+    /* c 墨水瓶 */ R(24, 354, 122, 12, '#7a5238') + R(34, 366, 12, 62, '#5e3d29') + R(124, 366, 12, 62, '#5e3d29') + Pp('M72 288H120V354H72Z', '#f4f0ea') + R(82, 270, 28, 18, '#f4f0ea') + `<ellipse cx="96" cy="270" rx="14" ry="5" fill="#7a3df0"/>` + R(76, 306, 40, 30, '#7a3df0') + Pp('M46 342H66V354H46Z', '#20262a') + Ln('M92 258C88 250 98 246 94 238', '#7a3df0', 3) +
+    /* b 徒手 */ Pp('M550 196L640 180L652 236L562 252Z', '#fff') + Pp('M566 206L628 195L636 228L574 240Z', '#e5007e') + Ln('M574 214L624 205', '#fff8', 5) + Pp('M960 250C860 236 760 214 700 206L640 194C628 194 628 206 640 210L666 218L634 226C624 232 632 244 644 240L690 236C740 256 840 292 960 304Z', '#e8a981', 'transform="translate(0 -8)"') + Pp('M768 214C840 230 900 236 960 242V298C880 288 810 268 752 246Z', '#2f6db3') +
+    /* d 手套 */ R(676, 296, 214, 12, '#7a5238') + R(690, 308, 12, 118, '#5e3d29') + R(864, 308, 12, 50, '#5e3d29') + Pp('M698 294C694 280 706 276 716 278L744 272C752 270 754 278 746 280L758 280C766 280 766 288 756 288L774 292C776 296 772 297 768 296H698Z', '#3f86d9') + Cc(720, 288, 5, '#7a3df0') + Cc(738, 286, 4, '#7a3df0') +
+    /* g SDS */ R(624, 40, 88, 98, '#fff', 'stroke="#241a14" stroke-width="3"') + R(632, 48, 72, 16, '#d5001c') + Ln('M636 78H700M636 92H700M636 106H690M636 120H700', '#8f82ad', 4) +
+    /* f 金屬桶 */ bin(820, 326, 80, 134, '#c33', '') + Pp('M814 338C820 320 900 320 906 338Z', '#8d1f1f') + R(850, 316, 20, 10, '#8d1f1f') + `<g transform="translate(838 366) scale(.44)"><path d="M50 4L96 50L50 96L4 50Z" fill="#fff" stroke="#111" stroke-width="5"/><g fill="#111" transform="translate(9 9) scale(.82)">${GP.flame}</g></g>`,
+  z3: () => room('#d8ecdf', '#aebfb4', '#7f9488') +
+    /* 出口 */ R(774, 96, 138, 292, '#00875a') + R(786, 108, 114, 280, '#e9fff4') + R(800, 54, 86, 32, '#00875a') + `<text x="843" y="77" font-size="20" font-weight="700" fill="#fff" text-anchor="middle" font-family="Noto Sans TC,sans-serif">出口</text>` + Cc(888, 250, 6, INK) +
+    /* h 檢查表 */ R(152, 62, 74, 96, '#fff', 'stroke="#241a14" stroke-width="3"') + R(174, 54, 30, 14, INK) + [84, 102, 120, 138].map(y => Ln(`M164 ${y}L168 ${y + 5}L176 ${y - 5}`, '#00875a', 4) + Ln(`M186 ${y}H214`, '#7f9488', 4)).join('') +
+    /* b 裁刀 */ Pp('M66 414L98 200L112 202L86 416Z', '#eef2f2', 'stroke="#241a14" stroke-width="3"') + Ln('M70 412L101 206', '#fff', 5) + [240, 290, 340].map((y, i) => Cc(104 - i * 7, y, 4, INK)).join('') +
+    /* 機身 */ R(270, 112, 300, 60, '#20262a') + `<text x="420" y="151" font-size="22" font-weight="700" fill="#fff" text-anchor="middle" font-family="Noto Sans TC,sans-serif">電動裁紙機</text>` + R(270, 172, 30, 148, '#cfd6d4') + R(540, 172, 30, 148, '#cfd6d4') + Pp('M300 172H540V208L300 194Z', '#eef2f2', 'stroke="#241a14" stroke-width="2"') + R(306, 206, 228, 20, '#8d9a9e') + [350, 420, 490].map(x => R(x - 6, 190, 12, 18, '#6d7b80')).join('') + R(224, 320, 452, 26, '#cfd6d4') + R(236, 346, 428, 34, '#4a4f52') + R(260, 380, 30, 40, '#20262a') + R(610, 380, 30, 40, '#20262a') +
+    /* 紙疊 */ R(314, 280, 130, 40, '#fff') + Ln('M314 288H444M314 296H444M314 304H444M314 312H444', '#c9d3cc', 2) +
+    /* f 光幕 */ R(238, 184, 26, 124, '#ffd400') + [200, 220, 240, 260, 280].map(y => Cc(251, y, 5, '#d5001c')).join('') +
+    /* 操作者 */ Cc(734, 146, 30, '#e8a981') + Pp('M702 148C700 108 768 104 768 148C758 134 720 130 702 148Z', INK) + Pp('M694 200C700 184 768 184 772 200V330H694Z', '#2f6db3') + R(700, 330, 30, 112, '#39424a') + R(738, 330, 30, 112, '#39424a') + R(692, 440, 40, 12, INK) + R(734, 440, 40, 12, INK) +
+    /* c 手 */ Pp('M700 210C640 214 560 226 520 232L448 234C430 236 428 252 446 254L418 262C406 268 412 284 428 280L470 284C540 292 640 288 700 288Z', '#e8a981') + Pp('M600 218C640 214 670 212 704 208V292C670 292 640 292 604 290Z', '#2f6db3') +
+    /* a 雙手鍵 */ Cc(294, 362, 13, '#00875a') + Cc(606, 362, 13, '#00875a') + `<g transform="rotate(-14 294 358)">${R(264, 346, 60, 24, '#efe2b0', 'opacity=".92"')}${Ln('M268 346L266 370M320 346L322 370', '#c9b777', 2)}</g>` +
+    /* g 推紙棒 */ R(576, 304, 82, 12, '#b97a4a', 'rx="5"') + R(564, 298, 14, 22, '#7a5238', 'rx="3"') +
+    /* d 紙條 */ ['M572 456L640 444L642 452L574 464Z', 'M620 474L700 462L700 470L622 482Z', 'M650 446L726 456L724 464L648 454Z', 'M590 440L604 478L597 480L582 443Z', 'M690 476L734 470L734 477L692 483Z'].map(d => Pp(d, '#fff', 'stroke="#7f9488" stroke-width="1.5"')).join('') +
+    /* e 棧板 */ [0, 1, 2, 3, 4].map(i => R(780, 344 + i * 18, 136, 16, i % 2 ? '#f4f0ea' : '#fff', 'stroke="#c9b3a2" stroke-width="1.5"')).join('') + R(774, 436, 148, 8, '#b97a4a') + [776, 838, 900].map(x => R(x, 444, 20, 12, '#7a5238')).join('') + R(774, 456, 148, 6, '#b97a4a'),
+};
+
+/* ===== 核心：日期、代碼、出題、計分、上機資格、匯入 ===== */
+const Z2 = n => String(n).padStart(2, '0'), sum = (a, f = x => x) => a.reduce((t, x) => t + f(x), 0), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), uid = () => 'x' + Math.random().toString(36).slice(2, 9);
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${Z2(d.getMonth() + 1)}-${Z2(d.getDate())}`; }, isD = s => /^\d{4}-\d\d-\d\d$/.test(s) && !isNaN(new Date(s + 'T00:00Z')) && new Date(s + 'T00:00Z').toISOString().slice(0, 10) === s, dn = s => Math.round(Date.parse(s + 'T00:00Z') / 864e5), yd = n => new Date(n * 864e5).toISOString().slice(0, 10);
+/* 加月份：月底日期落在該月最後一天 */
+const addM = (s, m) => { const [y, a, d] = s.split('-').map(Number), t = y * 12 + a - 1 + m, Y = Math.floor(t / 12), M = t % 12 + 1; return `${Y}-${Z2(M)}-${Z2(Math.min(d, new Date(Date.UTC(Y, M, 0)).getUTCDate()))}`; };
+const zd = s => isD(s) ? `${+s.slice(0, 4) - 1911}.${s.slice(5, 7)}.${s.slice(8)}` : '';
+const half = s => String(s).replace(/[！-～]/g, c => String.fromCharCode(c.charCodeAt(0) - 65248)).replace(/　/g, ' '), num = v => { const s = half(v ?? '').replace(/[,\s]/g, ''); return s !== '' && Number.isFinite(+s) ? +s : null; };
+const st = (v, m = 60) => String(v ?? '').slice(0, m), arr = v => Array.isArray(v) ? v : [], obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {}, stuId = no => 's' + String(no).trim().replace(/[^\w-]/g, c => '_' + c.codePointAt(0).toString(36));
+const hash = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; }, chk = s => (hash(s) % 46656).toString(36).padStart(3, '0');
+const rng = seed => { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }, shuf = (a, r) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const QM = new Map(QS.map(q => [q.id, q]));
+/* ---------- 出題：關鍵題全數納入，再隨機補到 8 題；有情境與圖面的單元接在後面 ---------- */
+function makeExam(mid, seed) {
+  const r = rng(seed), P = QS.filter(q => q.m === mid), k = P.filter(q => q.k), L = shuf([...k, ...shuf(P.filter(q => !q.k), r).slice(0, Math.max(2, 8 - k.length))], r);
+  const perm = n => { let p = shuf([...Array(n).keys()], r); if (n > 1 && p.every((v, i) => v === i)) p = p.reverse(); return p; };
+  return [...L.map(q => ({ ty: q.t, id: q.id, p: perm(q.o.length) })), ...STORY.filter(s => s.m === mid).flatMap(s => s.st.map((x, i) => ({ ty: 'step', id: s.id, i, p: perm(x[1].length) }))), ...SCENES.filter(s => s.m === mid).map(s => ({ ty: 'scene', id: s.id }))];
+}
+const isK = it => it.ty === 'step' ? !!STORY.find(s => s.id === it.id).st[it.i][2] : it.ty === 'scene' ? false : !!QM.get(it.id).k;
+/* 作答內容 a：one 與 step 為選項編號、many 為編號陣列、order 為依序的編號、scene 為圖上代號陣列。傳回得分與滿分 */
+function mark(it, a) {
+  if (it.ty === 'one' || it.ty === 'step') return [a === 0 ? 1 : 0, 1];
+  if (it.ty === 'many') { const q = QM.get(it.id), s = new Set(arr(a)); return [s.size === q.a && [...s].every(i => i < q.a) ? 1 : 0, 1]; }
+  if (it.ty === 'order') return [arr(a).length === it.p.length && a.every((v, i) => v === i) ? 1 : 0, 1];
+  const S = SCENES.find(s => s.id === it.id), need = S.spots.filter(x => x[6]).map(x => x[0]), g = [...new Set(arr(a))], hit = g.filter(x => need.includes(x)).length; return [2 * Math.max(0, hit - (g.length - hit)) / need.length, 2];
+}
+function gradeExam(items, ans, pass) {
+  let g = 0, t = 0; const miss = [], crit = []; items.forEach((it, i) => { const [a, b] = mark(it, ans[i]); g += a; t += b; if (a < b) { miss.push(i); if (isK(it)) crit.push(i); } });
+  const p = t ? Math.floor(g / t * 100 + 1e-9) : 0; return { p, got: g, full: t, miss, crit, ok: p >= pass && !crit.length };
+}
+/* 紀錄：通過後保留通過結果，重考沒過只增加次數；再次通過會更新日期 */
+function putRes(o, mid, r, d) { const b = o[mid], n = (b ? b.n : 0) + 1; o[mid] = r.ok || !b || !b.ok ? { p: r.p, ok: r.ok ? 1 : 0, n, at: d } : { ...b, n }; return o; }
+/* ---------- 上機資格 ---------- */
+const STA = { ok: '可上機', soon: '將到期', ready: '待實機確認', learn: '學習中', none: '尚未開始', exp: '已到期', hold: '暫停' }, STO = ['ready', 'soon', 'exp', 'hold', 'learn', 'none', 'ok'];
+const modOk = (S, r, d) => !!(r && r.ok && isD(r.at) && addM(r.at, S.valid) >= d);
+function qual(S, sid, m, d = today()) {
+  const R = S.res[sid] || {}, need = S.need[m], c = S.chk[sid + '|' + m], done = need.filter(k => modOk(S, R[k], d)).length, all = done === need.length;
+  if (c && c.hold) return { s: 'hold', done, n: need.length, c };
+  const full = c && isD(c.d) && c.it.length === MACH[m][2].length, ever = need.every(k => R[k] && R[k].ok), exp = full && ever ? [addM(c.d, S.valid), ...need.map(k => addM(R[k].at, S.valid))].sort()[0] : '';
+  const s = exp ? exp < d ? 'exp' : dn(exp) - dn(d) <= S.warn ? 'soon' : 'ok' : all ? 'ready' : done || need.some(k => R[k]) ? 'learn' : 'none'; return { s, done, n: need.length, exp, c };
+}
+const canUse = q => q.s === 'ok' || q.s === 'soon';
+const vcode = (S, no, m, exp) => { const h = hash([S.salt, no, m, exp].join('|')).toString(36).toUpperCase().padStart(7, '0').slice(-6); return h.replace(/O/g, 'Q').replace(/I/g, 'J'); };
+const findCode = (S, x) => { const c = half(x).toUpperCase().replace(/[^0-9A-Z]/g, ''); if (c.length !== 6) return null; for (const s of S.stu) for (const m of MA) { const q = qual(S, s.id, m); if (q.exp && vcode(S, s.no, m, q.exp) === c) return { s, m, q }; } return null; };
+/* 訓練時數：一般、危害性化學品、生產性機械 */
+const KINDS = { gen: ['一般安全衛生', 3], chem: ['危害性化學品', 3], mach: ['生產性機械', 3], oth: ['其他訓練', 0] };
+const hours = (S, sid) => { const o = { gen: 0, chem: 0, mach: 0, oth: 0 }; for (const x of S.ses) if (x.at.includes(sid)) o[x.kind] += x.h; return o; };
+/* 實習前檢核：某實習單元對應的機台，列出尚未取得資格的人 */
+const labMach = k => MA.filter(m => MACH[m][3].includes(k)), labGap = (S, k, d) => S.stu.map(s => [s, labMach(k).map(m => [m, qual(S, s.id, m, d)]).filter(x => !canUse(x[1]))]).filter(x => x[1].length);
+/* 蒸氣試算：完全揮發、均勻混合、25 °C */
+function vapor(k, mL, m3, d) { const [, r, M, tw, lel] = SOLV[k], ppm = mL * r / M * 24.45 * 1000 / m3, T = tw(d); return { ppm, tw: T, x: ppm / T, lel: ppm / 1e4 / lel * 100, air: mL * r / M * 24.45 * 1000 / T }; }
+/* ---------- 名單與整理 ---------- */
+function parseStu(t) { const o = [], seen = new Set(), bad = []; for (const l of String(t).split(/\r?\n/)) { if (!l.trim()) continue; const c = l.split(/[,，\t]/).map(x => x.trim().replace(/^"|"$/g, '')), no = half(c[0]).trim().slice(0, 20); if (/^(學號|no|id)$/i.test(no)) continue; if (!no || !c[1]) { bad.push(l.trim()); continue; } const id = stuId(no); if (seen.has(id)) { bad.push(l.trim()); continue; } seen.add(id); o.push({ id, no, name: c[1].slice(0, 30), g: (c[2] || '').slice(0, 10) }); } return { L: o, bad }; }
+const stuText = S => S.stu.map(s => [s.no, s.name, s.g].join(',').replace(/,$/, '')).join('\n');
+const need0 = () => Object.fromEntries(MA.map(m => [m, MACH[m][1].slice()]));
+const blank = (o = {}) => ({ demo: 0, name: '', term: '', tea: '', pass: 80, valid: 12, warn: 30, salt: uid(), stu: [], res: {}, chk: {}, ses: [], need: need0(), lab: [], sd: {}, ...o });
+const stu0 = () => ({ no: '', name: '', g: '', res: {} });
+const nn = (v, d, a, b) => { const x = num(v); return x == null ? d : clamp(Math.round(x), a, b); };
+const tidyRes = r => { const o = {}; r = obj(r); for (const k of MK) if (Object.hasOwn(r, k)) { const x = obj(r[k]); if (isD(x.at)) o[k] = { p: nn(x.p, 0, 0, 100), ok: x.ok ? 1 : 0, n: nn(x.n, 1, 1, 999), at: x.at }; } return o; };
+const tidyLab = L => arr(L).map(obj).filter(u => Object.hasOwn(LABU, u.kind)).slice(0, 40).map(u => ({ kind: u.kind, t: st(u.t, 40) || LABU[u.kind], d: isD(u.d) ? u.d : '' }));
+function tidy(s) {
+  if (!s || typeof s !== 'object' || !Array.isArray(s.stu)) return null; const b = blank(), W = parseStu(s.stu.map(obj).map(x => [x.no, x.name, x.g].map(v => st(v, 30).replace(/[,，\t\r\n]/g, ' ')).join(',')).join('\n')).L, ids = new Set(W.map(x => x.id)), res = {}, chk = {}, nd = obj(s.need);
+  for (const [k, v] of Object.entries(obj(s.res))) if (ids.has(k)) res[k] = tidyRes(v);
+  for (const [k, v] of Object.entries(obj(s.chk))) { const i = k.lastIndexOf('|'), m = k.slice(i + 1), c = obj(v); if (ids.has(k.slice(0, i)) && MA.includes(m)) chk[k] = { d: isD(c.d) ? c.d : '', by: st(c.by, 30), it: [...new Set(arr(c.it))].filter(j => Number.isInteger(j) && j >= 0 && j < MACH[m][2].length), hold: c.hold ? 1 : 0, note: st(c.note, 120) }; }
+  return { ...b, demo: s.demo ? 1 : 0, name: st(s.name, 40), term: st(s.term, 30), tea: st(s.tea, 30), pass: nn(s.pass, 80, 50, 100), valid: nn(s.valid, 12, 1, 36), warn: nn(s.warn, 30, 0, 180), salt: st(s.salt, 40) || b.salt, stu: W, res, chk, need: Object.fromEntries(MA.map(m => { const L = MK.filter(k => arr(nd[m]).includes(k)); return [m, L.length ? L : b.need[m]]; })), lab: tidyLab(s.lab), sd: Object.fromEntries(CHEM.filter(c => Object.hasOwn(obj(s.sd), c.n) && isD(s.sd[c.n])).map(c => [c.n, s.sd[c.n]])),
+    ses: arr(s.ses).map(obj).slice(0, 200).map(x => ({ id: uid(), d: isD(x.d) ? x.d : today(), t: st(x.t, 60), kind: Object.hasOwn(KINDS, x.kind) ? x.kind : 'oth', h: clamp(num(x.h) ?? 0, 0, 40), by: st(x.by, 30), pl: st(x.pl, 40), mat: st(x.mat, 120), at: [...new Set(arr(x.at))].filter(i => ids.has(i)) })) };
+}
+const tidyStu = s => { s = obj(s); return { no: st(half(s.no ?? '').trim(), 20), name: st(s.name, 30), g: st(s.g, 10), res: tidyRes(s.res) }; };
+/* 收成績：同一學號合併，沒在名單上的加入名單。已通過的紀錄由較新的通過結果更新 */
+function takeSub(S, sub) { const s = tidyStu(sub); if (!s.no || !s.name) return null; const id = stuId(s.no); let x = S.stu.find(q => q.id === id), add = false; if (!x) { x = { id, no: s.no, name: s.name, g: s.g }; S.stu.push(x); add = true; } const o = S.res[id] ??= {}; let n = 0; for (const [k, r] of Object.entries(s.res)) { const b = o[k]; if (!b || r.ok && (!b.ok || r.at >= b.at) || !r.ok && !b.ok && r.at >= b.at) { o[k] = r; n++; } } return { x, add, n }; }
+/* 讀入實習紀錄與評量的存檔：名單與單元日期 */
+function takeLab(S, L) { L = obj(L); let n = 0; for (const x of parseStu(arr(L.stu).map(obj).map(x => [x.no, x.name, x.g].map(v => st(v, 30).replace(/[,，\t\r\n]/g, ' ')).join(',')).join('\n')).L) if (!S.stu.some(q => q.id === x.id)) { S.stu.push(x); n++; } S.lab = tidyLab(L.units); return n; }
+/* ---------- 代碼：壓縮後以文字傳遞 ---------- */
+const pipe = async (b, T) => new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(T)).arrayBuffer());
+async function pack(tag, o) { const b = await pipe(new TextEncoder().encode(JSON.stringify(o)), new CompressionStream('deflate-raw')); let s = ''; for (const x of b) s += String.fromCharCode(x); s = btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); return `${tag}.${s}.${chk(s)}`; }
+async function unpack(tag, x) { const o = []; for (const m of String(x).matchAll(new RegExp(tag + '\\.([\\w-]+)\\.([0-9a-z]{3})', 'g'))) { if (chk(m[1]) !== m[2]) continue; try { o.push(JSON.parse(new TextDecoder().decode(await pipe(Uint8Array.from(atob(m[1].replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)), new DecompressionStream('deflate-raw'))))); } catch (e) { /* 內容不完整 */ } } return o; }
+const sdOld = (S, c, d) => { const x = S && S.sd && S.sd[c.n] || c.d; return addM(x, 36) < d; };
+/* ---------- CSV ---------- */
+const csvQ = v => { let s = String(v ?? ''); if (/^[=+\-@\t]/.test(s) && num(s) == null) s = "'" + s; return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; }, toCSV = R => '\ufeff' + R.map(r => r.map(csvQ).join(',')).join('\r\n') + '\r\n';
+const qualCSV = (S, d) => toCSV([['學號', '姓名', '組別', '機台或區域', '狀態', '學科完成', '實機確認日', '確認人', '有效至', '查核碼', '備註'], ...S.stu.flatMap(s => MA.map(m => { const q = qual(S, s.id, m, d), c = q.c || {}; return [s.no, s.name, s.g, MACH[m][0], STA[q.s], `${q.done}/${q.n}`, c.d, c.by, q.exp, canUse(q) ? vcode(S, s.no, m, q.exp) : '', c.note]; }))]);
+const resCSV = S => toCSV([['學號', '姓名', '組別', ...MK.flatMap(k => [MODS[k].n + '分數', '通過日期', '次數']), ...Object.values(KINDS).map(k => k[0] + '時數')], ...S.stu.map(s => { const h = hours(S, s.id); return [s.no, s.name, s.g, ...MK.flatMap(k => { const r = (S.res[s.id] || {})[k]; return r ? [r.p, r.ok ? r.at : '', r.n] : ['', '', '']; }), ...Object.keys(KINDS).map(k => h[k])]; })]);
+
+/* ===== 示範資料：18 位虛構學生，日期以開啟當天推算 ===== */
+function demo(d = today()) {
+  const r = rng(20261225), N = '方以晴,白曉彤,江承翰,何品妤,李沐恩,周子睿,林芷安,徐浩宇,高語桐,張書瑋,許家寧,郭彥廷,陳采潔,曾柏勳,黃若涵,楊宇恩,葉思妤,廖冠霖'.split(','), D = n => yd(dn(d) - n), S = blank({ demo: 1, name: '印刷實務', term: '示範學期', tea: '示範教師', salt: 'demo' });
+  S.stu = N.map((n, i) => { const no = 'D11301' + Z2(i + 1); return { id: stuId(no), no, name: n, g: 'ABCD'[i % 4] }; }); const day = [96, 89, 82, 75, 61, 54, 47, 40];
+  S.stu.forEach((s, i) => { const R = S.res[s.id] = {}, lim = i === 17 ? 0 : i > 13 ? 4 : i > 9 ? 6 : 8; MK.forEach((k, j) => { if (j >= lim) return; const old = i === 2 ? 255 : i === 5 && j < 2 ? 330 : 0, fail = i === 15 && j === 3 || i === 11 && j === 5; R[k] = { p: fail ? 72 : 82 + Math.floor(r() * 18), ok: fail ? 0 : 1, n: fail ? 2 : 1 + (r() < .3 ? 1 : 0), at: D(day[j] + old - Math.floor(r() * 4)) }; }); });
+  MA.forEach((m, j) => S.stu.forEach((s, i) => { if (!S.need[m].every(k => S.res[s.id][k] && S.res[s.id][k].ok) || r() < .2 && i > 3) return; const at = Math.max(...S.need[m].map(k => dn(S.res[s.id][k].at))); S.chk[s.id + '|' + m] = { d: yd(at + 3), by: '示範教師', it: MACH[m][2].map((_, k) => k), hold: 0, note: '' }; }));
+  Object.assign(S.chk[S.stu[7].id + '|cut'] ??= { d: D(30), by: '示範教師', it: [0, 1, 2, 3, 4, 5], hold: 0, note: '' }, { hold: 1, note: '單手按鍵，重新受訓後恢復' });
+  const all = S.stu.map(s => s.id); S.ses = [{ d: D(100), t: '印刷工場安全總說明', kind: 'gen', h: 3, mat: '工安教材、逃生路線圖', at: all }, { d: D(93), t: '化學品標示、安全資料表與溢漏演練', kind: 'chem', h: 3, mat: '安全資料表、吸收砂', at: all.filter((_, i) => i !== 16) }, { d: D(65), t: '裁紙機與印刷機安全操作', kind: 'mach', h: 3, mat: '測試棒、上鎖掛牌組', at: all.filter((_, i) => i < 14) }].map(x => ({ id: uid(), by: '示範教師', pl: '印刷工場', ...x }));
+  S.lab = [['exp', 2], ['scr', 9], ['bind', 16], ['uv', 23]].map(([kind, n]) => ({ kind, t: LABU[kind], d: yd(dn(d) + n) })); return S;
+}
+const demoStu = d => ({ no: 'D1130115', name: '黃若涵', g: 'C', demo: 1, res: { sds: { p: 90, ok: 1, n: 1, at: yd(dn(d) - 6) }, emg: { p: 87, ok: 1, n: 2, at: yd(dn(d) - 5) }, sol: { p: 85, ok: 1, n: 1, at: yd(dn(d) - 2) } } });
+
+/* ===== PDF 底層：字形內嵌（Type 3），免裝字型且可搜尋、複製。與其他工具相同，另加粗體（字形加描邊）與 JPEG 影像 ===== */
+const MM = 72 / 25.4, F3 = v => String(+(+v).toFixed(3)), esc = v => String(v ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+let FONT = null; const MISS = new Set(); const GC = new Map();
+const pdfS = s => String(s).replace(/−/g, '-').replace(/≈/g, '約').replace(/℃/g, '°C').replace(/✕/g, '×').replace(/[‐‑]/g, '-');
+const glyphs = s => [...String(s)].map(c => /\s/.test(c) ? [c === '\u3000' ? 250 : 56, ''] : (FONT && (FONT[c] || (MISS.add(c), FONT['□']))) || [140, '']), textW = (s, z) => glyphs(s).reduce((a, g) => a + g[0], 0) * z / 250;
+function parseGlyph(d) {
+  if (GC.has(d)) return GC.get(d); const out = []; let x = 0, y = 0;
+  for (const m of d.matchAll(/([mlqcz])([^mlqcz]*)/g)) {
+    const v = m[2] ? m[2].trim().split(/[ ,]+/).map(Number) : [], q = [], a = x, b = y; for (let i = 0; i < v.length; i += 2) { x += v[i]; y += v[i + 1]; q.push(x, y); }
+    if (m[1] === 'z') out.push(['Z']); else if (m[1] === 'q') out.push(['C', a + (q[0] - a) * 2 / 3, b + (q[1] - b) * 2 / 3, q[2] + (q[0] - q[2]) * 2 / 3, q[3] + (q[1] - q[3]) * 2 / 3, q[2], q[3]]); else out.push([m[1].toUpperCase(), ...q]);
+  } GC.set(d, out); return out;
+}
+const ZH_INK = { k: '0 0 0 1', g: '0 0 0 0.6', w: '0 0 0 0', r: '0 0.85 0.95 0', b: '1 0.72 0 0.06', o: '0 0.7 1 0', n: '0.9 0.2 0.8 0.1' };
+async function sheetDoc(title, PW, PH) {
+  const { PDFDocument, PDFName } = PDFLib, doc = await PDFDocument.create(), cx = doc.context, N = s => PDFName.of(s); doc.setTitle(title); doc.setCreator('圖文系印刷工安與化學品訓練');
+  const codes = [new Map(), new Map()], pages = [], XO = {}; let ops = [], bold = 0; const n = (...v) => v.map(a => F3(a * MM)).join(' '), codeOf = c => { const code = codes[bold]; if (!code.has(c)) code.set(c, code.size); const i = code.get(c); return ['TB'[bold] + Math.floor(i / 220), i % 220 + 32]; };
+  const D = {
+    y: 0, PW, PH, B(...a) { bold = 1; D.T(...a); bold = 0; }, Bfit(...a) { bold = 1; D.fit(...a); bold = 0; }, T(s, x, z, a = 0, c = 'k', yy = D.y) { s = pdfS(s ?? ''); if (!s) return; const x0 = x - textW(s, z) * a; let o = '', f = ''; for (const ch of s) { const [k, q] = codeOf(ch); if (k !== f) { o += `${f ? '> Tj ' : ''}/${k} ${F3(z * MM)} Tf <`; f = k; } o += q.toString(16).padStart(2, '0'); } ops.push(`${ZH_INK[c]} k ${bold ? ZH_INK[c] + ' K ' : ''}BT ${n(x0, yy)} Td ${o}> Tj ET`); },
+    fit(s, x, z, w, a = 0, c = 'k', yy = D.y) { s = pdfS(s ?? ''); let q = z; while (q > z * .68 && textW(s, q) > w) q -= .1; if (textW(s, q) > w) { while (s && textW(s + '…', q) > w) s = [...s].slice(0, -1).join(''); s += '…'; } D.T(s, x, q, a, c, yy); },
+wrap(s, z, w) { const o = []; for (const l of String(s).split('\n')) { let b = ''; for (const c of l.match(/[≤≥±]? ?\d[\d.,:–~-]*(?: ?(?:N\/cm|mm|cm|°C|%|分鐘|公斤|kg|秒|分|次|張|度|年|月|天))?|[\w.,%:\/-]+|[^]/gu) || ['']) { if (textW(b + c, z) > w && b && !'，。、；：）」'.includes(c)) { o.push(b.trimEnd()); b = ''; } b += c; } o.push(b); } return o; },
+    line(x, y, X, Y, w = .2, c = 'k') { ops.push(`${ZH_INK[c]} K ${F3(w * MM)} w ${n(x, y)} m ${n(X, Y)} l S`); }, box(x, y, w, h, t = .2) { ops.push(`0 0 0 1 K ${F3(t * MM)} w ${n(x, y, w, h)} re S`); }, raw(s) { ops.push(s); }, dot(x, y, r, c, fill = true) { const k = r * .5523; ops.push(`${c} ${fill ? 'k' : 'K 0.9 w'} ${n(x + r, y)} m ${n(x + r, y + k, x + k, y + r, x, y + r)} c ${n(x - k, y + r, x - r, y + k, x - r, y)} c ${n(x - r, y - k, x - k, y - r, x, y - r)} c ${n(x + k, y - r, x + r, y - k, x + r, y)} c ${fill ? 'f' : 's'}`); }, path(p, w, c, dash = '') { ops.push(`q ${dash ? `[${dash}] 0 d ` : ''}${c} K ${F3(w * MM)} w 1 j ${p.map(([x, y], i) => `${n(x, y)} ${i ? 'l' : 'm'}`).join(' ')} S Q`); }, rect(x, y, w, h, c) { ops.push(`${c} k ${n(x, y, w, h)} re f`); },
+    flush() { pages.push(ops); ops = []; }, get n() { return pages.length; },
+    async save(foot, fz = 2.9) {
+      for (const c of '0123456789 /') codeOf(c); const tail = pages.map((_, i) => { ops = []; D.T(foot, 12, fz, 0, 'g', 7); if (foot) D.T(`${i + 1} / ${pages.length}`, PW - 12, fz, 1, 'g', 7); return ops; });
+      const F = {}, h2 = v => v.toString(16).padStart(2, '0'), u16 = c => [...Array(c.length).keys()].map(i => c.charCodeAt(i).toString(16).padStart(4, '0')).join('');
+      for (const b of [0, 1]) for (let f = 0, all = [...codes[b].keys()]; f * 220 < all.length; f++) {
+        const set = all.slice(f * 220, f * 220 + 220), pr = {}, wid = []; set.forEach((c, i) => { const g = glyphs(c)[0], d = parseGlyph(g[1]).map(o => o[0] === 'Z' ? 'h' : o.slice(1).map(v => +v.toFixed(2)).join(' ') + ' ' + { M: 'm', L: 'l', C: 'c' }[o[0]]).join(' '); wid.push(g[0]); pr['g' + i] = cx.register(cx.flateStream(`${g[0]} 0 -60 -80 320 260 d1 ${b ? '9 w 1 j ' : ''}${d}${d ? b ? ' B' : ' f' : ''}`)); });
+        const cm = `/CIDInit /ProcSet findresource begin 12 dict begin begincmap /CMapName /U def /CMapType 2 def 1 begincodespacerange <00> <FF> endcodespacerange\n` + Array.from({ length: Math.ceil(set.length / 100) }, (_, k) => { const p = set.slice(k * 100, k * 100 + 100); return `${p.length} beginbfchar\n${p.map((c, i) => `<${h2(k * 100 + i + 32)}> <${u16(c)}>`).join('\n')}\nendbfchar\n`; }).join('') + 'endcmap CMapName currentdict /CMap defineresource pop end end';
+        F['TB'[b] + f] = cx.register(cx.obj({ Type: 'Font', Subtype: 'Type3', FontBBox: [-60, -80, 320, 260], FontMatrix: [.004, 0, 0, .004, 0, 0], CharProcs: pr, Encoding: { Type: 'Encoding', Differences: [32, ...set.map((_, i) => N('g' + i))] }, FirstChar: 32, LastChar: 31 + set.length, Widths: wid, Resources: {}, ToUnicode: cx.register(cx.flateStream(cm)) }));
+      }
+      pages.forEach((o, i) => { const p = doc.addPage([PW * MM, PH * MM]); p.node.set(N('Resources'), cx.obj({ Font: F, XObject: XO })); p.node.set(N('Contents'), cx.register(cx.flateStream([...o, ...tail[i]].join('\n')))); }); return doc.save();
+    },
+  }; return D;
+}
+
+/* ===== 輸出：資格卡、個人紀錄、全班總表、訓練簽到、紙本測驗 ===== */
+const DEPT = '國立臺灣藝術大學 圖文傳播藝術學系', OR = '0 0.7 1 0', PALE = '0 0.1 0.14 0', GN = '0.9 0.2 0.8 0.1', RD = '0 1 0.9 0.05', crsZ = S => [S.name, S.term].filter(Boolean).join('　');
+const head = (D, t, sub, L, R, top) => { D.rect(0, top - 14, D.PW, D.PH - top + 14, OR); D.B(t, L, 8, 0, 'k', top - 1); D.T(DEPT, L, 3.3, 0, 'k', top - 8.5); D.fit(sub, R, 3.6, (R - L) * .55, 1, 'k', top - 8.5); return top - 25; };
+function qrP(D, s, x, y, w) { qrcode.stringToBytes = v => [...new TextEncoder().encode(v)]; const q = qrcode(0, 'M'); q.addData(s, 'Byte'); q.make(); const n = q.getModuleCount(), m = w / n; for (let r = 0; r < n; r++) for (let c = 0; c < n;) { if (!q.isDark(r, c)) { c++; continue; } let e = c; while (e < n && q.isDark(r, e)) e++; D.rect(x + c * m, y + w - (r + 1) * m, (e - c) * m, m, '0 0 0 1'); c = e; } }
+const SHORT = { cut: '裁紙', off: '平版', scr: '網版', exp: '曬版', uvp: 'UV平台', chm: '溶劑櫃', bnd: '膠裝', let: '凸版' };
+const okList = (S, s, d) => MA.map(m => [m, qual(S, s.id, m, d)]).filter(x => canUse(x[1]));
+/* 上機資格卡：90×54 mm，A4 一張 10 份 */
+async function cardPDF(S, L, d = today()) {
+  const D = await sheetDoc('上機資格卡', 210, 297), W = 90, H = 54, x0 = 15, y0 = 13.5, P = L.map(s => [s, okList(S, s, d)]).filter(x => x[1].length);
+  P.forEach(([s, Q], i) => {
+    if (i && i % 10 === 0) D.flush(); const k = i % 10, x = x0 + (k % 2) * W, y = 297 - y0 - (Math.floor(k / 2) + 1) * H; D.box(x, y, W, H, .1); D.rect(x, y + H - 13, W, 13, OR); D.dot(x + W / 2, y + H - 3.6, 1.8, '0 0 0 0');
+    D.B('上機資格', x + 5, 5, 0, 'k', y + H - 9.4); D.fit(crsZ(S), x + W - 5, 2.7, 36, 1, 'k', y + H - 9.4); D.Bfit(s.name, x + 5, 6, 40, 0, 'k', y + H - 21); D.fit(s.no + (s.g ? `　${s.g} 組` : ''), x + 5, 3, 40, 0, 'k', y + H - 26);
+    Q.forEach(([m, q], j) => { const X = x + 5 + (j >= 4 ? 30 : 0), Y = y + 21.6 - (j % 4) * 5.4; D.Bfit(MACH[m][0], X, 2.7, 28.5, 0, 'k', Y); D.T('至 ' + zd(q.exp), X, 2.2, 0, 'k', Y - 2.4); });
+    qrP(D, `${s.name} ${s.no}\n${Q.map(([m, q]) => `${SHORT[m]} ${vcode(S, s.no, m, q.exp)}`).join('\n')}`, x + W - 29, y + 4, 25); D.fit('掃描可見各機台查核碼', x + W - 4, 2, 27, 1, 'g', y + 1.4);
+  }); D.flush(); return D.save('', 2.5);
+}
+/* 個人紀錄 */
+async function recPDF(S, L, d = today()) {
+  const D = await sheetDoc('上機資格紀錄', 210, 297), A = 14, B = 196;
+  for (const s of L) {
+    let y = head(D, '上機資格紀錄', crsZ(S), A, B, 284); D.B(s.name, A, 8, 0, 'k', y); D.T(`${s.no}${s.g ? `　${s.g} 組` : ''}`, A, 4, 0, 'k', y - 7); const h = hours(S, s.id); D.T('訓練時數', B, 3.2, 1, 'g', y + 1); D.T(Object.keys(KINDS).filter(k => k !== 'oth' || h.oth).map(k => `${KINDS[k][0]} ${h[k]}`).join('　'), B, 3.8, 1, 'k', y - 6); y -= 18;
+    D.B('學科與情境測驗', A, 4.8, 0, 'k', y); y -= 3; D.line(A, y, B, y, .5); y -= 5.2; const R = S.res[s.id] || {};
+    for (const k of MK) { const r = R[k], ok = modOk(S, r, d); D.T(MODS[k].n, A, 3.8, 0, 'k', y); D.T(r ? `${r.p} 分` : '尚未作答', 92, 3.8, 1, r ? 'k' : 'g', y); D.T(r ? r.ok ? ok ? '通過' : '通過，已到期' : '待重考' : '', 100, 3.8, 0, ok ? 'n' : 'r', y); D.T(r ? zd(r.at) : '', 142, 3.8, 0, 'k', y); D.T(r ? `作答 ${r.n} 次` : '', B, 3.8, 1, 'g', y); y -= 2.1; D.line(A, y, B, y, .1); y -= 5; }
+    y -= 4; D.B('實機確認與上機資格', A, 4.8, 0, 'k', y); y -= 3; D.line(A, y, B, y, .5); y -= 5.4;
+    for (const m of MA) { const q = qual(S, s.id, m, d), c = q.c || { it: [] }; if (q.s === 'none') continue; const t = [c.it.map(i => MACH[m][2][i]).join('、'), c.note].filter(Boolean).join('。'), Z = t ? D.wrap(t, 2.9, B - A) : []; if (y - 6 - Z.length * 4 < 34) { D.flush(); y = 280; D.T(`${s.name}　上機資格紀錄（續）`, A, 3.6, 0, 'g', y); y -= 10; } D.B(MACH[m][0], A, 4, 0, 'k', y); D.T(STA[q.s], 58, 3.8, 0, canUse(q) ? 'n' : 'r', y); D.fit(c.d ? `確認 ${zd(c.d)}　${c.by}` : '', 78, 3.4, 52, 0, 'k', y); D.T(q.exp ? `有效至 ${zd(q.exp)}　查核碼 ${vcode(S, s.no, m, q.exp)}` : '', B, 3.4, 1, 'k', y); y -= 5; for (const l of Z) { D.T(l, A, 2.9, 0, 'g', y); y -= 4; } D.line(A, y + 1, B, y + 1, .1); y -= 4.4; }
+    D.T('學生簽名', A, 3.6, 0, 'k', 22); D.line(A + 18, 21, 84, 21, .25); D.T('教師簽名', 106, 3.6, 0, 'k', 22); D.line(124, 21, B, 21, .25); D.flush();
+  } return D.save(`列印日期 ${zd(d)}　訓練紀錄保存三年，正式時數以學校環安單位公告為準`);
+}
+/* 全班總表：A4 橫 */
+async function wallPDF(S, d = today()) {
+  const D = await sheetDoc('上機資格總表', 297, 210), A = 12, B = 285, n0 = 50, cw = (B - A - n0) / MA.length, per = 22, pg = Math.max(1, Math.ceil(S.stu.length / per));
+  for (let p = 0; p < pg; p++) {
+    let y = head(D, '上機資格總表', `${crsZ(S)}　更新 ${zd(d)}`, A, B, 197) + 2; MA.forEach((m, j) => { const Z = D.wrap(MACH[m][0], 3.2, cw - 3); Z.forEach((l, i) => D.B(l, A + n0 + (j + .5) * cw, 3.2, .5, 'k', y - i * 4)); }); y -= 7; D.line(A, y, B, y, .5);
+    S.stu.slice(p * per, p * per + per).forEach((s, i) => { const h = 6.2, Y = y - (i + 1) * h + 1.8; if (i % 2) D.rect(A, Y - 1.8, B - A, h, PALE); D.fit(s.no, A + 1, 3.1, 22, 0, 'g', Y); D.fit(s.name, A + 24, 3.6, 25, 0, 'k', Y); MA.forEach((m, j) => { const q = qual(S, s.id, m, d), x = A + n0 + (j + .5) * cw; if (canUse(q)) { D.dot(x - 10, Y + 1.2, 1.6, GN); D.T(zd(q.exp), x - 7, 3.1, 0, 'k', Y); } else if (q.s === 'hold' || q.s === 'exp') D.T(STA[q.s], x, 3, .5, 'r', Y); else D.T(q.s === 'ready' ? '待實機確認' : `${q.done}/${q.n}`, x, 3, .5, 'g', Y); }); }); D.flush();
+  } return D.save('綠點與日期代表可上機與有效期限。操作前請由當班人員再次確認');
+}
+/* 訓練簽到與紀錄 */
+async function sesPDF(S, x) {
+  const D = await sheetDoc('訓練簽到與紀錄', 210, 297), A = 14, B = 196, per = 24, pg = Math.max(1, Math.ceil(S.stu.length / per));
+  for (let p = 0; p < pg; p++) { let y = head(D, '安全衛生訓練簽到與紀錄', crsZ(S), A, B, 284) + 2; for (const [a, b, c, e] of [['課程', x.t, '類別', KINDS[x.kind][0]], ['日期', zd(x.d), '時數', `${x.h} 小時`], ['講師', x.by, '地點', x.pl], ['教材', x.mat, '', '']]) { D.T(a, A, 3.4, 0, 'g', y); D.fit(b, A + 14, 4, c ? 92 : 165, 0, 'k', y); if (c) { D.T(c, 128, 3.4, 0, 'g', y); D.fit(e, 142, 4, 54, 0, 'k', y); } y -= 7; } y -= 1; D.line(A, y, B, y, .5); y -= 5; ['學號', '姓名', '組別', '登錄', '簽到', '簽退'].forEach((z, i) => D.B(z, A + [0, 32, 68, 84, 102, 144][i], 3.4, 0, 'k', y)); y -= 2.6; S.stu.slice(p * per, p * per + per).forEach(s => { y -= 7.4; D.fit(s.no, A, 3.6, 30, 0, 'k', y + 2.2); D.fit(s.name, A + 32, 3.8, 34, 0, 'k', y + 2.2); D.T(s.g, A + 68, 3.6, 0, 'k', y + 2.2); D.T(x.at.includes(s.id) ? '出席' : '', A + 84, 3.6, 0, 'n', y + 2.2); D.line(A, y, B, y, .1); }); D.T('講師簽名', 106, 3.6, 0, 'k', 17); D.line(124, 16, B, 16, .25); D.flush(); }
+  return D.save('依職業安全衛生教育訓練規則第 31 條，教材、課程表、名冊、簽到與課程內容保存三年');
+}
+/* 紙本測驗：含情境，最後一頁為解答 */
+async function paperPDF(S, mid, seed) {
+  const E = makeExam(mid, seed).filter(i => i.ty !== 'scene'), D = await sheetDoc(`${MODS[mid].n} 紙本測驗`, 210, 297), A = 14, B = 196, W = B - A, C = 'ABCDEFGH', key = []; let y = head(D, `${MODS[mid].n}　測驗`, `${crsZ(S)}　卷號 ${seed}`, A, B, 284); for (const [z, x, w] of [['學號', A, 46], ['姓名', 66, 46], ['日期', 118, 40]]) { D.T(z, x, 3.6, 0, 'g', y); D.line(x + 9, y - 1, x + w, y - 1, .25); } D.T('得分', 164, 3.6, 0, 'g', y); D.line(173, y - 1, B, y - 1, .25); y -= 11; let last = '';
+  E.forEach((it, n) => {
+    const s = it.ty === 'step' && STORY.find(s => s.id === it.id), q = s ? { q: s.st[it.i][0], o: s.st[it.i][1].map(o => o[0]) } : QM.get(it.id), intro = s && last !== s.id ? D.wrap(`情境　${s.n}：${s.p}`, 3.7, W - 8) : [], Q = D.wrap(`${n + 1}　${q.q}${it.ty === 'order' ? '（寫出順序）' : ''}${q.g ? `（圖式：${GHS[q.g][0]}）` : ''}${isK(it) ? '　★' : ''}`, 4, W), O = it.p.map((o, j) => D.wrap(`${C[j]}　${q.o[o]}`, 3.7, W - 8)), h = (intro.length ? intro.length * 5.4 + 8 : 0) + Q.length * 5.8 + sum(O, o => o.length * 5.3) + 6;
+    if (y - h < 14) { D.flush(); y = 282; } if (intro.length) { D.rect(A, y + 4.6 - intro.length * 5.4 - 4, W, intro.length * 5.4 + 4, PALE); intro.forEach(l => { D.T(l, A + 4, 3.7, 0, 'k', y - .6); y -= 5.4; }); y -= 5; } if (s) last = s.id;
+    Q.forEach(l => { D.B(l, A, 4, 0, 'k', y); y -= 5.8; }); O.forEach(o => o.forEach(l => { D.T(l, A + 6, 3.7, 0, 'k', y); y -= 5.3; })); y -= 5; key.push([n + 1, it.ty === 'many' ? it.p.map((o, j) => o < q.a ? C[j] : '').join('') : it.ty === 'order' ? it.p.map((_, i) => C[it.p.indexOf(i)]).join(' ') : C[it.p.indexOf(0)], s ? s.st[it.i][1][0][1] : q.w, isK(it)]);
+  }); D.flush(); y = head(D, `${MODS[mid].n}　教師解答`, `卷號 ${seed}　每題 1 分，共 ${E.length} 分`, A, B, 284); D.T(`${S.pass} 分以上且標示 ★ 的關鍵題全對才算通過，換算後 ${Math.ceil(E.length * S.pass / 100)} 題。`, A, 3.8, 0, 'k', y); y -= 9;
+  for (const [n, a, w, k] of key) { const Z = D.wrap(w, 3.3, W - 44); if (y - Z.length * 4.6 < 14) { D.flush(); y = 282; } D.B(`${n}${k ? ' ★' : ''}`, A, 4, 0, k ? 'r' : 'k', y); D.B(a, A + 14, 4, 0, 'k', y); Z.forEach((l, i) => D.T(l, A + 44, 3.3, 0, 'k', y - i * 4.6)); y -= Z.length * 4.6 + 3; } D.flush(); return D.save('題目與解說出處見工具「依據」頁');
+}
+
+/* ===== 共用基本資料：各工具共用的單位、機台、紙材、單價、人員與課程（母檔在「圖文系共用基本資料中心/原始碼/共用/base.js」，各工具 src/base.js 為同一份） =====
+   中心是唯一的填寫處，工具只讀取，按下「帶入」才寫進工具自己的資料；中心留白的欄位一律沿用工具原值。
+   離線版放在同一個資料夾並用 Chrome 或 Edge 開啟時共用同一份 localStorage；網頁版各自獨立，改用複製貼上。 */
+const BaseData = (() => {
+  const KEY = 'gca-base-v1', KIN = 'gca-base-in-v1', KL = 'gca-base-link-v1', E = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), N = v => (+v).toLocaleString('en-US', { maximumFractionDigits: 4 });
+  const arr = v => Array.isArray(v) ? v : [], obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {}, str = (v, n = 60) => typeof v === 'string' || typeof v === 'number' ? String(v).replace(/[\u0000-\u0008\u000b-\u001f]/g, '').trim().slice(0, n) : '', num = (v, a, b) => { if (v == null || v === '' || typeof v === 'boolean') return null; const x = Number(v); return Number.isFinite(x) ? Math.min(b, Math.max(a, x)) : null; }, one = (v, L, d) => L.includes(v) ? v : d;
+  const half = s => String(s ?? '').replace(/[！-～]/g, c => String.fromCharCode(c.charCodeAt(0) - 65248)).replace(/　/g, ' '), key = s => half(s).toLowerCase().replace(/[\s,，、．.・（）()\-－]/g, ''), okD = s => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(s); if (!m) return false; const d = new Date(Date.UTC(+m[1], m[2] - 1, +m[3])); return d.getUTCMonth() === m[2] - 1 && d.getUTCDate() === +m[3]; };
+  const hash = s => { let a = 5381, b = 52711; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a, 33) ^ c; b = Math.imul(b, 31) ^ c; } return (a >>> 0).toString(36) + (b >>> 0).toString(36); }, uid = () => 'b' + Math.random().toString(36).slice(2, 10);
+
+  /* ---------- 資料格式 ---------- */
+  const MK = { off: '平版印刷機', dig: '數位印刷機', scr: '網版印刷機', uvp: 'UV 平台印表機', flx: '柔版印刷機', let: '凸版印刷機', lrg: '大圖輸出機', exp: '曬版機', ctp: '製版機', cut: '裁紙機', fold: '摺紙機', bind: '膠裝機', sad: '騎馬釘機', die: '軋型機', lam: '上光覆膜機', glu: '糊盒機', uvd: 'UV 乾燥機', cmp: '空壓機', col: '量測與對色設備', pack: '品檢包裝組', etc: '其他設備' };
+  const PK = ['雙銅', '雪銅', '特銅', '道林', '模造', '米道林', '銅西卡', '象牙卡', '灰銅卡', '牛皮卡'], RC = ['紙材', '油墨', '版材', '溶劑與藥水', '防護具', '耗材'], RO = ['教師', '助教', '技術人員', '行政人員', '工讀生'], WD = '日一二三四五六';
+  const tiers = v => { const L = arr(v).slice(0, 8).map(q => Array.isArray(q) ? [q[0] == null ? null : num(q[0], .001, 1e6), num(q[1], 0, 1e7)] : null).filter(q => q && q[1] != null); return L.length ? L : null; };
+  const stuNo = v => half(v).trim().toUpperCase().slice(0, 20), roster = L => { const u = new Set(); return arr(L).slice(0, 600).map(obj).map(x => ({ no: stuNo(x.no), name: str(x.name, 30).replace(/[,，\t\n]/g, ' '), g: str(x.g, 10).replace(/[,，\t\n]/g, ' '), mail: /^[^\s@,;<>"']+@[^\s@,;<>"']+\.[^\s@,;<>"']+$/.test(x.mail) ? x.mail.slice(0, 80) : '' })).filter(x => x.no && x.name && !u.has(x.no) && u.add(x.no)); };
+  const ROW = {
+    mc: r => ({ n: str(r.n, 30), k: Object.hasOwn(MK, r.k) ? r.k : 'etc', on: r.on === 0 ? 0 : 1, qty: Math.round(num(r.qty, 1, 30) ?? 1), loc: str(r.loc, 30), md: str(r.md, 60), sn: str(r.sn, 30), keep: str(r.keep, 30), w: num(r.w, 1, 1e4), h: num(r.h, 1, 1e4), w0: num(r.w0, 1, 1e4), h0: num(r.h0, 1, 1e4), units: num(r.units, 1, 16), perf: r.perf === 1 ? 1 : r.perf === 0 ? 0 : null, sp: num(r.sp, 1, 2e5), sps: num(r.sps, .01, 2e5), set: num(r.set, 0, 600), swap: num(r.swap, 0, 600), hpd: num(r.hpd, 0, 24), rate: num(r.rate, 0, 1e6), plate: num(r.plate, 0, 1e6), mk: num(r.mk, 0, 1e6), run: tiers(r.run), note: str(r.note, 200) }),
+    pp: r => ({ n: str(r.n, 40), k: one(r.k, PK, '雙銅'), on: r.on === 0 ? 0 : 1, gsm: num(r.gsm, 10, 2000), cal: num(r.cal, .01, 10), w: num(r.w, 50, 5000), h: num(r.h, 50, 5000), g: r.g === 'short' ? 'short' : 'long', pk: num(r.pk, 0, 1e5), sup: str(r.sup, 40), lead: num(r.lead, 0, 365), code: str(r.code, 20), loc: str(r.loc, 30) }),
+    pr: r => ({ n: str(r.n, 40), c: one(r.c, RC, '耗材'), on: r.on === 0 ? 0 : 1, t: r.t === 'e' ? 'e' : 'c', u: str(r.u, 6) || '個', p: num(r.p, 0, 1e6), sup: str(r.sup, 40), lead: num(r.lead, 0, 365), code: str(r.code, 20), loc: str(r.loc, 30) }),
+    pe: r => ({ n: str(r.n, 30), r: one(r.r, RO, '教師'), on: r.on === 0 ? 0 : 1, tt: str(r.tt, 30), tel: str(r.tel, 40), mail: str(r.mail, 80) }),
+    cl: r => ({ n: str(r.n, 40), on: r.on === 0 ? 0 : 1, code: str(r.code, 20), term: str(r.term, 30), tea: str(r.tea, 30), cr: num(r.cr, 0, 12), per: num(r.per, 1, 12), day: num(r.day, 0, 6), time: /^([01]\d|2[0-3]):[0-5]\d$/.test(r.time) ? r.time : '', room: str(r.room, 40), start: okD(r.start) ? r.start : '', weeks: num(r.weeks, 1, 30), grp: num(r.grp, 1, 60), stu: roster(r.stu) }),
+  };
+  const ORG = { sch: 40, dept: 40, shop: 30, term: 30, who: 30, addr: 100, zip: 8, tel: 40, mail: 80, bank: 300, pi: 30 }, blank = () => ({ demo: 0, at: 0, org: Object.fromEntries(Object.keys(ORG).map(k => [k, ''])), mc: [], pp: [], pr: [], pe: [], cl: [] });
+  function norm(s) {
+    if (!s || typeof s !== 'object' || !s.org || !Array.isArray(s.mc)) return null; const o = blank(); o.demo = s.demo ? 1 : 0; o.at = num(s.at, 0, 1e14) || 0;
+    for (const k in ORG) o.org[k] = k === 'bank' ? String(s.org[k] ?? '').slice(0, ORG[k]) : str(s.org[k], ORG[k]); const ids = new Set(); for (const k in ROW) o[k] = arr(s[k]).slice(0, 1000).filter(r => r && typeof r === 'object').map(r => { let id = /^[\w-]{1,24}$/.test(r.id) && !/^__/.test(r.id) ? String(r.id) : uid(); if (ids.has(id)) id = uid(); ids.add(id); return { id, ...ROW[k](r) }; }); return o;
+  }
+  const get = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }, put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
+  let mem = null; const isDemo = () => !!obj(obj(get(KEY)).S).demo;
+  /* 中心在這台電腦的資料，或貼上的資料，取較新的一份；示範資料一律不提供給工具 */
+  const data = () => { const a = norm(obj(get(KEY)).S), b = norm(obj(get(KIN)).S) || mem, L = [a, b].filter(x => x && !x.demo).sort((x, y) => y.at - x.at); return L[0] || null; };
+
+  /* ---------- 對照：中心資料 → 各工具的欄位。items 回傳 { id, n, f 欄位, kk 比對時需相同的條件, x 只在新增時使用, need 缺少的必要資料 } ---------- */
+  const full = o => [o.sch, o.dept].filter(Boolean).join(' '), size = (a, b) => a > 0 && b > 0 ? [Math.max(a, b), Math.min(a, b)] : null, sz = r => [Math.min(r.w, r.h), Math.max(r.w, r.h)].map(Math.round).join('x'), miss = (...L) => L.filter(q => q[0] == null || q[0] === '').map(q => q[1]).join('、');
+  const org = f => b => { const v = f(b.org, b); return Object.values(v).some(Boolean) ? [{ id: 'org', n: '單位資料', f: v }] : []; }, mcs = (K, f) => b => b.mc.filter(m => m.n && (Array.isArray(K) ? K.includes(m.k) : m.k in K)).map(m => ({ id: m.id, n: m.n, off: !m.on, ...f(m, Array.isArray(K) ? m.k : K[m.k]) }));
+  const COAT = ['雙銅', '雪銅', '特銅', '銅西卡', '灰銅卡'], live = k => b => b[k].filter(r => r.on && r.n).map(r => ({ id: r.id, n: r.n, f: {} })), klass = f => b => b.cl.filter(c => c.on && c.n).map(c => ({ id: c.id, n: [c.n, c.term].filter(Boolean).join('　'), f: f(c) }));
+  const MAP = {
+    quote: { mc: { z: '機台', on: 1, items: mcs(['off'], m => ({ f: { name: m.n, units: m.units, perf: m.perf, max: size(m.w, m.h), min: size(m.w0, m.h0), plate_fee: m.plate, makeready: m.mk, run: m.run, on: m.on }, need: miss([size(m.w, m.h), '最大紙張'], [m.units, '色座數']) })), F: { name: '名稱', units: '色座', perf: '雙面機', max: '最大紙張', min: '最小紙張', plate_fee: '每版版費', makeready: '上機費', run: '印工', on: '狀態' } },
+      pp: { z: '紙張', items: b => { const G = new Map(); for (const p of b.pp) if (p.on && p.n) { const k = key(p.n); G.has(k) ? G.get(k).push(p) : G.set(k, [p]); } return [...G.values()].map(L => { const p = L[0], v = k => (L.find(q => q[k] != null) || p)[k], S = L.filter(q => q.w && q.h).map(q => ({ long: Math.round(Math.max(q.w, q.h)), short: Math.round(Math.min(q.w, q.h)), grain: q.g })); return { id: p.id, n: p.n, f: { name: p.n, kind: COAT.includes(p.k) ? 'coated' : 'uncoated', gsm: v('gsm'), caliper: v('cal'), price_per_kg: v('pk'), parents: S.length ? S : null }, need: miss([v('gsm'), '基重'], [v('cal'), '紙厚'], [v('pk'), '每公斤單價'], [S[0], '全紙尺寸']) }; }); }, F: { name: '名稱', kind: '紙面', gsm: '基重', caliper: '紙厚 mm', price_per_kg: '每公斤單價', parents: '全紙' } },
+      org: { z: '報價單抬頭', items: org(o => ({ name: full(o), addr: o.addr, tel: o.tel })), F: { name: '單位名稱', addr: '地址', tel: '電話' } } },
+    order: { mc: { z: '機台與產能', on: 1, items: mcs({ off: 'print', ctp: 'plate', cut: 'cut', lam: 'lam', die: 'die', fold: 'fold', sad: 'saddle', bind: 'perfect', glu: 'glue', pack: 'pack' }, (m, t) => ({ kk: t, x: { t }, f: { name: m.n, speed: m.sps, setup: m.set, swap: m.swap, ...(t === 'print' ? { units: m.units, max: size(m.w, m.h) } : {}), on: m.on }, need: miss([m.sps, '排程速度'], ...(t === 'print' ? [[size(m.w, m.h), '最大紙張'], [m.units, '色座數']] : [])) })), F: { name: '名稱', speed: '每小時產能', setup: '校機分鐘', swap: '換版分鐘', units: '色座', max: '最大紙張', on: '狀態' } }, org: { z: '單據抬頭', items: org(o => ({ company: full(o) })), F: { company: '單位名稱' } } },
+    paper: { pp: { z: '紙材', items: b => b.pp.filter(p => p.on && p.n).map(p => ({ id: p.id, n: p.n, kk: p.w && p.h ? sz(p) : '', f: { name: p.n, kind: p.k, gsm: p.gsm, cal: p.cal, w: p.w, h: p.h, grain: p.g, pk: p.pk, sup: p.sup, lead: p.lead, code: p.code, loc: p.loc }, need: miss([p.gsm, '基重'], [p.cal, '紙厚'], [p.w && p.h, '全紙尺寸'], [p.pk, '每公斤單價']) })), F: { name: '品名', kind: '紙類', gsm: '基重', cal: '紙厚 mm', w: '寬 mm', h: '長 mm', grain: '絲向', pk: '每公斤單價', sup: '供應商', lead: '交期天數', code: '編號', loc: '儲位' } }, org: { z: '單據抬頭', items: org(o => ({ company: full(o) })), F: { company: '單位名稱' } } },
+    press: { mc: { z: '機台', items: mcs(['off', 'dig', 'scr', 'uvp', 'flx', 'let', 'lrg'], m => ({ f: { name: m.n, sp: m.sp, rate: m.rate, std: m.set }, need: miss([m.sp, '理論速度']) })), F: { name: '名稱', sp: '理論速度 張/時', rate: '每小時成本', std: '標準校機分鐘' } } },
+    maint: { mc: { z: '機台', items: mcs({ off: 'offset', scr: 'screen', uvd: 'uvdry', uvp: 'uvjet', cut: 'cutter', fold: 'folder', bind: 'binder', dig: 'digital', flx: 'flexo', cmp: 'comp', let: 'other', lrg: 'other', exp: 'other', ctp: 'other', sad: 'other', die: 'other', lam: 'other', glu: 'other', col: 'other', etc: 'other' }, (m, k) => ({ x: { kind: k }, f: { name: m.n, hpd: m.hpd } })), F: { name: '名稱', hpd: '每日運轉時數' } }, pe: { z: '檢查人員', items: b => b.pe.filter(p => p.on && p.n && p.r !== '行政人員').map(p => ({ id: p.id, n: p.n, f: { name: p.n } })), F: { name: '姓名' } } },
+    book: { mc: { z: '設備', on: 1, items: mcs({ off: 'off', scr: 'scr', exp: 'exp', uvp: 'uvp', cut: 'cut', fold: 'bnd', bind: 'bnd', sad: 'bnd', glu: 'bnd', let: 'let', flx: 'let', die: 'let', dig: 'dig', col: 'col', ctp: 'etc', lam: 'etc', lrg: 'etc', uvd: 'etc', etc: 'etc' }, (m, k) => ({ x: { k }, f: { n: m.n, cap: m.qty, loc: m.loc, on: m.on } })), F: { n: '名稱', cap: '台數', loc: '位置', on: '狀態' } },
+      pr: { z: '耗材', items: b => b.pr.filter(p => p.on && p.n && p.t === 'c').map(p => ({ id: p.id, n: p.n, f: { n: p.n, k: p.c, u: p.u, cost: p.p, c: p.code, loc: p.loc } })), F: { n: '品名', k: '分類', u: '單位', cost: '單價', c: '品號', loc: '位置' } },
+      cl: { z: '學生名單', items: b => klass(c => ({ stu: c.stu }))(b).filter(i => i.f.stu.length), F: { stu: '學生' } }, org: { z: '工場名稱與學期', items: org(o => ({ name: o.shop, term: o.term })), F: { name: '工場名稱', term: '學期' } } },
+    cover: { pp: { z: '紙厚', live: '選紙時會直接列出中心的紙材與紙厚', items: b => b.pp.filter(p => p.on && p.n && p.cal).map(p => ({ id: p.id, n: p.n, f: { t: p.cal, card: /卡/.test(p.k) } })), F: {} } },
+    course: { cl: { z: '課程', items: klass(c => ({ name: c.n, code: c.code, term: c.term, teacher: c.tea, cr: c.cr, per: c.per, day: c.day, time: c.time, room: c.room, start: c.start, weeks: c.weeks, stu: c.stu.length || null, grp: c.grp })), F: { name: '課程名稱', code: '代碼', term: '學期', teacher: '授課教師', cr: '學分', per: '每週節數', day: '星期', time: '上課時間', room: '教室', start: '第一週日期', weeks: '週數', stu: '人數', grp: '組數' } },
+      pr: { z: '材料單價', items: b => b.pr.filter(p => p.on && p.n).map(p => ({ id: p.id, n: p.n, f: { u: p.u, p: p.p, d: p.lead, k: p.t } })), F: { u: '單位', p: '單價', d: '備料天數', k: '計算方式' } } },
+    lab: { cl: { z: '課程與名單', pick: 1, items: klass(c => ({ name: c.n, term: c.term, tea: c.tea, stu: c.stu.length ? c.stu.map(({ mail, ...x }) => x) : null })), F: { name: '課程名稱', term: '學期', tea: '授課教師', stu: '學生' } } },
+    safe: { cl: { z: '課程與名單', pick: 1, items: klass(c => ({ name: c.n, term: c.term, tea: c.tea, stu: c.stu.length ? c.stu.map(({ mail, ...x }) => x) : null })), F: { name: '課程名稱', term: '學期', tea: '授課教師', stu: '學生' } } },
+    wi: { mc: { z: '機台名稱', live: '填寫機台時會直接列出中心的機台', items: live('mc'), F: {} }, pe: { z: '製作、審核與核准人員', live: '發行時會直接列出中心的人員', items: live('pe'), F: {} }, org: { z: '單位名稱', items: org(o => ({ org: full(o) })), F: { org: '單位名稱' } } },
+    crm: { org: { z: '單據抬頭', items: org(o => ({ firm: full(o), addr: o.addr, zip: o.zip, tel: o.tel, mail: o.mail, bank: o.bank })), F: { firm: '單位名稱', addr: '地址', zip: '郵遞區號', tel: '電話', mail: '信箱', bank: '匯款資訊' } } },
+    evalu: { cl: { z: '課程', pick: 1, items: klass(c => ({ crs: c.n, term: c.term, tea: c.tea })), F: { crs: '課程名稱', term: '學期', tea: '授課教師' } } },
+    guide: { org: { z: '收件單位', items: org(o => ({ name: full(o), who: o.who, tel: o.tel, mail: o.mail })), F: { name: '單位名稱', who: '窗口', tel: '電話', mail: '信箱' } } },
+    prop: { org: { z: '主持人與單位', items: org((o, b) => { const p = b.pe.find(q => q.n === o.pi) || { n: o.pi, tt: '', tel: '', mail: '' }; return { n: o.sch, dept: o.dept, pi: o.pi, tt: p.tt, tel: p.tel || o.tel, mail: p.mail || o.mail }; }), F: { n: '學校', dept: '系所', pi: '主持人', tt: '職稱', tel: '電話', mail: '信箱' } } },
+  };
+  /* 串接的工具：k 代號、z 短名、d 資料夾、p 分類、u 網頁版 */
+  const TL = [['quote', '拼版報價', '拼版與報價系統', 1, 'YZwaBYxGVcTaXN9Lo4J7ax'], ['order', '工單排程', '工單與排程', 1, 'BKSKxuM6b7gbS46VkqMzM5'], ['paper', '紙倉', '紙張換算與庫存', 1, 'TFyKW5QHSPf4DevYMkqoa5'], ['press', '稼動率', '稼動率與損耗分析', 1, 'R2KDQTS2wSwUN3njkBRphE'], ['maint', '保養點檢', '機台保養點檢', 1, 'XvtKxAqSegQ5dXDyB8J4C4'], ['wi', '作業指導書', '作業指導書產生器', 1, '5MkrWsBhz1T62mDhmyv6CF'], ['crm', '客戶外包', '客戶與外包管理', 1, '6aqC5u3F2njtxptPLW6deg'], ['prop', '產學提案', '產學合作提案產生器', 1, 'TDi4AepAahxQwNQymereyQ'], ['cover', '書背封面', '書背與封面展開', 0, 'XnApfxdj23wQZzaVytWZtR'], ['guide', '完稿須知', '完稿須知產生器', 0, 'SCkuJZjeci1nuWPiR5JSAW'], ['course', '課程教案', '課程教案與進度規劃', 3, '55AQvht2rp2ZFb6ZnYX7Hy'], ['lab', '實習紀錄', '實習紀錄與評量', 3, 'ArHzUVuU8oSbquSw1hVK7r'], ['safe', '工安訓練', '印刷工安與化學品訓練', 3, 'RjxT5CZpMPMZEBTZEUFE8f'], ['book', '設備預約', '設備預約與耗材領用', 3, 'DWWYsQs7pzrFQuatEgEpia'], ['evalu', '課程成效', '課程成效與問卷分析', 3, 'WUkCGD37dbJs8cXvZAEiAG']].map(([k, z, d, p, u]) => ({ k, z, d, p, u }));
+  const HUB = { d: '共用基本資料中心', p: 1, u: 'WkvtAFSQkwGFvyzqPudny1' }, DIR = ['1_印前與設計', '2_接單與生產', '3_色彩與網版', '4_教學'];
+  const here = () => { let p = ''; try { p = decodeURIComponent(location.pathname); } catch (e) {} return true && DIR.some(d => p.includes(`/${d}/`)) ? '../../' : null; };
+  const href = (t, h) => { const r = here(); return r === null ? `https://claude.ai/artifact/${t.u}` : encodeURI(`${r}${DIR[t.p]}/${t.d}/`) + (h ? '#' + h : ''); };
+
+  /* ---------- 比對 ---------- */
+  const links = () => obj(get(KL)), r6 = v => typeof v === 'number' ? Math.round(v * 1e6) / 1e6 : Array.isArray(v) ? v.map(r6) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map(k => [k, r6(v[k])])) : typeof v === 'string' ? v.trim() : v, js = v => JSON.stringify(r6(v)), none = v => v == null || v === '' || Array.isArray(v) && !v.length, fh = f => hash(js(f));
+  const stuV = L => arr(L).map(x => [stuNo(x.no), x.name, x.g || '', x.mail || '']), fmt = (k, v) => { if (none(v)) return '未填'; if (k === 'on') return v ? '使用中' : '停用'; if (k === 'perf') return v ? '是' : '否'; if (k === 'day') return '週' + WD[v]; if (k === 'grain') return v === 'short' ? '短紋' : '長紋'; if (k === 'kind' && /coated$/.test(v)) return v === 'coated' ? '塗布' : '非塗布'; if (k === 'k' && (v === 'c' || v === 'e')) return v === 'c' ? '消耗品' : '器材'; if (k === 'max' || k === 'min') return v.join(' × ') + ' mm'; if (k === 'run') return v.map(q => `${q[0] == null ? '以上' : q[0] + ' 千'} ${N(q[1])} 元`).join('、'); if (k === 'parents') return v.map(q => `${q.long} × ${q.short} ${q.grain === 'short' ? '短紋' : '長紋'}`).join('、'); if (Array.isArray(v)) return v.length + ' 位'; return typeof v === 'number' ? k === 'gsm' || k === 'w' || k === 'h' || k === 'caliper' || k === 'cal' ? String(+v.toFixed(3)) : N(v) : String(v); };
+  function stuDiff(a, b) { const A = new Map(stuV(a).map(x => [x[0], x])), B = new Map(stuV(b).map(x => [x[0], x])); let n = 0, c = 0, d = 0; for (const [k, x] of B) if (!A.has(k)) n++; else if (js(A.get(k)) !== js(x)) c++; for (const k of A.keys()) if (!B.has(k)) d++; return [n && `新增 ${n} 位`, c && `更新 ${c} 位`, d && `移除 ${d} 位`].filter(Boolean).join('、') || '順序不同'; }
+  /* 每一項的狀態：new 新增、upd 更新、same 一致、need 中心還缺資料 */
+  function diff(k, b, C, L) {
+    const M = MAP[O.me][k], I = M.items(b), m = obj(obj(L.m)[k]), sk = obj(obj(L.sk)[k]), used = new Set(), by = new Map(C.map(c => [String(c.id), c])), out = []; if (M.pick) { const c = C[0]; return I.map(i => { const d = c ? cmp(i, c, M) : []; return { i, c, d, h: fh(i.f), st: c && !d.length ? 'same' : 'upd', on: !!c && obj(L.pk)[k] === i.id && String(obj(L.pc)[k]) === String(c.id) }; }); }
+    for (const i of I) { const c = by.get(String(m[i.id])); if (c && !used.has(c)) { used.add(c); i.c = c; } } for (const i of I) if (!i.c) { const c = C.find(c => !used.has(c) && key(c.n) === key(i.n) && (!i.kk || !c.kk || i.kk === c.kk)); if (c) { used.add(c); i.c = c; } }
+    for (const i of I) { const c = i.c, h = fh(i.f); if (i.off && (!c || !M.on)) continue; if (!c) { out.push({ i, h, d: [], st: i.need ? 'need' : 'new', skip: sk[i.id] === h }); continue; } const d = cmp(i, c, M); out.push({ i, c, d, h, st: d.length ? 'upd' : 'same', skip: sk[i.id] === h }); } return out;
+  }
+  /* 名單：中心留白的組別與信箱沿用工具原值 */
+  const fill = (a, b) => { const A = new Map(arr(a).map(x => [stuNo(x.no), x])); return b.map(x => { const o = A.get(x.no); return o ? { ...x, g: x.g || o.g || '', ...('mail' in x ? { mail: x.mail || o.mail || '' } : {}) } : x; }); }, near = (a, b) => a > 0 && b > 0 && Math.abs(a - b) < 2;
+  function cmp(i, c, M) { const o = [], A = c.f, B = i.f, wh = B.w && B.h && (near(A.w, B.w) && near(A.h, B.h) || near(A.w, B.h) && near(A.h, B.w)); for (const k of Object.keys(M.F)) { let b = B[k], a = A[k]; if (none(b) || wh && (k === 'w' || k === 'h')) continue; if (typeof a === 'function') a = a(i); if (k === 'stu' && Array.isArray(b)) { b = fill(a, b); if (js(stuV(a)) === js(stuV(b))) continue; } else if (js(a) === js(b)) continue; o.push({ k, a, b }); } return o; }
+  /* 中心頁用：依上次帶入的內容，推算各工具還有幾項待更新 */
+  function pend(t, b, L) { L = L || links()[t]; const M = MAP[t], o = { n: 0, at: L ? L.at : 0, k: {} }; for (const k in M) { if (M[k].live) continue; const v = obj(obj(L && L.v)[k]), sk = obj(obj(L && L.sk)[k]), pk = L && obj(L.pk)[k]; let n = 0; for (const i of M[k].items(b)) { if (M[k].pick ? i.id !== pk : i.off && !(i.id in v) || i.need && !(i.id in v)) continue; const h = fh(i.f); if (v[i.id] !== h && sk[i.id] !== h) n++; } o.k[k] = n; o.n += n; } return o; }
+
+  /* ---------- 工具端 ---------- */
+  let back = null, O = null, D = null, R = null, P = {}, msg = '', B = null;
+  const kinds = () => Object.keys(MAP[O.me]), curOf = k => { try { return arr(O.cur[k](B)); } catch (e) { console.error(e); return []; } };
+  function scan() { B = data(); const L = obj(links()[O.me]), r = {}; if (B) for (const k of kinds()) r[k] = MAP[O.me][k].live ? MAP[O.me][k].items(B).map(i => ({ i, d: [], st: 'live' })) : diff(k, B, curOf(k), L); return r; }
+  const todo = r => Object.keys(r).reduce((n, k) => n + r[k].filter(q => (q.st === 'new' || q.st === 'upd') && !q.skip && (!MAP[O.me][k].pick || q.on)).length, 0);
+  /* 工具內的內容與中心一致時，更新「已帶入」紀錄，讓中心頁顯示的進度正確 */
+  function seen(r) { const all = links(), L = all[O.me]; if (!L) return; const j = JSON.stringify(L); L.v = obj(L.v); for (const k in r) if (!MAP[O.me][k].live) { const v = L.v[k] = {}; for (const q of r[k]) if (q.st === 'same') v[q.i.id] = q.h; } if (JSON.stringify(L) !== j) put(KL, all); }
+  function badge() { const b = document.getElementById('gbase'); if (!b) return; let n = 0; try { const r = scan(); n = todo(r); seen(r); } catch (e) { console.error(e); } b.lastChild.textContent = n ? ` ${n}` : ''; b.title = n ? `共用基本資料有 ${n} 項尚未帶入` : '帶入共用基本資料中心的內容'; }
+  const CSS = `:host{--p:light-dark(#fff,#1d1d1c);--i:light-dark(#1c1610,#f5f1ea);--m:light-dark(#5c554c,#bdb5a9);--l:light-dark(#d5cfc5,#4b453c);--b:light-dark(#d9ab45,#c3983a);color:var(--i);font:500 16px/1.5 "GCA TC","Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif}
+*{box-sizing:border-box;min-width:0}h2,h3,p,ul{margin:0;padding:0}ul{list-style:none}button,textarea{font:inherit;color:inherit}button{cursor:pointer}a{color:inherit}[hidden]{display:none!important}:focus-visible{outline:3px solid var(--i);outline-offset:2px}
+dialog{border:0;padding:0;width:min(820px,95vw);max-height:92vh;background:var(--p);color:var(--i);overscroll-behavior:contain}dialog::backdrop{background:#000a}
+.top{position:sticky;top:0;z-index:1;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;background:var(--b);color:#1c1610;padding:14px 22px}.top h2{font-size:24px;font-weight:900;line-height:1.2;flex:1 1 200px}.top p{flex-basis:100%;order:3;font-size:15px}
+.b{min-height:44px;padding:0 14px;border:1.5px solid currentColor;border-radius:3px;background:none;font-size:15px;font-weight:700;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}.go{background:var(--i);border-color:var(--i);color:var(--p)}.go:disabled{opacity:.4;cursor:default}
+.in{padding:6px 22px 20px}section{padding-top:18px}h3{font-size:19px;font-weight:900;display:flex;flex-wrap:wrap;gap:0 14px;align-items:baseline}h3 small{font-size:14px;font-weight:500;color:var(--m)}
+li{border-top:1px solid var(--l)}ul{margin-top:8px;border-bottom:1px solid var(--l)}li label{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:2px 10px;padding:9px 0;align-items:start;min-height:44px;cursor:pointer}li input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--i)}li b{font-weight:700;overflow-wrap:anywhere}li span{font-size:14px;font-weight:700;white-space:nowrap}li p{grid-column:2/4;font-size:14px;color:var(--m);overflow-wrap:anywhere}li s{text-decoration-thickness:1px}li.no label{cursor:default}
+.new span{color:light-dark(#0b6b3a,#7fdca9)}.upd span{color:light-dark(#a8330c,#ffb08f)}
+.ft{position:sticky;bottom:0;background:var(--p);border-top:2px solid var(--i);padding:12px 22px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}.ft .w{flex:1 1 200px}.w{font-size:14px;color:var(--m)}.ck{display:flex;gap:10px;align-items:center;min-height:44px;font-size:15px}.ck input{width:20px;height:20px;accent-color:var(--i)}
+.ps{display:grid;gap:8px;padding-top:18px}.ps label{font-size:15px;font-weight:700}textarea{width:100%;min-height:76px;border:1.5px solid var(--i);border-radius:0;background:var(--p);padding:8px 10px;font-size:14px;resize:vertical}.a{display:flex;flex-wrap:wrap;gap:8px;align-items:center}input[type=file]{position:absolute;opacity:0;width:1px;height:1px}label.b:focus-within{outline:3px solid var(--i);outline-offset:2px}
+@media(max-width:600px){.top,.in,.ft{padding-left:14px;padding-right:14px}}`;
+  const TAG = { new: '新增', upd: '更新', need: '尚缺資料', same: '一致' };
+  function sect(k, L) {
+    const M = MAP[O.me][k], z = `<h3>${M.z}`; if (M.live) return `<section>${z}<small>${L.length ? `${L.length} 筆，${M.live}` : '中心尚未填寫'}</small></h3></section>`; if (!L.length) return `<section>${z}<small>中心尚未填寫</small></h3></section>`;
+    const S = L.filter(q => q.st === 'same').length, V = M.pick ? L : L.filter(q => q.st !== 'same'); return `<section>${z}<small>${M.pick ? '選一門課帶入' : S ? `${S} 筆已一致` : ''}</small></h3>${V.length ? `<ul>${V.map(q => { const no = q.st === 'need', on = P[k + '|' + q.i.id], id = `c-${k}-${q.i.id}`, C = q.st === 'new' ? Object.keys(M.F).filter(f => !none(q.i.f[f]) && f !== 'name' && f !== 'n' && f !== 'on').map(f => `${M.F[f]} ${E(fmt(f, q.i.f[f]))}`).join('，') : no ? `請到中心補上${E(q.i.need)}` : q.d.map(d => d.k === 'stu' && Array.isArray(d.b) ? `學生${E(stuDiff(d.a, d.b))}` : `${M.F[d.k]} ${none(d.a) ? '' : `<s>${E(fmt(d.k, d.a))}</s> `}${E(fmt(d.k, d.b))}`).join('，'); return `<li class="${no ? 'no' : q.st}"><label for="${id}"><input id="${id}" data-c="${k}|${E(q.i.id)}" type="${M.pick ? 'radio' : 'checkbox'}"${M.pick ? ` name="r-${k}"` : ''}${on ? ' checked' : ''}${no ? ' disabled' : ''}><b>${E(q.i.n)}</b><span>${M.pick && q.st === 'upd' ? '' : TAG[q.st]}${q.skip ? '，先前略過' : ''}</span>${C ? `<p>${C}</p>` : ''}</label></li>`; }).join('')}</ul>` : ''}</section>`;
+  }
+  let RS = {};
+  function paint(keep) {
+    const v = R.querySelector('textarea') ? R.querySelector('textarea').value : ''; RS = scan(); if (!keep) { P = {}; for (const k in RS) for (const q of RS[k]) P[k + '|' + q.i.id] = MAP[O.me][k].pick ? q.on && q.st === 'upd' : (q.st === 'new' || q.st === 'upd') && !q.skip; }
+    const n = Object.keys(P).filter(k => k.includes('|') && P[k]).length, web = here() === null, dm = O.demo ? O.demo() : 0, dz = typeof O.demoZ === 'function' ? O.demoZ() : O.demoZ, y = B && B.at ? new Date(B.at) : null, hub = `<a class="b" href="${href(HUB)}" target="_blank" rel="noopener">開啟基本資料中心</a>`;
+    R.querySelector('.bd').innerHTML = `<div class="in">${B ? Object.keys(RS).map(k => sect(k, RS[k])).join('') : `<section><h3>${isDemo() ? '中心目前是示範資料' : '還沒有共用基本資料'}</h3><p style="margin:6px 0 12px">${isDemo() ? '請在中心按「開始填自己的資料」，填好後這裡就會列出可以帶入的內容。' : web ? '在中心填好後按「複製給工具」，再貼到下方。' : '在中心填一次單位、機台、紙材、單價、人員與課程，這裡就會列出可以帶入的內容。'}</p></section>`}${web || !B ? `<div class="ps"><label for="gi">貼上中心複製的資料</label><textarea id="gi" spellcheck="false"></textarea><div class="a"><label class="b">選擇中心的存檔<input type="file" accept=".json,application/json"></label></div></div>` : ''}</div><div class="ft">${B && dm && O.clear && n ? `<label class="ck" for="gd"><input type="checkbox" id="gd"${(P.demo ?? dm === 1) ? ' checked' : ''}>${dz}</label>` : ''}<span class="w" id="gm" role="status">${E(msg)}</span>${back ? '<button class="b" type="button" id="gu">還原剛才的帶入</button>' : ''}${hub}${B && kinds().some(k => !MAP[O.me][k].live) ? `<button class="b go" type="button" id="gt"${n ? '' : ' disabled'}>${n ? `帶入 ${n} 項` : '選取要帶入的項目'}</button>` : ''}</div>`;
+    R.querySelector('.top p').textContent = B ? `中心資料更新於 ${y.getMonth() + 1} 月 ${y.getDate()} 日 ${String(y.getHours()).padStart(2, '0')}:${String(y.getMinutes()).padStart(2, '0')}。中心留白的欄位會沿用這裡原本的內容。` : ''; const t = R.querySelector('textarea'); if (t) t.value = v;
+  }
+  function apply() {
+    const gd = R.querySelector('#gd'), wipe = !!(gd && gd.checked), dm = wipe ? O.demo() : 0, T = [], num0 = {}; back = O.keep ? [O.keep(), localStorage.getItem(KL)] : null; for (const k in RS) for (const q of RS[k]) if (P[k + '|' + q.i.id] && (q.st === 'new' || q.st === 'upd')) { T.push([k, q.i.id]); num0[k] = (num0[k] || 0) + 1; } else if (wipe && q.st === 'same' && !MAP[O.me][k].pick) { T.push([k, q.i.id, 1]); num0[k] = (num0[k] || 0) + 1; } const all = links(), L0 = obj(all[O.me]), L = { at: Date.now(), m: { ...obj(L0.m) }, v: { ...obj(L0.v) }, sk: { ...obj(L0.sk) }, pk: { ...obj(L0.pk) }, pc: { ...obj(L0.pc) } }; let n = 0; const bad = [], lackL = [], skip = []; for (const k in RS) if (!MAP[O.me][k].pick) for (const q of RS[k]) if ((q.st === 'new' || q.st === 'upd') && !P[k + '|' + q.i.id]) skip.push([k, q.i.id, q.h]);
+    O.edit(() => {
+      if (wipe) O.clear(num0, dm); for (const k of kinds()) { const M = MAP[O.me][k], ids = T.filter(t => t[0] === k).map(t => t[1]), quiet = new Set(T.filter(t => t[2]).map(t => t[1])); L.m[k] = { ...obj(L.m[k]) }; L.v[k] = { ...obj(L.v[k]) }; L.sk[k] = {}; if (M.live) continue; if (ids.length) for (const q of diff(k, B, curOf(k), L)) if (ids.includes(q.i.id) && (q.st === 'new' || q.st === 'upd')) { const f = {}; for (const x in M.F) if (!none(q.i.f[x])) f[x] = q.i.f[x]; for (const d of q.d) f[d.k] = d.b; try { const id = O.set[k](q.c ? q.c.id : null, f, q.i); if (id == null) throw Error('未寫入'); if (M.pick) { L.pk[k] = q.i.id; L.pc[k] = String(id); } else L.m[k][q.i.id] = String(id); if (!quiet.has(q.i.id)) n++; } catch (e) { console.error(e); bad.push(q.i.n); } }
+        for (const q of diff(k, B, curOf(k), L)) if (q.st === 'need' && ids.includes(q.i.id)) lackL.push(`${q.i.n}尚缺${q.i.need}`); else if (q.st === 'same') { L.v[k][q.i.id] = q.h; if (q.c && !M.pick) L.m[k][q.i.id] = String(q.c.id); } }
+      for (const [k, i, h] of skip) L.sk[k][i] = h;
+    });
+    all[O.me] = L; put(KL, all); msg = `已帶入 ${n} 項${bad.length ? `，${bad.slice(0, 3).join('、')}請在工具內手動設定` : ''}${lackL.length ? `，${lackL.slice(0, 3).join('、')}` : ''}。${O.after ? O.after() : ''}`; if (O.done) O.done(msg); paint(); badge();
+  }
+  function ingest(t) { if (!t.trim()) return; let j = null; try { const m = /\{[\s\S]*\}/.exec(t); j = JSON.parse(m ? m[0] : t); } catch (e) {} const s = j && j.app === 'gca-base' && norm(j.S); if (!s) { msg = '讀不到共用基本資料，請貼上中心「複製給工具」的完整內容。'; return paint(1); } if (s.demo) { msg = '這份是中心的示範資料，請先在中心填入自己的資料。'; return paint(1); } mem = s; put(KIN, { S: s }); const a = R.querySelector('textarea'); if (a) a.value = ''; msg = '已讀入中心資料。'; if (O.live) O.live(); paint(); badge(); }
+  function build() {
+    const h = document.createElement('div'); h.id = 'gbase-dlg'; R = h.attachShadow({ mode: 'open' }); document.body.append(h); for (const e of ['click', 'keydown', 'keyup', 'input', 'change', 'paste', 'drop', 'dragover', 'pointerdown', 'pointerup', 'focusin', 'focusout']) h.addEventListener(e, v => v.stopPropagation());
+    R.innerHTML = `<style>${CSS}</style><dialog aria-label="共用基本資料"><div class="top"><h2>帶入共用基本資料</h2><button class="b" type="button" id="gc">關閉</button><p></p></div><div class="bd"></div></dialog>`; D = R.querySelector('dialog');
+    R.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'gc') D.close(); if (b.id === 'gt') apply(); if (b.id === 'gu' && back) { O.back(back[0]); try { back[1] ? localStorage.setItem(KL, back[1]) : localStorage.removeItem(KL); } catch (x) {} back = null; msg = '已還原成帶入前的內容。'; paint(); badge(); } });
+    R.addEventListener('input', e => { if (e.target.id === 'gi') ingest(e.target.value); }); R.addEventListener('change', async e => { const t = e.target; if (t.type === 'file') { const f = t.files[0]; t.value = ''; if (f) ingest(await f.text()); } else if (t.id === 'gd') P.demo = t.checked; else if (t.dataset.c) { if (t.type === 'radio') for (const k in P) if (k.split('|')[0] === t.dataset.c.split('|')[0]) P[k] = false; P[t.dataset.c] = t.checked; const dm = P.demo, s = D.scrollTop; msg = ''; paint(1); P.demo = dm; D.scrollTop = s; const n = [...R.querySelectorAll('[data-c]')].find(q => q.dataset.c === t.dataset.c); if (n) n.focus({ preventScroll: true }); } });
+  }
+  function open() { if (!D) build(); msg = ''; back = null; if (!D.open) D.showModal(); paint(); D.scrollTop = 0; }
+  /* o：me 代號；cur[種類](中心資料) 回傳工具目前的 [{ id, n, f, kk }]；set[種類](id 或 null, 欄位, 項目) 寫入並回傳識別碼；edit(f) 包成一次可復原的修改；demo()、clear() 示範資料；after() 補充說明；live() 中心更新時重新整理清單 */
+  function init(o) {
+    O = o; const h = document.querySelector('header'); if (h && !document.getElementById('gbase')) { const b = document.createElement('button'); b.type = 'button'; b.id = 'gbase'; b.setAttribute('aria-haspopup', 'dialog'); b.style.cssText = 'flex:none;align-self:center;justify-self:start;background:none;border:1px solid currentColor;color:inherit;border-radius:4px;min-height:44px;padding:0 14px;font-weight:700;font-size:15px;cursor:pointer;white-space:pre'; if (getComputedStyle(h).alignItems === 'end') b.style.marginBottom = '8px'; b.append('基本資料', ''); b.addEventListener('click', e => { e.stopPropagation(); open(); }); const slot = h.querySelector('[data-base]'), at = !slot && h.querySelector(':scope>#jbag,:scope>#undo,:scope>button,:scope>a,:scope>nav,:scope>#role'); at ? at.before(b) : (slot || h).append(b); }
+    badge(); addEventListener('storage', e => { if (e.key === KEY || e.key === KIN || e.key === null) { if (O.live) O.live(); badge(); if (D && D.open) paint(); } }); addEventListener('focus', badge);
+    const go = () => { if (location.hash !== '#base') return; try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} open(); }; go(); addEventListener('hashchange', go);
+  }
+  /* 只有老師頁使用的工具：切到學生頁時收起按鈕 */
+  const show = v => { const b = document.getElementById('gbase'); if (b) b.hidden = !v; };
+  const names = k => { const b = data(); return b ? b[k].filter(r => r.on && r.n).map(r => r.n) : []; };
+  return { init, open, show, badge: () => O && badge(), data, names, norm, blank, uid, MK, PK, RC, RO, MAP, TL, HUB, KEY, KL, links, pend, href, here, hash, key, half, okD, stuNo, roster, fmt, full, ROW, ORG };
+})();
+
+/* ===== 接上「共用基本資料中心」：讀出與寫入這個工具的欄位；規則在 base.js ===== */
+const baseInit = () => { const mini = L => L.map(s => ({ no: s.no, name: s.name, g: s.g })), has = i => !!S.res[i] || S.ses.some(x => x.at.includes(i)) || Object.keys(S.chk).some(k => k.startsWith(i + '|')); /* 已有訓練紀錄的學生換課程時保留 */
+  BaseData.init({
+    me: 'safe', demoZ: '先收起示範課程', demo: () => S.demo ? 1 : 0, clear: () => { S = blank({ pass: S.pass, valid: S.valid, warn: S.warn, need: S.need, sd: S.sd }); },
+    cur: { cl: () => [{ id: 'S', n: S.name, f: { name: S.name, term: S.term, tea: S.tea, stu: i => { const N = new Set((i.f.stu || []).map(s => s.no)); return mini(S.stu.filter(s => N.has(s.no) || !has(s.id))); } } }] },
+    set: { cl: (id, f) => { for (const k of ['name', 'term', 'tea']) if (f[k]) S[k] = f[k]; if (f.stu) { const L = f.stu.map(s => ({ id: stuId(s.no), no: s.no, name: s.name, g: s.g })); const N = new Set(L.map(s => s.id)); S.stu = [...L, ...S.stu.filter(s => !N.has(s.id) && has(s.id))]; } return 'S'; } },
+    edit: f => edit(f),
+  }); BaseData.show(role === 'tea'); };
+
+/* ===== 介面 ===== */
+const $ = i => document.getElementById(i), LS = 'gca-safety-v1', TABS = { tea: [['board', '掛牌板'], ['learn', '學習與測驗'], ['chem', '化學品'], ['train', '訓練紀錄'], ['set', '設定'], ['src', '依據']], stu: [['board', '我的掛牌板'], ['learn', '學習與測驗'], ['chem', '化學品'], ['src', '依據']] };
+let role = 'stu', view = 'board', S = demo(), P = demoStu(today()), V = { cm: 'cut', seg: 'm', f: 'all', open: '', mod: 'sds', solv: 'tol', ml: '100', m3: '60', lab: 0, code: false, ses: '' }, X = null, hist = [], fut = [], arm = '', sayT, vres = '';
+const say = s => { $('say').textContent = s; clearTimeout(sayT); sayT = setTimeout(() => { $('say').textContent = ''; }, 5200); };
+/* ---------- 儲存 ---------- */
+let noStore = false;
+const save = () => { try { localStorage.setItem(LS, JSON.stringify({ S, P, X, role, V })); } catch (e) { if (!noStore) { noStore = true; say('瀏覽器的儲存空間無法使用，請用「存檔」留下備份'); } } };
+const okX = x => { try { if (!x || !MK.includes(x.mid) || !Number.isFinite(x.seed)) return null; const it = makeExam(x.mid, x.seed), n = clamp(x.i | 0, 0, it.length); return { mid: x.mid, seed: x.seed, items: it, ans: arr(x.ans).slice(0, it.length), i: n, cur: x.cur ?? null, done: !!x.done, rec: !!x.rec }; } catch (e) { return null; } };
+try { const j = JSON.parse(localStorage.getItem(LS) || 'null'); if (j) { S = tidy(j.S) || S; P = { ...tidyStu(j.P), demo: obj(j.P).demo ? 1 : 0 }; X = okX(j.X); const v = obj(j.V); if (MA.includes(v.cm)) V.cm = v.cm; if (MK.includes(v.mod)) V.mod = v.mod; } } catch (e) { /* 沒有可用的存檔 */ }
+/* 示範資料未修改時，日期隨開啟當天更新 */
+if (S.demo === 1 && !hist.length) { try { if (localStorage.getItem(LS + ':t') !== '1') S = demo(); } catch (e) { /* 略過 */ } } if (P.demo) { const o = demoStu(today()); if (Object.keys(P.res).length <= 3) P = o; }
+const edit = f => { hist.push(JSON.stringify(S)); if (hist.length > 40) hist.shift(); fut = []; f(); try { localStorage.setItem(LS + ':t', '1'); } catch (e) { /* 略過 */ } save(); render(); }, step = (a, b) => { if (!a.length) return; b.push(JSON.stringify(S)); S = JSON.parse(a.pop()); save(); render(); };
+/* ---------- 小元件 ---------- */
+const bt = (d, x, t, c = '', a = '') => `<button class="bt ${c}" data-do="${d}" data-x="${esc(x)}" id="b-${d}-${esc(x)}" ${a}>${t}</button>`, sA = k => SRC[k][1] ? `<a class="src" href="${esc(SRC[k][1])}" target="_blank" rel="noopener">${esc(SRC[k][0])}</a>` : `<span class="src mut">${esc(SRC[k][0])}：${esc(SRC[k][2])}</span>`;
+const sgl = (id, L, cur) => `<div class="seg" role="group">${L.map(([k, n]) => `<button data-do="${id}" data-x="${k}" id="g-${id}-${k}" aria-pressed="${cur === k}">${n}</button>`).join('')}</div>`, fi = (id, t, v, a = '') => `<label>${t}<input id="${id}" value="${esc(v)}" ${a}></label>`;
+/* ---------- 掛牌板 ---------- */
+function boardTop() {
+  const d = today(); if (role === 'stu') {
+    const n = MK.filter(k => P.res[k] && P.res[k].ok).length; return `<div class="board"><div class="lead"><p><b class="num">${n}/${MK.length}</b> 個單元通過${P.name ? `，${esc(P.name)}` : ''}</p><p>點一張機台牌，看需要完成哪些單元。綠色鑰匙代表學科完成，可以請老師做實機確認。</p></div><div class="tags">${MA.map(m => { const nd = MACH[m][1], k = nd.filter(x => P.res[x] && P.res[x].ok).length; return `<button class="tag" data-do="cm" data-x="${m}" id="tag-${m}" aria-pressed="${V.cm === m}"><span><b>${MACH[m][0]}</b>${mach(m)}<span><span class="big num">${k}</span><small>/${nd.length} 單元</small></span>${key(k === nd.length ? 'on' : '')}</span></button>`; }).join('')}</div></div>`;
+  }
+  const A = MA.map(m => S.stu.map(s => qual(S, s.id, m, d))), rd = sum(A, a => a.filter(q => q.s === 'ready').length), so = sum(A, a => a.filter(q => q.s === 'soon').length);
+  return `<div class="board"><div class="lead"><p><b class="num">${rd}</b> 件待實機確認</p><p><b class="num">${so}</b> 件將到期</p><p>${esc(crsZ(S) || '尚未填寫課程名稱')}，${S.stu.length} 位學生${S.demo ? '（示範資料，學生為虛構）' : ''}</p></div><div class="tags">${MA.map((m, i) => { const a = A[i], k = a.filter(canUse).length, r = a.filter(q => q.s === 'ready').length; return `<button class="tag" data-do="cm" data-x="${m}" id="tag-${m}" aria-pressed="${V.cm === m}"><span><b>${MACH[m][0]}</b>${mach(m)}<span><span class="big num">${k}</span><small>/${S.stu.length} 人可上機</small></span>${r ? `<small class="w">${r} 人待確認</small>` : ''}${key(k ? 'on' : '')}</span></button>`; }).join('')}</div></div>`;
+}
+const chips = (R, m, nd, d) => `<span class="md">${nd.map(k => { const r = R[k], ok = role === 'stu' ? r && r.ok : modOk(S, r, d); return `<i class="${ok ? 'y' : ''}">${MODS[k].n}${ok ? ' ✓' : r ? ` ${r.p} 分${r.ok ? '，已到期' : ''}` : ''}</i>`; }).join('')}</span>`;
+function boardStu() {
+  const m = V.cm, nd = MACH[m][1], all = nd.every(k => P.res[k] && P.res[k].ok);
+  return `<div class="two"><section class="stack"><h2>${MACH[m][0]}需要的單元</h2><ul class="ros">${nd.map(k => { const r = P.res[k]; return `<li><div class="row" style="padding:10px 0"><span style="flex:1 1 200px"><b>${MODS[k].n}</b><small>${MODS[k].s}</small></span><span class="st ${r && r.ok ? 'ok' : 'learn'}">${r ? r.ok ? `通過 ${r.p} 分` : `${r.p} 分，再試一次` : '尚未作答'}</span>${bt('gomod', k, r && r.ok ? '複習' : '開始', r && r.ok ? 's' : 'p')}</div></li>`; }).join('')}</ul></section>
+<section class="stack"><h2>${all ? '學科完成，請老師做實機確認' : '完成後，老師會在機台旁確認'}</h2><ul class="ck" style="grid-template-columns:1fr">${MACH[m][2].map(t => `<li style="padding:7px 0;border-top:1px solid var(--line)">${t}</li>`).join('')}</ul></section></div>
+<section class="sec pan"><h3 style="margin:0">把成績交給老師</h3><div class="g3">${fi('me-no', '學號', P.no, 'maxlength="20" autocomplete="off"')}${fi('me-name', '姓名', P.name, 'maxlength="30" autocomplete="off"')}${fi('me-g', '組別', P.g, 'maxlength="10"')}</div><div class="row">${bt('mycode', '', '複製成績碼', 'p')}${bt('myfile', '', '下載成績檔')}<span class="mut">把成績碼貼到老師指定的地方。${P.demo ? '目前顯示示範學生，填入您的學號後重新開始。' : ''}</span></div></section>`;
+}
+function boardTea() {
+  const d = today(), m = V.cm; let h = `<div class="row" style="margin-bottom:18px">${sgl('seg', [['m', '單一機台'], ['a', '全班總表'], ['l', '實習前檢核']], V.seg)}<span class="sp"></span>${bt('code', '', '收成績碼', V.code ? 'p' : '', `aria-expanded="${V.code}"`)}${bt('p-card', '', '資格卡 PDF')}${bt('p-wall', '', '總表 PDF')}</div>`;
+  if (V.code) h += `<div class="pan"><label>貼上一組或多組成績碼<textarea id="codes" rows="3" placeholder="GQ. 開頭的文字，可一次貼上全班"></textarea></label><div class="row">${bt('take', '', '讀入成績', 'p')}${bt('pick', '', '選擇成績檔')}</div></div>`;
+  if (!S.stu.length) return h + `<h2>先建立學生名單</h2><p style="margin:10px 0 16px">可以貼上學號與姓名，或直接讀入「實習紀錄與評量」的名單。</p>${bt('tab', 'set', '前往設定', 'p')}`;
+  if (V.seg === 'a') return h + `<div class="scroll"><table class="mx"><thead><tr><th>學生</th>${MA.map(k => `<th>${MACH[k][0]}</th>`).join('')}</tr></thead><tbody>${S.stu.map(s => `<tr><td><b>${esc(s.name)}</b><br><span class="mut num">${esc(s.no)}</span></td>${MA.map(k => { const q = qual(S, s.id, k, d); return `<td><button data-do="jump" data-x="${esc(s.id + '|' + k)}" class="st ${q.s}">${canUse(q) ? `<span class="num">${zd(q.exp)}</span>` : q.s === 'learn' || q.s === 'none' ? `<span class="num">${q.done}/${q.n}</span>` : STA[q.s]}</button></td>`; }).join('')}</tr>`).join('')}</tbody></table></div><p class="mut" style="margin-top:12px">日期為有效期限（民國年），分數為已通過的單元數。點選格子可查看與確認。</p>`;
+  if (V.seg === 'l') {
+    if (!S.lab.length) return h + `<h2>讀入實習單元後，可查出誰還不能上機</h2><p style="margin:10px 0 16px">從「實習紀錄與評量」讀入單元與日期。</p>${bt('lab', '', '讀取同一台電腦的實習紀錄', 'p')} ${bt('pick', '', '選擇實習存檔')}`;
+    const u = S.lab[V.lab] || S.lab[0], day = u.d && u.d > d ? u.d : d, ms = labMach(u.kind), G = labGap(S, u.kind, day); return h + `<div class="row">${sgl('labu', S.lab.map((x, i) => [i, `${esc(x.t)}${x.d ? ` ${+x.d.slice(5, 7)}/${+x.d.slice(8)}` : ''}`]), S.lab[V.lab] ? V.lab : 0)}</div><h2 style="margin:20px 0 6px">${ms.length ? G.length ? `${G.length} 位同學在上課前需要補齊` : '全班都可以上機' : '這個單元不需要上機資格'}</h2><p class="mut">${ms.length ? `需要：${ms.map(k => MACH[k][0]).join('、')}。以 ${zd(day)} 當天的有效狀態檢查。` : ''}</p><ul class="ros" style="margin-top:14px">${G.map(([s, L]) => `<li><div class="row" style="padding:9px 0"><b style="flex:0 0 8em">${esc(s.name)}</b><span style="flex:1 1 260px">${L.map(([k, q]) => { const nd = S.need[k].filter(z => !modOk(S, (S.res[s.id] || {})[z], day)); return `${MACH[k][0]}：<span class="st ${q.s}">${STA[q.s]}</span>${nd.length ? `，缺${nd.map(z => MODS[z].n).join('、')}` : ''}`; }).join('<br>')}</span></div></li>`).join('')}</ul>${G.length ? `<div style="margin-top:14px">${bt('gapcopy', '', '複製提醒文字', 'p')}</div>` : ''}`;
+  }
+  const Q = S.stu.map(s => [s, qual(S, s.id, m, d)]), cnt = k => Q.filter(q => q[1].s === k).length, L = Q.filter(q => V.f === 'all' || q[1].s === V.f).sort((a, b) => STO.indexOf(a[1].s) - STO.indexOf(b[1].s) || (a[0].no < b[0].no ? -1 : 1));
+  h += `<h2>${MACH[m][0]}</h2><div class="row" style="margin:12px 0 8px">${sgl('f', [['all', `全部 ${Q.length}`], ...STO.filter(cnt).map(k => [k, `${STA[k]} ${cnt(k)}`])], V.f)}</div>`;
+  return h + (L.length ? `<ul class="ros">${L.map(([s, q]) => { const k = s.id + '|' + m, op = V.open === k, c = q.c || { d: '', by: '', it: [], note: '' }; return `<li><div class="r"><span><b>${esc(s.name)}</b><small class="num">${esc(s.no)}${s.g ? `　${esc(s.g)} 組` : ''}</small></span>${chips(S.res[s.id] || {}, m, S.need[m], d)}<span class="st ${q.s}">${STA[q.s]}</span><span class="mut">${q.exp ? `有效至 <span class="num">${zd(q.exp)}</span>` : ''}</span>${`<button class="bt ${q.s === 'ready' && !op ? 'p' : 's'}" data-do="open" data-x="${esc(k)}" id="op-${esc(k)}" aria-expanded="${op}">${op ? '收合' : q.s === 'ready' ? '實機確認' : '查看'}</button>`}</div>${op ? `<div class="pan"><h3 style="margin:0">在機台旁逐項確認</h3><div class="ck">${MACH[m][2].map((t, i) => `<label class="c"><input type="checkbox" data-ck="${i}" id="ck-${i}" ${c.it.includes(i) ? 'checked' : ''}>${t}</label>`).join('')}</div><div class="g3">${fi('c-d', '確認日期', c.d || d, 'type="date"')}${fi('c-by', '確認人', c.by || S.tea, 'maxlength="30"')}${fi('c-note', '備註', c.note, 'maxlength="120"')}</div><div class="row">${bt('allck', '', '全部勾選', 's')}${bt('issue', k, q.exp ? '更新確認' : '核發資格', 'p', q.done < q.n ? 'disabled' : '')}${q.c && q.c.hold ? bt('hold', k, '恢復資格') : q.c ? bt('hold', k, '暫停資格', 'd') : ''}${bt('p-rec', s.id, '個人紀錄 PDF', 's')}${q.done < q.n ? '<span class="mut">先完成全部單元，再核發資格。</span>' : canUse(q) ? `<span class="mut">查核碼 <b class="num">${vcode(S, s.no, m, q.exp)}</b></span>` : ''}</div></div>` : ''}</li>`; }).join('')}</ul>` : '<p class="mut" style="padding:20px 0">這個狀態目前沒有學生。</p>');
+}
+/* ---------- 學習與測驗 ---------- */
+function learnV() {
+  if (X) return examV(); const k = V.mod, M = MODS[k], R = role === 'stu' ? P.res : {}, nq = QS.filter(q => q.m === k).length, st0 = STORY.find(s => s.m === k), sc = SCENES.find(s => s.m === k);
+  return `<div class="lrn"><nav class="mods" aria-label="單元">${MK.map(x => `<button data-do="mod" data-x="${x}" id="m-${x}" aria-pressed="${x === k}"><b>${MODS[x].n}</b><span class="num">${R[x] ? R[x].ok ? `✓ ${R[x].p}` : R[x].p : ''}</span><small>${MODS[x].s}</small></button>`).join('')}</nav><section><h2>${M.n}</h2><ol class="les">${M.L.map(l => `<li><b>${l[0]}</b><div><p>${l[1]}</p>${sA(l[2])}</div></li>`).join('')}</ol>
+<div class="pan"><h3 style="margin:0">情境測驗</h3><p>${[`題庫 ${nq} 題，每次抽 ${makeExam(k, 1).filter(i => i.ty !== 'step' && i.ty !== 'scene').length} 題`, st0 ? `分步情境「${st0.n}」` : '', sc ? `找危害圖「${sc.n}」` : ''].filter(Boolean).join('，加上')}。${S.pass} 分以上，而且關鍵題全對就通過。</p><div class="row">${bt('start', k, role === 'stu' ? R[k] ? '再測一次' : '開始測驗' : '試做一次', 'p')}<span class="mut">${role === 'tea' ? '老師試做的結果僅供預覽。' : ''}</span></div></div></section></div>${k === 'sds' ? `<section class="sec"><h2>八種危害圖式</h2>${ghsWall()}</section>` : ''}`;
+}
+const ghsWall = () => `<ul class="ghsw">${Object.keys(GHS).map(k => `<li>${ghs(k, 104)}${GHS[k][1]}</li>`).join('')}</ul>`;
+function examV() {
+  const n = X.items.length; if (X.i >= n) return resultV(); const it = X.items[X.i], dn1 = X.done, cur = X.cur, q = it.ty === 'step' || it.ty === 'scene' ? null : QM.get(it.id), C = 'ABCDEFGH'; let h = `<div class="ex"><div class="row"><b>${MODS[X.mid].n}</b><span class="mut num">第 ${X.i + 1} 題，共 ${n} 題</span><span class="sp"></span>${bt('quit', '', arm === 'quit' ? '再按一次，結束測驗' : '結束測驗', 's')}</div><div class="bar"><i style="width:${(X.i + (dn1 ? 1 : 0)) / n * 100}%"></i></div>`;
+  const kz = isK(it) ? '<p class="k">關鍵題，答對才算通過</p>' : ''; let ok = false, w = '', src = '', next = '';
+  if (it.ty === 'scene') { const s = SCENES.find(s => s.id === it.id), g = arr(cur); ok = dn1 && mark(it, g)[0] === 2; h += `<p class="q">${s.q}</p><div class="sc"><svg viewBox="0 0 960 500" id="scene" aria-label="${s.n}場景圖">${ART[s.id]()}${s.spots.map((p, i) => `<g class="spg ${dn1 ? p[6] ? g.includes(p[0]) ? 'hit' : 'mis' : g.includes(p[0]) ? 'bad' : '' : g.includes(p[0]) ? 'on' : ''}" ${dn1 ? '' : `role="button" tabindex="0" aria-pressed="${g.includes(p[0])}"`} aria-label="${dn1 ? p[1] : '圖中物件 ' + (i + 1)}" data-do="spot" data-x="${p[0]}" id="sp-${p[0]}"><rect class="sp0" x="${p[2] - 6}" y="${p[3] - 6}" width="${p[4] + 12}" height="${p[5] + 12}" rx="10"/></g>`).join('')}</svg></div><p class="mut" style="margin-top:8px">已點選 ${g.length} 處，再點一次可取消。<span class="nar">左右滑動可看完整圖。</span></p>`; src = s.s; w = dn1 ? `<ul>${s.spots.filter(p => p[6] || g.includes(p[0])).map(p => `<li><b style="font-size:16px">${p[1]}</b>${p[6] ? g.includes(p[0]) ? '' : '（漏掉）' : '（這裡是正確做法）'}：${p[7]}</li>`).join('')}</ul>` : ''; if (dn1) next = ok ? '五處都找到了' : `找到 ${g.filter(x => s.spots.find(p => p[0] === x)[6]).length} 處`; }
+  else if (it.ty === 'step') { const s = STORY.find(s => s.id === it.id), t = s.st[it.i]; ok = cur === 0; h += `<div class="pan" style="margin-bottom:18px"><p><b>情境：${s.n}</b>${it.i ? `　第 ${it.i + 1} 步` : ''}</p><p>${it.i ? s.st[it.i - 1][1][0][1] : s.p}</p></div>${kz}<p class="q">${t[0]}</p><div class="op">${it.p.map((o, j) => `<button data-do="ans" data-x="${o}" id="o-${o}" ${dn1 ? 'disabled' : ''} class="${dn1 ? o === 0 ? 'y' : o === cur ? 'n' : '' : ''}"><i>${C[j]}</i><span>${t[1][o][0]}</span>${dn1 && (o === 0 || o === cur) ? `<em>${t[1][o][1]}</em>` : ''}</button>`).join('')}</div>`; next = ok ? '這一步做對了' : '看看不同選擇的結果'; }
+  else { ok = dn1 && mark(it, cur)[0] === 1; src = q.s; w = `<p>${q.w}</p>`; next = ok ? '答對了' : q.t === 'order' ? '正確順序如上' : '正確做法標示為綠色'; const g = arr(cur);
+    h += `${kz}<div class="qg">${q.g ? ghs(q.g, 112) : ''}<p class="q">${q.q}</p></div>${q.t === 'order' && !dn1 ? '<p class="mut" style="margin-bottom:8px">依先後順序點選，再點一次可取消。</p>' : ''}<div class="op">${(q.t === 'order' && dn1 ? q.o.map((_, i) => i) : it.p).map((o, j) => { const at = q.t === 'one' ? -1 : g.indexOf(o), cl = dn1 ? q.t === 'order' ? at === o ? 'y' : 'n' : q.t === 'many' ? o < q.a ? 'y' : at >= 0 ? 'n' : '' : o === 0 ? 'y' : o === cur ? 'n' : '' : ''; return `<button data-do="${q.t === 'one' ? 'ans' : 'tog'}" data-x="${o}" id="o-${o}" ${dn1 ? 'disabled' : ''} class="${cl}" ${q.t !== 'one' ? `aria-pressed="${at >= 0}"` : ''}><i class="num">${q.t === 'order' ? dn1 ? j + 1 : at >= 0 ? at + 1 : '' : q.t === 'many' && at >= 0 ? '✓' : C[j]}</i><span>${q.o[o]}</span>${dn1 && q.t === 'order' && at !== o ? `<em>您排在第 ${at + 1}</em>` : ''}</button>`; }).join('')}</div>`; }
+  if (!dn1 && (it.ty === 'many' || it.ty === 'order' || it.ty === 'scene')) { const need = it.ty === 'order' ? it.p.length : it.ty === 'many' ? q.a : 1; h += `<div style="margin-top:16px">${bt('submit', '', '確定', 'p', arr(cur).length < need ? 'disabled' : '')}</div>`; }
+  if (dn1) h += `<div class="fb" id="fb"><b class="st ${ok ? 'ok' : 'exp'}">${next}</b>${w}${src ? `<p style="margin-top:6px">${sA(src)}</p>` : ''}<div style="margin-top:12px">${bt('next', '', X.i + 1 < n ? '下一題' : '看結果', 'p')}</div></div>`; return h + '</div>';
+}
+function resultV() {
+  const g = gradeExam(X.items, X.ans, S.pass), T = i => { const it = X.items[i]; if (it.ty === 'scene') { const s = SCENES.find(s => s.id === it.id); return [`找危害圖：${s.n}`, '回到圖面，再找一次需要改善的地方。']; } if (it.ty === 'step') { const s = STORY.find(s => s.id === it.id); return [`${s.n}：${s.st[it.i][0]}`, s.st[it.i][1][0][0]]; } const q = QM.get(it.id); return [q.q, q.t === 'one' ? q.o[0] : q.t === 'many' ? q.o.slice(0, q.a).join('、') : q.o.join(' → ')]; };
+  return `<div class="ex"><div class="res"><span class="num">${g.p}</span><div><h2>${g.ok ? `「${MODS[X.mid].n}」通過` : g.p >= S.pass ? '分數達標，關鍵題需要再練習' : '先複習這個單元，再試一次'}</h2><p style="margin:6px 0 14px">${g.ok ? role === 'stu' ? '成績已記在這台裝置，完成機台所需單元後，把成績碼交給老師。' : '老師試做不列入紀錄。' : `通過標準是 ${S.pass} 分，且關鍵題全對。${g.crit.length ? `這次有 ${g.crit.length} 題關鍵題需要再看。` : ''}`}</p><div class="row">${g.ok ? bt('endx', 'board', '回到掛牌板', 'p') : bt('endx', 'learn', '複習這個單元', 'p')}${bt('start', X.mid, '換一份再測')}</div></div></div>${g.miss.length ? `<h3>需要再看的題目</h3><ul class="miss">${g.miss.map(i => { const [a, b] = T(i); return `<li><b>${a}</b>${g.crit.includes(i) ? ' <span class="k">關鍵題</span>' : ''}<p>建議做法：${b}</p></li>`; }).join('')}</ul>` : ''}</div>`;
+}
+/* ---------- 化學品 ---------- */
+function chemV() {
+  const d = today(), k = V.solv, ml = clamp(num(V.ml) || 0, 0, 1e6), m3 = clamp(num(V.m3) || 0, 0, 1e6), v = m3 > 0 ? vapor(k, ml, m3, d) : null, mx = v ? Math.max(v.ppm, v.tw) : 1, f = x => x >= 100 ? Math.round(x).toLocaleString() : x.toFixed(1), old = CHEM.filter(c => sdOld(S, c, d)).length, sv = SOLV[k];
+  return `<h2>打翻溶劑，空氣裡會有多濃？</h2><div class="vap"><div class="f"><label>溶劑<select id="v-solv">${Object.keys(SOLV).map(x => `<option value="${x}" ${x === k ? 'selected' : ''}>${SOLV[x][0]}</option>`).join('')}</select></label>${fi('v-ml', '打翻量（毫升）', V.ml, 'inputmode="decimal"')}${fi('v-m3', '教室體積（立方公尺）', V.m3, 'inputmode="decimal"')}</div><div class="vb">${v ? `<div><span>估計濃度</span><u style="width:${Math.max(1, v.ppm / mx * 100)}%"></u><b class="num">${f(v.ppm)} ppm</b></div><div><span>八小時容許濃度</span><u style="width:${Math.max(1, v.tw / mx * 100)}%"></u><b class="num">${v.tw} ppm</b></div><p style="font-size:20px;font-weight:700;margin-top:6px">${v.x > 1 ? `是容許濃度的 ${f(v.x)} 倍，需要約 ${f(v.air)} 立方公尺的空氣才能稀釋回標準。` : '平均濃度低於容許濃度，液面附近仍會高出許多。'}</p><p>${sv[0]}閃火點約 ${sv[5]} °C，${sv[5] < 25 ? '室溫就能點燃' : '加熱或噴成霧時容易點燃'}。蒸氣比空氣重 ${sv[6]} 倍，會先聚在地面。這個濃度約為爆炸下限的 ${v.lel.toFixed(1)}%，靠近地面與液體處會更高。</p>` : '<p>請輸入大於 0 的教室體積。</p>'}<p class="mut">以 25 °C、完全揮發、均勻混合、沒有換氣估算，用於教學。${k === 'tol' ? `甲苯自 116 年 1 月 1 日起由 100 改為 50 ppm，目前採 ${sv[3](d)} ppm。` : ''}</p><p>${sA(sv[7])}　${sA('E2')}</p></div></div>
+<h2>圖文系化學品清單</h2><p style="margin:8px 0 18px;max-width:72ch">依學校網站公開的資料整理，內容以您手邊最新版安全資料表為準。${role === 'tea' ? '取得新版後，在這裡更新日期。' : ''}</p>
+<ul class="chem">${CHEM.map((c, i) => { const x = S.sd[c.n] || c.d, o = sdOld(S, c, d); return `<li><h3>${c.n}</h3><p class="mut">資料日期 <span class="num">${zd(x)}</span></p>${c.g.length ? `<div class="g">${c.g.map(g => ghs(g, 58)).join('')}</div>` : ''}${c.c ? `<dl><dt>成分</dt><dd>${c.c}</dd><dt>性質</dt><dd>${c.f}</dd><dt>防護</dt><dd>${c.p}</dd><dt>急救</dt><dd>${c.a}</dd></dl>` : ''}${c.w ? `<p class="${c.c ? 'warn' : ''}" style="margin-top:6px">${c.w}</p>` : ''}<p style="margin-top:6px">${sA(c.s)}</p>${role === 'tea' ? `<label style="max-width:220px;margin-top:8px">新版資料日期<input type="date" data-sd="${i}" id="sd-${i}" value="${esc(S.sd[c.n] || '')}"></label>` : ''}</li>`; }).join('')}</ul>
+<section class="sec"><h2>八種危害圖式</h2>${ghsWall()}</section><section class="pan"><h3 style="margin:0">緊急聯絡</h3><p><b>119</b> 火災與救護　<b>(02) 2871-7121</b> 臺北榮總毒藥物防治諮詢中心，24 小時</p><p class="mut">校內分機與健康中心電話，請老師寫在工場門口的總表上。</p></section>`;
+}
+/* ---------- 訓練紀錄 ---------- */
+function trainV() {
+  const cur = S.ses.find(x => x.id === V.ses);
+  return `<div class="row"><h2>訓練場次與時數</h2><span class="sp"></span>${bt('addses', '', '新增場次', 'p')}${bt('c-res', '', '成績與時數 CSV')}${bt('c-qual', '', '資格紀錄 CSV')}</div><p style="margin:8px 0 18px;max-width:74ch">線上測驗用來確認理解，時數由實際上課的場次累計。一般安全衛生 3 小時，使用危害性化學品增列 3 小時，操作生產性機械增列 3 小時。${sA('T1')}</p>
+<ul class="ros">${S.ses.map(x => `<li><div class="row" style="padding:10px 0"><span style="flex:1 1 280px"><b>${esc(x.t || '未命名課程')}</b><small><span class="num">${zd(x.d)}</span>　${KINDS[x.kind][0]}　${x.h} 小時　${esc(x.by)}</small></span><span>${x.at.length}/${S.stu.length} 人出席</span>${bt('ses', x.id, V.ses === x.id ? '收合' : '編輯', 's')}${bt('p-ses', x.id, '簽到表 PDF', 's')}</div>${cur === x ? `<div class="pan"><div class="g3">${fi('s-t', '課程名稱', x.t, 'data-ss="t" maxlength="60"')}${fi('s-d', '日期', x.d, 'type="date" data-ss="d"')}<label>類別<select data-ss="kind" id="s-kind">${Object.entries(KINDS).map(([k, n]) => `<option value="${k}" ${x.kind === k ? 'selected' : ''}>${n[0]}</option>`).join('')}</select></label>${fi('s-h', '時數', x.h, 'data-ss="h" inputmode="decimal"')}${fi('s-by', '講師', x.by, 'data-ss="by" maxlength="30"')}${fi('s-pl', '地點', x.pl, 'data-ss="pl" maxlength="40"')}${fi('s-mat', '教材', x.mat, 'data-ss="mat" maxlength="120"')}</div><div class="ck" style="grid-template-columns:repeat(auto-fill,minmax(140px,1fr))">${S.stu.map(s => `<label class="c"><input type="checkbox" data-at="${esc(s.id)}" id="at-${esc(s.id)}" ${x.at.includes(s.id) ? 'checked' : ''}>${esc(s.name)}</label>`).join('')}</div><div class="row">${bt('allat', x.id, x.at.length === S.stu.length ? '全部取消' : '全部出席', 's')}${bt('delses', x.id, arm === 'delses' ? '再按一次，刪除場次' : '刪除場次', 'd')}</div></div>` : ''}</li>`).join('') || '<li style="padding:16px 0">目前沒有場次。</li>'}</ul>
+<section class="sec"><h2 style="margin-bottom:10px">每位學生的累計時數</h2><div class="scroll"><table><thead><tr><th>學生</th>${Object.values(KINDS).map(k => `<th>${k[0]}${k[1] ? `（${k[1]}）` : ''}</th>`).join('')}</tr></thead><tbody>${S.stu.map(s => { const h = hours(S, s.id); return `<tr><td>${esc(s.name)}</td>${Object.entries(KINDS).map(([k, n]) => `<td class="num st ${n[1] && h[k] >= n[1] ? 'ok' : n[1] ? 'exp' : 'none'}">${h[k]}${n[1] && h[k] < n[1] ? `　還差 ${+(n[1] - h[k]).toFixed(1)}` : ''}</td>`).join('')}</tr>`; }).join('')}</tbody></table></div></section>`;
+}
+/* ---------- 設定、依據 ---------- */
+const setV = () => `<div class="two"><section class="stack"><h2>課程與標準</h2><div class="g3">${fi('t-name', '課程名稱', S.name, 'data-s="name" maxlength="40"')}${fi('t-term', '學期', S.term, 'data-s="term" maxlength="30"')}${fi('t-tea', '教師', S.tea, 'data-s="tea" maxlength="30"')}${fi('t-pass', '通過分數', S.pass, 'data-n="pass,50,100" inputmode="numeric"')}${fi('t-valid', '資格有效（月）', S.valid, 'data-n="valid,1,36" inputmode="numeric"')}${fi('t-warn', '到期前提醒（天）', S.warn, 'data-n="warn,0,180" inputmode="numeric"')}</div><p class="mut">80 分、12 個月與 30 天是本工具的建議值。</p></section>
+<section class="stack"><h2>學生名單</h2><label>每行一位：學號, 姓名, 組別<textarea id="ros" rows="7">${esc(stuText(S))}</textarea></label><div class="row">${bt('roster', '', '套用名單', 'p')}${bt('lab', '', '讀取同一台電腦的實習紀錄')}</div></section></div>
+<section class="sec"><h2 style="margin-bottom:10px">各機台需要的單元</h2><div class="scroll"><table class="mx"><thead><tr><th>機台或區域</th>${MK.map(k => `<th>${MODS[k].n}</th>`).join('')}</tr></thead><tbody>${MA.map(m => `<tr><td><b>${MACH[m][0]}</b></td>${MK.map(k => `<td><input type="checkbox" data-need="${m},${k}" id="nd-${m}-${k}" aria-label="${MACH[m][0]}需要${MODS[k].n}" ${S.need[m].includes(k) ? 'checked' : ''}></td>`).join('')}</tr>`).join('')}</tbody></table></div></section>
+<div class="two sec"><section class="stack"><h2>查核碼</h2><p>輸入資格卡上掃描出的六碼，確認是否由這份資料核發且仍有效。</p><div class="row end"><label style="flex:0 1 200px">查核碼<input id="vc" maxlength="8" autocomplete="off"></label>${bt('verify', '', '查核', 'p')}</div><p id="vres" role="status" style="font-weight:700">${esc(vres)}</p></section>
+<section class="stack"><h2>存檔與還原</h2><p>資料存在這個瀏覽器。換電腦或清除瀏覽器資料前，請先存檔。</p><div class="row">${bt('json', '', '存檔', 'p')}${bt('pick', '', '讀取存檔')}${bt('undo', '', '復原', 's', hist.length ? '' : 'disabled')}${bt('redo', '', '重做', 's', fut.length ? '' : 'disabled')}</div><div class="row">${bt('clear', '', arm === 'clear' ? '再按一次，開始新的課程' : '開始新的課程', 'd')}${bt('demo', '', arm === 'demo' ? '再按一次，換成示範資料' : '載入示範資料', 's')}</div></section></div>`;
+const srcV = () => `<h2>法規與資料出處</h2><p style="margin:8px 0 18px;max-width:74ch">查證日期為民國 115 年 12 月 25 日。職業安全衛生法規以雇主與勞工為對象，學生的正式訓練時數與紀錄，請依學校環安單位的規定辦理。國外指引作為操作參考。情境與標示「教學整理」的題目由本工具編寫，機台操作以原廠手冊為準。</p><ul class="srcs">${Object.values(SRC).map(s => `<li><b>${s[1] ? `<a href="${esc(s[1])}" target="_blank" rel="noopener">${esc(s[0])}</a>` : esc(s[0])}</b><p>${esc(s[2])}</p></li>`).join('')}</ul>`;
+/* ---------- 畫面 ---------- */
+function render(focus) {
+  const L = TABS[role]; if (!L.some(t => t[0] === view)) view = 'board'; const a = document.activeElement, id = focus || (a && a.id) || ''; $('tabs').innerHTML = L.map(([k, n]) => `<button data-do="tab" data-x="${k}" id="t-${k}" ${view === k ? 'aria-current="page"' : ''}>${n}</button>`).join(''); $('r-stu').setAttribute('aria-pressed', role === 'stu'); $('r-tea').setAttribute('aria-pressed', role === 'tea'); BaseData.show(role === 'tea');
+  $('top').innerHTML = view === 'board' ? boardTop() : ''; const sc = document.querySelector('.scroll'), sx = sc ? sc.scrollLeft : 0, z = document.querySelector('.sc'), zx = z ? z.scrollLeft : 0; $('main').innerHTML = view === 'board' ? role === 'stu' ? boardStu() : boardTea() : { learn: learnV, chem: chemV, train: trainV, set: setV, src: srcV }[view](); const s2 = document.querySelector('.scroll'), z2 = document.querySelector('.sc'); if (s2) s2.scrollLeft = sx; if (z2) z2.scrollLeft = zx; if (id && $(id)) $(id).focus({ preventScroll: true });
+}
+/* ---------- 檔案 ---------- */
+const DL = window.claude && window.claude.use ? window.claude.use('downloads').catch(() => null) : null;
+async function give(name, data, type) {
+  const filename = name.replace(/[\\/:*?"<>|\s]+/g, '_'), blob = new Blob([data], { type });
+  if (DL) { const d = await DL; if (!d) return say('這個畫面無法存檔，請改用離線版'); try { await d.save({ filename, data: blob }); say(`已存檔 ${filename}`); } catch (e) { say(e && e.code === 'declined' ? '已取消存檔' : '這次沒有存檔，請稍候再按一次'); } }
+  else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 8000); say(`已下載 ${filename}`); }
+}
+const pdf = async (f, n) => { if (!FONT) return say('字型載入中，請再按一次'); try { await give(n, await f(), 'application/pdf'); if (MISS.size) document.documentElement.dataset.miss = [...MISS].join(''); } catch (e) { console.error(e); say('PDF 製作失敗，請調整內容後再試一次'); } };
+async function copy(t, ok, name) { try { await navigator.clipboard.writeText(t); say(ok); } catch (e) { await give(name, t, 'text/plain'); } }
+const mine = () => ({ no: P.no, name: P.name, g: P.g, res: P.res }), haveMe = () => P.no.trim() && P.name.trim() ? Object.keys(P.res).length ? true : (say('先完成至少一個單元的測驗'), false) : (say('請先填寫學號與姓名'), false);
+const takeAll = L => { let n = 0, a = 0; edit(() => { for (const x of L) { const r = takeSub(S, x); if (r) { n++; if (r.add) a++; } } }); say(n ? `已讀入 ${n} 位學生的成績${a ? `，其中 ${a} 位新加入名單` : ''}` : '沒有讀到完整的成績，請確認整段文字都有貼上'); };
+async function readFiles(F) {
+  const subs = []; for (const f of F) { if (f.size > 6e7) { say(`${f.name} 檔案太大`); continue; } const t = await f.text(); try { if (/^\s*\{/.test(t)) { const j = JSON.parse(t); if (j.app === 'gca-safety') { const s = tidy(j.S); if (!s) throw 0; edit(() => { S = s; }); say('已還原存檔'); } else if (j.app === 'gca-safety-sub') subs.push(j.sub); else if (j.app === 'gca-lab') fromLab(j.S); else throw 0; } else { const u = await unpack('GQ', t); if (!u.length) throw 0; subs.push(...u); } } catch (e) { say(`${f.name} 不是這個工具能讀的檔案`); } } if (subs.length) takeAll(subs);
+}
+const fromLab = L => { if (!L || !Array.isArray(L.stu)) return say('這份實習紀錄沒有學生名單'); let n = 0; edit(() => { if (S.demo) S = blank({ pass: S.pass, valid: S.valid, warn: S.warn, need: S.need, name: st(L.name, 40), term: st(L.term, 30), tea: st(L.tea, 30) }); n = takeLab(S, L); }); say(`已加入 ${n} 位學生與 ${S.lab.length} 個實習單元`); };
+/* 只讀取既有的資料庫，沒有時保持原狀 */
+async function readLab() { try { const L = indexedDB.databases ? await indexedDB.databases() : []; if (!L.some(d => d.name === 'gca-lab')) return say('這個瀏覽器沒有實習紀錄，請改用「讀取存檔」選擇實習存檔'); const t = await new Promise((r, x) => { const q = indexedDB.open('gca-lab'); q.onupgradeneeded = () => { q.transaction.abort(); }; q.onerror = x; q.onsuccess = () => { const g = q.result.transaction('kv').objectStore('kv').get('state'); g.onsuccess = () => { q.result.close(); r(g.result); }; g.onerror = x; }; }); const j = JSON.parse(t); fromLab(j.tea); } catch (e) { say('目前讀不到實習紀錄，請改用「讀取存檔」選擇實習存檔'); } }
+/* ---------- 動作 ---------- */
+const start = k => { X = { mid: k, seed: Math.floor(Math.random() * 9e5) + 1e5, i: 0, ans: [], cur: null, done: false, rec: false }; X.items = makeExam(k, X.seed); view = 'learn'; V.mod = k; save(); render(); scrollTo(0, 0); }, answer = v => { if (!X || X.done || X.i >= X.items.length) return; X.cur = v; X.ans[X.i] = v; X.done = true; save(); render('b-next-'); const f = $('fb'); if (f) f.scrollIntoView({ block: 'nearest' }); };
+const twice = (k, f) => { if (arm === k) { arm = ''; f(); } else { arm = k; render(); setTimeout(() => { if (arm === k) { arm = ''; render(); } }, 4000); } };
+const DO = {
+  role: x => { if (0) { X = null; view = 'board'; } }, tab: x => { view = x; arm = ''; if (X && X.i >= X.items.length) X = null; }, cm: x => { V.cm = x; V.open = ''; if (V.seg !== 'm') V.seg = 'm'; V.f = 'all'; if (innerWidth <= 1080) setTimeout(() => $('main').scrollIntoView(), 0); }, seg: x => { V.seg = x; V.open = ''; }, f: x => { V.f = x; }, mod: x => { V.mod = x; X = null; }, gomod: x => { V.mod = x; view = 'learn'; X = null; scrollTo(0, 0); }, code: () => { V.code = !V.code; }, open: x => { V.open = V.open === x ? '' : x; }, jump: x => { V.cm = x.slice(x.lastIndexOf('|') + 1); V.seg = 'm'; V.f = 'all'; V.open = x; setTimeout(() => { const b = $('op-' + x); if (b) b.scrollIntoView({ block: 'center' }); }, 0); }, labu: x => { V.lab = +x; }, ses: x => { V.ses = V.ses === x ? '' : x; arm = ''; },
+  start: x => (start(x), 1), ans: x => (answer(+x), 1), tog: x => { const g = arr(X.cur).slice(), v = +x, i = g.indexOf(v), it = X.items[X.i]; i >= 0 ? g.splice(i, 1) : it.ty === 'many' && g.length >= QM.get(it.id).a ? say(`這題選 ${QM.get(it.id).a} 項，先取消一項再選`) : g.push(v); X.cur = g; }, spot: x => { if (X.done) return 1; const g = arr(X.cur).slice(), i = g.indexOf(x); i >= 0 ? g.splice(i, 1) : g.push(x); X.cur = g; }, submit: () => (answer(X.cur), 1),
+  next: () => { X.i++; X.cur = null; X.done = false; if (X.i >= X.items.length && !X.rec) { X.rec = true; if (role === 'stu') { const g = gradeExam(X.items, X.ans, S.pass); if (P.demo) { P = { ...P, demo: 1 }; } putRes(P.res, X.mid, g, today()); } } scrollTo(0, 0); }, quit: () => (twice('quit', () => { X = null; save(); render(); }), 1), endx: x => { X = null; view = x; scrollTo(0, 0); },
+  allck: () => { document.querySelectorAll('[data-ck]').forEach(c => { c.checked = true; }); return 1; }, issue: k => { const it = [...document.querySelectorAll('[data-ck]')].filter(c => c.checked).map(c => +c.dataset.ck), m = k.slice(k.lastIndexOf('|') + 1), dd = $('c-d').value, by = $('c-by').value.trim(), note = $('c-note').value.trim(); if (it.length < MACH[m][2].length) { say(`還有 ${MACH[m][2].length - it.length} 項需要確認`); return 1; } if (!isD(dd) || dd > today()) { say('確認日期請填今天或更早的日期'); return 1; } if (!by) { say('請填寫確認人'); return 1; } const old = S.chk[k]; edit(() => { S.chk[k] = { d: dd, by: st(by, 30), it, hold: old && old.hold ? 1 : 0, note: st(note, 120) }; V.open = ''; }); const q = qual(S, k.slice(0, k.lastIndexOf('|')), m); say(q.s === 'hold' ? '已更新確認，資格仍在暫停中' : q.s === 'exp' ? '確認日期已超過有效期限，請重新確認' : `已核發，有效至 ${zd(q.exp)}`); return 1; },
+  hold: k => { const c = S.chk[k], n = $('c-note').value.trim(); if (!c.hold && !n) { say('請在備註寫下暫停原因'); $('c-note').focus(); return 1; } edit(() => { S.chk[k] = { ...c, hold: c.hold ? 0 : 1, note: st(n, 120) }; }); say(S.chk[k].hold ? '已暫停資格' : '已恢復資格'); return 1; },
+  addses: () => { const x = { id: uid(), d: today(), t: '', kind: 'gen', h: 3, by: S.tea, pl: '印刷工場', mat: '', at: [] }; edit(() => { S.ses.unshift(x); V.ses = x.id; }); return 1; }, allat: x => { edit(() => { const s = S.ses.find(q => q.id === x); s.at = s.at.length === S.stu.length ? [] : S.stu.map(q => q.id); }); return 1; }, delses: x => (twice('delses', () => edit(() => { S.ses = S.ses.filter(q => q.id !== x); })), 1),
+  roster: () => { const { L, bad } = parseStu($('ros').value); if (!L.length && S.stu.length) { say('名單是空的，要清空請用「開始新的課程」'); return 1; } edit(() => { const k = new Set(L.map(s => s.id)); S.stu = L; S.demo = 0; for (const i in S.res) if (!k.has(i)) delete S.res[i]; for (const i in S.chk) if (!k.has(i.slice(0, i.lastIndexOf('|')))) delete S.chk[i]; S.ses.forEach(x => { x.at = x.at.filter(i => k.has(i)); }); }); say(`名單共 ${L.length} 位${bad.length ? `，${bad.length} 行格式不完整或重複` : ''}`); return 1; }, lab: () => (readLab(), 1), verify: () => { const r = findCode(S, $('vc').value); vres = r ? `${r.s.name}（${r.s.no}），${MACH[r.m][0]}，${STA[r.q.s]}，有效至 ${zd(r.q.exp)}` : '查無此碼。資格更新後會產生新碼，請重新列印資格卡。'; const v = $('vc').value; render(); $('vc').value = v; return 1; },
+  json: () => (give(`工安訓練存檔_${today()}.json`, JSON.stringify({ app: 'gca-safety', v: 1, S }), 'application/json'), 1), pick: () => ($('u-in').click(), 1), undo: () => (step(hist, fut), 1), redo: () => (step(fut, hist), 1), clear: () => (twice('clear', () => { edit(() => { S = blank({ pass: S.pass, valid: S.valid, warn: S.warn, need: S.need, tea: S.demo ? '' : S.tea, sd: S.sd }); }); say('已開始新的課程，可用「復原」找回'); }), 1), demo: () => (twice('demo', () => edit(() => { S = demo(); })), 1),
+  take: async () => { const L = await unpack('GQ', $('codes').value); if (L.length) V.code = false; takeAll(L); }, mycode: async () => { if (haveMe()) await copy(await pack('GQ', mine()), '成績碼已複製，請貼給老師', `成績碼_${P.no}.txt`); }, myfile: () => { if (haveMe()) give(`工安成績_${P.no}_${P.name}.json`, JSON.stringify({ app: 'gca-safety-sub', v: 1, sub: mine() }), 'application/json'); return 1; },
+  gapcopy: () => { const u = S.lab[V.lab] || S.lab[0], day = u.d && u.d > today() ? u.d : today(); copy(`【${u.t}】上課前請完成：\n` + labGap(S, u.kind, day).map(([s, L]) => { const n = [...new Set(L.flatMap(([k]) => S.need[k].filter(z => !modOk(S, (S.res[s.id] || {})[z], day)).map(z => MODS[z].n)))], c = L.filter(x => x[1].done === x[1].n).map(x => MACH[x[0]][0]); return `${s.name}：${[n.length ? '測驗 ' + n.join('、') : '', c.length ? '實機確認 ' + c.join('、') : ''].filter(Boolean).join('；') || '請洽老師'}`; }).join('\n'), '提醒文字已複製', '實習前提醒.txt'); return 1; },
+  'p-card': () => { const L = S.stu.filter(s => okList(S, s, today()).length); if (!L.length) say('目前沒有學生取得資格'); else pdf(() => cardPDF(S, L), `上機資格卡_${today()}.pdf`); return 1; }, 'p-wall': () => (S.stu.length ? pdf(() => wallPDF(S), `上機資格總表_${today()}.pdf`) : say('請先建立學生名單'), 1), 'p-rec': x => { const s = S.stu.find(q => q.id === x); pdf(() => recPDF(S, [s]), `上機資格紀錄_${s.no}_${s.name}.pdf`); return 1; }, 'p-ses': x => { const s = S.ses.find(q => q.id === x); pdf(() => sesPDF(S, s), `訓練簽到_${s.d}_${s.t}.pdf`); return 1; }, paper: x => { const n = Math.floor(Math.random() * 9000) + 1000; pdf(() => paperPDF(S, x, n), `紙本測驗_${MODS[x].n}_${n}.pdf`); return 1; },
+  'c-res': () => (give(`工安成績與時數_${today()}.csv`, resCSV(S), 'text/csv'), 1), 'c-qual': () => (give(`上機資格紀錄_${today()}.csv`, qualCSV(S), 'text/csv'), 1),
+};
+const act = async b => { const f = DO[b.dataset.do]; if (!f || b.disabled) return; $('say').textContent = ''; if (await f(b.dataset.x) !== 1) { save(); render(); } };
+document.addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b) act(b); });
+document.addEventListener('keydown', e => { const b = e.target.closest && e.target.closest('g[data-do]'); if (b && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); act(b); } });
+document.addEventListener('change', e => {
+  const t = e.target, D = t.dataset; if (t.id === 'u-in') { const F = [...t.files]; t.value = ''; readFiles(F); return; }
+  if (D.s) edit(() => { S[D.s] = t.value.trim(); }); else if (D.n) { const [k, a, b] = D.n.split(','), v = num(t.value); if (v == null) { say('這裡請填數字'); t.value = S[k]; return; } edit(() => { S[k] = clamp(Math.round(v), +a, +b); }); if (S[k] !== v) say(`已調整為 ${S[k]}，可用範圍 ${a} 到 ${b}`); } else if (D.need) { const [m, k] = D.need.split(','), L = MK.filter(x => x === k ? t.checked : S.need[m].includes(x)); if (!L.length) { say('每個機台至少保留一個單元'); t.checked = true; return; } edit(() => { S.need[m] = L; }); }
+  else if (D.sd) { const n = CHEM[+D.sd].n; if (t.value && (!isD(t.value) || t.value > today())) { say('請填今天或更早的日期'); t.value = S.sd[n] || ''; return; } edit(() => { if (t.value) S.sd[n] = t.value; else delete S.sd[n]; }); } else if (D.at) edit(() => { const x = S.ses.find(q => q.id === V.ses); x.at = S.stu.map(s => s.id).filter(i => i === D.at ? t.checked : x.at.includes(i)); });
+  else if (D.ss) { const x = S.ses.find(q => q.id === V.ses), v = t.value.trim(); if (D.ss === 'h' && (num(v) == null || num(v) < 0 || num(v) > 40) || D.ss === 'd' && !isD(v)) { say(D.ss === 'h' ? '時數請填 0 到 40' : '請填完整日期'); t.value = x[D.ss]; return; } edit(() => { x[D.ss] = D.ss === 'h' ? num(v) : v; }); } else if (t.id === 'v-solv') { V.solv = t.value; save(); render(); } else if (t.id === 'v-ml' || t.id === 'v-m3') { const v = num(t.value); if (v == null || v < 0) { say('請填 0 以上的數字'); t.value = V[t.id.slice(2)]; return; } V[t.id.slice(2)] = String(v); save(); setTimeout(render, 0); }
+  else if (/^me-/.test(t.id)) { const k = t.id.slice(3), v = (k === 'no' ? half(t.value) : t.value).trim(); if (P.demo || k === 'no' && P.no && P.no !== v && Object.keys(P.res).length) { P = { no: P.demo ? '' : v, name: P.demo ? '' : P.name, g: P.demo ? '' : P.g, res: P.demo || k === 'no' ? {} : P.res }; say('已換成您的紀錄，從頭開始'); } P[k] = v; save(); setTimeout(render, 0); }
+});
+document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && role === 'tea' && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) { e.preventDefault(); e.shiftKey ? step(fut, hist) : step(hist, fut); } });
+render(); baseInit();
+(async () => { try {  FONT = await GCA.font('glyphs'); } catch (e) { say('PDF 字型載入失敗，請重新開啟頁面'); } document.documentElement.dataset.ready = '1'; })();
+}</script>
+</body>
+</html>

@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<title>圖文系機台保養點檢</title>
+<meta name="claude:search" content="印刷機台保養點檢工具：平版、網版、UV、裁紙、摺紙、膠裝、數位、柔版與空壓機的每日、每週、每月點檢表，到期提醒、量測趨勢與維修履歷，可列印點檢表與位置圖。薄荷綠底色上的機台側視圖，各部位標著點檢編號。Printing press preventive maintenance checklist, due reminders, measurement trends and repair log.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600&family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<script>/* 共用檔載入：字形與大型資料放在 tools/lib/，各工具共用，看過一次就留在瀏覽器裡 */
+window.GCA = (() => {
+const base = new URL('../../lib/', document.currentScript ? document.baseURI : location.href).href, NAME = 'gca-lib', R = {}, P = {}, F = {};
+let bar, busy = 0;
+const tip = (t, bad) => { if (!document.body) return; if (!bar) { bar = document.createElement('div'); bar.id = 'gca-load'; bar.setAttribute('role', 'status'); document.body.append(bar); } bar.className = bad ? 'bad' : ''; bar.textContent = t; if (bad) { const b = document.createElement('button'); b.type = 'button'; b.textContent = '重新載入'; b.onclick = () => location.reload(); bar.append(b); } };
+const get = f => F[f] ||= (async () => {
+let c = null; try { c = await caches.open(NAME); const h = await c.match(base + f); if (h) return await h.blob(); } catch (e) { /* 無法使用快取時直接下載 */ }
+const timer = setTimeout(() => tip('第一次開啟，正在下載字型與資料…'), 700); busy++;
+try {
+for (let k = 0; ; k++) try { const r = await fetch(base + f); if (!r.ok) throw Error(r.status); const t = await r.blob(); if (c) c.put(base + f, new Response(t)).then(async () => { const n = f.replace(/-\w+\.\w+$/, '-'); for (const q of await c.keys()) if (q.url.startsWith(base + n) && q.url !== base + f && !/-/.test(q.url.slice((base + n).length))) c.delete(q); }).catch(() => {}); return t; }
+catch (e) { if (k > 1) throw e; await new Promise(z => setTimeout(z, 600 * (k + 1))); }
+} catch (e) { tip('字型或資料沒有下載完整，請確認網路後再試一次。', 1); throw e; }
+finally { clearTimeout(timer); if (!--busy && bar && !bar.className) { bar.remove(); bar = null; } }
+})();
+/* 字形檔：字、字寬、指令、橫向與縱向座標分開壓縮，解開後還原成 { 字: [字寬, 路徑] } */
+const glyphs = async f => {
+const u = new Uint8Array(await new Response((await get(f)).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+const n = u.indexOf(10), h = JSON.parse(new TextDecoder().decode(u.subarray(0, n))), K = Array.from(h.k), D = {}; let o = n + 1, x = o + h.o, y = x + h.x;
+const X = () => { let v = 0, b; do v += b = u[x++]; while (b === 255); return v & 1 ? -(v + 1) / 2 : v / 2; }, Y = () => { let v = 0, b; do v += b = u[y++]; while (b === 255); return v & 1 ? -(v + 1) / 2 : v / 2; };
+for (let i = 0; i < K.length; i++) {
+let p = '', c; while ((c = u[o++]) !== 32) { const s = String.fromCharCode(c), l = s.toLowerCase(); p += s; if (l === 'q' || l === 's') p += X() + ',' + Y() + ' ' + X() + ',' + Y(); else if (l === 'c') p += X() + ',' + Y() + ' ' + X() + ',' + Y() + ' ' + X() + ',' + Y(); else if (l === 'h') p += X(); else if (l === 'v') p += Y(); else if (l !== 'z') p += X() + ',' + Y(); }
+D[K[i]] = [h.w[i], p];
+if (i % 1500 === 1499) await new Promise(z => setTimeout(z)); /* 讓手機畫面保持可以操作 */
+}
+return D;
+};
+return {
+/* lazy：用到時才下載 */
+set(o, lazy) { Object.assign(R, o); if (!lazy) for (const k in o) for (const f of R[k].t ? R[k].t.flatMap(q => q[1]) : [R[k]]) get(f).catch(() => {}); },
+text: async id => (await get(R[id])).text(),
+/* 字表：t 的每一列是 [位置, 共用字形檔, 直接寫在頁面的字]，j 是其餘設定 */
+font: id => P[id] ||= (async () => {
+let J = R[id].j; for (const [at, F, more] of R[id].t) { const d = Object.assign({}, ...await Promise.all(F.map(glyphs)), more); if (!at.length) return d; let o = J; for (const k of at.slice(0, -1)) o = o[k]; o[at[at.length - 1]] = d; }
+return J;
+})(),
+has: id => !!(R[id] && R[id].t),
+url: f => base + f
+};
+})();
+GCA.set({"glyphs":{"t":[[[],["glyph1a-230c50c3.bin"],{}]],"j":0}});</script>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1a16);--ink:light-dark(#0c211a,#eaf6f0);--mut:light-dark(#4a6158,#a3bcb1);--line:light-dark(#d3e0da,#29423a);--fld:light-dark(#eef6f2,#162b24);--f:light-dark(#a9dfc9,#17463a);--fi:light-dark(#0c211a,#eaf6f0);--fm:light-dark(#234a3d,#b5d9cb);--fl:light-dark(#0c211a38,#ffffff38);--ff:light-dark(#ffffff8c,#0000003d);--go:light-dark(#0c211a,#c9f2e0);--gt:light-dark(#fff,#0c211a);--d:light-dark(#d32a1b,#ff7765);--w:light-dark(#1f66d6,#76aeff);--m:light-dark(#d97800,#f0a030);--q:light-dark(#8436b5,#c78df0);--h:light-dark(#0c211a,#eaf6f0);--red:light-dark(#c42414,#ff8573);--aa:#fff;--ab:#3d6456;--ac:#d5eae1;--am:#93b0a4;--ak:#0c211a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+h1,h2,h3,p,ul,ol,dl,dd{margin:0;padding:0}ul,ol{list-style:none}button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}button:disabled{opacity:.42;cursor:not-allowed}
+:focus-visible{outline:3px solid light-dark(#1f66d6,#8fc0ff);outline-offset:2px}
+.num{font-family:"Barlow Semi Condensed","Noto Sans TC",sans-serif;font-weight:600;font-variant-numeric:tabular-nums}
+header,.fd{background:var(--f);color:var(--fi);--mut:var(--fm);--line:var(--fl);--fld:var(--ff)}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 28px;padding:16px 24px 10px}header h1{font-size:clamp(23px,2.3vw,30px);font-weight:900;line-height:1.2}header p{font-size:14px;color:var(--fm)}
+#tabs{display:flex;margin-left:auto;gap:4px}#tabs button{border:0;background:none;min-height:46px;padding:0 18px;font-size:17px;font-weight:700;white-space:nowrap;border-radius:4px}#tabs [aria-selected=true]{background:var(--go);color:var(--gt)}
+h2{font-size:23px;font-weight:900;line-height:1.3}h3{font-size:17px;font-weight:700}.hint{font-size:14px;color:var(--mut);max-width:100ch}.mut{color:var(--mut)}.red{color:var(--red);font-weight:700}
+.b{border:1.5px solid currentColor;background:none;min-height:44px;padding:0 15px;font-weight:700;font-size:15px;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;cursor:pointer;border-radius:4px;gap:8px}.go{background:var(--go);border-color:var(--go);color:var(--gt)}.b.arm{background:#c42414;border-color:#c42414;color:#fff}.acts{display:flex;gap:8px;flex-wrap:wrap;align-items:end}
+label{display:grid;gap:3px;font-size:14px;font-weight:500;align-content:end}input:not([type=file],[type=checkbox]),select,textarea{width:100%;min-height:44px;border:0;border-bottom:2px solid var(--mut);background:var(--fld);padding:6px 10px;font-size:16px;border-radius:0}select option{background:light-dark(#fff,#0d1a16);color:light-dark(#0c211a,#eaf6f0)}textarea{resize:vertical;min-height:76px}input::placeholder,textarea::placeholder{color:var(--mut);opacity:.85}input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}input[type=checkbox]{width:22px;height:22px;accent-color:var(--go);margin:0}.ck{display:flex;align-items:center;gap:8px;min-height:44px;font-size:15px}
+.sec{padding:28px 24px 6px;display:grid;gap:14px}.fd.sec{padding:14px 24px 28px}.hd{display:flex;justify-content:space-between;align-items:end;gap:10px 24px;flex-wrap:wrap}.sp{flex:1}.scroll{overflow-x:auto}
+.lg{display:flex;flex-wrap:wrap;gap:4px 20px;font-size:14px}.lg span{display:inline-flex;align-items:center;gap:7px}.lg i{width:12px;height:12px;flex:none}
+.k-d{--c:var(--d)}.k-w{--c:var(--w)}.k-m{--c:var(--m)}.k-q{--c:var(--q)}.k-h{--c:var(--h)}.sw{background:var(--c)}
+/* 點檢 */
+.top{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:end}.step{display:flex;gap:6px;align-items:end}.step input{width:168px}
+.mcs{display:flex;gap:6px;flex-wrap:wrap}.mcs button{flex:none;border:1.5px solid var(--fi);background:none;border-radius:4px;min-height:48px;padding:0 6px 0 14px;display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px;white-space:nowrap}.mcs [aria-pressed=true]{background:var(--go);color:var(--gt)}.mcs b{min-width:32px;height:32px;border-radius:16px;display:grid;place-items:center;font-size:18px;background:light-dark(#fff,#0d1a16);color:light-dark(#0c211a,#eaf6f0);padding:0 7px}.mcs b.od{background:#c42414;color:#fff}.mcs b.z{background:none;color:inherit}
+.now h2{font-size:clamp(27px,3.6vw,46px);line-height:1.18}.now p{font-size:17px;margin-top:4px}
+.mach{display:block;width:100%;max-width:1180px;margin:0 auto;height:auto;overflow:visible}.mach .pt{cursor:pointer}.mach .pt circle{stroke:var(--ak);stroke-width:1.6}.mach .pt text{font:600 14px "Barlow Semi Condensed",sans-serif;text-anchor:middle;pointer-events:none}.mach .pt:focus-visible{outline:none}.mach .pt:focus-visible circle{stroke:#1f66d6;stroke-width:4}
+.s-need circle{fill:#d32a1b}.s-need text{fill:#fff}.s-done circle{fill:#0c211a}.s-done text{fill:#fff}.s-ng circle{fill:#ffd23c}.s-ng text{fill:#0c211a}.s-idle circle{fill:#fff}.s-idle text{fill:#0c211a}
+.ph{padding:22px 24px 0}.ph>h2{padding-bottom:8px;border-bottom:3px solid var(--ink);display:flex;justify-content:space-between;align-items:baseline;gap:12px}.ph>h2 small{font-size:15px;font-weight:500;color:var(--mut)}
+.it{display:grid;grid-template-columns:36px minmax(0,1fr) 176px 188px;gap:6px 16px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}.it .no{width:32px;height:32px;border-radius:50%;border:1.8px solid var(--ink);display:grid;place-items:center;font-size:17px;align-self:start;margin-top:2px}.it.ok .no{background:var(--ink);color:var(--bg)}.it.ng .no{background:#ffd23c;color:#0c211a;border-color:#0c211a}
+.it h3{font-size:18px;line-height:1.4}.it p{font-size:15px;color:var(--mut)}.tag{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:500;margin-left:10px;white-space:nowrap;color:var(--mut)}.tag i{width:10px;height:10px}.lk{color:var(--red)}.v{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 6px;align-items:center}.v input{font-size:19px;font-family:"Barlow Semi Condensed",sans-serif;font-weight:600;text-align:right}.v small{font-size:14px;color:var(--mut)}.v .rg{grid-column:1/3;text-align:right}
+.yn{display:grid;grid-template-columns:1fr 1fr;gap:6px;grid-column:4}.v input::placeholder{font-size:16px;font-weight:500}.yn button{border:1.5px solid var(--mut);background:none;min-height:48px;font-weight:700;border-radius:4px;font-size:16px}.yn .y[aria-pressed=true]{background:var(--go);color:var(--gt);border-color:var(--go)}.yn .n[aria-pressed=true]{background:#ffd23c;color:#0c211a;border-color:#0c211a}.nt{grid-column:2/5;display:flex;gap:10px;align-items:end;flex-wrap:wrap}.nt label{flex:1 1 280px}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700}summary::after{content:'＋';margin-left:10px}details[open]>summary::after{content:'−'}summary::-webkit-details-marker{display:none}
+/* 到期 */
+.cal{display:grid;grid-template-columns:var(--n) repeat(var(--dd),minmax(36px,1fr));min-width:1230px;font-size:15px}.cal>*{min-height:44px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:center}.cal .nm{justify-content:flex-start;font-weight:700;position:sticky;left:0;background:var(--f);z-index:1;padding-right:10px}.cal .dh{flex-direction:column;line-height:1.15;font-size:15px;min-height:46px}.cal .dh small{font-size:12px}.cal .rest{background:light-dark(#0c211a14,#ffffff12)}.cal button{border:0;background:none;width:100%;height:44px;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:3px;padding:2px}.cal button i{width:11px;height:11px;border-radius:50%;background:var(--c)}.cal button b{font-size:15px}.cal [aria-pressed=true]{background:var(--go);color:var(--gt);border-radius:4px;--w:#76aeff;--m:#f0a030;--q:#c78df0;--h:#fff}:root[data-theme=dark] .cal [aria-pressed=true]{--h:#0c211a}
+.todo{display:grid;gap:0 40px;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr))}.todo>div{border-top:3px solid var(--ink);padding:10px 0 16px}.todo .hd{align-items:center}.todo li{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);align-items:baseline;font-size:15px}.todo li i{width:12px;height:12px}
+.rate{display:grid;gap:12px}.rate li{display:grid;grid-template-columns:minmax(7em,11em) minmax(0,1fr) 4.6em;gap:4px 18px;align-items:center}.bar{height:34px;background:var(--fld);display:flex;gap:2px}.bar i{height:100%}.rate .num{font-size:27px;text-align:right;line-height:1}.rate small{font-size:14px;color:var(--mut);display:block;font-weight:400}.rate strong{line-height:1.3}
+/* 量測 */
+.ms{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:30px 44px}.ms>div{display:grid;gap:6px;align-content:start}.ms .hd{align-items:start;flex-wrap:nowrap}.ms .hd>div{flex:1}.ms .num{flex:none;font-size:32px;line-height:1;white-space:nowrap}.ms .num small{font-size:16px;margin-left:4px}svg.ch{display:block;width:100%;height:150px;overflow:visible}svg.ch text{font-size:13px;fill:var(--mut)}
+/* 維修 */
+.big{display:flex;flex-wrap:wrap;gap:10px 46px}.big dd{font-size:42px;line-height:1.05}.big small{font-size:18px;margin-left:3px}.big dt{font-size:15px;color:var(--mut)}
+.tl{display:block;width:100%;overflow:visible}.tl text{font-size:14px;fill:var(--fi)}.tl .hit{cursor:pointer}
+.rep{display:grid;gap:0}.rep li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 24px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}.rep h3{font-size:19px}
+.fx>li{border-top:1px solid var(--line)}.fx .rw{border:0;background:none;width:100%;text-align:left;display:grid;grid-template-columns:94px minmax(9em,13em) minmax(0,1fr) 150px 70px;gap:4px 16px;padding:13px 0;align-items:baseline;min-height:48px}.fx .rw b{font-weight:700}.fx .rw .st{font-weight:700;text-align:right}.fx .on .rw{font-weight:700}.fx .ed{padding:6px 0 24px}.g{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}.g .w2{grid-column:span 2}.g .wa{grid-column:1/-1}
+/* 設定 */
+.mt{display:grid;gap:10px}.mrow{display:grid;grid-template-columns:minmax(9em,1.4fr) minmax(8em,1fr) 160px 110px 120px 44px;gap:10px;align-items:end}.x{border:0;background:none;font-size:23px;min-height:44px;width:44px;padding:0;color:var(--mut)}
+.il>li{border-bottom:1px solid var(--line)}.il .rw{border:0;background:none;width:100%;text-align:left;display:grid;grid-template-columns:12px 7em minmax(0,1.2fr) minmax(0,2fr) 7em 5em;gap:14px;padding:10px 0;align-items:baseline;min-height:48px;font-size:15px}.il .rw i{width:12px;height:12px}.il .rw b{font-size:16px}.il .off{opacity:.55}.il .ed{padding:4px 0 20px;display:grid;gap:12px}
+.wait{padding:56px 24px;display:grid;gap:14px;justify-items:start}
+#tip{position:fixed;z-index:20;background:#0c211a;color:#fff;border:1px solid #ffffff66;padding:7px 12px;font-size:14px;pointer-events:none;white-space:pre-line;max-width:320px}#say{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#0c211a;color:#fff;border:1px solid #ffffff88;padding:11px 20px;z-index:19;font-size:15px;max-width:92vw;width:max-content}#say:empty{display:none}
+footer{padding:14px 24px 60px;font-size:14px;color:var(--mut);border-top:1px solid var(--line);margin-top:34px}footer li{padding:3px 0;max-width:100ch}footer a,.src a{color:inherit}footer summary{color:var(--ink)}
+@media(max-width:1000px){.it{grid-template-columns:36px minmax(0,1fr) 170px}.it .v{grid-column:3;grid-row:1}.it .yn{grid-column:3}.it.hv .yn{grid-row:2}.it.hv .tx{grid-row:1/3}.nt{grid-column:2/4}.mrow{grid-template-columns:1fr 1fr 1fr;border-bottom:1px solid var(--line);padding-bottom:14px}.fx .rw{grid-template-columns:94px minmax(0,1fr) 84px}.fx .rw .wh{grid-column:2;grid-row:2}.fx .rw .mm{grid-column:2;grid-row:1}.fx .rw .sm{display:none}.fx .rw .st{grid-column:3;grid-row:1}.il .rw{grid-template-columns:12px minmax(0,1fr) auto}.il .rw .hw,.il .rw .pp,.il .rw .sc{display:none}}
+@media(max-width:760px){header{padding:12px 16px 6px}#tabs{margin:0 -8px;width:calc(100% + 16px);gap:0}#tabs button{flex:1;padding:0 2px;font-size:16px}.sec,.ph,footer,.wait{padding-left:16px;padding-right:16px}.fd.sec{padding:10px 16px 22px}.top .step{flex:1 1 100%}.step input{width:auto;flex:1}.step label{flex:1}.top>label{flex:1 1 40%}.mcs{flex-wrap:nowrap;overflow-x:auto;margin:0 -16px;padding:3px 16px}.scm{overflow-x:auto;margin:0 -16px;padding:0 16px}.mach{width:680px;max-width:none}.it{grid-template-columns:34px minmax(0,1fr) minmax(0,1fr);gap:8px 10px}.it .tx{grid-column:2/4;grid-row:1!important}.it .v,.it .yn{grid-row:2!important}.it .v{grid-column:2}.it .yn{grid-column:2/4}.it.hv .yn{grid-column:3}.it.hv .yn button{font-size:15px}.nt{grid-column:2/4}.g{grid-template-columns:1fr 1fr}.big{gap:10px 30px}.big dd{font-size:33px}.mrow{grid-template-columns:1fr 1fr}.rate li{grid-template-columns:minmax(0,1fr) auto}.rate .bar{grid-column:1/3;grid-row:2}.rep li{grid-template-columns:minmax(0,1fr)}.rep .b{justify-self:start}.tag{margin-left:0;margin-right:12px}.it h3 .tag:first-child{margin-left:8px}}
+</style>
+<style id="gca-mobile">#gca-load{position:fixed;z-index:99999;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));margin:auto;max-width:460px;padding:12px 16px;border-radius:10px;background:#17191c;color:#fff;font:15px/1.6 system-ui,"Noto Sans TC",sans-serif;box-shadow:0 6px 24px #0005;text-align:center}#gca-load button{margin-left:12px;min-height:40px;padding:0 14px;border:0;border-radius:7px;background:#fff;color:#17191c;font:inherit;font-weight:700}@media print{#gca-load{display:none}}
+@media (max-width:820px),(pointer:coarse){
+button.lk,button.lnk,.seg>button,.tg>button,ul.pl button.b,.pick>button{min-height:44px!important}
+button.lk,button.lnk{min-width:40px!important}
+label.chk{min-height:44px!important}
+input[type=range]{min-height:44px!important;touch-action:pan-y}
+td>input[type=checkbox],li>input[type=checkbox],.rw>input[type=checkbox]{width:28px!important;height:28px!important;margin:7px!important;flex:none}
+details>summary{padding-block:10px!important}
+ul.src>li>a,ul.ck>li>a,.chk>a{display:inline-block!important;padding-block:10px!important}
+}</style>
+</head>
+<body>
+<header><div><h1>圖文系機台保養點檢</h1><p>國立臺灣藝術大學 圖文傳播藝術學系</p></div><nav id="tabs" role="tablist" aria-label="功能"></nav></header>
+<main id="view"><p class="wait">載入中</p></main>
+<datalist id="ppl"></datalist>
+<input type="file" id="u-csv" accept=".csv,.tsv,.txt" tabindex="-1" aria-label="匯入 CSV"><input type="file" id="u-json" accept=".json" tabindex="-1" aria-label="開啟存檔">
+<footer><details id="doc"><summary>計算方式、依據與安全</summary><ul>
+<li><b>安全優先：</b>清潔、上油、檢查、修理前先停機並切斷電源、氣源與油壓，上鎖、掛上標示。實際步驟、油品、間隙與更換週期一律以原廠手冊為準，電氣與安全裝置由合格人員處理。</li>
+<li>雇主應停止機械運轉並採取上鎖、標示等措施，見<a href="https://law.moj.gov.tw/LawClass/LawAll.aspx?PCODE=N0060009" target="_blank" rel="noopener">職業安全衛生設施規則第 57 條</a>（2026 年 6 月 30 日修正的條文自 2027 年 1 月 1 日施行）。</li>
+<li>衝剪機械、第二種壓力容器與局部排氣裝置的每年定期檢查，以及紀錄保存三年，見<a href="https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=N0060027" target="_blank" rel="noopener">職業安全衛生管理辦法</a>第 26、35、40、80 條。衝剪機械另有第 59 條的每日作業前檢點。校內設備是否適用，請由職安人員判定。本工具的表單適合現場使用，法定紀錄請再核對必要欄位。</li>
+<li>每個點檢項目都標明依據：「週期有出處」是文件直接寫出這個週期；「項目有出處」是文件列出這個項目，週期為建議值；「現場慣例」是一般作法，請依原廠手冊調整。</li>
+<li>每日項目在上班日需要做一次。其他週期從上次完成日往後推算，遇到休假提前到前一個上班日。標示異常也算完成檢查，後續由維修單追蹤。</li>
+<li>依時數的項目，以最近一次抄表加上每日運轉時數估算到期日，定期抄表會更準。</li>
+<li>準時完成率：每日項目逐日計算，週期項目在到期日當天或之前完成才算準時。</li>
+<li>量測趨勢以最小平方直線推估，斜率達標準誤 3 倍以上才顯示預估日期，屬於提醒性質。</li>
+<li>平均故障間隔等於上班日運轉時數扣除停機後，除以有停機的維修次數；平均修復時間等於總停機除以同一次數。</li>
+<li>資料存在這台裝置的瀏覽器內，請定期到「設定」存檔。機台圖為示意圖。</li></ul><h3 style="color:var(--ink);margin-top:14px">項目出處</h3><ul id="srcs"></ul></details></footer>
+<p id="say" role="status"></p><div id="tip" hidden></div>
+<script type="application/octet-stream" id="glyphs"></script>
+<script src="../../lib/pdf-lib-45ad811f.js"></script>
+<script>{
+/* ===== 資料：出處、機台範本、部位位置與點檢項目 ===== */
+/* 出處：代碼、名稱、網址 */
+const SRC = {
+  HD: ['海德堡 Print Media Academy《Rollers in Inking and Dampening Systems》2008', 'https://eclass.uniwa.gr/modules/document/file.php/GD211/profi_tip_3.pdf'],
+  HR: ['海德堡印刷機復工保養程序，Packaging South Asia', 'https://packagingsouthasia.com/packaging-production/recommended-procedures-before-restarting-a-heidelberg-press'],
+  HI: ['海德堡印度《Regular Maintenance》', 'https://www.slideshare.net/slideshow/regular-maintenance/33839903'],
+  HP: ['海德堡預防保養服務說明', 'https://www.heidelberg.com/us/media/local_media/services___systemservice/brochures/Preventative_Maintenance.pdf'],
+  NO: ['National Offset Warehouse 平版機每日、每週、每月檢查指引', 'https://www.nationaloffsetwarehouse.com/blog/offset-press-maintenance-guide-what-to-check-daily-weekly-and-monthly/'],
+  WF: ['WAN-IFRA World Printers Forum 保養海報（報業輪轉機），2013', 'https://cdn.wan-ifra.org/wp-content/uploads/2022/08/19134131/2013_WOCG_Poster_4_GB-O.pdf'],
+  RY: ['良明 Ryobi 3302H 操作手冊〈Periodic Maintenance〉', 'https://www.manualslib.com/manual/1593378/Ryobi-3302h.html?page=190'],
+  KO: ['小森印刷機預防保養說明', 'https://www.zxcprint.com/printing-knowledge/preventive-maintenance-for-komori-printing-presses.html'],
+  SP: ['Screen Printing〈A Review of Press Maintenance Procedures〉', 'https://screenprintingmag.com/a-review-of-press-maintenance-procedures/'],
+  SG: ['Screen Printing〈Maintaining Garment-Press Performance〉', 'https://screenprintingmag.com/maintaining-garment-press-performance/amp/'],
+  IM: ['Impressions〈Manual Press Maintenance〉', 'https://impressionsmagazine.com/?p=16609'],
+  SA: ['Systematic Automation F1 平台式網印機操作手冊', 'https://systauto.com/wp-content/uploads/2023/05/Standard-F1-Graphic-Manual-2-8-21.pdf'],
+  AS: ['ASI〈How to Care for Your Apparel-Decorating Equipment〉', 'https://members.asicentral.com/news/how-to/july-2017/how-to-care-for-your-apparel-decorating-equipment/'],
+  LW: ['Lawson〈Maintenance for a Screen Printing Dryer〉', 'https://lawsonsp.com/blogs/education-and-training/screen-printing-dryer-maintenance'],
+  UV: ['Packaging Impressions〈When UV Needs TLC〉', 'https://www.packagingimpressions.com/article/when-uv-needs-tlc-15505'],
+  HU: ['英國 HSE P22：印刷業 UV 固化', 'https://www.hse.gov.uk/PUBNS/guidance/p22.pdf'],
+  HS: ['英國 HSE 印刷機清潔安全作業', 'https://www.hse.gov.uk/printing/machine/safe-systems-cleaning-presses.htm'],
+  MM: ['Mimaki UJF-3042／6042 MkII〈Requests for Daily Care and Maintenance〉', 'https://singapore.mimaki.com/archives/034/202508/D203045-42_UJF-3042,6042MkII,UJF-3042,6042MkII%20e_Requests%20for%20Daily%20Care%20and%20Maintenance_e.pdf'],
+  ML: ['Morgana 裁紙機檢查紀錄簿 Version 4', 'https://plockmaticgroup.com/morgana/wp-content/uploads/2019/09/Guillotine_Logbook_Version_4.pdf'],
+  CT: ['Formax Cut-True 31H 油壓裁紙機操作手冊', 'https://manuals.mybinding.com/Cut-True-31H-Op-Manual.pdf'],
+  FX: ['Formax FD 2092 摺紙機操作手冊〈Daily maintenance〉', 'https://www.manualsdir.com/manuals/768035/formax-fd-2092.html?page=21'],
+  MX: ['MBM 206M 摺紙機操作手冊〈Daily Maintenance〉', 'https://www.manualslib.com/manual/925085/Mbm-206m.html?page=16'],
+  BA: ['Baum 2020 摺紙機操作手冊', 'https://www.manualslib.com/manual/1186711/Baum-2020.html?page=50'],
+  SF: ['Stahlfolder 停機保養步驟，Indian Printer & Publisher', 'https://indianprinterpublisher.com/?p=20808'],
+  MB: ['Morgana DigiBook 200 膠裝機操作手冊', 'https://manuals.mybinding.com/Morgana-DigiBook-200-user-manual.pdf'],
+  HZ: ['Horizon BQ-270V 規格', 'https://cdn.shopify.com/s/files/1/0419/4487/5175/files/BQ-270-V.pdf'],
+  KM: ['Konica Minolta AccurioPress 7136 使用說明〈Day to Day Maintenance〉', 'https://manuals.konicaminolta.eu/AccurioPress-7136-7136P-7120/EN/contents/guide03_01_02.html'],
+  CN: ['Canon imagePRESS C10000VP 使用說明〈Routine Cleaning〉', 'https://downloads.canon.com/cpr/pdf/Manuals/copier_iPR_C10000VP_eManual/iPR_C10000VP%20Manual_enu/contents/1T0003263917.html'],
+  HA: ['Harper〈Tips to Extend the Life of Your Anilox Rolls〉', 'https://harpercorporation.com/tips-to-extend-the-life-of-your-anilox-rolls/'],
+  HM: ['Harper〈How to Clean & Maintain Anilox Rolls〉', 'https://harpercorporation.com/take-care-flexo-magazine-august-2016/'],
+  PM: ['Pamarco 網紋輥清潔建議', 'https://pamarco.com/?p=9410'],
+  FG: ['Flexographic Technical Association 網紋輥清潔與保養', 'https://flexography.org/industry-news/clean-maintain-anilox-roll/3'],
+  AT: ['Atlas Copco 空壓機保養檢查表', 'https://www.atlascopco.com/en-ae/compressors/air-compressor-maintenance-checklist'],
+  KS: ['Kaeser SK 19 空壓機保養手冊', 'https://www.manualslib.com/manual/2571691/Kaeser-Sk-19.html?page=44'],
+  L1: ['職業安全衛生設施規則第 57 條', 'https://law.moj.gov.tw/LawClass/LawAll.aspx?PCODE=N0060009'],
+  L2: ['職業安全衛生管理辦法第 26、35、40、59、80 條', 'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=N0060027'],
+};
+/* 機台範本。部位：名稱|x|y（圖面座標 600×190）
+   項目：部位序|名稱|方法與判定|週期|時機|停機|出處|週期依據|單位|下限|上限
+   週期 1d 每日、2w 每兩週、3m 每三個月、300h 每 300 小時。時機 a 開機前、b 運轉中、c 收工後。停機 1 表示要停機斷電上鎖。
+   週期依據 S 出處載明此週期、A 出處有此項目而週期為建議值、P 現場慣例 */
+const KINDS = {
+  offset: ['張頁平版機', `飛達|58|78
+供墨|176|58
+墨輥|250|52
+供水|324|70
+橡皮布|176|118
+咬爪|286|128
+洗車|398|62
+安全護罩|138|146
+氣泵|108|160
+感應器|438|120
+收紙|548|92
+潤滑系統|360|158`, `1|吸嘴與送紙輪|擦拭後檢查，表面柔軟、無裂紋與發亮|1d|a|1|NO|S
+8|緊急停止與護罩連鎖|逐一測試，按下或打開護罩後機台立即停止|1d|a|0|HP|A
+9|真空與吹風氣泵|聽運轉聲，音調平穩且與平日相同|1d|b|0|NO|S
+2|墨斗下墨|整個刮墨寬度的墨膜均勻|1d|b|0|NO|S
+4|水輥與水斗|水膜均勻，無條痕與堆積物|1d|b|0|NO|S
+4|潤版液溫度|在水斗量測，並與循環機顯示值核對|1d|b|0|WF,HD|S|°C|10|15
+4|潤版液 pH|以校正過的酸鹼計量測，範圍以藥液廠商建議為準|1d|b|0|WF,HD|S|pH|4.8|5.5
+4|潤版液導電度|與新配藥液的基準值比較，持續上升表示髒污累積|1d|b|0|WF|S|µS/cm
+11|紙堆與分紙裝置|收紙整齊、紙張順利分離|1d|b|0|NO|S
+5|橡皮布表面|擦拭後檢查，無凹痕、鼓起與積墨|1d|c|1|NO|S
+1|送紙輪磨耗|輪面平整、抓力正常|1w|a|1|NO|S
+2|墨斗刀片與墊片|無刮傷與不均勻磨耗|1w|c|1|NO|S
+7|洗車刮刀|清潔後檢查，刃口平整無缺口|1w|c|1|NO|S
+4|水箱濾芯|無阻塞與變色|1w|a|0|NO|S
+11|減速皮帶與壓紙輪|無磨耗與鬆弛|1w|a|1|NO|S
+10|各感應器表面|以乾淨軟布擦去紙粉與墨霧|1w|a|1|RY|A
+12|補油與上脂|依原廠潤滑圖逐點完成，油位在上下限之間|1w|a|1|RY,HP|A
+4|更換潤版液並清洗水箱|排空、清洗、換新液後重新量 pH 與導電度|2w|c|1|HD|S
+3|墨輥硬度|以硬度計量測並與出廠值比較，超過出廠值 5 度起留意，範圍依墨輥規格調整|2w|a|1|WF,HD|S|Shore A|25|40
+1|飛達與收紙深層清潔|拆下外蓋清除紙粉與噴粉|1m|c|1|NO|S
+9|氣泵葉片|拆檢，無裂紋、缺角與長度不足|1m|c|1|NO|S
+9|周邊濾網|側規、吸風輪、噴粉、收紙吸風的濾網清潔|1m|c|1|HR|A
+5|橡皮布全寬狀況|整個滾筒寬度的張力與厚度一致|1m|a|1|NO|S
+4|更換水箱濾芯|依固定週期更換並記錄日期|1m|c|1|NO|S
+6|咬爪與咬爪軸|清除積墨後上脂，每支咬爪活動順暢|1m|c|1|HR|A
+12|凸輪從動輪|依原廠潤滑圖加油（原文以每天 16 小時計）|1m|c|1|HI|S
+3|墨輥與水輥壓痕|量壓痕寬度，左右一致並符合原廠數值|3m|a|1|HD|S
+4|潤版循環系統年度清洗|清洗液循環 2 到 3 小時，再以清水沖洗|12m|c|1|WF|S`],
+  screen: ['平台式網印機', `氣源調理|92|142
+網框夾具|300|66
+刮刀座|236|54
+印刷台|300|112
+導軌|392|44
+安全裝置|466|100
+電控箱|508|132`, `1|氣源壓力與水杯油杯|壓力在設定範圍，水杯未滿、油杯有油|1d|a|0|SP,SA|S|bar|5.5|6.5
+6|緊急停止與安全裝置|逐一測試，機台立即停止|1d|a|0|SG|S
+2|網框夾具螺栓|用手與扳手確認鎖緊|1d|a|1|IM|S
+3|刮墨刀與回墨刀|刃口平直無缺口，左右鎖緊|1d|a|1||P
+5|導軌上的墨與紙屑|擦拭乾淨，移動順暢|1d|c|1|SA|A
+4|整機擦拭|清除墨漬，工作區恢復整齊|1d|c|1|SG|S
+5|導軌與軸承上脂|依原廠指定油脂補充，擦去多餘油脂|1w|c|1|SG|S
+4|吸風孔與真空濾網|吸孔暢通，試吸一張紙各處吸力一致|1w|a|1||P
+1|空壓管路排水|各落管排水，接頭無漏氣聲|1w|a|0|SP|A
+4|印刷台平行與離版距離|四角與中央量測一致，調整後試印|1m|a|1|SG|S
+2|把手、旋鈕與固定件|無破損與滑牙|1m|a|1|SP|S
+7|電控箱與馬達風扇|以吸塵器清除灰塵，濾網通風良好|1m|c|1|AS|S
+7|馬達碳刷|量測長度並記在馬達旁，達原廠下限前更換|6m|c|1|SP|S
+7|電氣接點|由合格電氣人員檢查鬆動與過熱痕跡|12m|c|1|SP|A`],
+  uvdry: ['UV 乾燥機', `燈管|300|66
+反射罩|344|50
+輸送帶|182|116
+排氣|300|22
+遮光護罩|430|92
+電控箱|508|136`, `5|遮光簾與護罩連鎖|護罩完整、無漏光，打開後燈管關閉或遮板關閉|1d|a|0|HU|A
+4|排氣運轉|開燈前先確認排氣開啟並有風|1d|a|0|HU|A
+3|輸送帶走位與表面|皮帶居中，無破損與沾墨|1d|b|0|LW|A
+1|UV 能量|以能量計用固定速度量測，與新燈管的基準值比較後訂下限|1w|b|0||P|mJ/cm²
+4|風量指示器|確認讀數正常|1w|b|0|HU|S
+1|氣冷燈管擦拭|冷卻後以異丙醇清潔，手套不留指紋|1w|c|1|UV|S
+1|燈管檢查與清潔|冷卻後取出，用無殘留玻璃清潔劑擦拭|300h|c|1|UV|S
+2|反射罩與遮板|清潔反射面，遮板開關順暢並補高溫潤滑劑|300h|c|1|UV|S
+1|燈管更換評估|對照能量紀錄決定更換，換後重設時數|1000h|c|1|UV|S
+6|電氣接線|無鬆動、壓傷與過熱痕跡|3m|c|1|LW|A
+2|反射罩更換評估|反射面霧化或變形時更換|24m|c|1|UV|S
+4|排氣裝置年度檢查|氣罩、導管、排氣機與吸排氣能力，屬局部排氣裝置時依法每年檢查並記錄|12m|c|1|L2|S`],
+  uvjet: ['UV 平台印表機', `噴頭|262|72
+墨棧|128|92
+LED 燈|320|72
+墨水|92|134
+廢墨|160|150
+墨霧濾網|392|62
+冷卻液|486|134
+印刷台|300|116
+環境|556|44`, `9|室溫|印表機旁量測|1d|a|0|MM|A|°C|20|30
+9|相對濕度|印表機旁量測|1d|a|0|MM|A|%|35|65
+4|白墨搖勻|裝墨前後輕搖 20 次以上|1d|a|0|MM|S
+1|噴嘴測試圖|試印後無缺線與偏斜，噴頭間隙以 1.5 mm 測試|1d|a|0|MM|S
+1|噴頭噴嘴面|以原廠指定清潔液清潔，依用量每天 1 到 3 次|1d|c|1|MM|S
+1|噴頭周圍|清除積墨與毛絮|1d|c|1|MM|S
+2|墨棧與刮片|以原廠指定清潔液擦拭，刮片平整無缺口|1d|c|1|MM|S
+6|墨霧濾網 1|清除積墨|1d|c|1|MM|S
+1|噴嘴清洗|依操作手冊執行，原文建議每 2 到 3 天一次|3d|c|1|MM|S
+3|LED 燈底部與玻璃|冷卻後以酒精擦拭玻璃|1w|c|1|MM|S
+5|廢墨瓶|檢查液位並倒至合格廢液桶|1w|c|1|MM|S
+6|墨霧濾網 2|清潔，髒污嚴重時更換|1w|c|1|MM|S
+2|排墨通道|以原廠指定清潔液沖洗|1w|c|1|MM|S
+7|防凍冷卻液|檢查液位並補充原廠指定混合液|1m|c|1|MM|S
+8|印刷台面與吸孔|清除殘墨，吸力均勻|1w|c|1||P`],
+  cutter: ['油壓裁紙機', `雙手按鈕|166|102
+安全光柵|210|76
+裁刀|300|62
+壓紙器|330|84
+後擋與後護板|432|88
+油壓系統|300|146
+電控箱|430|140
+台面|150|116`, `1|雙手按鈕|0.5 秒內同時按下才會下刀，中途放開立即停止|1d|a|0|ML|S
+2|光柵測試棒|在上、中、下三個位置都能偵測|1d|a|0|ML|S
+2|遮斷光柵|下刀途中遮斷，刀與壓紙器立即停止|1d|a|0|ML|S
+5|後方護板|固定牢靠，刀後方無法伸手進入|1d|a|0|ML|S
+7|按鈕與開關|外觀完整、動作正常|1d|a|0|CT|S
+6|油位、油溫與管路|油位正常，管路無滲油、異音與震動|1d|b|0|CT|S
+4|壓紙器動作|下壓與上升平穩，壓力符合紙張設定|1d|a|0||P
+8|清除紙屑|台面、壓紙器與後擋無紙屑|1d|c|1|CT|S
+3|刀片與裁切條|切口平整，換刀時一併更換或翻轉裁切條|1w|c|1|CT|A
+5|導軌與螺桿上脂|依手冊潤滑點補充油脂|1w|c|1|CT|S
+6|油壓壓力與閥接頭|壓力符合手冊，接頭牢固，馬達風扇清潔|1m|c|1|CT|S
+2|光柵與停止性能|檢查偵測能力，安全線路沒有被改動|1m|a|0|ML|S
+7|連鎖開關與作動件|固定牢靠、對位正確、無磨耗|1m|a|1|ML|S
+2|安全系統半年檢測|由合格技術人員執行並簽名|6m|a|0|ML|S
+6|更換油壓油|使用手冊指定油品，一併清潔油箱與濾網|12m|c|1|CT|S
+3|年度自動檢查|離合器、制動、緊急停止與電氣，適用範圍由職安人員判定|12m|c|1|L2|S`],
+  folder: ['摺紙機', `給紙|88|92
+摺紙輥|248|104
+刀軸|330|112
+柵欄板|222|52
+感應器|160|96
+真空系統|96|152
+驅動|286|152
+收紙|498|122
+安全護罩|300|72`, `9|護罩與緊急停止|護罩關妥才能運轉，按下後立即停止|1d|a|0||P
+2|摺紙輥間隙|兩側以同一張紙測試，阻力一致|1d|a|1|SF|A
+2|摺紙輥清潔|斷電後用手轉動擦拭，無積墨與紙粉|1d|c|1|FX|S
+1|機身與給紙台|擦去紙粉，蓋上防塵罩|1d|c|1|FX|S
+1|送紙輪與分紙片|清潔並檢查磨耗|1w|c|1|MX|A
+5|感應器|擦拭後計數正確|1w|a|1||P
+3|壓線、打孔與分切刀|刃口完整、固定牢靠|1w|a|1||P
+6|真空與吹氣濾網|無阻塞，吸力足夠|1m|c|1|BA|A
+8|出紙輪|兩側磨耗一致，紙張不歪斜|1m|a|1|BA|A
+4|柵欄板與導桿潤滑|依手冊補充油脂|3m|c|1|BA|A
+7|驅動齒輪油脂罐|更換並在機身標註日期|9m|c|1|BA|S
+7|油位|停機靜置後檢查|12m|c|1|BA|S
+6|真空泵葉片|檢查磨耗|15000h|c|1|BA|S`],
+  binder: ['膠裝機', `膠槽|300|118
+側膠|342|126
+銑背|196|112
+夾鉗|236|74
+書封站|432|104
+排煙|300|24
+紙屑箱|180|154
+氣壓|92|142
+電控箱|520|130`, `6|排煙|加熱前開啟，吸力正常|1d|a|0||P
+9|護罩與緊急停止|逐一測試，機台立即停止|1d|a|0||P
+5|書封對位與壓合|試裝一本，封面對正、書背壓實|1d|a|0||P
+1|膠溫|達到設定後再生產，設定值依膠廠建議|1d|b|0|MB,HZ|A|°C|120|180
+1|收工清膠|依手冊完成收工清潔，戴隔熱手套與護目鏡|1d|c|1|MB|S
+7|清空紙屑箱|銑背紙屑清除，吸口暢通|1d|c|1|MB|S
+2|側膠頭清潔|依手冊清除殘膠|1w|c|1|MB|S
+1|背膠頭清潔|依手冊清除殘膠|1w|c|1|MB|S
+3|銑刀與溝刀|刃口完整，背部紙纖維均勻|1w|c|1||P
+4|插銷潤滑|依手冊點位加油|2w|c|1|MB|S
+1|膠槽清潔|清除碳化膠，使用不刮傷的工具|1m|c|1|MB|A
+8|壓縮空氣品質|無水無油，壓力符合手冊|1m|a|0|MB|A
+4|夾鉗深層清潔|清除積膠，夾合平行|3m|c|1|MB|A`],
+  digital: ['數位印刷機', `掃描玻璃|128|52
+控制面板|188|66
+雙面單元|300|116
+定影|384|88
+紙匣|236|146
+出紙|520|100
+碳粉|262|62
+環境|556|44`, `3|雙面單元清潔|開電源前依手冊擦拭紙粉|1d|a|1|KM|S
+4|定影單元清潔|開電源前、充分冷卻後依手冊擦拭|1d|a|1|KM|S
+6|出紙單元清潔|開電源前依手冊擦拭|1d|a|1|KM|S
+5|紙匣清潔|開電源前清除紙粉|1d|a|1|KM|S
+8|室溫|機台旁量測，範圍依手冊|1d|a|0||P|°C|18|28
+8|相對濕度|機台旁量測，範圍依手冊|1d|a|0||P|%|40|60
+7|色彩校正|執行濃度校正，換紙種時重做|1d|b|0||P
+2|控制面板|以微濕軟布擦拭|1w|c|0|CN|S
+7|碳粉與廢粉瓶|備品足夠，廢粉瓶未滿|1w|a|0||P
+1|掃描玻璃與輸稿器|擦拭玻璃、背板與滾輪|1m|c|1|CN|S
+5|送紙輪|清潔，無發亮與裂紋|1m|c|1||P`],
+  flexo: ['柔版標籤機', `放卷|62|112
+網紋輥|226|96
+刮刀|252|70
+印版|196|66
+供墨|276|140
+乾燥|330|44
+張力導輥|402|112
+齒輪|146|136
+安全護罩|438|74
+收卷|538|112`, `9|護罩與緊急停止|逐一測試，機台立即停止|1d|a|0|HS|A
+1|放卷張力與導邊|張力穩定，材料沿導邊直走|1d|b|0||P
+10|收卷端面|捲取整齊、鬆緊一致|1d|b|0||P
+5|水性墨 pH|範圍以油墨廠商建議為準|1d|b|0|FG|A|pH|8.5|9.5
+2|網紋輥線上清潔|每批結束立即清潔，網穴無乾墨|1d|c|1|HA|S
+4|印版清潔|以相容清潔液與軟刷清洗，版面無殘墨|1d|c|1|HS|A
+3|更換刮刀片|戴防割手套，以專用工具拆裝|1w|c|1|PM|S
+3|刮刀腔與端封|清潔腔體，端封無破損漏墨|1w|c|1|PM|S
+2|網紋輥顯微鏡檢查|網穴底部清楚可見，無阻塞與刮傷|1w|c|1|HM|A
+8|齒輪與軸承|清除舊油脂後補充|1w|c|1||P
+6|乾燥風口與濾網|出風均勻，濾網清潔|1w|c|1||P
+7|導輥轉動與平行|手轉順暢、無積墨|1m|c|1||P
+2|網紋輥深層清洗|離線或委外清洗，並記錄載墨量|3m|c|1|PM|S`],
+  comp: ['空壓機', `壓力表|236|62
+機油|214|122
+進氣濾網|330|56
+冷卻器|366|112
+皮帶|290|120
+儲氣桶|476|100
+安全閥|476|46
+排水|476|154
+管路|560|60`, `1|運轉壓力|符合機台設定範圍|1d|b|0|AT|S|bar|6|8
+5|運轉聲音與震動|與平日相同，無異音|1d|b|0|AT|S
+9|漏氣與漏油|目視並聽接頭，無洩漏|1d|b|0|AT|S
+2|油位|停機洩壓後，在油鏡標示範圍內|1d|a|1|SG|S
+8|儲氣桶排水|打開排水閥到只剩空氣|1d|c|0|KO,AT|A
+3|進氣濾網|清潔，破損時更換|1w|c|1|AS|S
+4|冷卻器濾墊|無粉塵堆積|1w|c|1|KS|A
+5|皮帶張力與對位|無龜裂，張力符合手冊|1m|c|1|AT|S
+9|軟管與接頭|無老化與磨破|1m|c|1|AT|S
+7|安全閥|由受過訓練的人員依手冊確認動作|1m|c|1|AT|S
+2|機油與濾芯更換|使用指定機油，重設時數|6m|c|1|AS|S
+1|年度保養|由原廠或專業廠商執行|12m|c|1|AT|S
+6|儲氣桶年度檢查|內外面、閥與壓力表，屬第二種壓力容器時依法每年檢查並記錄|12m|c|1|L2|S`],
+  other: ['其他設備', `本體|300|104
+安全裝置|430|80`, `2|安全裝置|逐一測試，機台立即停止|1d|a|0||P
+1|整機清潔|清除粉塵與殘墨|1d|c|1||P
+1|潤滑|依原廠潤滑圖執行|1m|c|1||P`],
+};
+/* 機台側視圖：r 矩形 x y w h 色 圓角；c 圓 x y r 色；p 多邊形；l 折線。色：a 機身 b 深色 c 淺色 m 金屬 k 墨黑 */
+const UNIT = x => [['p', `${x},176 ${x},96 ${x + 8},84 ${x + 8},44 ${x + 18},32 ${x + 50},32 ${x + 60},44 ${x + 60},84 ${x + 66},96 ${x + 66},176`, 'a'], ['r', x + 13, 40, 42, 40, 'c', 3], ['c', x + 23, 51, 5, 'm'], ['c', x + 34, 49, 6, 'b'], ['c', x + 45, 53, 5, 'm'], ['c', x + 27, 64, 6, 'b'], ['c', x + 41, 66, 6, 'm'], ['c', x + 34, 95, 12, 'm'], ['c', x + 34, 119, 12, 'c'], ['c', x + 34, 144, 13, 'm'], ['r', x + 6, 160, 54, 4, 'b', 0]];
+const ART = {
+  offset: [['r', 12, 170, 576, 6, 'k', 0], ['r', 24, 112, 66, 58, 'c', 0], ['l', '24,122 90,122', 1], ['l', '24,132 90,132', 1], ['l', '24,142 90,142', 1], ['l', '24,152 90,152', 1], ['r', 18, 52, 8, 118, 'b', 0], ['r', 88, 60, 8, 110, 'b', 0], ['r', 18, 46, 84, 14, 'a', 3], ['r', 44, 60, 28, 34, 'm', 2], ['p', '96,100 146,112 146,122 96,110', 'b'], ...[142, 216, 290, 364].flatMap(UNIT), ['p', '430,130 470,60 584,60 584,82 480,82 444,140', 'a'], ['l', '440,134 476,70 576,70', 3], ['r', 566, 82, 12, 88, 'b', 0], ['r', 486, 82, 8, 88, 'b', 0], ['r', 496, 108, 68, 62, 'c', 0], ['l', '496,120 564,120', 1], ['l', '496,132 564,132', 1], ['l', '496,144 564,144', 1], ['l', '496,156 564,156', 1], ['r', 524, 38, 56, 22, 'b', 3], ['r', 530, 43, 30, 12, 'c', 1]],
+  screen: [['r', 60, 170, 480, 6, 'k', 0], ['r', 120, 122, 360, 48, 'a', 4], ['r', 140, 134, 120, 26, 'c', 2], ['r', 340, 134, 60, 26, 'c', 2], ['r', 104, 108, 392, 14, 'm', 2], ['r', 170, 102, 260, 6, 'c', 0], ['r', 486, 104, 46, 66, 'a', 3], ['r', 494, 112, 30, 18, 'c', 2], ['c', 500, 148, 5, 'k'], ['c', 517, 148, 5, 'm'], ['r', 128, 26, 14, 82, 'b', 0], ['r', 458, 26, 14, 82, 'b', 0], ['r', 122, 26, 356, 16, 'a', 3], ['r', 150, 78, 300, 10, 'b', 1], ['r', 160, 84, 280, 3, 'c', 0], ['r', 216, 38, 44, 22, 'm', 3], ['p', '224,60 236,60 233,80 227,80', 'k'], ['p', '244,60 252,60 256,78 250,78', 'b'], ['r', 80, 118, 24, 34, 'm', 3], ['r', 84, 152, 16, 14, 'c', 2], ['l', '92,118 92,96 128,96', 2]],
+  uvdry: [['r', 50, 170, 500, 6, 'k', 0], ['r', 66, 112, 468, 10, 'b', 4], ['c', 72, 117, 10, 'm'], ['c', 528, 117, 10, 'm'], ['r', 100, 122, 12, 48, 'b', 0], ['r', 490, 122, 12, 48, 'b', 0], ['r', 210, 122, 180, 48, 'a', 3], ['r', 228, 132, 90, 28, 'c', 2], ['p', '196,106 196,48 220,34 380,34 404,48 404,106', 'a'], ['r', 222, 52, 156, 44, 'k', 3], ['p', '250,62 270,56 330,56 350,62 342,72 330,66 270,66 258,72', 'm'], ['c', 300, 74, 7, 'c'], ['p', '290,84 310,84 330,96 270,96', 'c'], ['r', 282, 4, 36, 30, 'm', 2], ['r', 190, 96, 8, 14, 'b', 0], ['r', 402, 96, 8, 14, 'b', 0], ['r', 484, 126, 50, 44, 'a', 3], ['r', 140, 106, 40, 5, 'c', 0], ['r', 430, 106, 40, 5, 'c', 0]],
+  uvjet: [['r', 40, 170, 520, 6, 'k', 0], ['r', 70, 124, 460, 46, 'a', 5], ['r', 78, 132, 62, 32, 'c', 2], ['r', 84, 137, 9, 22, 'k', 1], ['r', 96, 137, 9, 22, 'b', 1], ['r', 108, 137, 9, 22, 'm', 1], ['r', 120, 137, 9, 22, 'k', 1], ['r', 200, 134, 210, 26, 'b', 2], ['r', 104, 104, 396, 14, 'm', 1], ['r', 200, 98, 230, 7, 'c', 0], ['p', '70,124 70,46 88,30 512,30 530,46 530,124 500,124 500,60 104,60 104,124', 'a'], ['r', 104, 58, 396, 8, 'b', 0], ['r', 232, 52, 104, 38, 'a', 3], ['r', 240, 58, 44, 24, 'k', 1], ['p', '246,90 280,90 274,97 252,97', 'k'], ['r', 306, 82, 28, 9, 'm', 1], ['r', 112, 84, 34, 20, 'b', 2], ['r', 470, 132, 34, 28, 'c', 2]],
+  cutter: [['r', 70, 170, 460, 6, 'k', 0], ['r', 110, 122, 380, 48, 'a', 4], ['r', 60, 108, 480, 14, 'm', 3], ['p', '240,108 240,34 254,20 394,20 408,34 408,108', 'a'], ['r', 262, 30, 122, 18, 'b', 2], ['p', '284,50 308,50 308,96 284,84', 'c'], ['r', 316, 52, 28, 38, 'm', 2], ['r', 320, 90, 20, 10, 'k', 0], ['r', 262, 100, 126, 8, 'c', 0], ['r', 202, 28, 12, 80, 'k', 2], ['l', '208,40 208,100', 2], ['r', 408, 66, 60, 42, 'c', 2], ['r', 372, 84, 10, 24, 'b', 0], ['c', 150, 104, 7, 'k'], ['c', 180, 104, 7, 'k'], ['r', 262, 132, 80, 28, 'c', 2], ['c', 283, 146, 9, 'b'], ['r', 400, 130, 60, 30, 'c', 2], ['r', 270, 4, 60, 16, 'b', 2]],
+  folder: [['r', 40, 170, 520, 6, 'k', 0], ['r', 56, 118, 74, 52, 'a', 3], ['r', 58, 100, 66, 18, 'c', 0], ['l', '58,106 124,106', 1], ['l', '58,112 124,112', 1], ['r', 70, 80, 40, 14, 'm', 3], ['r', 130, 106, 60, 8, 'm', 0], ['r', 140, 114, 10, 56, 'b', 0], ['r', 186, 122, 190, 48, 'a', 4], ['r', 200, 132, 70, 28, 'c', 2], ['p', '190,120 190,84 376,84 376,120', 'a'], ['c', 232, 96, 9, 'm'], ['c', 251, 96, 9, 'b'], ['c', 232, 115, 9, 'b'], ['c', 251, 115, 9, 'm'], ['c', 270, 106, 9, 'm'], ['p', '196,20 206,16 246,84 234,86', 'm'], ['p', '290,20 300,24 266,86 254,84', 'm'], ['l', '202,20 240,84', 1], ['l', '294,24 260,84', 1], ['c', 330, 102, 7, 'k'], ['c', 330, 118, 7, 'm'], ['c', 352, 102, 7, 'k'], ['c', 352, 118, 7, 'm'], ['r', 376, 108, 40, 7, 'm', 0], ['r', 412, 114, 136, 9, 'b', 4], ['c', 418, 118, 8, 'm'], ['c', 542, 118, 8, 'm'], ['r', 430, 123, 10, 47, 'b', 0], ['r', 520, 123, 10, 47, 'b', 0], ['p', '440,108 460,108 466,113 446,113', 'c'], ['p', '464,106 484,106 490,113 470,113', 'c'], ['p', '488,104 508,104 514,113 494,113', 'c']],
+  binder: [['r', 40, 170, 520, 6, 'k', 0], ['r', 70, 126, 460, 44, 'a', 4], ['r', 82, 134, 40, 26, 'c', 2], ['r', 150, 138, 60, 28, 'c', 2], ['r', 116, 112, 370, 10, 'm', 0], ['r', 126, 34, 350, 12, 'b', 2], ['r', 206, 44, 60, 58, 'm', 3], ['r', 226, 60, 20, 56, 'c', 0], ['l', '231,60 231,116', 1], ['l', '236,60 236,116', 1], ['l', '241,60 241,116', 1], ['c', 196, 116, 12, 'k'], ['c', 196, 116, 4, 'm'], ['p', '272,112 332,112 326,140 278,140', 'k'], ['c', 292, 118, 9, 'm'], ['c', 314, 118, 9, 'm'], ['r', 338, 110, 18, 20, 'b', 2], ['p', '262,60 338,60 322,40 278,40', 'a'], ['r', 288, 4, 24, 36, 'm', 1], ['r', 396, 92, 74, 7, 'c', 0], ['r', 408, 99, 14, 22, 'm', 0], ['r', 444, 99, 14, 22, 'm', 0], ['r', 490, 90, 60, 80, 'a', 4], ['r', 498, 98, 44, 20, 'c', 2], ['c', 508, 148, 5, 'k']],
+  digital: [['r', 40, 170, 520, 6, 'k', 0], ['r', 90, 60, 350, 110, 'a', 5], ['r', 96, 38, 116, 22, 'b', 3], ['r', 102, 56, 104, 5, 'c', 0], ['r', 222, 34, 46, 26, 'k', 3], ['r', 226, 38, 38, 18, 'c', 1], ['r', 226, 70, 100, 22, 'k', 2], ['r', 231, 74, 20, 14, 'm', 1], ['r', 255, 74, 20, 14, 'c', 1], ['r', 279, 74, 20, 14, 'b', 1], ['r', 303, 74, 18, 14, 'm', 1], ['l', '110,102 260,102 420,102 440,102', 2], ['r', 104, 130, 110, 14, 'c', 1], ['r', 104, 148, 110, 14, 'c', 1], ['r', 222, 130, 104, 14, 'c', 1], ['r', 222, 148, 104, 14, 'c', 1], ['r', 366, 78, 42, 50, 'k', 2], ['c', 387, 94, 11, 'm'], ['c', 387, 114, 10, 'b'], ['r', 440, 74, 110, 96, 'a', 4], ['r', 462, 112, 76, 8, 'b', 0], ['r', 466, 98, 66, 14, 'c', 0], ['l', '466,105 532,105', 1]],
+  flexo: [['r', 30, 170, 550, 6, 'k', 0], ['r', 100, 128, 400, 42, 'a', 4], ['c', 62, 112, 38, 'c'], ['c', 62, 112, 26, 'm'], ['c', 62, 112, 8, 'k'], ['c', 538, 112, 34, 'c'], ['c', 538, 112, 20, 'm'], ['c', 538, 112, 8, 'k'], ['r', 56, 112, 12, 58, 'b', 0], ['r', 532, 112, 12, 58, 'b', 0], ['r', 120, 28, 360, 12, 'b', 2], ['r', 122, 38, 12, 92, 'b', 0], ['r', 466, 38, 12, 92, 'b', 0], ['l', '62,74 128,90 170,90 210,112 300,112 330,56 370,56 404,92 470,92 538,78', 2], ['c', 196, 84, 22, 'm'], ['c', 196, 84, 14, 'a'], ['c', 230, 98, 14, 'k'], ['c', 184, 118, 14, 'c'], ['p', '244,78 262,68 266,76 248,88', 'm'], ['r', 246, 114, 40, 16, 'k', 2], ['r', 314, 44, 72, 28, 'a', 3], ['r', 322, 60, 56, 6, 'k', 0], ['c', 404, 96, 9, 'm'], ['c', 170, 94, 8, 'm'], ['c', 440, 96, 9, 'm'], ['r', 262, 138, 50, 22, 'c', 2], ['r', 350, 138, 70, 22, 'c', 2]],
+  comp: [['r', 110, 170, 460, 6, 'k', 0], ['r', 160, 40, 240, 130, 'a', 6], ['r', 172, 52, 74, 40, 'k', 3], ['c', 190, 72, 10, 'c'], ['r', 208, 62, 30, 20, 'c', 1], ['l', '190,72 196,66', 2], ['r', 296, 52, 92, 34, 'c', 2], ['l', '304,60 380,60', 1.5], ['l', '304,69 380,69', 1.5], ['l', '304,78 380,78', 1.5], ['c', 214, 132, 18, 'm'], ['c', 214, 132, 6, 'k'], ['c', 296, 128, 25, 'm'], ['c', 296, 128, 7, 'k'], ['l', '214,114 296,103', 2], ['l', '214,150 296,153', 2], ['r', 342, 98, 48, 60, 'b', 2], ['l', '350,104 350,152', 1.5], ['l', '360,104 360,152', 1.5], ['l', '370,104 370,152', 1.5], ['l', '380,104 380,152', 1.5], ['r', 440, 52, 72, 106, 'a', 30], ['r', 446, 154, 10, 16, 'b', 0], ['r', 496, 154, 10, 16, 'b', 0], ['r', 470, 36, 12, 18, 'm', 1], ['l', '400,96 440,96', 4], ['l', '512,76 560,76 560,20', 4], ['r', 472, 158, 8, 8, 'k', 0]],
+  other: [['r', 120, 170, 360, 6, 'k', 0], ['r', 160, 60, 280, 110, 'a', 6], ['r', 180, 80, 120, 50, 'c', 3], ['r', 330, 80, 90, 30, 'k', 3], ['c', 344, 140, 9, 'm'], ['c', 372, 140, 9, 'b'], ['r', 180, 40, 90, 20, 'b', 3]],
+};
+/* 台灣國定假日與補假 */
+const HOL0 = `2026-12-25 行憲紀念日
+2027-01-01 元旦
+2027-02-04 春節
+2027-02-05 除夕
+2027-02-06 春節
+2027-02-07 春節
+2027-02-08 春節
+2027-02-09 春節補假
+2027-02-10 春節補假
+2027-02-28 和平紀念日
+2027-03-01 和平紀念日補假
+2027-04-04 兒童節
+2027-04-05 清明節
+2027-04-06 兒童節補假
+2027-04-30 勞動節補假
+2027-05-01 勞動節
+2027-06-09 端午節
+2027-09-15 中秋節
+2027-09-28 教師節
+2027-10-10 國慶日
+2027-10-11 國慶日補假
+2027-10-25 光復節
+2027-12-24 行憲紀念日補假
+2027-12-25 行憲紀念日
+2027-12-31 元旦補假
+`;
+
+/* ===== 計算核心：日期以整數日序（1970-01-01 起）計算 ===== */
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), Z2 = v => String(v).padStart(2, '0'), uid = () => Math.random().toString(36).slice(2, 10), sum = (a, f) => a.reduce((s, x) => s + f(x), 0);
+const half = s => String(s ?? '').replace(/[０-９．－：，]/g, c => c === '，' ? ',' : String.fromCharCode(c.charCodeAt(0) - 65248));
+const dn = s => { const [y, m, d] = s.split('-').map(Number); return Date.UTC(y, m - 1, d) / 864e5; }, yd = n => new Date(n * 864e5).toISOString().slice(0, 10), wdOf = n => (((n + 4) % 7) + 7) % 7;
+const isD = v => /^\d{4}-\d\d-\d\d$/.test(v) && Number.isFinite(dn(v)) && yd(dn(v)) === v, today = () => { const d = new Date(); return `${d.getFullYear()}-${Z2(d.getMonth() + 1)}-${Z2(d.getDate())}`; };
+const N0 = v => Math.round(v).toLocaleString('en-US'), PC = v => `${(v * 100).toFixed(v > .9995 || v === 0 ? 0 : 1)}%`, mdd = n => { const s = yd(n); return `${+s.slice(5, 7)}/${+s.slice(8)}`; }, WD = '日一二三四五六', mdw = n => `${+yd(n).slice(5, 7)} 月 ${+yd(n).slice(8)} 日（${WD[wdOf(n)]}）`;
+/* 週期 */
+const CY = [['1d', '每日'], ['3d', '每 3 天'], ['1w', '每週'], ['2w', '每兩週'], ['1m', '每月'], ['3m', '每季'], ['6m', '每半年'], ['9m', '每 9 個月'], ['12m', '每年'], ['24m', '每兩年'], ['300h', '每 300 小時'], ['500h', '每 500 小時'], ['1000h', '每 1,000 小時'], ['2000h', '每 2,000 小時']];
+const cyP = c => { const m = /^(\d{1,5})([dwmh])$/.exec(c); return m && +m[1] > 0 ? [+m[1], m[2]] : [1, 'w']; }, cyZ = c => { const f = CY.find(x => x[0] === c); if (f) return f[1]; const [n, u] = cyP(c); return `每 ${N0(n)} ${{ d: '天', w: '週', m: '個月', h: '小時' }[u]}`; };
+const cyK = c => { const [n, u] = cyP(c); return u === 'h' ? 'h' : u === 'd' ? (n === 1 ? 'd' : 'w') : u === 'w' ? 'w' : n < 2 ? 'm' : 'q'; }, KZ = { d: '每日', w: '每週', m: '每月', q: '每季以上', h: '依時數' }, daily = it => it.cyc === '1d';
+const addM = (n, k) => { const [y, m, d] = yd(n).split('-').map(Number), e = new Date(Date.UTC(y, m - 1 + k + 1, 0)).getUTCDate(); return Date.UTC(y, m - 1 + k, Math.min(d, e)) / 864e5; };
+const phZ = { a: '開機前', b: '運轉中', c: '收工後' };
+const offSet = s => { const o = new Map(); for (const l of String(s).split('\n')) { const m = /^\s*(\d{4}-\d\d-\d\d)\s*(.*)$/.exec(l); if (m && isD(m[1])) o.set(dn(m[1]), m[2].trim() || '休假'); } return o; };
+const newItems = k => KINDS[k][2].split('\n').map(l => { const [p, n, how, cyc, ph, lk, src, by, u, lo, hi] = l.split('|'), z = v => v === undefined || v === '' ? null : +v; return { id: uid(), p: +p, n, how, cyc, ph, lk: +lk, src: src || '', by: by || 'P', u: u || '', lo: z(lo), hi: z(hi), last: '', from: '', on: 1 }; });
+const partsOf = m => KINDS[m.kind][1].split('\n').map(l => { const [n, x, y] = l.split('|'); return { n, x: +x, y: +y }; });
+const newMc = (name, kind, start, hpd = 8) => ({ id: uid(), name, kind, start, hpd, meter: [], items: newItems(kind) });
+
+/* 索引：一次建立，畫面更新時重算。沒有放進索引的日期代表沒有紀錄 */
+function index(S) {
+  const off = offSet(S.off), X = { off, wd: new Set(S.wd), S, by: new Map(), hist: new Map() };
+  for (const m of S.mc) { X.by.set(m.id, new Map()); for (const it of m.items) X.hist.set(it.id, []); }
+  for (const l of [...S.logs].sort((a, b) => a.d < b.d ? -1 : 1)) { const b = X.by.get(l.m), n = dn(l.d); if (!b) continue; b.set(n, l); for (const [i, r] of Object.entries(l.r)) { const h = X.hist.get(i); if (h && r.s) h.push([n, r]); } } return X;
+}
+const work = (X, n) => X.wd.has(wdOf(n)) && !X.off.has(n), prevW = (X, n) => { for (let i = 1; i < 400; i++) if (work(X, n - i)) return n - i; return n - 1; }, nextW = (X, n) => { for (let i = 1; i < 400; i++) if (work(X, n + i)) return n + i; return n + 1; };
+/* 時數：由最近一次抄表加上預估每日運轉 */
+const wdays = (X, a, b) => { let c = 0; for (let i = a + 1; i <= b; i++) if (work(X, i)) c++; return c; };
+function meterAt(m, n, X) { const R = m.meter.filter(r => isD(r.d)).map(r => [dn(r.d), +r.h]).sort((a, b) => a[0] - b[0]); if (!R.length) return Math.max(0, wdays(X, dn(m.start), n)) * m.hpd; let i = R.length - 1; while (i > 0 && R[i][0] > n) i--; const [d, h] = R[i]; if (n < d) return Math.max(0, h - wdays(X, n, d) * m.hpd); const q = R[i + 1]; if (q) return h + (q[1] - h) * (n - d) / Math.max(1, q[0] - d); return h + wdays(X, d, n) * m.hpd; }
+/* 下次到期：日曆週期遇休假提前到前一個上班日 */
+function nextDue(it, m, base, X) {
+  const [k, u] = cyP(it.cyc); if (u === 'h') { if (!(m.hpd > 0)) return null; const need = meterAt(m, base, X) + k; let n = base, h = meterAt(m, base, X), g = 0; const last = m.meter.length ? Math.max(...m.meter.map(r => dn(r.d))) : base; while (h < need && g++ < 5000) { n++; h = n <= last ? meterAt(m, n, X) : h + (work(X, n) ? m.hpd : 0); } return g >= 5000 ? null : n; }
+  let n = u === 'd' ? base + k : u === 'w' ? base + 7 * k : addM(base, k); const t = n; while (n > base && !work(X, n)) n--; if (n <= base) { n = t; for (let i = 0; i < 400 && !work(X, n); i++) n++; } return n;
+}
+const startOf = (it, m) => isD(it.last) ? dn(it.last) : dn(m.start);
+const lastRec = (X, it, before) => { const h = X.hist.get(it.id) || []; for (let i = h.length - 1; i >= 0; i--) if (h[i][0] < before) return h[i]; return null; };
+const baseOf = (X, it, m, before) => { const p = lastRec(X, it, before), s = startOf(it, m); return p ? Math.max(p[0], s < before ? s : -1e9) : s; };
+/* 某日某項目的狀態。need：當天需要做；od：逾期天數 */
+function stateOn(X, m, it, n) {
+  const l = X.by.get(m.id).get(n), r = l && l.r[it.id] && l.r[it.id].s ? l.r[it.id] : null, st = dn(m.start);
+  if (daily(it)) return { r, due: n, need: n >= st && work(X, n) && !(l && l.off), od: 0, prev: lastRec(X, it, n) };
+  const b = baseOf(X, it, m, n), due = nextDue(it, m, b, X); return { r, due, need: n >= st && due != null && due <= n, od: due == null ? 0 : Math.max(0, n - due), prev: lastRec(X, it, n) };
+}
+const dayList = (X, m, n) => m.items.filter(i => i.on).map(it => ({ it, ...stateOn(X, m, it, n) }));
+/* 往後推算：假設每次都在到期日完成 */
+function project(X, m, it, from, to) {
+  if (daily(it) || !it.on) return []; const o = []; let d = nextDue(it, m, baseOf(X, it, m, from + 1), X), g = 0; if (d == null) return o; if (d < from) { o.push({ n: from, late: from - d }); d = nextDue(it, m, from, X); }
+  while (d != null && d <= to && g++ < 200) { o.push({ n: d, late: 0 }); d = nextDue(it, m, d, X); } return o;
+}
+/* 準時完成率：每日項目逐日計算，週期項目在到期日（含）前完成才算準時 */
+function onTime(X, m, a, b, now) {
+  const r = { due: 0, ok: 0, miss: 0, late: 0, K: {} }, st = dn(m.start), put = (k, ok, late) => { const q = r.K[k] = r.K[k] || { due: 0, ok: 0 }; r.due++; q.due++; if (ok) { r.ok++; q.ok++; } else if (late) r.late++; else r.miss++; }; b = Math.min(b, now);
+  for (const it of m.items) {
+    if (!it.on) continue; const H = X.hist.get(it.id) || [], k = cyK(it.cyc), lo = isD(it.from) ? Math.max(a, dn(it.from)) : a;   // 改過週期的項目，從改的那天起算
+    if (daily(it)) { const D = new Set(H.map(h => h[0])); for (let n = Math.max(lo, st); n <= b; n++) { const l = X.by.get(m.id).get(n); if (!work(X, n) || l && l.off || n === now && !D.has(n)) continue; put(k, D.has(n)); } continue; }
+    let base = startOf(it, m); for (let g = 0; g < 2000; g++) { const due = nextDue(it, m, base, X), h = H.find(q => q[0] > base); if (due == null || due > b && !(h && h[0] <= b)) break; if (h && h[0] <= due) { if (h[0] >= lo && h[0] <= b) put(k, 1); } else if (due >= lo && due <= b && !(due === now && !h)) put(k, 0, !!h); if (!h) break; base = h[0]; }
+  } r.p = r.due ? r.ok / r.due : null; return r;
+}
+/* 量測趨勢：最小平方直線，斜率達 3 倍標準誤且朝界限移動時推估到達日 */
+function trend(P, it) {
+  const n = P.length; if (n < 5) return null; const mx = sum(P, p => p[0]) / n, my = sum(P, p => p[1]) / n, sx = sum(P, p => (p[0] - mx) ** 2); if (!sx) return null; const k = sum(P, p => (p[0] - mx) * (p[1] - my)) / sx, c = my - k * mx, e = sum(P, p => (p[1] - k * p[0] - c) ** 2), se = Math.sqrt(e / (n - 2) / sx), sig = Math.abs(k) > 3 * se && Math.abs(k) > 1e-9, L = P[n - 1][0], v = k * L + c;
+  let hit = null; if (sig) { const lim = k > 0 ? it.hi : it.lo; if (lim != null) { const d = (lim - c) / k; if (d > L && d < L + 180) hit = Math.floor(d); } } return { k, c, sig, hit, v };
+}
+const vals = (X, it) => (X.hist.get(it.id) || []).filter(h => h[1].v != null).map(h => [h[0], +h[1].v]), outR = (it, v) => v != null && (it.lo != null && v < it.lo || it.hi != null && v > it.hi);
+/* ---------- 維修 ---------- */
+const FT = [['mech', '機械'], ['elec', '電控'], ['air', '氣壓與真空'], ['wear', '耗材與磨耗'], ['etc', '其他']], FS = [['open', '待處理'], ['do', '處理中'], ['ok', '已完成']];
+const newFix = (S, m, d, o = {}) => { const y = d.replace(/-/g, '').slice(2, 6); let k = 0; for (const f of S.fix) if (f.no.startsWith(`R${y}-`)) k = Math.max(k, +f.no.slice(6) || 0); return { id: uid(), no: `R${y}-${Z2(k + 1)}`, m, d, part: '', t: 'mech', what: '', why: '', act: '', parts: '', stop: 0, cost: 0, who: '', st: 'open', done: '', ref: '', ...o }; };
+/* 運轉時數以每日運轉與上班日估算；有停機的維修才列入故障間隔 */
+function fixStat(X, m, a, b) { const F = X.S.fix.filter(f => f.m === m.id && dn(f.d) >= a && dn(f.d) <= b), S = F.filter(f => f.stop > 0), s = Math.max(a, dn(m.start)), h = Math.max(0, wdays(X, s - 1, b)) * m.hpd; return { n: F.length, open: F.filter(f => f.st !== 'ok').length, stop: sum(F, f => f.stop), cost: sum(F, f => f.cost), k: S.length, mtbf: S.length ? Math.max(0, h - sum(S, f => f.stop) / 60) / S.length : null, mttr: S.length ? sum(S, f => f.stop) / S.length : null, h }; }
+const SHORT = { '24m': '12m', '12m': '6m', '9m': '6m', '6m': '3m', '3m': '1m', '1m': '2w', '2w': '1w', '1w': '1d', '3d': '1d' };
+function repeats(X, now, span = 90) { const G = new Map(); for (const f of X.S.fix) { const n = dn(f.d); if (!f.part || n < now - span || n > now) continue; const k = f.m + '|' + f.part; if (!G.has(k)) G.set(k, []); G.get(k).push(f); } const o = []; for (const [k, F] of G) { if (F.length < 2) continue; const [mid, part] = k.split('|'), m = X.S.mc.find(q => q.id === mid); if (!m) continue; const p = partsOf(m).findIndex(q => q.n === part) + 1, its = m.items.filter(i => i.on && i.p === p), day = its.filter(daily), c = its.filter(i => SHORT[i.cyc]).sort((a, b) => rank(a.cyc) - rank(b.cyc))[0]; o.push({ m, part, p, F, day, it: c || null, stop: sum(F, f => f.stop), cost: sum(F, f => f.cost) }); } return o.sort((a, b) => b.F.length - a.F.length || b.stop - a.stop); }
+const rank = c => { const [n, u] = cyP(c); return n * { d: 1, w: 7, m: 30, h: .2 }[u]; };
+/* ---------- CSV ---------- */
+function parseCSV(s) { s = String(s).replace(/^\ufeff/, ''); const d = s.split('\n')[0].includes('\t') ? '\t' : ',', R = []; let r = [], c = '', q = false; for (let i = 0; i < s.length; i++) { const h = s[i]; if (q) { if (h === '"') { if (s[i + 1] === '"') { c += '"'; i++; } else q = false; } else c += h; } else if (h === '"' && !c) q = true; else if (h === d) { r.push(c); c = ''; } else if (h === '\n' || h === '\r') { if (h === '\r' && s[i + 1] === '\n') i++; r.push(c); c = ''; if (r.some(x => x.trim())) R.push(r); r = []; } else c += h; } r.push(c); if (r.some(x => x.trim())) R.push(r); return R; }
+const csvQ = v => { let s = String(v ?? ''); if (/^[=+@\t\r]|^-(?![\d.])/.test(s)) s = "'" + s; return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }, toCSV = r => '\ufeff' + r.map(a => a.map(csvQ).join(',')).join('\r\n');
+const logCSV = S => toCSV([['日期', '機台', '檢查人', '部位', '項目', '方法與判定', '週期', '結果', '量測值', '單位', '下限', '上限', '備註', '改善措施'], ...S.logs.slice().sort((a, b) => a.d < b.d ? -1 : 1).flatMap(l => { const m = S.mc.find(q => q.id === l.m); if (!m) return []; if (l.off) return [[l.d, m.name, l.who, '', '今日未開機', '', '', '', '', '', '', '', '', '']]; const P = partsOf(m); return m.items.filter(i => l.r[i.id] && l.r[i.id].s).map(i => { const r = l.r[i.id], f = r.s === 'ng' && S.fix.find(q => q.ref === l.id + ':' + i.id); return [l.d, m.name, l.who, (P[i.p - 1] || {}).n || '', i.n, i.how, cyZ(i.cyc), r.s === 'ok' ? '正常' : '異常', r.v ?? '', i.u, i.lo ?? '', i.hi ?? '', r.n || '', f ? `${f.no} ${f.act || FS.find(q => q[0] === f.st)[1]}` : '']; }); })]);
+const FH = ['單號', '發現日期', '機台', '部位', '類別', '狀況', '原因', '處理方式', '更換零件', '停機分鐘', '費用', '處理人', '狀態', '完成日期'];
+const fixCSV = S => toCSV([FH, ...S.fix.slice().sort((a, b) => a.d < b.d ? -1 : 1).map(f => [f.no, f.d, (S.mc.find(m => m.id === f.m) || {}).name || '', f.part, FT.find(q => q[0] === f.t)[1], f.what, f.why, f.act, f.parts, f.stop, f.cost, f.who, FS.find(q => q[0] === f.st)[1], f.done])]);
+/* 匯入：維修履歷 CSV，或「稼動率與損耗分析」匯出的紀錄明細 */
+function importCSV(t, S) {
+  const R = parseCSV(t), h = (R[0] || []).map(x => half(x).trim()), c = k => h.indexOf(k), g = (r, k) => String(r[c(k)] ?? '').trim(), num = v => { const n = +half(v).replace(/,/g, ''); return Number.isFinite(n) ? clamp(n, 0, 1e8) : 0; }, dt = v => { const m = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/.exec(half(v)); const s = m ? `${m[1]}-${Z2(m[2])}-${Z2(m[3])}` : ''; return isD(s) ? s : ''; }; let n = 0, dup = 0, bad = 0; const nm = new Set();
+  const mc = (z, d) => { let m = S.mc.find(q => q.name === z); if (!m) { m = newMc(z.slice(0, 40), 'other', d); S.mc.push(m); nm.add(z); } return m; };
+  if (['日期', '機台', '開始', '分鐘', '狀態'].every(k => c(k) >= 0)) { const T = { 機械故障: 'mech', 電控與感應器故障: 'elec', 停電與氣壓不足: 'air' }; for (const r of R.slice(1)) { const t = T[g(r, '狀態')]; if (!t) continue; const d = dt(g(r, '日期')), z = g(r, '機台'); if (!d || !z) { bad++; continue; } const ref = `oee:${d}:${z}:${g(r, '開始')}`; if (S.fix.some(f => f.ref === ref)) { dup++; continue; } const m = mc(z, d); if (d < m.start) m.start = d; S.fix.push(newFix(S, m.id, d, { t, what: g(r, '備註').slice(0, 200) || `${g(r, '狀態')}（${g(r, '開始')} 停機）`, stop: num(g(r, '分鐘')), st: 'ok', done: d, ref })); n++; } if (!n && !dup) throw Error('這份紀錄裡沒有機械、電控或氣壓故障的停機'); }
+  else if (['發現日期', '機台', '狀況'].every(k => c(k) >= 0)) for (const r of R.slice(1)) { const d = dt(g(r, '發現日期')), z = g(r, '機台'); if (!d || !z) { bad++; continue; } if (S.fix.some(f => f.d === d && f.what === g(r, '狀況') && (S.mc.find(m => m.id === f.m) || {}).name === z)) { dup++; continue; } const m = mc(z, d), done = dt(g(r, '完成日期')), st = (FS.find(q => q[1] === g(r, '狀態')) || ['', ''])[0] || (done ? 'ok' : 'open'); S.fix.push(newFix(S, m.id, d, { part: g(r, '部位').slice(0, 30), t: (FT.find(q => q[1] === g(r, '類別')) || ['etc'])[0], what: g(r, '狀況').slice(0, 200), why: g(r, '原因').slice(0, 300), act: g(r, '處理方式').slice(0, 300), parts: g(r, '更換零件').slice(0, 120), stop: num(g(r, '停機分鐘')), cost: num(g(r, '費用')), who: g(r, '處理人').slice(0, 40), st, done: st === 'ok' ? done || d : '' })); n++; }
+  else throw Error('找不到需要的欄位。可匯入維修履歷 CSV，或稼動率與損耗分析的紀錄明細'); if (!n && !dup) throw Error('沒有可匯入的資料'); return `已加入 ${n} 筆維修${dup ? `，略過重複 ${dup} 筆` : ''}${bad ? `，${bad} 列缺日期或機台` : ''}${nm.size ? `，新增機台 ${[...nm].join('、')}，請到設定選擇種類` : ''}`;
+}
+/* 行事曆：每台機每個到期日一則全天事件，前一天提醒 */
+function ics(S, X, from, days) {
+  const E = s => String(s).replace(/\\/g, '\\\\').replace(/[;,]/g, c => '\\' + c).replace(/\n/g, '\\n'), fold = l => { const o = []; let b = '', n = 0; for (const c of l) { const k = new TextEncoder().encode(c).length; if (n + k > 73) { o.push(b); b = ' '; n = 1; } b += c; n += k; } o.push(b); return o.join('\r\n'); }, L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//GCA//Press Maintenance//ZH', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:機台保養']; const st = new Date().toISOString().replace(/[-:]|\.\d+/g, '');
+  let c = 0; for (const m of S.mc) { const D = new Map(); for (const it of m.items) for (const p of project(X, m, it, from, from + days)) { if (!D.has(p.n)) D.set(p.n, []); D.get(p.n).push(it); } for (const [n, I] of [...D].sort((a, b) => a[0] - b[0])) { c++; L.push('BEGIN:VEVENT', `UID:${yd(n)}-${m.id}@gca-maintenance`, `DTSTAMP:${st}`, `DTSTART;VALUE=DATE:${yd(n).replace(/-/g, '')}`, `DTEND;VALUE=DATE:${yd(n + 1).replace(/-/g, '')}`, `SUMMARY:${E(`保養 ${m.name}：${I.length} 項`)}`, `DESCRIPTION:${E(I.map(i => `${cyZ(i.cyc)}　${i.n}：${i.how}`).join('\n'))}`, 'TRANSP:TRANSPARENT', 'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:-PT16H', `DESCRIPTION:${E(`明天保養 ${m.name}`)}`, 'END:VALARM', 'END:VEVENT'); } } L.push('END:VCALENDAR'); return { c, text: L.map(fold).join('\r\n') + '\r\n' };
+}
+
+/* ===== 示範資料：依今天往前推 100 天，數值由固定亂數種子產生，全部虛構 ===== */
+const empty = (mc = []) => ({ demo: '', wd: [1, 2, 3, 4, 5], off: HOL0, mc, logs: [], fix: [], m: mc[0] ? mc[0].id : '', d: '', people: '', who: '' });
+function demo(T) {
+  let s = 20261225; const R = () => { s = s + 0x6d2b79f5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }, G = () => Math.sqrt(-2 * Math.log(1 - R())) * Math.cos(6.283185 * R());
+  const S = empty(), X0 = { off: offSet(S.off), wd: new Set(S.wd) }, t0 = work(X0, dn(T)) ? dn(T) : prevW(X0, dn(T)), st = t0 - 100; S.demo = T; S.people = '周明遠\n林品妤\n陳柏宇';
+  S.mc = [['P1', '對開四色機', 'offset', 14], ['P2', '平台網印機', 'screen', 7], ['P3', 'UV 乾燥機', 'uvdry', 5], ['P4', 'UV 平台印表機', 'uvjet', 6], ['P5', '油壓裁紙機', 'cutter', 6], ['P6', '空壓機', 'comp', 9]].map(([id, n, k, h]) => { const m = newMc(n, k, yd(st), h); m.id = id; m.items.forEach((i, j) => { i.id = `${id}_${j}`; }); return m; }); S.m = 'P1';
+  const it = (m, z) => S.mc.find(q => q.id === m).items.find(i => i.n.includes(z));
+  /* 週期長的項目：上次保養日錯開，讓示範期間陸續到期 */
+  for (const m of S.mc) for (const i of m.items) { const k = rank(i.cyc); if (k > 60 && cyP(i.cyc)[1] !== 'h') i.last = yd(st - Math.floor(R() * (k - 25))); }
+  it('P1', '壓痕').last = yd(addM(t0, -3) - 4); it('P1', '年度清洗').last = yd(addM(t0, -12) + 9); it('P5', '半年檢測').last = yd(addM(t0, -6) + 5); it('P6', '濾芯更換').last = yd(addM(t0, -6) + 12); it('P4', '防凍').last = '';
+  for (const m of S.mc) { let h = { P1: 8420, P2: 5160, P3: 640, P4: 2310, P5: 3870, P6: 11240 }[m.id]; for (let n = st; n <= t0; n++) { if (work(X0, n)) h += m.hpd * (.92 + R() * .16); if (n === st || wdOf(n) === 1) m.meter.push({ d: yd(n), h: Math.round(h) }); } }
+  const V = { '潤版液溫度': n => 12.1 + G() * .5, '潤版液 pH': n => 5.05 + G() * .06, '潤版液導電度': (n, i, a) => 1180 + (n - a) * 24 + G() * 22, '墨輥硬度': n => 32 + (n - st) * .062 + G() * .22, '氣源壓力與水杯油杯': () => 6.1 + G() * .1, 'UV 能量': n => 318 - (n - st) * .78 + G() * 3.5, '室溫': n => 24.5 - (n - st) * .018 + G() * .6, '相對濕度': n => 56 - (n - st) * .06 + G() * 3, '運轉壓力': () => 7.1 + G() * .09 }, dp = { '潤版液 pH': 2, '潤版液導電度': 0, '墨輥硬度': 1, 'UV 能量': 0, '相對濕度': 0 };
+  it('P3', 'UV 能量').lo = 230; it('P1', '導電度').hi = 1650;
+  const X = index(S), who = { P1: ['周明遠', '林品妤'], P2: ['陳柏宇'], P3: ['陳柏宇'], P4: ['林品妤'], P5: ['周明遠', '陳柏宇'], P6: ['周明遠'] }, SK = { P1: .985, P2: .95, P3: .93, P4: .985, P5: .97, P6: .9 }; let wash = st;
+  for (let n = st; n <= t0; n++) if (work(X, n)) for (const m of S.mc) {
+    if (n === t0 && m.id !== 'P5' && m.id !== 'P1') continue; const l = { id: `d${n}${m.id}`, d: yd(n), m: m.id, who: who[m.id][n % who[m.id].length], off: m.id === 'P2' && R() < .06 ? 1 : 0, r: {} }, blank = n < t0 && R() > SK[m.id] + .02;
+    for (const q of dayList(X, m, n)) { const i = q.it; if (!q.need || l.off) continue; if (n === t0 && m.id === 'P1' && (i.ph !== 'a' || !daily(i))) continue; if (daily(i) ? blank || R() > SK[m.id] + .012 : q.od < 3 && R() > (n > t0 - 3 ? .45 : .8)) continue; if (n > t0 - 9 && /洗車刮刀|導軌與軸承|冷卻器濾墊/.test(i.n)) continue; const r = { s: 'ok' }; if (i.n.startsWith('更換潤版液')) wash = n; if (i.u) { const f = V[i.n]; let v = f ? f(n, i, wash) : 0; r.v = +v.toFixed(dp[i.n] ?? 1); if (outR(i, r.v)) { r.v = i.hi != null && r.v > i.hi ? i.hi : i.lo; } } l.r[i.id] = r; X.hist.get(i.id).push([n, r]); }
+    if (Object.keys(l.r).length || l.off) { S.logs.push(l); X.by.get(m.id).set(n, l); }
+  }
+  const near = k => { let n = t0 - k; while (!work(X, n)) n--; return n; }, F = [
+    [92, 'P6', '皮帶', 'mech', '運轉有尖銳聲，壓力上升變慢', '皮帶鬆弛並有裂紋', '更換皮帶並調整張力', '三角皮帶 2 條', 95, 1800, '周明遠'], [78, 'P1', '飛達', 'wear', '雙張偵測頻繁停機', '吸嘴硬化，吸力不均', '更換整排吸嘴，重新調整吹風', '吸嘴 8 個', 40, 960, '林品妤'],
+    [63, 'P2', '氣源調理', 'air', '刮刀下壓無力', '水杯積水，濾芯阻塞', '排水並更換濾芯', '濾芯 1 個', 55, 650, '陳柏宇'], [49, 'P1', '感應器', 'elec', '收紙計數不準', '感應器表面覆蓋噴粉', '清潔並重新校正距離', '', 25, 0, '周明遠'],
+    [37, 'P1', '飛達', 'wear', '左側吸嘴吸力不足，紙張歪斜', '軟管老化漏氣', '更換軟管與兩個吸嘴', '軟管 2 m、吸嘴 2 個', 50, 720, '林品妤'], [30, 'P4', '噴頭', 'wear', '青色噴嘴缺線 6 條', '收工清潔後未確認噴嘴面', '清洗噴嘴 3 次後恢復', '清潔液', 70, 380, '林品妤'],
+    [22, 'P5', '安全光柵', 'elec', '光柵下段偵測不到測試棒，立即停用', '感應面沾黏紙膠', '清潔後由原廠重測通過', '', 180, 3200, '原廠技師'], [16, 'P1', '感應器', 'elec', '前規到紙訊號時有時無', '接頭鬆動', '重新固定接頭並綁線', '', 35, 0, '周明遠'],
+    [9, 'P1', '飛達', 'mech', '吹風不穩，連續雙張', '分配閥內積紙粉', '拆洗分配閥並上油', '', 65, 0, '林品妤']];
+  for (const [k, m, part, t, what, why, act, parts, stop, cost, w] of F) { const d = yd(near(k)); S.fix.push(newFix(S, m, d, { part, t, what, why, act, parts, stop, cost, who: w, st: 'ok', done: d })); }
+  const ng = (k, m, z, note, o) => { const i = it(m, z), l = S.logs.find(q => q.m === m && q.d === yd(near(k))); if (!l) return; l.r[i.id] = { ...(l.r[i.id] || {}), s: 'ng', n: note }; S.fix.push(newFix(S, m, l.d, { part: partsOf(S.mc.find(q => q.id === m))[i.p - 1].n, what: `${i.n}：${note}`, ref: l.id + ':' + i.id, ...o })); };
+  ng(2, 'P2', '回墨刀', '刃口右側有小缺口', { t: 'wear', st: 'do', who: '陳柏宇', act: '已送磨，備刀先用', cost: 450 }); ng(0, 'P1', '吸嘴', '第 3 個吸嘴變硬', { t: 'wear', who: '周明遠' }); S.d = yd(t0); return S;
+}
+
+/* ===== 輸出：月點檢表、位置圖、維修履歷與維修單 PDF。字形內嵌（Type 3），免裝字型且可搜尋、複製 ===== */
+const MM = 72 / 25.4, F3 = v => String(+(+v).toFixed(3)), esc = v => String(v ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+let FONT = null; const MISS = new Set(); const GC = new Map();
+const pdfS = s => String(s).replace(/−/g, '-').replace(/≈/g, '約').replace(/σ/g, ' 標準差').replace(/Δ/g, 'd').replace(/µ/g, 'u').replace(/²/g, '2');
+const glyphs = s => [...String(s)].map(c => /\s/.test(c) ? [c === '\u3000' ? 250 : 56, ''] : (FONT && (FONT[c] || (MISS.add(c), FONT['□']))) || [140, '']), textW = (s, z) => glyphs(s).reduce((a, g) => a + g[0], 0) * z / 250;
+function parseGlyph(d) {
+  if (GC.has(d)) return GC.get(d); const out = []; let x = 0, y = 0;
+  for (const m of d.matchAll(/([mlqcz])([^mlqcz]*)/g)) {
+    const v = m[2] ? m[2].trim().split(/[ ,]+/).map(Number) : [], q = [], a = x, b = y; for (let i = 0; i < v.length; i += 2) { x += v[i]; y += v[i + 1]; q.push(x, y); }
+    if (m[1] === 'z') out.push(['Z']); else if (m[1] === 'q') out.push(['C', a + (q[0] - a) * 2 / 3, b + (q[1] - b) * 2 / 3, q[2] + (q[0] - q[2]) * 2 / 3, q[3] + (q[1] - q[3]) * 2 / 3, q[2], q[3]]); else out.push([m[1].toUpperCase(), ...q]);
+  } GC.set(d, out); return out;
+}
+const ZH_INK = { k: '0 0 0 1', g: '0 0 0 0.6', w: '0 0 0 0', r: '0 0.85 0.95 0', b: '0.95 0.8 0 0.05' };
+async function sheetDoc(title, PW, PH) {
+  const { PDFDocument, PDFName } = PDFLib, doc = await PDFDocument.create(), cx = doc.context, N = s => PDFName.of(s); doc.setTitle(title); doc.setCreator('圖文系機台保養點檢');
+  const code = new Map(), pages = []; let ops = []; const n = (...v) => v.map(a => F3(a * MM)).join(' '), codeOf = c => { if (!code.has(c)) code.set(c, code.size); const i = code.get(c); return [Math.floor(i / 220), i % 220 + 32]; };
+  const D = {
+    y: 0, PW, PH, T(s, x, z, a = 0, c = 'k', yy = D.y) { s = pdfS(s ?? ''); if (!s) return; const x0 = x - textW(s, z) * a; let o = '', f = -1; for (const ch of s) { const [k, q] = codeOf(ch); if (k !== f) { o += `${f < 0 ? '' : '> Tj '}/T${k} ${F3(z * MM)} Tf <`; f = k; } o += q.toString(16).padStart(2, '0'); } ops.push(`${ZH_INK[c]} k BT ${n(x0, yy)} Td ${o}> Tj ET`); },
+    fit(s, x, z, w, a = 0, c = 'k', yy = D.y) { s = pdfS(s ?? ''); let q = z; while (q > z * .68 && textW(s, q) > w) q -= .1; if (textW(s, q) > w) { while (s && textW(s + '…', q) > w) s = [...s].slice(0, -1).join(''); s += '…'; } D.T(s, x, q, a, c, yy); },
+wrap(s, z, w) { const o = []; for (const l of String(s).split('\n')) { let b = ''; for (const c of l.match(/[\w.,%:\/-]+|[^]/gu) || ['']) { if (textW(b + c, z) > w && b && !'，。、；：）」'.includes(c)) { o.push(b.trimEnd()); b = ''; } b += c; } o.push(b); } return o; },
+    line(x, y, X, Y, w = .2, c = 'k') { ops.push(`${ZH_INK[c]} K ${F3(w * MM)} w ${n(x, y)} m ${n(X, Y)} l S`); }, box(x, y, w, h, t = .2) { ops.push(`0 0 0 1 K ${F3(t * MM)} w ${n(x, y, w, h)} re S`); }, raw(s) { ops.push(s); }, dot(x, y, r, c, fill = true) { const k = r * .5523; ops.push(`${c} ${fill ? 'k' : 'K 0.9 w'} ${n(x + r, y)} m ${n(x + r, y + k, x + k, y + r, x, y + r)} c ${n(x - k, y + r, x - r, y + k, x - r, y)} c ${n(x - r, y - k, x - k, y - r, x, y - r)} c ${n(x + k, y - r, x + r, y - k, x + r, y)} c ${fill ? 'f' : 's'}`); }, path(p, w, c, dash = '') { ops.push(`q ${dash ? `[${dash}] 0 d ` : ''}${c} K ${F3(w * MM)} w 1 j ${p.map(([x, y], i) => `${n(x, y)} ${i ? 'l' : 'm'}`).join(' ')} S Q`); }, rect(x, y, w, h, c) { ops.push(`${c} k ${n(x, y, w, h)} re f`); },
+    flush() { pages.push(ops); ops = []; }, get n() { return pages.length; },
+    async save(foot) {
+      for (const c of '0123456789 /') codeOf(c); const tail = pages.map((_, i) => { ops = []; D.T(foot, 12, 2.9, 0, 'g', 7); D.T(`${i + 1} / ${pages.length}`, PW - 12, 2.9, 1, 'g', 7); return ops; });
+      const all = [...code.keys()], F = {}, h2 = v => v.toString(16).padStart(2, '0'), u16 = c => [...Array(c.length).keys()].map(i => c.charCodeAt(i).toString(16).padStart(4, '0')).join('');
+      for (let f = 0; f * 220 < all.length; f++) {
+        const set = all.slice(f * 220, f * 220 + 220), pr = {}, wid = []; set.forEach((c, i) => { const g = glyphs(c)[0], d = parseGlyph(g[1]).map(o => o[0] === 'Z' ? 'h' : o.slice(1).map(v => +v.toFixed(2)).join(' ') + ' ' + { M: 'm', L: 'l', C: 'c' }[o[0]]).join(' '); wid.push(g[0]); pr['g' + i] = cx.register(cx.flateStream(`${g[0]} 0 -60 -80 320 260 d1 ${d}${d ? ' f' : ''}`)); });
+        const cm = `/CIDInit /ProcSet findresource begin 12 dict begin begincmap /CMapName /U def /CMapType 2 def 1 begincodespacerange <00> <FF> endcodespacerange\n` + Array.from({ length: Math.ceil(set.length / 100) }, (_, k) => { const p = set.slice(k * 100, k * 100 + 100); return `${p.length} beginbfchar\n${p.map((c, i) => `<${h2(k * 100 + i + 32)}> <${u16(c)}>`).join('\n')}\nendbfchar\n`; }).join('') + 'endcmap CMapName currentdict /CMap defineresource pop end end';
+        F['T' + f] = cx.register(cx.obj({ Type: 'Font', Subtype: 'Type3', FontBBox: [-60, -80, 320, 260], FontMatrix: [.004, 0, 0, .004, 0, 0], CharProcs: pr, Encoding: { Type: 'Encoding', Differences: [32, ...set.map((_, i) => N('g' + i))] }, FirstChar: 32, LastChar: 31 + set.length, Widths: wid, Resources: {}, ToUnicode: cx.register(cx.flateStream(cm)) }));
+      }
+      pages.forEach((o, i) => { const p = doc.addPage([PW * MM, PH * MM]); p.node.set(N('Resources'), cx.obj({ Font: F })); p.node.set(N('Contents'), cx.register(cx.flateStream([...o, ...tail[i]].join('\n')))); }); return doc.save();
+    },
+  }; return D;
+}
+
+/* ===== 版面：月點檢表、點檢位置圖、維修履歷、維修單 ===== */
+const CK = { d: '0 0.82 0.85 0.05', w: '0.85 0.5 0 0.05', m: '0 0.5 1 0.05', q: '0.6 0.8 0 0.1', h: '0 0 0 0.85' }, AK = { a: '0.38 0 0.26 0', b: '0.6 0.25 0.45 0.35', c: '0.08 0 0.05 0', m: '0.12 0.05 0.08 0.18', k: '0.7 0.5 0.6 0.75' }, DEPT = '國立臺灣藝術大學 圖文傳播藝術學系';
+const headP = (D, title, sub, L, R, top) => { D.T(title, L, 8, 0, 'k', top); D.T(DEPT, L, 3.2, 0, 'g', top - 6.6); D.T(sub, R, 3.4, 1, 'k', top - 6.6); D.line(L, top - 10.5, R, top - 10.5, .7); };
+function artP(D, kind, x, y, w) {
+  const k = w / 600, X = v => x + v * k, Y = v => y - v * k, poly = (P, c) => D.raw(`${c} k ${P.map(([a, b], i) => `${F3(X(a) * MM)} ${F3(Y(b) * MM)} ${i ? 'l' : 'm'}`).join(' ')} f`), pts = s => s.split(' ').map(p => p.split(',').map(Number));
+  for (const o of ART[kind]) { if (o[0] === 'r') { const [, a, b, c, d, s, r = 0] = o, q = Math.min(r, c / 2, d / 2); if (q < 1) D.rect(X(a), Y(b + d), c * k, d * k, AK[s]); else { const P = []; for (const [cx, cy, t] of [[a + c - q, b + q, -90], [a + c - q, b + d - q, 0], [a + q, b + d - q, 90], [a + q, b + q, 180]]) for (let i = 0; i <= 6; i++) { const g = (t + i * 15) * Math.PI / 180; P.push([cx + q * Math.cos(g), cy + q * Math.sin(g)]); } poly(P, AK[s]); } } else if (o[0] === 'c') D.dot(X(o[1]), Y(o[2]), o[3] * k, AK[o[4]]); else if (o[0] === 'p') poly(pts(o[1]), AK[o[2]]); else D.path(pts(o[1]).map(([a, b]) => [X(a), Y(b)]), o[2] * k, AK.k); }
+}
+const numP = (D, x, y, r, n, c = '0 0 0 1') => { D.dot(x, y, r + .35, '0 0 0 0'); D.dot(x, y, r, c); D.T(n, x, r * 1.45, .5, 'w', y - r * .5); };
+const tickP = (D, x, y, s) => D.path([[x - s, y], [x - s * .25, y - s * .8], [x + s, y + s * .9]], .4, '0 0 0 1'), ngP = (D, x, y, s) => { D.path([[x - s, y - s], [x + s, y + s]], .5, '0 0.9 0.9 0'); D.path([[x - s, y + s], [x + s, y - s]], .5, '0 0.9 0.9 0'); };
+async function monthPDF(S, X, m, ym, blank, now) {
+  const a = dn(ym + '-01'), n = addM(a, 1) - a, D = await sheetDoc(`${ym} ${m.name} 點檢表`, 297, 210), L = 10, R = 287, x0 = 92, cw = (R - x0) / n, IT = m.items.filter(i => i.on), P = partsOf(m), per = 31, pg = Math.max(1, Math.ceil(IT.length / per)), B = X.by.get(m.id), st = dn(m.start), DU = new Map(IT.map(it => [it.id, new Set(project(X, m, it, Math.max(now, st), a + n).filter(p => !p.late).map(p => p.n))]));
+  for (let k = 0; k < pg; k++) {
+    headP(D, `${+ym.slice(0, 4)} 年 ${+ym.slice(5)} 月 機台點檢表`, `${m.name}　${KINDS[m.kind][0]}`, L, R, 196); const rows = IT.slice(k * per, k * per + per), rh = Math.min(7.2, 138 / rows.length); let y = 176;
+    D.T('項目', L, 3, 0, 'g', y + 1.4); D.T('週期', 74, 3, 0, 'g', y + 1.4); for (let i = 0; i < n; i++) { const x = x0 + i * cw, w = work(X, a + i); if (!w) D.rect(x, y - rows.length * rh - 13, cw, rows.length * rh + 19, '0 0 0 0.12'); D.T(i + 1, x + cw / 2, 2.9, .5, 'k', y + 2.8); D.T(WD[wdOf(a + i)], x + cw / 2, 2.2, .5, 'g', y + .2); } y -= 1; D.line(L, y, R, y, .4);
+    for (const it of rows) {
+      const z = y - rh / 2, t = Math.min(3.3, rh * .7); D.rect(L, y - rh + .5, 1.4, rh - 1, CK[cyK(it.cyc)]); D.fit(`${(P[it.p - 1] || {}).n || ''}　${it.n}${it.u ? `（${it.u}）` : ''}`, L + 2.6, t, 60, 0, 'k', z - t * .35); D.fit(cyZ(it.cyc), 74, t * .9, 17, 0, 'k', z - t * .33);
+      if (!blank) for (const [d, r] of X.hist.get(it.id)) { if (d < a || d >= a + n) continue; const x = x0 + (d - a + .5) * cw; if (r.s === 'ng') ngP(D, x, z, Math.min(1.5, rh * .28)); else if (r.v != null) D.fit(r.v, x, Math.min(2.5, rh * .55), cw - .5, .5, 'k', z - .8); else tickP(D, x, z, Math.min(1.5, rh * .28)); }
+      if (!daily(it)) for (const d of DU.get(it.id)) if (d >= a && d < a + n && !X.hist.get(it.id).some(h => h[0] === d)) D.dot(x0 + (d - a + .5) * cw, z, Math.min(1.7, rh * .32), '0 0 0 1', false); y -= rh; D.line(L, y, R, y, .1);
+    }
+    for (let i = 0; i <= n; i++) D.line(x0 + i * cw, 175, x0 + i * cw, y - 12, .08); D.T('檢查人', L + 2.6, 3.3, 0, 'k', y - 4.2); if (!blank) for (let i = 0; i < n; i++) { const l = B.get(a + i); if (l) D.fit(l.off ? '未開' : l.who, x0 + (i + .5) * cw, 2.2, cw - .3, .5, 'k', y - 3.8); } D.line(L, y - 6, R, y - 6, .1); D.T('主管確認', L + 2.6, 3.3, 0, 'k', y - 10.2); D.line(L, y - 12, R, y - 12, .4); y -= 17.5;
+    if (!blank) { tickP(D, L + 1.5, y + 1, 1.3); D.T('正常（量測項目填數值）', L + 4.6, 3, 0, 'k', y); ngP(D, 54, y + 1, 1.2); D.T('異常，另見維修單', 57, 3, 0, 'k', y); } else D.T('正常打勾，異常打叉並開維修單，量測項目填數值', L, 3, 0, 'k', y); D.dot(89.5, y + 1, 1.4, '0 0 0 1', false); D.T('當天到期', 92.5, 3, 0, 'k', y); D.T('灰底為休假日。清潔與上油前先停機、斷電、上鎖掛牌，方法以原廠手冊為準。', R, 3, 1, 'k', y); D.flush();
+  } return D.save('點檢紀錄依規定應保存三年者，請與本表一併歸檔');
+}
+async function posterPDF(S, m) {
+  const D = await sheetDoc(`${m.name} 點檢位置圖`, 297, 210), L = 12, R = 285, P = partsOf(m), IT = m.items.filter(i => i.on); headP(D, `${m.name} 點檢位置圖`, KINDS[m.kind][0], L, R, 194); const w = 236, k = w / 600, x = (297 - w) / 2, y = 181; artP(D, m.kind, x, y, w); P.forEach((p, i) => numP(D, x + p.x * k, y - p.y * k, 3.1, i + 1));
+  let ks = [...new Set(IT.map(i => cyK(i.cyc)))], lx = L; ks = ['d', 'w', 'm', 'q', 'h'].filter(q => ks.includes(q)); for (const q of ks) { D.rect(lx, 101, 4, 4, CK[q]); D.T(KZ[q], lx + 5.5, 3.6, 0, 'k', 101.7); lx += 12 + textW(KZ[q], 3.6); } D.T('示意圖，實際位置以機台與原廠手冊為準', R, 3.1, 1, 'g', 101.7); D.line(L, 97.5, R, 97.5, .3);
+  const G = P.map((p, i) => [i + 1, p.n, IT.filter(q => q.p === i + 1)]).filter(q => q[2].length), units = sum(G, g => g[2].length + 1.25), H = 77, col = 3, rh = Math.min(5.6, H * col / (units + 5)), cw = (R - L + 5) / col; let c = 0, yy = 92;
+  for (const [n, z, I] of G) { const h = (I.length + 1.25) * rh; if (yy - Math.min(h, 3 * rh) < 17 && c < col - 1) { c++; yy = 92; } const X0 = L + c * cw, f = Math.min(3.8, rh * .76); numP(D, X0 + 2, yy + f * .32, Math.min(2.1, rh * .43), n); D.T(z, X0 + 5.6, f, 0, 'k', yy); yy -= rh; for (const i of I) { if (yy < 16 && c < col - 1) { c++; yy = 92; } const x1 = L + c * cw; D.rect(x1 + 5.6, yy - .2, 2.2, f * .7, CK[cyK(i.cyc)]); D.fit(i.n + (i.lo != null || i.hi != null ? `　${rng(i)}` : ''), x1 + 9, f * .92, cw - 34, 0, 'k', yy); D.T(cyZ(i.cyc), x1 + cw - 6, f * .84, 1, 'g', yy); yy -= rh; } yy -= rh * .25; }
+  D.flush(); return D.save('清潔、上油、檢修前：停機、斷電、上鎖、掛牌（職業安全衛生設施規則第 57 條）');
+}
+const rng = i => i.lo != null && i.hi != null ? `${i.lo} 到 ${i.hi} ${i.u}` : i.lo != null ? `${i.lo} ${i.u} 以上` : i.hi != null ? `${i.hi} ${i.u} 以下` : i.u ? `單位 ${i.u}` : '';
+async function histPDF(S, X, ms, a, b) {
+  const D = await sheetDoc('機台維修履歷', 210, 297), L = 14, R = 196, W = R - L; let y; const F = S.fix.filter(f => ms.some(m => m.id === f.m) && dn(f.d) >= a && dn(f.d) <= b).sort((p, q) => p.d < q.d ? 1 : -1); headP(D, '機台維修履歷', `${yd(a)} 到 ${yd(b)}`, L, R, 278); y = 258;
+  const C = [['機台', L, 0], ['維修', 86, 1], ['待完成', 99, 1], ['停機', 124, 1], ['平均故障間隔', 150, 1], ['平均修復', 172, 1], ['費用', R, 1]]; C.forEach(([z, x, q]) => D.T(z, x, 3, q, 'g', y)); y -= 2.4; D.line(L, y, R, y, .3); y -= 5; for (const m of ms) { const q = fixStat(X, m, a, b); [m.name, `${q.n} 次`, q.open || '', hm(q.stop), q.mtbf == null ? '無停機' : `${N0(q.mtbf)} 小時`, q.mttr == null ? '' : `${Math.round(q.mttr)} 分`, N0(q.cost)].forEach((v, i) => i ? D.T(v, C[i][1], 3.4, 1, 'k', y) : D.fit(v, L, 3.6, 56, 0, 'k', y)); y -= 2; D.line(L, y, R, y, .08); y -= 5; } y -= 6;
+  for (const f of F) {
+    const A = [['原因', f.why], ['處理', f.act], ['零件', f.parts]].filter(q => q[1]), w = D.wrap(f.what || '未填寫狀況', 3.8, 112), T = A.map(([k, v]) => [k, D.wrap(v, 3.3, 104)]), h = 6 + w.length * 5.4 + sum(T, t => t[1].length * 4.8) + 4; if (y - h < 16) { D.flush(); y = 280; } D.line(L, y + 4, R, y + 4, .2); D.T(f.d, L, 3.6, 0, 'k', y - 1); D.T(f.no, L, 3, 0, 'g', y - 5.6); const m = S.mc.find(q => q.id === f.m); D.fit(`${m.name}　${f.part || '未指定部位'}`, L + 26, 3.1, 100, 0, 'g', y - .6); D.T(FS.find(q => q[0] === f.st)[1], R, 3.4, 1, f.st === 'ok' ? 'k' : 'r', y - 1); if (f.stop) D.T(`停機 ${hm(f.stop)}`, R, 3.2, 1, 'k', y - 5.8); if (f.cost) D.T(`${N0(f.cost)} 元`, R, 3.2, 1, 'k', y - 10.4); if (f.who) D.fit(f.who, R - 32, 3.2, 24, 1, 'g', y - 5.8);
+    let z = y - 6; for (const l of w) { D.T(l, L + 26, 3.8, 0, 'k', z); z -= 5.4; } for (const [k, v] of T) { D.T(k, L + 26, 3.1, 0, 'g', z); for (const l of v) { D.T(l, L + 34, 3.3, 0, 'k', z); z -= 4.8; } } y = Math.min(z, y - 12) - 3.4;
+  } if (!F.length) D.T('這段期間沒有維修紀錄', L, 4, 0, 'k', y); D.flush(); return D.save('平均故障間隔以上班日與每日運轉時數估算，只計有停機的維修');
+}
+const hm = v => v < 60 ? `${Math.round(v)} 分` : `${Math.floor(v / 60)} 小時${Math.round(v % 60) ? ` ${Math.round(v % 60)} 分` : ''}`;
+async function fixPDF(S, f) {
+  const D = await sheetDoc(`維修單 ${f.no}`, 210, 297), L = 16, R = 194, W = R - L, m = S.mc.find(q => q.id === f.m); headP(D, '機台維修單', f.no, L, R, 276); artP(D, m.kind, 108, 257, 86); const P = partsOf(m), i = P.findIndex(p => p.n === f.part); if (i >= 0) numP(D, 108 + P[i].x * 86 / 600, 257 - P[i].y * 86 / 600, 2.7, i + 1, '0 0.9 0.9 0');
+  let y = 254; for (const [k, v] of [['機台', m.name], ['部位', f.part || '未指定'], ['發現日期', f.d], ['類別', FT.find(q => q[0] === f.t)[1]]]) { D.T(k, L, 3.2, 0, 'g', y); D.fit(v, L + 20, 4.2, 68, 0, 'k', y); y -= 7.4; } y = 218;
+  for (const [k, v, n] of [['狀況', f.what, 4], ['原因', f.why, 4], ['處理方式', f.act, 5], ['更換零件', f.parts, 2]]) { D.line(L, y + 5.4, R, y + 5.4, .25); D.T(k, L, 3.4, 0, 'g', y); const w = v ? D.wrap(v, 4, W - 26) : []; for (let j = 0; j < Math.max(n, w.length); j++) { if (w[j]) D.T(w[j], L + 24, 4, 0, 'k', y); else D.line(L + 24, y - 1.4, R, y - 1.4, .08); y -= 7.6; } y -= 5; }
+  D.line(L, y + 5.4, R, y + 5.4, .25); [['停機時間', f.stop ? hm(f.stop) : ''], ['費用', f.cost ? `${N0(f.cost)} 元` : ''], ['完成日期', f.done]].forEach(([k, v], j) => { D.T(k, L + j * 60, 3.4, 0, 'g', y - 1); if (v) D.T(v, L + 20 + j * 60, 4, 0, 'k', y - 1); else D.line(L + 20 + j * 60, y - 2, L + 52 + j * 60, y - 2, .15); }); y -= 16;
+  D.T('檢修前確認', L, 4.2, 0, 'k', y); y -= 7; for (const z of ['停機並切斷電源、氣源與油壓', '上鎖並掛上「檢修中」標示，鑰匙由檢修人員保管', '釋放殘壓與殘電，支撐可能落下的部件', '完工後護罩歸位，測試緊急停止與連鎖再交回生產']) { D.box(L, y - .6, 3.6, 3.6, .25); D.T(z, L + 6, 3.8, 0, 'k', y); y -= 6.6; }
+  ['維修人員', '操作人員', '主管'].forEach((z, j) => { D.T(z, L + j * 60, 3.4, 0, 'g', 22); if (j === 0 && f.who) D.fit(f.who, L + 18, 4, 34, 0, 'k', 22); D.line(L + 17 + j * 60, 20.6, L + 54 + j * 60, 20.6, .25); }); D.flush(); return D.save('實際步驟以原廠手冊為準');
+}
+
+/* ===== 共用基本資料：各工具共用的單位、機台、紙材、單價、人員與課程（母檔在「圖文系共用基本資料中心/原始碼/共用/base.js」，各工具 src/base.js 為同一份） =====
+   中心是唯一的填寫處，工具只讀取，按下「帶入」才寫進工具自己的資料；中心留白的欄位一律沿用工具原值。
+   離線版放在同一個資料夾並用 Chrome 或 Edge 開啟時共用同一份 localStorage；網頁版各自獨立，改用複製貼上。 */
+const BaseData = (() => {
+  const KEY = 'gca-base-v1', KIN = 'gca-base-in-v1', KL = 'gca-base-link-v1', E = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), N = v => (+v).toLocaleString('en-US', { maximumFractionDigits: 4 });
+  const arr = v => Array.isArray(v) ? v : [], obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {}, str = (v, n = 60) => typeof v === 'string' || typeof v === 'number' ? String(v).replace(/[\u0000-\u0008\u000b-\u001f]/g, '').trim().slice(0, n) : '', num = (v, a, b) => { if (v == null || v === '' || typeof v === 'boolean') return null; const x = Number(v); return Number.isFinite(x) ? Math.min(b, Math.max(a, x)) : null; }, one = (v, L, d) => L.includes(v) ? v : d;
+  const half = s => String(s ?? '').replace(/[！-～]/g, c => String.fromCharCode(c.charCodeAt(0) - 65248)).replace(/　/g, ' '), key = s => half(s).toLowerCase().replace(/[\s,，、．.・（）()\-－]/g, ''), okD = s => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(s); if (!m) return false; const d = new Date(Date.UTC(+m[1], m[2] - 1, +m[3])); return d.getUTCMonth() === m[2] - 1 && d.getUTCDate() === +m[3]; };
+  const hash = s => { let a = 5381, b = 52711; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a, 33) ^ c; b = Math.imul(b, 31) ^ c; } return (a >>> 0).toString(36) + (b >>> 0).toString(36); }, uid = () => 'b' + Math.random().toString(36).slice(2, 10);
+
+  /* ---------- 資料格式 ---------- */
+  const MK = { off: '平版印刷機', dig: '數位印刷機', scr: '網版印刷機', uvp: 'UV 平台印表機', flx: '柔版印刷機', let: '凸版印刷機', lrg: '大圖輸出機', exp: '曬版機', ctp: '製版機', cut: '裁紙機', fold: '摺紙機', bind: '膠裝機', sad: '騎馬釘機', die: '軋型機', lam: '上光覆膜機', glu: '糊盒機', uvd: 'UV 乾燥機', cmp: '空壓機', col: '量測與對色設備', pack: '品檢包裝組', etc: '其他設備' };
+  const PK = ['雙銅', '雪銅', '特銅', '道林', '模造', '米道林', '銅西卡', '象牙卡', '灰銅卡', '牛皮卡'], RC = ['紙材', '油墨', '版材', '溶劑與藥水', '防護具', '耗材'], RO = ['教師', '助教', '技術人員', '行政人員', '工讀生'], WD = '日一二三四五六';
+  const tiers = v => { const L = arr(v).slice(0, 8).map(q => Array.isArray(q) ? [q[0] == null ? null : num(q[0], .001, 1e6), num(q[1], 0, 1e7)] : null).filter(q => q && q[1] != null); return L.length ? L : null; };
+  const stuNo = v => half(v).trim().toUpperCase().slice(0, 20), roster = L => { const u = new Set(); return arr(L).slice(0, 600).map(obj).map(x => ({ no: stuNo(x.no), name: str(x.name, 30).replace(/[,，\t\n]/g, ' '), g: str(x.g, 10).replace(/[,，\t\n]/g, ' '), mail: /^[^\s@,;<>"']+@[^\s@,;<>"']+\.[^\s@,;<>"']+$/.test(x.mail) ? x.mail.slice(0, 80) : '' })).filter(x => x.no && x.name && !u.has(x.no) && u.add(x.no)); };
+  const ROW = {
+    mc: r => ({ n: str(r.n, 30), k: Object.hasOwn(MK, r.k) ? r.k : 'etc', on: r.on === 0 ? 0 : 1, qty: Math.round(num(r.qty, 1, 30) ?? 1), loc: str(r.loc, 30), md: str(r.md, 60), sn: str(r.sn, 30), keep: str(r.keep, 30), w: num(r.w, 1, 1e4), h: num(r.h, 1, 1e4), w0: num(r.w0, 1, 1e4), h0: num(r.h0, 1, 1e4), units: num(r.units, 1, 16), perf: r.perf === 1 ? 1 : r.perf === 0 ? 0 : null, sp: num(r.sp, 1, 2e5), sps: num(r.sps, .01, 2e5), set: num(r.set, 0, 600), swap: num(r.swap, 0, 600), hpd: num(r.hpd, 0, 24), rate: num(r.rate, 0, 1e6), plate: num(r.plate, 0, 1e6), mk: num(r.mk, 0, 1e6), run: tiers(r.run), note: str(r.note, 200) }),
+    pp: r => ({ n: str(r.n, 40), k: one(r.k, PK, '雙銅'), on: r.on === 0 ? 0 : 1, gsm: num(r.gsm, 10, 2000), cal: num(r.cal, .01, 10), w: num(r.w, 50, 5000), h: num(r.h, 50, 5000), g: r.g === 'short' ? 'short' : 'long', pk: num(r.pk, 0, 1e5), sup: str(r.sup, 40), lead: num(r.lead, 0, 365), code: str(r.code, 20), loc: str(r.loc, 30) }),
+    pr: r => ({ n: str(r.n, 40), c: one(r.c, RC, '耗材'), on: r.on === 0 ? 0 : 1, t: r.t === 'e' ? 'e' : 'c', u: str(r.u, 6) || '個', p: num(r.p, 0, 1e6), sup: str(r.sup, 40), lead: num(r.lead, 0, 365), code: str(r.code, 20), loc: str(r.loc, 30) }),
+    pe: r => ({ n: str(r.n, 30), r: one(r.r, RO, '教師'), on: r.on === 0 ? 0 : 1, tt: str(r.tt, 30), tel: str(r.tel, 40), mail: str(r.mail, 80) }),
+    cl: r => ({ n: str(r.n, 40), on: r.on === 0 ? 0 : 1, code: str(r.code, 20), term: str(r.term, 30), tea: str(r.tea, 30), cr: num(r.cr, 0, 12), per: num(r.per, 1, 12), day: num(r.day, 0, 6), time: /^([01]\d|2[0-3]):[0-5]\d$/.test(r.time) ? r.time : '', room: str(r.room, 40), start: okD(r.start) ? r.start : '', weeks: num(r.weeks, 1, 30), grp: num(r.grp, 1, 60), stu: roster(r.stu) }),
+  };
+  const ORG = { sch: 40, dept: 40, shop: 30, term: 30, who: 30, addr: 100, zip: 8, tel: 40, mail: 80, bank: 300, pi: 30 }, blank = () => ({ demo: 0, at: 0, org: Object.fromEntries(Object.keys(ORG).map(k => [k, ''])), mc: [], pp: [], pr: [], pe: [], cl: [] });
+  function norm(s) {
+    if (!s || typeof s !== 'object' || !s.org || !Array.isArray(s.mc)) return null; const o = blank(); o.demo = s.demo ? 1 : 0; o.at = num(s.at, 0, 1e14) || 0;
+    for (const k in ORG) o.org[k] = k === 'bank' ? String(s.org[k] ?? '').slice(0, ORG[k]) : str(s.org[k], ORG[k]); const ids = new Set(); for (const k in ROW) o[k] = arr(s[k]).slice(0, 1000).filter(r => r && typeof r === 'object').map(r => { let id = /^[\w-]{1,24}$/.test(r.id) && !/^__/.test(r.id) ? String(r.id) : uid(); if (ids.has(id)) id = uid(); ids.add(id); return { id, ...ROW[k](r) }; }); return o;
+  }
+  const get = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }, put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
+  let mem = null; const isDemo = () => !!obj(obj(get(KEY)).S).demo;
+  /* 中心在這台電腦的資料，或貼上的資料，取較新的一份；示範資料一律不提供給工具 */
+  const data = () => { const a = norm(obj(get(KEY)).S), b = norm(obj(get(KIN)).S) || mem, L = [a, b].filter(x => x && !x.demo).sort((x, y) => y.at - x.at); return L[0] || null; };
+
+  /* ---------- 對照：中心資料 → 各工具的欄位。items 回傳 { id, n, f 欄位, kk 比對時需相同的條件, x 只在新增時使用, need 缺少的必要資料 } ---------- */
+  const full = o => [o.sch, o.dept].filter(Boolean).join(' '), size = (a, b) => a > 0 && b > 0 ? [Math.max(a, b), Math.min(a, b)] : null, sz = r => [Math.min(r.w, r.h), Math.max(r.w, r.h)].map(Math.round).join('x'), miss = (...L) => L.filter(q => q[0] == null || q[0] === '').map(q => q[1]).join('、');
+  const org = f => b => { const v = f(b.org, b); return Object.values(v).some(Boolean) ? [{ id: 'org', n: '單位資料', f: v }] : []; }, mcs = (K, f) => b => b.mc.filter(m => m.n && (Array.isArray(K) ? K.includes(m.k) : m.k in K)).map(m => ({ id: m.id, n: m.n, off: !m.on, ...f(m, Array.isArray(K) ? m.k : K[m.k]) }));
+  const COAT = ['雙銅', '雪銅', '特銅', '銅西卡', '灰銅卡'], live = k => b => b[k].filter(r => r.on && r.n).map(r => ({ id: r.id, n: r.n, f: {} })), klass = f => b => b.cl.filter(c => c.on && c.n).map(c => ({ id: c.id, n: [c.n, c.term].filter(Boolean).join('　'), f: f(c) }));
+  const MAP = {
+    quote: { mc: { z: '機台', on: 1, items: mcs(['off'], m => ({ f: { name: m.n, units: m.units, perf: m.perf, max: size(m.w, m.h), min: size(m.w0, m.h0), plate_fee: m.plate, makeready: m.mk, run: m.run, on: m.on }, need: miss([size(m.w, m.h), '最大紙張'], [m.units, '色座數']) })), F: { name: '名稱', units: '色座', perf: '雙面機', max: '最大紙張', min: '最小紙張', plate_fee: '每版版費', makeready: '上機費', run: '印工', on: '狀態' } },
+      pp: { z: '紙張', items: b => { const G = new Map(); for (const p of b.pp) if (p.on && p.n) { const k = key(p.n); G.has(k) ? G.get(k).push(p) : G.set(k, [p]); } return [...G.values()].map(L => { const p = L[0], v = k => (L.find(q => q[k] != null) || p)[k], S = L.filter(q => q.w && q.h).map(q => ({ long: Math.round(Math.max(q.w, q.h)), short: Math.round(Math.min(q.w, q.h)), grain: q.g })); return { id: p.id, n: p.n, f: { name: p.n, kind: COAT.includes(p.k) ? 'coated' : 'uncoated', gsm: v('gsm'), caliper: v('cal'), price_per_kg: v('pk'), parents: S.length ? S : null }, need: miss([v('gsm'), '基重'], [v('cal'), '紙厚'], [v('pk'), '每公斤單價'], [S[0], '全紙尺寸']) }; }); }, F: { name: '名稱', kind: '紙面', gsm: '基重', caliper: '紙厚 mm', price_per_kg: '每公斤單價', parents: '全紙' } },
+      org: { z: '報價單抬頭', items: org(o => ({ name: full(o), addr: o.addr, tel: o.tel })), F: { name: '單位名稱', addr: '地址', tel: '電話' } } },
+    order: { mc: { z: '機台與產能', on: 1, items: mcs({ off: 'print', ctp: 'plate', cut: 'cut', lam: 'lam', die: 'die', fold: 'fold', sad: 'saddle', bind: 'perfect', glu: 'glue', pack: 'pack' }, (m, t) => ({ kk: t, x: { t }, f: { name: m.n, speed: m.sps, setup: m.set, swap: m.swap, ...(t === 'print' ? { units: m.units, max: size(m.w, m.h) } : {}), on: m.on }, need: miss([m.sps, '排程速度'], ...(t === 'print' ? [[size(m.w, m.h), '最大紙張'], [m.units, '色座數']] : [])) })), F: { name: '名稱', speed: '每小時產能', setup: '校機分鐘', swap: '換版分鐘', units: '色座', max: '最大紙張', on: '狀態' } }, org: { z: '單據抬頭', items: org(o => ({ company: full(o) })), F: { company: '單位名稱' } } },
+    paper: { pp: { z: '紙材', items: b => b.pp.filter(p => p.on && p.n).map(p => ({ id: p.id, n: p.n, kk: p.w && p.h ? sz(p) : '', f: { name: p.n, kind: p.k, gsm: p.gsm, cal: p.cal, w: p.w, h: p.h, grain: p.g, pk: p.pk, sup: p.sup, lead: p.lead, code: p.code, loc: p.loc }, need: miss([p.gsm, '基重'], [p.cal, '紙厚'], [p.w && p.h, '全紙尺寸'], [p.pk, '每公斤單價']) })), F: { name: '品名', kind: '紙類', gsm: '基重', cal: '紙厚 mm', w: '寬 mm', h: '長 mm', grain: '絲向', pk: '每公斤單價', sup: '供應商', lead: '交期天數', code: '編號', loc: '儲位' } }, org: { z: '單據抬頭', items: org(o => ({ company: full(o) })), F: { company: '單位名稱' } } },
+    press: { mc: { z: '機台', items: mcs(['off', 'dig', 'scr', 'uvp', 'flx', 'let', 'lrg'], m => ({ f: { name: m.n, sp: m.sp, rate: m.rate, std: m.set }, need: miss([m.sp, '理論速度']) })), F: { name: '名稱', sp: '理論速度 張/時', rate: '每小時成本', std: '標準校機分鐘' } } },
+    maint: { mc: { z: '機台', items: mcs({ off: 'offset', scr: 'screen', uvd: 'uvdry', uvp: 'uvjet', cut: 'cutter', fold: 'folder', bind: 'binder', dig: 'digital', flx: 'flexo', cmp: 'comp', let: 'other', lrg: 'other', exp: 'other', ctp: 'other', sad: 'other', die: 'other', lam: 'other', glu: 'other', col: 'other', etc: 'other' }, (m, k) => ({ x: { kind: k }, f: { name: m.n, hpd: m.hpd } })), F: { name: '名稱', hpd: '每日運轉時數' } }, pe: { z: '檢查人員', items: b => b.pe.filter(p => p.on && p.n && p.r !== '行政人員').map(p => ({ id: p.id, n: p.n, f: { name: p.n } })), F: { name: '姓名' } } },
+    book: { mc: { z: '設備', on: 1, items: mcs({ off: 'off', scr: 'scr', exp: 'exp', uvp: 'uvp', cut: 'cut', fold: 'bnd', bind: 'bnd', sad: 'bnd', glu: 'bnd', let: 'let', flx: 'let', die: 'let', dig: 'dig', col: 'col', ctp: 'etc', lam: 'etc', lrg: 'etc', uvd: 'etc', etc: 'etc' }, (m, k) => ({ x: { k }, f: { n: m.n, cap: m.qty, loc: m.loc, on: m.on } })), F: { n: '名稱', cap: '台數', loc: '位置', on: '狀態' } },
+      pr: { z: '耗材', items: b => b.pr.filter(p => p.on && p.n && p.t === 'c').map(p => ({ id: p.id, n: p.n, f: { n: p.n, k: p.c, u: p.u, cost: p.p, c: p.code, loc: p.loc } })), F: { n: '品名', k: '分類', u: '單位', cost: '單價', c: '品號', loc: '位置' } },
+      cl: { z: '學生名單', items: b => klass(c => ({ stu: c.stu }))(b).filter(i => i.f.stu.length), F: { stu: '學生' } }, org: { z: '工場名稱與學期', items: org(o => ({ name: o.shop, term: o.term })), F: { name: '工場名稱', term: '學期' } } },
+    cover: { pp: { z: '紙厚', live: '選紙時會直接列出中心的紙材與紙厚', items: b => b.pp.filter(p => p.on && p.n && p.cal).map(p => ({ id: p.id, n: p.n, f: { t: p.cal, card: /卡/.test(p.k) } })), F: {} } },
+    course: { cl: { z: '課程', items: klass(c => ({ name: c.n, code: c.code, term: c.term, teacher: c.tea, cr: c.cr, per: c.per, day: c.day, time: c.time, room: c.room, start: c.start, weeks: c.weeks, stu: c.stu.length || null, grp: c.grp })), F: { name: '課程名稱', code: '代碼', term: '學期', teacher: '授課教師', cr: '學分', per: '每週節數', day: '星期', time: '上課時間', room: '教室', start: '第一週日期', weeks: '週數', stu: '人數', grp: '組數' } },
+      pr: { z: '材料單價', items: b => b.pr.filter(p => p.on && p.n).map(p => ({ id: p.id, n: p.n, f: { u: p.u, p: p.p, d: p.lead, k: p.t } })), F: { u: '單位', p: '單價', d: '備料天數', k: '計算方式' } } },
+    lab: { cl: { z: '課程與名單', pick: 1, items: klass(c => ({ name: c.n, term: c.term, tea: c.tea, stu: c.stu.length ? c.stu.map(({ mail, ...x }) => x) : null })), F: { name: '課程名稱', term: '學期', tea: '授課教師', stu: '學生' } } },
+    safe: { cl: { z: '課程與名單', pick: 1, items: klass(c => ({ name: c.n, term: c.term, tea: c.tea, stu: c.stu.length ? c.stu.map(({ mail, ...x }) => x) : null })), F: { name: '課程名稱', term: '學期', tea: '授課教師', stu: '學生' } } },
+    wi: { mc: { z: '機台名稱', live: '填寫機台時會直接列出中心的機台', items: live('mc'), F: {} }, pe: { z: '製作、審核與核准人員', live: '發行時會直接列出中心的人員', items: live('pe'), F: {} }, org: { z: '單位名稱', items: org(o => ({ org: full(o) })), F: { org: '單位名稱' } } },
+    crm: { org: { z: '單據抬頭', items: org(o => ({ firm: full(o), addr: o.addr, zip: o.zip, tel: o.tel, mail: o.mail, bank: o.bank })), F: { firm: '單位名稱', addr: '地址', zip: '郵遞區號', tel: '電話', mail: '信箱', bank: '匯款資訊' } } },
+    evalu: { cl: { z: '課程', pick: 1, items: klass(c => ({ crs: c.n, term: c.term, tea: c.tea })), F: { crs: '課程名稱', term: '學期', tea: '授課教師' } } },
+    guide: { org: { z: '收件單位', items: org(o => ({ name: full(o), who: o.who, tel: o.tel, mail: o.mail })), F: { name: '單位名稱', who: '窗口', tel: '電話', mail: '信箱' } } },
+    prop: { org: { z: '主持人與單位', items: org((o, b) => { const p = b.pe.find(q => q.n === o.pi) || { n: o.pi, tt: '', tel: '', mail: '' }; return { n: o.sch, dept: o.dept, pi: o.pi, tt: p.tt, tel: p.tel || o.tel, mail: p.mail || o.mail }; }), F: { n: '學校', dept: '系所', pi: '主持人', tt: '職稱', tel: '電話', mail: '信箱' } } },
+  };
+  /* 串接的工具：k 代號、z 短名、d 資料夾、p 分類、u 網頁版 */
+  const TL = [['quote', '拼版報價', '拼版與報價系統', 1, 'YZwaBYxGVcTaXN9Lo4J7ax'], ['order', '工單排程', '工單與排程', 1, 'BKSKxuM6b7gbS46VkqMzM5'], ['paper', '紙倉', '紙張換算與庫存', 1, 'TFyKW5QHSPf4DevYMkqoa5'], ['press', '稼動率', '稼動率與損耗分析', 1, 'R2KDQTS2wSwUN3njkBRphE'], ['maint', '保養點檢', '機台保養點檢', 1, 'XvtKxAqSegQ5dXDyB8J4C4'], ['wi', '作業指導書', '作業指導書產生器', 1, '5MkrWsBhz1T62mDhmyv6CF'], ['crm', '客戶外包', '客戶與外包管理', 1, '6aqC5u3F2njtxptPLW6deg'], ['prop', '產學提案', '產學合作提案產生器', 1, 'TDi4AepAahxQwNQymereyQ'], ['cover', '書背封面', '書背與封面展開', 0, 'XnApfxdj23wQZzaVytWZtR'], ['guide', '完稿須知', '完稿須知產生器', 0, 'SCkuJZjeci1nuWPiR5JSAW'], ['course', '課程教案', '課程教案與進度規劃', 3, '55AQvht2rp2ZFb6ZnYX7Hy'], ['lab', '實習紀錄', '實習紀錄與評量', 3, 'ArHzUVuU8oSbquSw1hVK7r'], ['safe', '工安訓練', '印刷工安與化學品訓練', 3, 'RjxT5CZpMPMZEBTZEUFE8f'], ['book', '設備預約', '設備預約與耗材領用', 3, 'DWWYsQs7pzrFQuatEgEpia'], ['evalu', '課程成效', '課程成效與問卷分析', 3, 'WUkCGD37dbJs8cXvZAEiAG']].map(([k, z, d, p, u]) => ({ k, z, d, p, u }));
+  const HUB = { d: '共用基本資料中心', p: 1, u: 'WkvtAFSQkwGFvyzqPudny1' }, DIR = ['1_印前與設計', '2_接單與生產', '3_色彩與網版', '4_教學'];
+  const here = () => { let p = ''; try { p = decodeURIComponent(location.pathname); } catch (e) {} return true && DIR.some(d => p.includes(`/${d}/`)) ? '../../' : null; };
+  const href = (t, h) => { const r = here(); return r === null ? `https://claude.ai/artifact/${t.u}` : encodeURI(`${r}${DIR[t.p]}/${t.d}/`) + (h ? '#' + h : ''); };
+
+  /* ---------- 比對 ---------- */
+  const links = () => obj(get(KL)), r6 = v => typeof v === 'number' ? Math.round(v * 1e6) / 1e6 : Array.isArray(v) ? v.map(r6) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map(k => [k, r6(v[k])])) : typeof v === 'string' ? v.trim() : v, js = v => JSON.stringify(r6(v)), none = v => v == null || v === '' || Array.isArray(v) && !v.length, fh = f => hash(js(f));
+  const stuV = L => arr(L).map(x => [stuNo(x.no), x.name, x.g || '', x.mail || '']), fmt = (k, v) => { if (none(v)) return '未填'; if (k === 'on') return v ? '使用中' : '停用'; if (k === 'perf') return v ? '是' : '否'; if (k === 'day') return '週' + WD[v]; if (k === 'grain') return v === 'short' ? '短紋' : '長紋'; if (k === 'kind' && /coated$/.test(v)) return v === 'coated' ? '塗布' : '非塗布'; if (k === 'k' && (v === 'c' || v === 'e')) return v === 'c' ? '消耗品' : '器材'; if (k === 'max' || k === 'min') return v.join(' × ') + ' mm'; if (k === 'run') return v.map(q => `${q[0] == null ? '以上' : q[0] + ' 千'} ${N(q[1])} 元`).join('、'); if (k === 'parents') return v.map(q => `${q.long} × ${q.short} ${q.grain === 'short' ? '短紋' : '長紋'}`).join('、'); if (Array.isArray(v)) return v.length + ' 位'; return typeof v === 'number' ? k === 'gsm' || k === 'w' || k === 'h' || k === 'caliper' || k === 'cal' ? String(+v.toFixed(3)) : N(v) : String(v); };
+  function stuDiff(a, b) { const A = new Map(stuV(a).map(x => [x[0], x])), B = new Map(stuV(b).map(x => [x[0], x])); let n = 0, c = 0, d = 0; for (const [k, x] of B) if (!A.has(k)) n++; else if (js(A.get(k)) !== js(x)) c++; for (const k of A.keys()) if (!B.has(k)) d++; return [n && `新增 ${n} 位`, c && `更新 ${c} 位`, d && `移除 ${d} 位`].filter(Boolean).join('、') || '順序不同'; }
+  /* 每一項的狀態：new 新增、upd 更新、same 一致、need 中心還缺資料 */
+  function diff(k, b, C, L) {
+    const M = MAP[O.me][k], I = M.items(b), m = obj(obj(L.m)[k]), sk = obj(obj(L.sk)[k]), used = new Set(), by = new Map(C.map(c => [String(c.id), c])), out = []; if (M.pick) { const c = C[0]; return I.map(i => { const d = c ? cmp(i, c, M) : []; return { i, c, d, h: fh(i.f), st: c && !d.length ? 'same' : 'upd', on: !!c && obj(L.pk)[k] === i.id && String(obj(L.pc)[k]) === String(c.id) }; }); }
+    for (const i of I) { const c = by.get(String(m[i.id])); if (c && !used.has(c)) { used.add(c); i.c = c; } } for (const i of I) if (!i.c) { const c = C.find(c => !used.has(c) && key(c.n) === key(i.n) && (!i.kk || !c.kk || i.kk === c.kk)); if (c) { used.add(c); i.c = c; } }
+    for (const i of I) { const c = i.c, h = fh(i.f); if (i.off && (!c || !M.on)) continue; if (!c) { out.push({ i, h, d: [], st: i.need ? 'need' : 'new', skip: sk[i.id] === h }); continue; } const d = cmp(i, c, M); out.push({ i, c, d, h, st: d.length ? 'upd' : 'same', skip: sk[i.id] === h }); } return out;
+  }
+  /* 名單：中心留白的組別與信箱沿用工具原值 */
+  const fill = (a, b) => { const A = new Map(arr(a).map(x => [stuNo(x.no), x])); return b.map(x => { const o = A.get(x.no); return o ? { ...x, g: x.g || o.g || '', ...('mail' in x ? { mail: x.mail || o.mail || '' } : {}) } : x; }); }, near = (a, b) => a > 0 && b > 0 && Math.abs(a - b) < 2;
+  function cmp(i, c, M) { const o = [], A = c.f, B = i.f, wh = B.w && B.h && (near(A.w, B.w) && near(A.h, B.h) || near(A.w, B.h) && near(A.h, B.w)); for (const k of Object.keys(M.F)) { let b = B[k], a = A[k]; if (none(b) || wh && (k === 'w' || k === 'h')) continue; if (typeof a === 'function') a = a(i); if (k === 'stu' && Array.isArray(b)) { b = fill(a, b); if (js(stuV(a)) === js(stuV(b))) continue; } else if (js(a) === js(b)) continue; o.push({ k, a, b }); } return o; }
+  /* 中心頁用：依上次帶入的內容，推算各工具還有幾項待更新 */
+  function pend(t, b, L) { L = L || links()[t]; const M = MAP[t], o = { n: 0, at: L ? L.at : 0, k: {} }; for (const k in M) { if (M[k].live) continue; const v = obj(obj(L && L.v)[k]), sk = obj(obj(L && L.sk)[k]), pk = L && obj(L.pk)[k]; let n = 0; for (const i of M[k].items(b)) { if (M[k].pick ? i.id !== pk : i.off && !(i.id in v) || i.need && !(i.id in v)) continue; const h = fh(i.f); if (v[i.id] !== h && sk[i.id] !== h) n++; } o.k[k] = n; o.n += n; } return o; }
+
+  /* ---------- 工具端 ---------- */
+  let back = null, O = null, D = null, R = null, P = {}, msg = '', B = null;
+  const kinds = () => Object.keys(MAP[O.me]), curOf = k => { try { return arr(O.cur[k](B)); } catch (e) { console.error(e); return []; } };
+  function scan() { B = data(); const L = obj(links()[O.me]), r = {}; if (B) for (const k of kinds()) r[k] = MAP[O.me][k].live ? MAP[O.me][k].items(B).map(i => ({ i, d: [], st: 'live' })) : diff(k, B, curOf(k), L); return r; }
+  const todo = r => Object.keys(r).reduce((n, k) => n + r[k].filter(q => (q.st === 'new' || q.st === 'upd') && !q.skip && (!MAP[O.me][k].pick || q.on)).length, 0);
+  /* 工具內的內容與中心一致時，更新「已帶入」紀錄，讓中心頁顯示的進度正確 */
+  function seen(r) { const all = links(), L = all[O.me]; if (!L) return; const j = JSON.stringify(L); L.v = obj(L.v); for (const k in r) if (!MAP[O.me][k].live) { const v = L.v[k] = {}; for (const q of r[k]) if (q.st === 'same') v[q.i.id] = q.h; } if (JSON.stringify(L) !== j) put(KL, all); }
+  function badge() { const b = document.getElementById('gbase'); if (!b) return; let n = 0; try { const r = scan(); n = todo(r); seen(r); } catch (e) { console.error(e); } b.lastChild.textContent = n ? ` ${n}` : ''; b.title = n ? `共用基本資料有 ${n} 項尚未帶入` : '帶入共用基本資料中心的內容'; }
+  const CSS = `:host{--p:light-dark(#fff,#1d1d1c);--i:light-dark(#1c1610,#f5f1ea);--m:light-dark(#5c554c,#bdb5a9);--l:light-dark(#d5cfc5,#4b453c);--b:light-dark(#d9ab45,#c3983a);color:var(--i);font:500 16px/1.5 "GCA TC","Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif}
+*{box-sizing:border-box;min-width:0}h2,h3,p,ul{margin:0;padding:0}ul{list-style:none}button,textarea{font:inherit;color:inherit}button{cursor:pointer}a{color:inherit}[hidden]{display:none!important}:focus-visible{outline:3px solid var(--i);outline-offset:2px}
+dialog{border:0;padding:0;width:min(820px,95vw);max-height:92vh;background:var(--p);color:var(--i);overscroll-behavior:contain}dialog::backdrop{background:#000a}
+.top{position:sticky;top:0;z-index:1;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;background:var(--b);color:#1c1610;padding:14px 22px}.top h2{font-size:24px;font-weight:900;line-height:1.2;flex:1 1 200px}.top p{flex-basis:100%;order:3;font-size:15px}
+.b{min-height:44px;padding:0 14px;border:1.5px solid currentColor;border-radius:3px;background:none;font-size:15px;font-weight:700;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}.go{background:var(--i);border-color:var(--i);color:var(--p)}.go:disabled{opacity:.4;cursor:default}
+.in{padding:6px 22px 20px}section{padding-top:18px}h3{font-size:19px;font-weight:900;display:flex;flex-wrap:wrap;gap:0 14px;align-items:baseline}h3 small{font-size:14px;font-weight:500;color:var(--m)}
+li{border-top:1px solid var(--l)}ul{margin-top:8px;border-bottom:1px solid var(--l)}li label{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:2px 10px;padding:9px 0;align-items:start;min-height:44px;cursor:pointer}li input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--i)}li b{font-weight:700;overflow-wrap:anywhere}li span{font-size:14px;font-weight:700;white-space:nowrap}li p{grid-column:2/4;font-size:14px;color:var(--m);overflow-wrap:anywhere}li s{text-decoration-thickness:1px}li.no label{cursor:default}
+.new span{color:light-dark(#0b6b3a,#7fdca9)}.upd span{color:light-dark(#a8330c,#ffb08f)}
+.ft{position:sticky;bottom:0;background:var(--p);border-top:2px solid var(--i);padding:12px 22px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}.ft .w{flex:1 1 200px}.w{font-size:14px;color:var(--m)}.ck{display:flex;gap:10px;align-items:center;min-height:44px;font-size:15px}.ck input{width:20px;height:20px;accent-color:var(--i)}
+.ps{display:grid;gap:8px;padding-top:18px}.ps label{font-size:15px;font-weight:700}textarea{width:100%;min-height:76px;border:1.5px solid var(--i);border-radius:0;background:var(--p);padding:8px 10px;font-size:14px;resize:vertical}.a{display:flex;flex-wrap:wrap;gap:8px;align-items:center}input[type=file]{position:absolute;opacity:0;width:1px;height:1px}label.b:focus-within{outline:3px solid var(--i);outline-offset:2px}
+@media(max-width:600px){.top,.in,.ft{padding-left:14px;padding-right:14px}}`;
+  const TAG = { new: '新增', upd: '更新', need: '尚缺資料', same: '一致' };
+  function sect(k, L) {
+    const M = MAP[O.me][k], z = `<h3>${M.z}`; if (M.live) return `<section>${z}<small>${L.length ? `${L.length} 筆，${M.live}` : '中心尚未填寫'}</small></h3></section>`; if (!L.length) return `<section>${z}<small>中心尚未填寫</small></h3></section>`;
+    const S = L.filter(q => q.st === 'same').length, V = M.pick ? L : L.filter(q => q.st !== 'same'); return `<section>${z}<small>${M.pick ? '選一門課帶入' : S ? `${S} 筆已一致` : ''}</small></h3>${V.length ? `<ul>${V.map(q => { const no = q.st === 'need', on = P[k + '|' + q.i.id], id = `c-${k}-${q.i.id}`, C = q.st === 'new' ? Object.keys(M.F).filter(f => !none(q.i.f[f]) && f !== 'name' && f !== 'n' && f !== 'on').map(f => `${M.F[f]} ${E(fmt(f, q.i.f[f]))}`).join('，') : no ? `請到中心補上${E(q.i.need)}` : q.d.map(d => d.k === 'stu' && Array.isArray(d.b) ? `學生${E(stuDiff(d.a, d.b))}` : `${M.F[d.k]} ${none(d.a) ? '' : `<s>${E(fmt(d.k, d.a))}</s> `}${E(fmt(d.k, d.b))}`).join('，'); return `<li class="${no ? 'no' : q.st}"><label for="${id}"><input id="${id}" data-c="${k}|${E(q.i.id)}" type="${M.pick ? 'radio' : 'checkbox'}"${M.pick ? ` name="r-${k}"` : ''}${on ? ' checked' : ''}${no ? ' disabled' : ''}><b>${E(q.i.n)}</b><span>${M.pick && q.st === 'upd' ? '' : TAG[q.st]}${q.skip ? '，先前略過' : ''}</span>${C ? `<p>${C}</p>` : ''}</label></li>`; }).join('')}</ul>` : ''}</section>`;
+  }
+  let RS = {};
+  function paint(keep) {
+    const v = R.querySelector('textarea') ? R.querySelector('textarea').value : ''; RS = scan(); if (!keep) { P = {}; for (const k in RS) for (const q of RS[k]) P[k + '|' + q.i.id] = MAP[O.me][k].pick ? q.on && q.st === 'upd' : (q.st === 'new' || q.st === 'upd') && !q.skip; }
+    const n = Object.keys(P).filter(k => k.includes('|') && P[k]).length, web = here() === null, dm = O.demo ? O.demo() : 0, dz = typeof O.demoZ === 'function' ? O.demoZ() : O.demoZ, y = B && B.at ? new Date(B.at) : null, hub = `<a class="b" href="${href(HUB)}" target="_blank" rel="noopener">開啟基本資料中心</a>`;
+    R.querySelector('.bd').innerHTML = `<div class="in">${B ? Object.keys(RS).map(k => sect(k, RS[k])).join('') : `<section><h3>${isDemo() ? '中心目前是示範資料' : '還沒有共用基本資料'}</h3><p style="margin:6px 0 12px">${isDemo() ? '請在中心按「開始填自己的資料」，填好後這裡就會列出可以帶入的內容。' : web ? '在中心填好後按「複製給工具」，再貼到下方。' : '在中心填一次單位、機台、紙材、單價、人員與課程，這裡就會列出可以帶入的內容。'}</p></section>`}${web || !B ? `<div class="ps"><label for="gi">貼上中心複製的資料</label><textarea id="gi" spellcheck="false"></textarea><div class="a"><label class="b">選擇中心的存檔<input type="file" accept=".json,application/json"></label></div></div>` : ''}</div><div class="ft">${B && dm && O.clear && n ? `<label class="ck" for="gd"><input type="checkbox" id="gd"${(P.demo ?? dm === 1) ? ' checked' : ''}>${dz}</label>` : ''}<span class="w" id="gm" role="status">${E(msg)}</span>${back ? '<button class="b" type="button" id="gu">還原剛才的帶入</button>' : ''}${hub}${B && kinds().some(k => !MAP[O.me][k].live) ? `<button class="b go" type="button" id="gt"${n ? '' : ' disabled'}>${n ? `帶入 ${n} 項` : '選取要帶入的項目'}</button>` : ''}</div>`;
+    R.querySelector('.top p').textContent = B ? `中心資料更新於 ${y.getMonth() + 1} 月 ${y.getDate()} 日 ${String(y.getHours()).padStart(2, '0')}:${String(y.getMinutes()).padStart(2, '0')}。中心留白的欄位會沿用這裡原本的內容。` : ''; const t = R.querySelector('textarea'); if (t) t.value = v;
+  }
+  function apply() {
+    const gd = R.querySelector('#gd'), wipe = !!(gd && gd.checked), dm = wipe ? O.demo() : 0, T = [], num0 = {}; back = O.keep ? [O.keep(), localStorage.getItem(KL)] : null; for (const k in RS) for (const q of RS[k]) if (P[k + '|' + q.i.id] && (q.st === 'new' || q.st === 'upd')) { T.push([k, q.i.id]); num0[k] = (num0[k] || 0) + 1; } else if (wipe && q.st === 'same' && !MAP[O.me][k].pick) { T.push([k, q.i.id, 1]); num0[k] = (num0[k] || 0) + 1; } const all = links(), L0 = obj(all[O.me]), L = { at: Date.now(), m: { ...obj(L0.m) }, v: { ...obj(L0.v) }, sk: { ...obj(L0.sk) }, pk: { ...obj(L0.pk) }, pc: { ...obj(L0.pc) } }; let n = 0; const bad = [], lackL = [], skip = []; for (const k in RS) if (!MAP[O.me][k].pick) for (const q of RS[k]) if ((q.st === 'new' || q.st === 'upd') && !P[k + '|' + q.i.id]) skip.push([k, q.i.id, q.h]);
+    O.edit(() => {
+      if (wipe) O.clear(num0, dm); for (const k of kinds()) { const M = MAP[O.me][k], ids = T.filter(t => t[0] === k).map(t => t[1]), quiet = new Set(T.filter(t => t[2]).map(t => t[1])); L.m[k] = { ...obj(L.m[k]) }; L.v[k] = { ...obj(L.v[k]) }; L.sk[k] = {}; if (M.live) continue; if (ids.length) for (const q of diff(k, B, curOf(k), L)) if (ids.includes(q.i.id) && (q.st === 'new' || q.st === 'upd')) { const f = {}; for (const x in M.F) if (!none(q.i.f[x])) f[x] = q.i.f[x]; for (const d of q.d) f[d.k] = d.b; try { const id = O.set[k](q.c ? q.c.id : null, f, q.i); if (id == null) throw Error('未寫入'); if (M.pick) { L.pk[k] = q.i.id; L.pc[k] = String(id); } else L.m[k][q.i.id] = String(id); if (!quiet.has(q.i.id)) n++; } catch (e) { console.error(e); bad.push(q.i.n); } }
+        for (const q of diff(k, B, curOf(k), L)) if (q.st === 'need' && ids.includes(q.i.id)) lackL.push(`${q.i.n}尚缺${q.i.need}`); else if (q.st === 'same') { L.v[k][q.i.id] = q.h; if (q.c && !M.pick) L.m[k][q.i.id] = String(q.c.id); } }
+      for (const [k, i, h] of skip) L.sk[k][i] = h;
+    });
+    all[O.me] = L; put(KL, all); msg = `已帶入 ${n} 項${bad.length ? `，${bad.slice(0, 3).join('、')}請在工具內手動設定` : ''}${lackL.length ? `，${lackL.slice(0, 3).join('、')}` : ''}。${O.after ? O.after() : ''}`; if (O.done) O.done(msg); paint(); badge();
+  }
+  function ingest(t) { if (!t.trim()) return; let j = null; try { const m = /\{[\s\S]*\}/.exec(t); j = JSON.parse(m ? m[0] : t); } catch (e) {} const s = j && j.app === 'gca-base' && norm(j.S); if (!s) { msg = '讀不到共用基本資料，請貼上中心「複製給工具」的完整內容。'; return paint(1); } if (s.demo) { msg = '這份是中心的示範資料，請先在中心填入自己的資料。'; return paint(1); } mem = s; put(KIN, { S: s }); const a = R.querySelector('textarea'); if (a) a.value = ''; msg = '已讀入中心資料。'; if (O.live) O.live(); paint(); badge(); }
+  function build() {
+    const h = document.createElement('div'); h.id = 'gbase-dlg'; R = h.attachShadow({ mode: 'open' }); document.body.append(h); for (const e of ['click', 'keydown', 'keyup', 'input', 'change', 'paste', 'drop', 'dragover', 'pointerdown', 'pointerup', 'focusin', 'focusout']) h.addEventListener(e, v => v.stopPropagation());
+    R.innerHTML = `<style>${CSS}</style><dialog aria-label="共用基本資料"><div class="top"><h2>帶入共用基本資料</h2><button class="b" type="button" id="gc">關閉</button><p></p></div><div class="bd"></div></dialog>`; D = R.querySelector('dialog');
+    R.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'gc') D.close(); if (b.id === 'gt') apply(); if (b.id === 'gu' && back) { O.back(back[0]); try { back[1] ? localStorage.setItem(KL, back[1]) : localStorage.removeItem(KL); } catch (x) {} back = null; msg = '已還原成帶入前的內容。'; paint(); badge(); } });
+    R.addEventListener('input', e => { if (e.target.id === 'gi') ingest(e.target.value); }); R.addEventListener('change', async e => { const t = e.target; if (t.type === 'file') { const f = t.files[0]; t.value = ''; if (f) ingest(await f.text()); } else if (t.id === 'gd') P.demo = t.checked; else if (t.dataset.c) { if (t.type === 'radio') for (const k in P) if (k.split('|')[0] === t.dataset.c.split('|')[0]) P[k] = false; P[t.dataset.c] = t.checked; const dm = P.demo, s = D.scrollTop; msg = ''; paint(1); P.demo = dm; D.scrollTop = s; const n = [...R.querySelectorAll('[data-c]')].find(q => q.dataset.c === t.dataset.c); if (n) n.focus({ preventScroll: true }); } });
+  }
+  function open() { if (!D) build(); msg = ''; back = null; if (!D.open) D.showModal(); paint(); D.scrollTop = 0; }
+  /* o：me 代號；cur[種類](中心資料) 回傳工具目前的 [{ id, n, f, kk }]；set[種類](id 或 null, 欄位, 項目) 寫入並回傳識別碼；edit(f) 包成一次可復原的修改；demo()、clear() 示範資料；after() 補充說明；live() 中心更新時重新整理清單 */
+  function init(o) {
+    O = o; const h = document.querySelector('header'); if (h && !document.getElementById('gbase')) { const b = document.createElement('button'); b.type = 'button'; b.id = 'gbase'; b.setAttribute('aria-haspopup', 'dialog'); b.style.cssText = 'flex:none;align-self:center;justify-self:start;background:none;border:1px solid currentColor;color:inherit;border-radius:4px;min-height:44px;padding:0 14px;font-weight:700;font-size:15px;cursor:pointer;white-space:pre'; if (getComputedStyle(h).alignItems === 'end') b.style.marginBottom = '8px'; b.append('基本資料', ''); b.addEventListener('click', e => { e.stopPropagation(); open(); }); const slot = h.querySelector('[data-base]'), at = !slot && h.querySelector(':scope>#jbag,:scope>#undo,:scope>button,:scope>a,:scope>nav,:scope>#role'); at ? at.before(b) : (slot || h).append(b); }
+    badge(); addEventListener('storage', e => { if (e.key === KEY || e.key === KIN || e.key === null) { if (O.live) O.live(); badge(); if (D && D.open) paint(); } }); addEventListener('focus', badge);
+    const go = () => { if (location.hash !== '#base') return; try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} open(); }; go(); addEventListener('hashchange', go);
+  }
+  /* 只有老師頁使用的工具：切到學生頁時收起按鈕 */
+  const show = v => { const b = document.getElementById('gbase'); if (b) b.hidden = !v; };
+  const names = k => { const b = data(); return b ? b[k].filter(r => r.on && r.n).map(r => r.n) : []; };
+  return { init, open, show, badge: () => O && badge(), data, names, norm, blank, uid, MK, PK, RC, RO, MAP, TL, HUB, KEY, KL, links, pend, href, here, hash, key, half, okD, stuNo, roster, fmt, full, ROW, ORG };
+})();
+
+/* ===== 接上「共用基本資料中心」：讀出與寫入這個工具的欄位；規則在 base.js ===== */
+const baseInit = () => { const L = () => S.people.split('\n').map(p => p.trim()).filter(Boolean);
+  BaseData.init({
+    me: 'maint', demoZ: '先收起示範機台與紀錄', demo: () => S.demo ? 1 : 0, clear: () => { S = { ...empty([]), wd: S.wd, off: S.off, d: today() }; open = ''; },
+    cur: { mc: () => S.mc.map(m => ({ id: m.id, n: m.name, f: { name: m.name, hpd: m.hpd } })), pe: () => L().map(p => ({ id: p, n: p, f: { name: p } })) },
+    set: { mc: (id, f, i) => { let m = mc(id); if (!m) { m = newMc(f.name, i.x.kind, today()); S.mc.push(m); if (!S.m) S.m = m.id; } Object.assign(m, f); return m.id; }, pe: (id, f) => { const P = L(), k = P.indexOf(id); if (k < 0) P.push(f.name); else P[k] = f.name; S.people = P.join('\n'); return f.name; } },
+    edit: f => { mark(); f(); render(1); }, after: () => '新機台的保養項目依種類帶入，請到「設定」核對原廠手冊週期與上次保養日。',
+  }); };
+
+/* ===== 介面 ===== */
+const $ = i => document.getElementById(i), KEY = 'gca-maint-v1', VIEWS = [['do', '點檢'], ['due', '到期'], ['val', '量測'], ['fix', '維修'], ['set', '設定']];
+let S = demo(today()), view = 'do', hist = [], fut = [], X, NOW, arm = '', open = '', pick = 0, ff = { m: 'all', s: 'all' }, span = 30, down = false, pend = false, just = '', sayT, saveT;
+const say = s => { $('say').textContent = s; clearTimeout(sayT); sayT = setTimeout(() => { $('say').textContent = ''; }, 5200); };
+const later = () => { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify({ S, view })); } catch (e) { say('瀏覽器的儲存空間無法使用，請用「存檔」留下備份'); } }, 250); };
+const mark = () => { hist.push(JSON.stringify(S)); if (hist.length > 30) hist.shift(); fut = []; if (S.demo) S.touched = 1; later(); }, undo = (a, b) => { if (!a.length) return; b.push(JSON.stringify(S)); S = JSON.parse(a.pop()); later(); render(); };
+const mc = id => S.mc.find(m => m.id === id), cur = () => mc(S.m) || S.mc[0], log = (m, d) => S.logs.find(l => l.m === m && l.d === d);
+const get = p => p.split('.').reduce((a, k) => a == null ? a : a[k], S), put = (p, v) => { const k = p.split('.'), l = k.pop(); k.reduce((a, x) => a[x], S)[l] = v; };
+const opt = (L, v) => L.map(([k, n]) => `<option value="${esc(k)}"${String(k) === String(v) ? ' selected' : ''}>${esc(n)}</option>`).join('');
+const inp = (p, z, o = {}) => `<label${o.c ? ` class="${o.c}"` : ''} for="f-${p}">${z}<input id="f-${p}" data-f="${p}" type="${o.type || 'text'}" autocomplete="off" maxlength="${o.max || 60}"${o.list ? ' list="ppl"' : ''}${o.ph ? ` placeholder="${esc(o.ph)}"` : ''}${o.lim ? ` max="${o.lim}"` : ''} value="${esc(get(p))}"></label>`;
+const nin = (p, z, lo, hi, o = {}) => `<label${o.c ? ` class="${o.c}"` : ''} for="f-${p}">${z}<input id="f-${p}" data-f="${p}" data-n="1" data-lo="${lo}" data-hi="${hi}"${o.nul ? ' data-nul="1"' : ''} inputmode="decimal" autocomplete="off" value="${get(p) ?? ''}"></label>`;
+const sl = (p, z, L, o = {}) => `<label${o.c ? ` class="${o.c}"` : ''} for="f-${p}">${z}<select id="f-${p}" data-f="${p}">${opt(L, get(p))}</select></label>`, ta = (p, z, c = '', ph = '') => `<label class="${c}" for="f-${p}">${z}<textarea id="f-${p}" data-f="${p}" maxlength="4000" placeholder="${ph}">${esc(get(p))}</textarea></label>`;
+const tip = s => ` data-tip="${esc(s)}"`, UR = () => `<button class="b" id="undo"${hist.length ? '' : ' disabled'}>復原</button><button class="b" id="redo"${fut.length ? '' : ' disabled'}>重做</button>`, demoZ = () => S.demo ? '<span class="mut">示範資料，內容為虛構</span>' : '', tagZ = it => `<span class="tag k-${cyK(it.cyc)}"><i class="sw"></i>${cyZ(it.cyc)}</span>`;
+const calc = () => { X = index(S); NOW = dn(today()); };
+
+/* ---------- 機台圖 ---------- */
+const PC2 = { a: 'aa', b: 'ab', c: 'ac', m: 'am', k: 'ak' };
+const art = k => ART[k].map(o => o[0] === 'r' ? `<rect x="${o[1]}" y="${o[2]}" width="${o[3]}" height="${o[4]}" rx="${o[6] || 0}" fill="var(--${PC2[o[5]]})"/>` : o[0] === 'c' ? `<circle cx="${o[1]}" cy="${o[2]}" r="${o[3]}" fill="var(--${PC2[o[4]]})"/>` : o[0] === 'p' ? `<polygon points="${o[1]}" fill="var(--${PC2[o[2]]})"/>` : `<polyline points="${o[1]}" fill="none" stroke="var(--ak)" stroke-width="${o[2]}" stroke-linejoin="round"/>`).join('');
+function machine(m, L) {
+  const P = partsOf(m); return `<svg class="mach" viewBox="0 0 600 178" role="group" aria-label="${esc(m.name)}示意圖與部位編號">${art(m.kind)}${P.map((p, i) => { const q = L.filter(x => x.it.p === i + 1); if (!q.length) return ''; const need = q.filter(x => x.need && !x.r), ng = q.some(x => x.r && x.r.s === 'ng'), c = ng ? 'ng' : need.length ? 'need' : q.some(x => x.r) ? 'done' : 'idle'; return `<g class="pt s-${c}" tabindex="0" role="button" data-pt="${i + 1}" aria-label="${i + 1} ${p.n}"${tip(`${i + 1} ${p.n}\n${need.length ? `待檢 ${need.length} 項：${need.map(x => x.it.n).join('、')}` : ng ? '有異常' : c === 'done' ? '已完成' : '今天沒有項目'}`)}><circle cx="${p.x}" cy="${p.y}" r="11"/><text x="${p.x}" y="${p.y + 5}">${c === 'done' ? '✓' : i + 1}</text></g>`; }).join('')}</svg>`;
+}
+
+/* ---------- 點檢 ---------- */
+const none = () => `<div class="wait"><h2>先加入一台機台</h2><p>選擇機台種類後，會帶入有出處的點檢項目，再依原廠手冊調整。</p><div class="acts"><button class="b go" id="addmc">新增機台</button><button class="b" id="demo">看示範資料</button></div></div>`;
+const remain = (m, n) => { const L = dayList(X, m, n).filter(q => q.need && !q.r); return { n: L.length, od: L.filter(q => q.od > 0).length, L }; };
+function row(q, m, n) {
+  const { it, r } = q, P = partsOf(m), l = log(m.id, S.d), k = l && `${l.id}:${it.id}`, f = r && r.s === 'ng' && S.fix.find(x => x.ref === k), last = q.prev;
+  return `<li class="it ${r ? r.s : ''} ${it.u ? 'hv' : ''}" id="it-${it.id}" data-p="${it.p}"><span class="no num">${r && r.s === 'ok' ? '✓' : r ? '!' : it.p}</span><div class="tx"><h3>${esc(it.n)}${tagZ(it)}${it.lk ? '<span class="tag lk">停機上鎖</span>' : ''}</h3><p>${esc((P[it.p - 1] || {}).n || '')}：${esc(it.how)}</p>${q.od && !r ? `<p class="red">已逾期 ${q.od} 天，${last ? `上次 ${mdd(last[0])}` : '尚無紀錄'}</p>` : ''}</div>
+  ${it.u ? `<div class="v"><input id="v-${it.id}" data-v="${it.id}" inputmode="decimal" autocomplete="off" aria-label="${esc(it.n)}量測值" value="${r && r.v != null ? r.v : ''}"${last && last[1].v != null ? ` placeholder="上次 ${last[1].v}"` : ''}><small>${esc(it.u)}</small>${it.lo != null || it.hi != null ? `<small class="rg">${rng(it)}</small>` : ''}</div>` : ''}
+  <div class="yn" role="group" aria-label="${esc(it.n)}"><button class="y" id="y-${it.id}" data-y="${it.id}" aria-pressed="${!!r && r.s === 'ok'}">正常</button><button class="n" id="n-${it.id}" data-ng="${it.id}" aria-pressed="${!!r && r.s === 'ng'}">異常</button></div>
+  ${r && r.s === 'ng' ? `<div class="nt"><label for="o-${it.id}">看到什麼狀況<input id="o-${it.id}" data-note="${it.id}" maxlength="120" value="${esc(r.n || '')}" placeholder="例如：右側有缺口"></label>${f ? `<button class="b" data-fix="${f.id}">維修單 ${f.no}</button>` : ''}</div>` : ''}</li>`;
+}
+function vDo() {
+  const m = cur(); if (!m) return none(); const n = dn(S.d), L = dayList(X, m, n), l = log(m.id, S.d), rest = !work(X, n), need = L.filter(q => q.need && !q.r), od = need.filter(q => q.od), nx = rest ? nextW(X, n) : 0, show = L.filter(q => q.need || q.r).sort((a, b) => a.it.p - b.it.p), other = L.filter(q => !q.need && !q.r && !daily(q.it)).sort((a, b) => (a.due ?? 1e9) - (b.due ?? 1e9)), done = show.filter(q => q.r).length, isT = n === NOW, dz = isT ? '今天' : mdw(n), mi = S.mc.indexOf(m), before = n < dn(m.start), mt = Math.round(meterAt(m, n, X));
+  const head = before ? `${esc(m.name)}從 ${mdw(dn(m.start))}開始點檢` : l && l.off ? `${dz}未開機，每日項目免檢` : rest && !show.length ? `${dz}休假，下次點檢是 ${mdw(nx)}` : need.length ? `${esc(m.name)}${isT ? '今天' : ''}還有 ${need.length} 項` : `${esc(m.name)}${isT ? '今天' : '當天'}全部完成`;
+  return `<div class="fd sec"><div class="top"><div class="step"><button class="b" id="prev" aria-label="前一天">‹</button><label for="day">日期<input type="date" id="day" value="${S.d}" max="${yd(NOW)}"></label><button class="b" id="next" aria-label="後一天"${n >= NOW ? ' disabled' : ''}>›</button></div><label for="who" style="width:150px">檢查人<input id="who" list="ppl" autocomplete="off" maxlength="30" value="${esc(l ? l.who : S.who || '')}" placeholder="姓名"></label><label for="mh" style="width:150px">運轉時數抄表<input id="mh" inputmode="decimal" autocomplete="off" value="${(m.meter.find(r => r.d === S.d) || {}).h ?? ''}" placeholder="約 ${N0(mt)}"></label><span class="sp"></span>${demoZ()}<div class="acts">${UR()}<button class="b" id="off"${before || rest ? ' disabled' : ''}>${l && l.off ? '改為有開機' : '這天未開機'}</button><button class="b go" id="o-month">點檢表 PDF</button></div></div>
+  <div class="mcs" role="group" aria-label="機台">${S.mc.map(q => { const r = remain(q, n); return `<button data-m="${q.id}" id="m-${q.id}" aria-pressed="${q === m}">${esc(q.name)}<b class="num ${r.od ? 'od' : r.n ? '' : 'z'}"${tip(r.n ? `待檢 ${r.n} 項${r.od ? `，逾期 ${r.od} 項` : ''}` : '已完成')}>${r.n || '✓'}</b></button>`; }).join('')}</div>
+  <div class="now"><h2>${head}</h2><p>${mdw(n)}${show.length ? `，已完成 ${done} 項` : ''}${od.length ? `，其中 <b>${od.length} 項逾期</b>，最久 ${Math.max(...od.map(q => q.od))} 天` : ''}</p></div><div class="scm">${machine(m, L)}</div><div class="hd"><div class="lg"><span><i style="background:#d32a1b;border-radius:50%"></i>待檢</span><span><i style="background:#0c211a;border-radius:50%;outline:1px solid #fff"></i>完成</span><span><i style="background:#ffd23c;border-radius:50%;outline:1px solid #0c211a"></i>異常</span><span><i style="background:#fff;border-radius:50%;outline:1px solid #0c211a"></i>這天沒有項目</span></div><p class="mut">點選編號可跳到項目</p></div></div>
+  ${['a', 'b', 'c'].map(p => { const G = show.filter(q => q.it.ph === p); return G.length ? `<section class="ph"><h2>${phZ[p]}<small>${G.filter(q => q.r).length} / ${G.length}</small></h2><ul>${G.map(q => row(q, m, n)).join('')}</ul></section>` : ''; }).join('')}
+  ${other.length ? `<section class="ph"><details id="early"${open === 'early' ? ' open' : ''}><summary>還沒到期，可以提前做（${other.length} 項）</summary><ul>${other.map(q => row(q, m, n).replace('</p>', `</p><p>${q.due == null ? '依時數，請先設定每日運轉時數' : `到期日 ${mdw(q.due)}`}</p>`)).join('')}</ul></details></section>` : ''}`;
+}
+
+/* ---------- 到期 ---------- */
+function plan(days) { const a = NOW, M = S.mc.map(m => { const D = new Map(); for (const it of m.items) for (const p of project(X, m, it, a, a + days - 1)) { if (!D.has(p.n)) D.set(p.n, []); D.get(p.n).push({ it, late: p.late }); } return [m, D]; }); return M; }
+function vDue() {
+  if (!S.mc.length) return none(); const D = 30, P = plan(D), all = P.flatMap(([m, d]) => [...d].flatMap(([n, L]) => L.map(q => ({ m, n, ...q })))), late = all.filter(q => q.late), days = [...Array(D).keys()].map(i => NOW + i); if (!days.includes(pick) || !all.some(q => q.n === pick)) pick = all.length ? Math.min(...all.map(q => q.n)) : NOW;
+  const T = all.filter(q => q.n === pick), sumI = [...new Set(T.map(q => q.m))], R = S.mc.map(m => [m, onTime(X, m, NOW - span + 1, NOW, NOW)]).filter(q => q[1].due), worst = [...R].sort((a, b) => a[1].p - b[1].p)[0], fut2 = all.length - late.length;
+  return `<div class="fd sec"><div class="hd"><div class="now"><h2>${late.length ? `${late.length} 項保養已逾期` : '保養都在期限內'}</h2><p>${late.length ? `最久的是${esc([...late].sort((a, b) => b.late - a.late)[0].m.name)}的「${esc([...late].sort((a, b) => b.late - a.late)[0].it.n)}」，已過 ${Math.max(...late.map(q => q.late))} 天。` : ''}接下來 30 天還有 ${fut2} 項次定期保養。</p></div><div class="acts">${demoZ()}<button class="b go" id="o-ics">加入行事曆（.ics）</button></div></div>
+  <div class="scroll" tabindex="0" role="region" aria-label="未來 30 天保養排程"><div class="cal" style="--n:150px;--dd:${D}"><span class="nm"></span>${days.map(n => `<span class="dh num${work(X, n) ? '' : ' rest'}">${n === NOW || +yd(n).slice(8) === 1 ? mdd(n) : +yd(n).slice(8)}<small>${n === NOW ? '今天' : WD[wdOf(n)]}</small></span>`).join('')}${P.map(([m, d]) => `<span class="nm">${esc(m.name)}</span>${days.map(n => { const L = d.get(n); return `<span class="${work(X, n) ? '' : 'rest'}">${L ? `<button data-day="${n}" aria-pressed="${n === pick}" aria-label="${mdw(n)}${esc(m.name)} ${L.length} 項"${tip(`${mdw(n)}\n${L.map(q => `${q.it.n}${q.late ? `（逾期 ${q.late} 天）` : ''}`).join('\n')}`)}>${L.length > 6 ? `<b class="num">${L.length}</b>` : L.map(q => `<i class="k-${cyK(q.it.cyc)}"></i>`).join('')}</button>` : ''}</span>`; }).join('')}`).join('')}</div></div>
+  <div class="lg">${['w', 'm', 'q', 'h'].map(k => `<span class="k-${k}"><i class="sw" style="border-radius:50%"></i>${KZ[k]}</span>`).join('')}<span>每日項目不列出，灰底為休假日</span></div></div>
+  <div class="sec"><h2>${pick === NOW ? '今天' : mdw(pick)}要做的保養</h2>${T.length ? `<div class="todo">${sumI.map(m => { const L = T.filter(q => q.m === m); return `<div><div class="hd"><h3>${esc(m.name)}</h3>${pick === NOW ? `<button class="b" data-goto="${m.id}">開始點檢</button>` : ''}</div><ul>${L.map(q => `<li class="k-${cyK(q.it.cyc)}"><i class="sw"></i><span>${esc(q.it.n)}</span><span class="${q.late ? 'red' : 'mut'}">${q.late ? `逾期 ${q.late} 天` : cyZ(q.it.cyc)}</span></li>`).join('')}</ul></div>`; }).join('')}</div>` : '<p>這段期間沒有定期保養。</p>'}</div>
+  <div class="sec"><div class="hd"><h2>${worst ? worst[1].p > .95 ? '各機台都準時完成點檢' : `${esc(worst[0].name)}最常漏做，準時完成率 ${PC(worst[1].p)}` : '準時完成率'}</h2><label for="span" style="width:150px">計算期間<select id="span">${opt([[7, '最近 7 天'], [30, '最近 30 天'], [90, '最近 90 天']], span)}</select></label></div>${R.length ? `<ul class="rate">${R.map(([m, r]) => `<li><strong>${esc(m.name)}<small>應做 ${N0(r.due)} 項次</small></strong><div class="bar"${tip(`準時 ${r.ok}\n遲做 ${r.late}\n未做 ${r.miss}`)}><i style="width:${r.ok / r.due * 100}%;background:var(--ink)"></i><i style="width:${r.late / r.due * 100}%;background:var(--m)"></i><i style="width:${r.miss / r.due * 100}%;background:var(--d)"></i></div><span class="num">${PC(r.p)}</span></li>`).join('')}</ul><div class="lg"><span><i style="background:var(--ink)"></i>準時</span><span><i style="background:var(--m)"></i>遲做</span><span><i style="background:var(--d)"></i>未做</span></div>` : '<p>開始點檢後，這裡會顯示完成率。</p>'}</div>`;
+}
+
+/* ---------- 量測 ---------- */
+function vVal() {
+  if (!S.mc.length) return none(); const L = S.mc.flatMap(m => m.items.filter(i => i.u).map(it => { const v = vals(X, it).slice(-60), t = trend(v, it), last = v.at(-1); return { m, it, v, t, bad: last && outR(it, last[1]) ? 1 : 0 }; })).filter(q => q.v.length).sort((a, b) => b.bad - a.bad || ((a.t && a.t.hit) || 1e9) - ((b.t && b.t.hit) || 1e9)), H = L.filter(q => q.t && q.t.hit && !q.bad), B = L.filter(q => q.bad);
+  if (!L.length) return `<div class="wait"><h2>還沒有量測紀錄</h2><p>在點檢時填入溫度、pH、硬度或壓力，累積 5 筆後就會判斷趨勢。</p><button class="b go" data-v2="do">去點檢</button></div>`; const u = q => q.t.k > 0 ? '超過上限' : '低於下限';
+  return `<div class="fd sec"><div class="hd"><div class="now"><h2>${B.length ? `${esc(B[0].it.n)}已超出範圍` : H.length ? `${esc(H[0].it.n)}約在 ${mdw(H[0].t.hit)}${u(H[0])}` : '量測值都在範圍內'}</h2><p>${H.length ? `依目前走勢，${H.length} 個項目會在半年內碰到界限，可以先備料與排時間。` : '目前沒有持續朝界限移動的項目。'}</p></div>${demoZ()}</div></div><div class="sec"><div class="ms">${L.map((q, i) => `<div><div class="hd"><div><h3>${esc(q.it.n)}</h3><p class="mut">${esc(q.m.name)}${rng(q.it) && (q.it.lo != null || q.it.hi != null) ? `，範圍 ${rng(q.it)}` : ''}</p></div><span class="num">${q.v.at(-1)[1]}<small>${esc(q.it.u)}</small></span></div><svg class="ch" data-ch="${i}" role="img" aria-label="${esc(q.m.name)}${esc(q.it.n)}走勢"></svg><p class="${q.bad || q.t && q.t.hit ? 'red' : 'mut'}">${q.bad ? '最近一次超出範圍，請確認維修單' : !q.t ? `再 ${5 - q.v.length > 0 ? 5 - q.v.length : 1} 筆就能判斷趨勢` : q.t.hit ? `約 ${mdw(q.t.hit)}${u(q)}` : q.t.sig ? `持續${q.t.k > 0 ? '上升' : '下降'}，每 30 天約 ${Math.abs(q.t.k * 30).toPrecision(2)} ${esc(q.it.u)}` : '沒有明顯趨勢'}</p></div>`).join('')}</div></div>`;
+}
+function charts() {
+  const L = S.mc.flatMap(m => m.items.filter(i => i.u).map(it => { const v = vals(X, it).slice(-60), t = trend(v, it), last = v.at(-1); return { it, v, t, bad: last && outR(it, last[1]) ? 1 : 0 }; })).filter(q => q.v.length).sort((a, b) => b.bad - a.bad || ((a.t && a.t.hit) || 1e9) - ((b.t && b.t.hit) || 1e9));
+  for (const e of document.querySelectorAll('[data-ch]')) {
+    const { it, v, t } = L[+e.dataset.ch], W = e.clientWidth || 400, H = 150, l = 44, r = 14, b = 24, Y0 = v.map(p => p[1]), hit = t && t.hit, ex = [...Y0, ...[it.lo, it.hi].filter(q => q != null)], lo = Math.min(...ex), hi = Math.max(...ex), pd = (hi - lo) * .12 || 1, a0 = v[0][0], a1 = Math.max(v.at(-1)[0], hit || 0, a0 + 1), Xx = n => l + (n - a0) / (a1 - a0) * (W - l - r), Yy = q => 8 + (1 - (q - lo + pd) / (hi - lo + 2 * pd)) * (H - b - 8), y1 = it.hi != null ? Yy(it.hi) : 8, y2 = it.lo != null ? Yy(it.lo) : H - b; let o = '';
+    if (it.lo != null || it.hi != null) o += `<rect x="${l}" y="${y1}" width="${W - l - r}" height="${Math.max(0, y2 - y1)}" fill="var(--fld)"/>`; for (const q of [it.lo, it.hi]) if (q != null) o += `<line x1="${l}" x2="${W - r}" y1="${Yy(q)}" y2="${Yy(q)}" stroke="var(--mut)"/><text x="${l - 7}" y="${Yy(q) + 4}" text-anchor="end">${q}</text>`;
+    if (hit) o += `<line x1="${Xx(v.at(-1)[0])}" y1="${Yy(t.v)}" x2="${Xx(hit)}" y2="${Yy(t.k > 0 ? it.hi : it.lo)}" stroke="var(--d)" stroke-width="2" stroke-dasharray="5 4"/><circle cx="${Xx(hit)}" cy="${Yy(t.k > 0 ? it.hi : it.lo)}" r="5" fill="var(--d)"/>`; if (v.length > 1) o += `<polyline points="${v.map(p => `${Xx(p[0]).toFixed(1)},${Yy(p[1]).toFixed(1)}`).join(' ')}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/>`; o += v.map(p => `<circle cx="${Xx(p[0]).toFixed(1)}" cy="${Yy(p[1]).toFixed(1)}" r="${v.length > 30 ? 2.4 : 4}" fill="${outR(it, p[1]) ? 'var(--d)' : 'var(--ink)'}"/><circle cx="${Xx(p[0]).toFixed(1)}" cy="${Yy(p[1]).toFixed(1)}" r="9" fill="transparent"${tip(`${mdw(p[0])}\n${p[1]} ${it.u}`)}/>`).join('');
+    o += `<text x="${l}" y="${H - 5}">${mdd(a0)}</text><text x="${W - r}" y="${H - 5}" text-anchor="end">${mdd(a1)}</text>`; e.setAttribute('viewBox', `0 0 ${W} ${H}`); e.innerHTML = o;
+  }
+}
+
+/* ---------- 維修 ---------- */
+const SPAN = 90;
+function vFix() {
+  if (!S.mc.length && !S.fix.length) return none(); const a = NOW - SPAN + 1, Q = S.mc.map(m => fixStat(X, m, a, NOW)), n = sum(Q, q => q.n), stop = sum(Q, q => q.stop), k = sum(Q, q => q.k), op = S.fix.filter(f => f.st !== 'ok'), R = repeats(X, NOW, SPAN), F = S.fix.filter(f => (ff.m === 'all' || f.m === ff.m) && (ff.s === 'all' || (ff.s === 'ok' ? f.st === 'ok' : f.st !== 'ok')) || f.id === open).sort((p, q) => (p.st === 'ok') - (q.st === 'ok') || (p.d < q.d ? 1 : p.d > q.d ? -1 : p.no < q.no ? 1 : -1));
+  return `<div class="fd sec"><div class="hd"><div class="now"><h2>${op.length ? `${op.length} 張維修單待完成` : R.length ? `${esc(R[0].m.name)}的${esc(R[0].part)}三個月內修了 ${R[0].F.length} 次` : '目前沒有待修項目'}</h2><p>最近 90 天</p></div><div class="acts">${demoZ()}${UR()}<button class="b" id="addfix"${S.mc.length ? '' : ' disabled'}>新增維修單</button><button class="b go" id="o-hist"${S.fix.length ? '' : ' disabled'}>維修履歷 PDF</button></div></div>
+  <dl class="big"><div><dd class="num">${n}<small>次</small></dd><dt>維修</dt></div><div><dd class="num">${(stop / 60).toFixed(1)}<small>小時</small></dd><dt>合計停機</dt></div><div><dd class="num">${k ? Math.round(sum(Q, q => q.mttr == null ? 0 : q.stop) / k) : 0}<small>分</small></dd><dt>平均修復時間</dt></div><div><dd class="num">${k ? N0(Math.max(0, sum(Q, q => q.h) - stop / 60) / k) : N0(sum(Q, q => q.h))}<small>小時</small></dd><dt>${k ? '平均故障間隔' : '無停機運轉'}</dt></div><div><dd class="num">${N0(sum(Q, q => q.cost))}<small>元</small></dd><dt>維修費用</dt></div></dl><svg class="tl" id="tl" role="img" aria-label="各機台維修時間軸"></svg><p class="mut">圓點越大停機越久，黃色為尚未完成。點選可開啟維修單。</p></div>
+  ${R.length ? `<div class="sec"><h2>重複發生的部位，值得縮短點檢週期</h2><ul class="rep">${R.slice(0, 5).map((r, i) => `<li><div><h3>${esc(r.m.name)}：${esc(r.part)}，${r.F.length} 次</h3><p>${r.F.map(f => `${mdd(dn(f.d))} ${esc(f.what)}`).slice(-3).join('；')}</p><p class="mut">合計停機 ${hm(r.stop)}${r.day.length ? `，每日已檢查${r.day.map(q => `「${esc(q.n)}」`).join('、')}` : ''}</p></div>${r.it ? `<button class="b" data-short="${i}">「${esc(r.it.n)}」改為${cyZ(SHORT[r.it.cyc])}</button>` : r.p ? `<button class="b" data-short="${i}">加進每週點檢</button>` : ''}</li>`).join('')}</ul></div>` : ''}
+  <div class="sec"><div class="hd"><h2>維修紀錄</h2><div class="acts"><label for="ff-m">機台<select id="ff-m">${opt([['all', '全部機台'], ...S.mc.map(m => [m.id, m.name])], ff.m)}</select></label><label for="ff-s">狀態<select id="ff-s">${opt([['all', '全部'], ['open', '未完成'], ['ok', '已完成']], ff.s)}</select></label><button class="b" id="o-fixcsv"${S.fix.length ? '' : ' disabled'}>匯出 CSV</button><label class="b" for="u-csv">匯入 CSV</label></div></div>${F.length ? `<ul class="fx">${F.map(f => { const i = S.fix.indexOf(f), m = mc(f.m), on = open === f.id; return `<li id="fx-${f.id}"${on ? ' class="on"' : ''}><button class="rw" data-open="${f.id}" aria-expanded="${on}"><span class="num">${f.d}</span><span class="mm">${esc(m ? m.name : '')}　${esc(f.part || '')}</span><b class="wh">${esc(f.what || '未填寫狀況')}</b><span class="sm mut">${f.stop ? `停機 ${hm(f.stop)}` : ''}</span><span class="st${f.st === 'ok' ? ' mut' : ' red'}">${FS.find(q => q[0] === f.st)[1]}</span></button>${on ? `<div class="ed"><div class="g">${sl(`fix.${i}.m`, '機台', S.mc.map(q => [q.id, q.name]))}${sl(`fix.${i}.part`, '部位', [['', '未指定'], ...(m ? partsOf(m) : []).map(p => [p.n, p.n]), ...(f.part && m && !partsOf(m).some(p => p.n === f.part) ? [[f.part, f.part]] : [])])}${sl(`fix.${i}.t`, '類別', FT)}${inp(`fix.${i}.d`, '發現日期', { type: 'date', lim: yd(NOW) })}${sl(`fix.${i}.st`, '狀態', FS)}${inp(`fix.${i}.done`, '完成日期', { type: 'date', lim: yd(NOW) })}${inp(`fix.${i}.what`, '狀況', { c: 'wa', max: 200 })}${ta(`fix.${i}.why`, '原因', 'w2', '查到的根本原因')}${ta(`fix.${i}.act`, '處理方式', 'w2', '做了哪些步驟，如何確認修復')}${inp(`fix.${i}.parts`, '更換零件', { c: 'w2', max: 120 })}${nin(`fix.${i}.stop`, '停機分鐘', 0, 1e6)}${nin(`fix.${i}.cost`, '費用（元）', 0, 1e8)}${inp(`fix.${i}.who`, '處理人', { list: 1, max: 40 })}</div><div class="acts" style="margin-top:14px"><button class="b go" data-pf="${f.id}">維修單 PDF</button><button class="b" id="delfix" data-del="${f.id}">刪除維修單</button></div></div>` : ''}</li>`; }).join('')}</ul>` : `<p>${S.fix.length ? '這個條件沒有紀錄。' : '點檢時按「異常」會自動開維修單，也可以按「新增維修單」。'}</p>`}<p class="hint">可匯入「稼動率與損耗分析」的紀錄明細 CSV，機械、電控與氣壓故障的停機會自動變成維修紀錄。</p></div>`;
+}
+function timeline() {
+  const e = $('tl'); if (!e) return; const W = e.clientWidth || 800, sm = W < 620, l = sm ? 0 : 150, r = 16, rh = sm ? 54 : 40, M = S.mc, H = M.length * rh + 26, a = NOW - SPAN + 1, Xx = n => l + 12 + (n - a) / (SPAN - 1) * (W - l - r - 12); let o = ''; for (let n = a; n <= NOW; n++) if (+yd(n).slice(8) === 1 || n === NOW) { if (n !== NOW && NOW - n < 7) continue; o += `<line x1="${Xx(n)}" x2="${Xx(n)}" y1="0" y2="${H - 22}" stroke="var(--line)"/><text x="${Xx(n)}" y="${H - 4}" text-anchor="${n === NOW ? 'end' : 'middle'}">${n === NOW ? '今天' : mdd(n)}</text>`; }
+  M.forEach((m, i) => { const y = i * rh + (sm ? 36 : 20); o += `<text x="0" y="${sm ? y - 16 : y + 5}" font-weight="700" style="font-size:15px">${esc(m.name)}</text><line x1="${l + 12}" x2="${W - r}" y1="${y}" y2="${y}" stroke="var(--fi)" stroke-width="1.5"/>`; for (const f of S.fix.filter(f => f.m === m.id && dn(f.d) >= a && dn(f.d) <= NOW)) o += `<circle class="hit" data-fix="${f.id}" cx="${Xx(dn(f.d)).toFixed(1)}" cy="${y}" r="${clamp(5 + Math.sqrt(f.stop) * .75, 7, 17).toFixed(1)}" fill="${f.st === 'ok' ? 'var(--fi)' : '#ffd23c'}" stroke="${f.st === 'ok' ? 'var(--f)' : '#0c211a'}" stroke-width="2"${tip(`${f.d} ${m.name}\n${f.what || '未填寫狀況'}${f.stop ? `\n停機 ${hm(f.stop)}` : ''}`)}/>`; }); e.setAttribute('viewBox', `0 0 ${W} ${H}`); e.style.height = H + 'px'; e.innerHTML = o;
+}
+
+/* ---------- 設定 ---------- */
+const BYZ = { S: '週期有出處', A: '項目有出處，週期為建議值', P: '現場慣例，請依原廠手冊調整' }, srcZ = it => `<p class="hint src">${BYZ[it.by] || '自訂項目'}${it.src ? `：${it.src.split(',').filter(k => SRC[k]).map(k => `<a href="${SRC[k][1]}" target="_blank" rel="noopener">${esc(SRC[k][0])}</a>`).join('、')}` : ''}</p>`;
+function vSet() {
+  const m = cur(), mi = S.mc.indexOf(m), KL = Object.entries(KINDS).map(([k, v]) => [k, v[0]]);
+  return `<div class="fd sec"><div class="hd"><div class="now"><h2>${S.demo ? '示範機台，換成自己的設備就能開始' : `${S.mc.length} 台機台，${N0(sum(S.mc, q => q.items.filter(i => i.on).length))} 個點檢項目`}</h2></div><div class="acts">${UR()}<button class="b" id="o-json">存檔</button><label class="b" for="u-json">開啟存檔</label><button class="b" id="o-logcsv"${S.logs.length ? '' : ' disabled'}>點檢紀錄 CSV</button>${S.demo ? '<button class="b go" id="wipe">清空示範，開始使用</button>' : '<button class="b" id="demo">看示範資料</button><button class="b" id="wipe">清空全部紀錄</button>'}</div></div>
+  <div class="mt">${S.mc.map((q, i) => `<div class="mrow">${inp(`mc.${i}.name`, '機台名稱', { max: 30 })}${sl(`mc.${i}.kind`, '種類', KL)}${inp(`mc.${i}.start`, '開始點檢日', { type: 'date' })}${nin(`mc.${i}.hpd`, '每日運轉時', 0, 24)}<label for="r-${q.id}">最近抄表時數<input id="r-${q.id}" data-meter="${i}" inputmode="decimal" autocomplete="off" placeholder="約 ${N0(meterAt(q, NOW, X))}" value=""></label><button class="x" id="rm-${q.id}" data-rm="${i}" aria-label="刪除${esc(q.name)}">×</button></div>`).join('')}<div><button class="b" id="addmc">新增機台</button></div></div></div>
+  ${m ? `<div class="sec"><div class="hd"><h2>點檢項目</h2><div class="acts"><label for="sm">機台<select id="sm">${opt(S.mc.map(q => [q.id, q.name]), m.id)}</select></label><button class="b" id="additem">新增項目</button><button class="b" id="o-poster">位置圖 PDF</button><button class="b" id="o-blank">空白點檢表 PDF</button></div></div><p class="hint">週期、範圍與方法請對照原廠手冊調整。第一次使用時，先在每個項目填入上次完成日，到期日才會準確。</p><ul class="il">${m.items.map((it, j) => { const on = open === it.id, p = `mc.${mi}.items.${j}`, P = partsOf(m); return `<li id="il-${it.id}"><button class="rw k-${cyK(it.cyc)}${it.on ? '' : ' off'}" data-open="${it.id}" aria-expanded="${on}"><i class="sw"></i><span class="pp mut">${it.p} ${esc((P[it.p - 1] || {}).n || '')}</span><b>${esc(it.n)}</b><span class="hw mut">${esc(it.how)}</span><span>${cyZ(it.cyc)}</span><span class="sc mut">${it.on ? { S: '有出處', A: '建議值', P: '慣例' }[it.by] || '自訂' : '停用'}</span></button>${on ? `<div class="ed"><div class="g">${inp(p + '.n', '項目', { c: 'w2', max: 30 })}${sl(p + '.p', '部位', P.map((q, k) => [k + 1, `${k + 1} ${q.n}`]))}${sl(p + '.cyc', '週期', CY.some(c => c[0] === it.cyc) ? CY : [...CY, [it.cyc, cyZ(it.cyc)]])}${sl(p + '.ph', '時機', Object.entries(phZ))}${inp(p + '.how', '方法與判定', { c: 'wa', max: 120 })}${inp(p + '.u', '量測單位', { max: 10, ph: '不量測則留空' })}${nin(p + '.lo', '下限', -1e6, 1e6, { nul: 1 })}${nin(p + '.hi', '上限', -1e6, 1e6, { nul: 1 })}${inp(p + '.last', '上次完成日', { type: 'date', lim: yd(NOW) })}<label class="ck"><input type="checkbox" id="f-${p}.lk" data-f="${p}.lk"${it.lk ? ' checked' : ''}>需要停機上鎖</label><label class="ck"><input type="checkbox" id="f-${p}.on" data-f="${p}.on"${it.on ? ' checked' : ''}>啟用</label></div>${srcZ(it)}<div class="acts"><button class="b" id="delitem" data-del="${j}">刪除項目</button></div></div>` : ''}</li>`; }).join('')}</ul></div>` : ''}
+  <div class="sec"><h2>上班日與人員</h2><div class="g"><fieldset style="border:0;padding:0;margin:0" class="w2"><legend style="font-size:14px;font-weight:500">上班的星期</legend><div class="acts">${[1, 2, 3, 4, 5, 6, 0].map(d => `<label class="ck"><input type="checkbox" id="wd-${d}" data-wd="${d}"${S.wd.includes(d) ? ' checked' : ''}>${WD[d]}</label>`).join('')}</div></fieldset></div><div class="g"><div class="w2">${ta('off', '休假日（每行一天，日期後可加名稱）').replace('<textarea', '<textarea rows="8"')}</div><div class="w2">${ta('people', '檢查人與維修人員（每行一位）').replace('<textarea', '<textarea rows="8"')}</div></div></div>`;
+}
+
+/* ---------- 繪製與檔案 ---------- */
+function render(top) {
+  pend = false; calc(); if (!isD(S.d) || dn(S.d) > NOW) S.d = yd(NOW); if (!mc(S.m) && S.mc[0]) S.m = S.mc[0].id; const a = document.activeElement, id = a && a.id, sc = document.querySelector('.scroll'), sx = sc ? sc.scrollLeft : 0, ms = document.querySelector('.mcs'), mx = ms ? ms.scrollLeft : 0, mm = document.querySelector('.scm'), mmx = mm ? mm.scrollLeft : 0;
+  $('tabs').innerHTML = VIEWS.map(([k, z]) => `<button role="tab" id="t-${k}" data-v="${k}" aria-selected="${k === view}">${z}</button>`).join(''); $('ppl').innerHTML = S.people.split('\n').map(p => p.trim()).filter(Boolean).map(p => `<option value="${esc(p)}">`).join(''); $('view').innerHTML = { do: vDo, due: vDue, val: vVal, fix: vFix, set: vSet }[view](); if (view === 'val') charts(); if (view === 'fix') timeline(); $('tip').hidden = true;
+  if (!top) { const s2 = document.querySelector('.scroll'); if (s2) s2.scrollLeft = sx; const m2 = document.querySelector('.mcs'); if (m2) m2.scrollLeft = mx; const q = document.querySelector('.scm'); if (q) q.scrollLeft = mmx; if (id && $(id)) $(id).focus({ preventScroll: true }); } else scrollTo(0, 0);
+}
+const soon = () => { if (down) pend = true; else setTimeout(() => render(), 0); };
+/* 網頁版由平台代為存檔，離線版直接下載 */
+const DL = window.claude && window.claude.use ? window.claude.use('downloads').catch(() => null) : null;
+async function give(name, data, type) {
+  const filename = name.replace(/[\\/:*?"<>|\s]+/g, '_'), blob = new Blob([data], { type });
+  if (DL) {
+    const d = await DL; if (!d) return say('這個畫面無法存檔，請改用離線版');
+    try { await d.save({ filename, data: blob }); say(`已存檔 ${filename}`); } catch (e) { say(e && e.code === 'declined' ? '已取消存檔' : '這次沒有存檔，請稍候再按一次'); }
+  }
+  else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 8000); say(`已下載 ${filename}`); }
+}
+const pdf = async (f, n) => { if (!FONT) return say('字型載入中，請再按一次'); try { await give(n, await f(), 'application/pdf'); } catch (e) { console.error(e); say('PDF 製作失敗，請調整內容後再試一次'); } };
+/* 讀回存檔時，把不合規則的值整理成可用的值 */
+function tidy(s) {
+  if (!s || typeof s !== 'object' || !Array.isArray(s.mc)) return null; const n = (v, d, a, b) => v != null && v !== '' && Number.isFinite(+v) ? clamp(+v, a, b) : d, st = (v, m = 60) => String(v ?? '').slice(0, m), arr = v => Array.isArray(v) ? v.filter(x => x && typeof x === 'object') : [], dt = (v, d = '') => isD(v) ? v : d, ids = () => { const u = new Set(); return v => { let i = /^[\w-]{1,24}$/.test(v) && !/^__/.test(v) ? String(v) : uid(); if (u.has(i)) i = uid(); u.add(i); return i; }; }, T = today(), one = (v, L, d) => L.includes(v) ? v : d;
+  let d = ids(), di = ids(); const M = arr(s.mc).slice(0, 60).map(m => { const kind = Object.hasOwn(KINDS, m.kind) ? m.kind : 'other', np = partsOf({ kind }).length; return { id: d(m.id), name: st(m.name, 30) || '未命名機台', kind, start: dt(m.start, T), hpd: n(m.hpd, 8, 0, 24), meter: arr(m.meter).filter(r => isD(r.d)).map(r => ({ d: r.d, h: n(r.h, 0, 0, 1e7) })), items: arr(m.items).slice(0, 200).map(i => ({ id: di(i.id), p: Math.round(n(i.p, 1, 1, np)), n: st(i.n, 30) || '未命名項目', how: st(i.how, 120), cyc: /^[1-9]\d{0,4}[dwmh]$/.test(i.cyc) ? i.cyc : '1w', ph: one(i.ph, ['a', 'b', 'c'], 'a'), lk: i.lk ? 1 : 0, src: st(i.src, 40), by: one(i.by, ['S', 'A', 'P', 'U'], 'U'), u: st(i.u, 10), lo: n(i.lo, null, -1e6, 1e6), hi: n(i.hi, null, -1e6, 1e6), last: dt(i.last), from: dt(i.from), on: i.on ? 1 : 0 })) }; });
+  const has = new Set(M.map(m => m.id)), iid = new Set(M.flatMap(m => m.items.map(i => i.id))), seen = new Set(); d = ids(); const logs = arr(s.logs).filter(l => has.has(l.m) && isD(l.d) && !seen.has(l.m + l.d) && seen.add(l.m + l.d)).map(l => ({ id: d(l.id), d: l.d, m: l.m, who: st(l.who, 30), off: l.off ? 1 : 0, r: Object.fromEntries(Object.entries(l.r && typeof l.r === 'object' ? l.r : {}).filter(([k, r]) => iid.has(k) && r && (r.s === 'ok' || r.s === 'ng')).map(([k, r]) => [k, { s: r.s, ...(r.v != null && Number.isFinite(+r.v) ? { v: +r.v } : {}), ...(r.n ? { n: st(r.n, 120) } : {}) }])) }));
+  d = ids(); const fix = arr(s.fix).filter(f => has.has(f.m) && isD(f.d)).map(f => ({ id: d(f.id), no: /^R\d{4}-\d{2,5}$/.test(f.no) ? f.no : `R${f.d.replace(/-/g, '').slice(2, 6)}-00`, m: f.m, d: f.d, part: st(f.part, 30), t: one(f.t, FT.map(q => q[0]), 'etc'), what: st(f.what, 200), why: st(f.why, 4000), act: st(f.act, 4000), parts: st(f.parts, 120), stop: n(f.stop, 0, 0, 1e6), cost: n(f.cost, 0, 0, 1e8), who: st(f.who, 40), st: one(f.st, ['open', 'do', 'ok'], 'open'), done: dt(f.done), ref: st(f.ref, 90) }));
+  return { demo: isD(s.demo) ? s.demo : '', touched: s.touched ? 1 : 0, wd: Array.isArray(s.wd) && s.wd.some(x => [0, 1, 2, 3, 4, 5, 6].includes(x)) ? s.wd.filter(x => [0, 1, 2, 3, 4, 5, 6].includes(x)) : [1, 2, 3, 4, 5], off: st(s.off ?? HOL0, 20000), mc: M, logs, fix, m: has.has(s.m) ? s.m : (M[0] || { id: '' }).id, d: dt(s.d, T), people: st(s.people, 4000), who: st(s.who, 30) };
+}
+
+/* ---------- 操作 ---------- */
+const ensure = m => { let l = log(m, S.d); if (!l) { l = { id: uid(), d: S.d, m, who: S.who || '', off: 0, r: {} }; S.logs.push(l); } return l; }, itemOf = (m, id) => m.items.find(i => i.id === id);
+const dropFix = k => { const f = S.fix.find(q => q.ref === k); if (!f) return; if (f.st === 'open' && !f.why && !f.act && !f.stop && !f.cost) { S.fix.splice(S.fix.indexOf(f), 1); say(`已收回維修單 ${f.no}`); } else say(`維修單 ${f.no} 已有處理內容，仍保留`); };
+function setR(id, s, v, note) {
+  const m = cur(), it = itemOf(m, id), l = ensure(m.id), k = l.id + ':' + id, old = l.r[id]; if (l.off) l.off = 0; if (s === null) { delete l.r[id]; if (old && old.s === 'ng') dropFix(k); if (!Object.keys(l.r).length && !l.off) S.logs.splice(S.logs.indexOf(l), 1); return; }
+  const r = { s }; if (v != null) r.v = v; else if (old && old.v != null) r.v = old.v; if (s === 'ng') { r.n = note ?? (old && old.n) ?? ''; } l.r[id] = r;
+  if (s === 'ng') { const f = S.fix.find(q => q.ref === k), w = r.n ? `${it.n}：${r.n}` : it.n; if (f) { if (note != null) f.what = w.slice(0, 200); } else S.fix.push(newFix(S, m.id, S.d, { part: (partsOf(m)[it.p - 1] || {}).n || '', what: w.slice(0, 200), ref: k })); } else if (old && old.s === 'ng') dropFix(k);
+}
+const setMeter = (m, h) => { m.meter = m.meter.filter(r => r.d !== S.d); if (h != null) m.meter.push({ d: S.d, h }); m.meter.sort((a, b) => a.d < b.d ? -1 : 1); };
+const openFix = id => { open = id; view = 'fix'; ff = { m: 'all', s: 'all' }; later(); render(1); const e = $('fx-' + id); if (e) e.scrollIntoView({ block: 'start' }); }, foc = id => { const e = $(id); if (e) { e.scrollIntoView({ block: 'center' }); e.focus({ preventScroll: true }); if (e.select) e.select(); } };
+const DO = {
+  undo: () => undo(hist, fut), redo: () => undo(fut, hist), prev: () => { S.d = yd(dn(S.d) - 1); render(); later(); }, next: () => { S.d = yd(Math.min(NOW, dn(S.d) + 1)); render(); later(); }, off: () => { mark(); const m = cur(), l = ensure(m.id); if (l.off) { l.off = 0; if (!Object.keys(l.r).length) S.logs.splice(S.logs.indexOf(l), 1); } else l.off = 1; render(); },
+  addmc: () => { mark(); const m = newMc(`機台 ${S.mc.length + 1}`, 'offset', today()); S.mc.push(m); S.m = m.id; view = 'set'; open = ''; render(); foc(`f-mc.${S.mc.length - 1}.name`); }, additem: () => { mark(); const m = cur(), it = { id: uid(), p: 1, n: '新項目', how: '', cyc: '1w', ph: 'a', lk: 0, src: '', by: 'U', u: '', lo: null, hi: null, last: today(), from: '', on: 1 }; m.items.push(it); open = it.id; render(); foc(`f-mc.${S.mc.indexOf(m)}.items.${m.items.length - 1}.n`); },
+  addfix: () => { mark(); const f = newFix(S, ff.m !== 'all' ? ff.m : cur().id, yd(NOW)); S.fix.push(f); open = f.id; render(); foc(`f-fix.${S.fix.length - 1}.what`); }, demo: () => { mark(); S = demo(today()); open = ''; render(1); }, wipe: () => { mark(); const p = S.demo ? [] : S.mc.map(m => ({ ...m, start: today(), meter: m.meter.slice(-1), items: m.items.map(i => { const h = X.hist.get(i.id).at(-1); return { ...i, from: '', last: h ? yd(h[0]) : i.last }; }) })), o = { ...empty(p), wd: S.wd, off: S.off, people: S.demo ? '' : S.people, d: today() }; S = o; open = ''; if (!p.length) view = 'do'; render(1); say(p.length ? '已清空紀錄，機台、項目與上次完成日保留' : '已收起示範資料，按「復原」可以找回'); },
+  delfix: b => { mark(); const i = S.fix.findIndex(f => f.id === b.dataset.del); S.fix.splice(i, 1); open = ''; render(); say('已刪除，按「復原」可以找回'); }, delitem: b => { const m = cur(), it = m.items[+b.dataset.del]; mark(); m.items.splice(+b.dataset.del, 1); for (const l of S.logs) delete l.r[it.id]; open = ''; render(); say('已刪除項目與它的紀錄，按「復原」可以找回'); },
+  'o-month': () => { const m = cur(), ym = S.d.slice(0, 7); return pdf(() => monthPDF(S, X, m, ym, false, NOW), `點檢表_${ym}_${m.name}.pdf`); }, 'o-blank': () => { const m = cur(), n = addM(dn(today().slice(0, 7) + '-01'), 1), ym = yd(n).slice(0, 7); return pdf(() => monthPDF(S, X, m, ym, true, NOW), `空白點檢表_${ym}_${m.name}.pdf`); }, 'o-poster': () => { const m = cur(); return pdf(() => posterPDF(S, m), `點檢位置圖_${m.name}.pdf`); }, 'o-hist': () => { const L = ff.m === 'all' ? S.mc : [mc(ff.m)], D = S.fix.filter(f => L.some(m => m.id === f.m)).map(f => dn(f.d)); return pdf(() => histPDF(S, X, L, Math.min(NOW, ...D), NOW), `維修履歷_${ff.m === 'all' ? '全部機台' : L[0].name}_${today()}.pdf`); },
+  'o-fixcsv': () => give('維修履歷.csv', fixCSV(S), 'text/csv'), 'o-logcsv': () => give('點檢紀錄.csv', logCSV(S), 'text/csv'), 'o-ics': () => { const r = ics(S, X, NOW, 90); return give(`機台保養行事曆_${today()}.ics`, r.text, 'text/calendar'); }, 'o-json': () => give(`機台保養點檢_${today()}.json`, JSON.stringify({ app: 'gca-maint', v: 1, S }), 'application/json'),
+}, ARM = { wipe: '再按一次清空', delfix: '再按一次刪除', delitem: '再按一次刪除' };
+document.addEventListener('pointerdown', () => { down = true; }, true); for (const k of ['pointerup', 'pointercancel']) document.addEventListener(k, () => { down = false; if (pend) setTimeout(() => { if (pend) render(); }, 30); }, true);
+const jump = p => { const e = document.querySelector(`.it[data-p="${p}"]`); if (!e) return; const D = e.closest('details'); if (D) D.open = true; e.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); e.querySelector('.yn button').focus({ preventScroll: true }); };
+document.addEventListener('click', e => {
+  const g = e.target.closest('[data-pt],circle[data-fix]'); if (g) return g.dataset.pt ? jump(g.dataset.pt) : openFix(g.dataset.fix); const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset, was = arm, js = just; arm = ''; just = '';
+  if (ARM[b.id] && was !== b.id && !(b.id === 'wipe' && S.demo && !S.touched)) { arm = b.id; b.classList.add('arm'); b.textContent = ARM[b.id]; return; }
+  if (d.v || d.v2) { view = d.v || d.v2; open = ''; later(); render(1); } else if (d.m) { S.m = d.m; later(); render(); } else if (d.goto) { S.m = d.goto; S.d = yd(NOW); view = 'do'; later(); render(1); } else if (d.day) { pick = +d.day; render(); } else if (d.fix) openFix(d.fix); else if (d.open) { open = open === d.open ? '' : d.open; render(); } else if (d.pf) { const f = S.fix.find(q => q.id === d.pf); pdf(() => fixPDF(S, f), `維修單_${f.no}.pdf`); }
+  else if (d.y) { const m = cur(), it = itemOf(m, d.y), l = log(m.id, S.d), r = l && l.r[d.y]; if (r && r.s === 'ok' && js === d.y) { /* 剛填完數值就按正常，已記錄 */ } else if (r && r.s === 'ok') { mark(); setR(d.y, null); } else { const raw = $('v-' + d.y), v = it.u ? parseV(raw.value) : null; if (it.u && v == null) { say('先填量測值，再確認正常'); return raw.focus(); } if (it.u && outR(it, v)) { say(`${v} ${it.u}超出範圍，請標示異常或到設定調整範圍`); return; } mark(); setR(d.y, 'ok', v); } render(); }
+  else if (d.ng) { const l = log(cur().id, S.d), r = l && l.r[d.ng]; if (r && r.s === 'ng' && js === d.ng) return render(); mark(); if (r && r.s === 'ng') setR(d.ng, null); else { const raw = $('v-' + d.ng); setR(d.ng, 'ng', raw ? parseV(raw.value) : null, ''); } render(); if ($('o-' + d.ng)) $('o-' + d.ng).focus({ preventScroll: true }); }
+  else if (d.short) { const r = repeats(X, NOW, SPAN)[+d.short]; mark(); if (r.it) { r.it.cyc = SHORT[r.it.cyc]; r.it.from = today(); r.it.by = 'U'; say(`「${r.it.n}」已改為${cyZ(r.it.cyc)}`); } else { r.m.items.push({ id: uid(), p: r.p, n: `${r.part}重點檢查`, how: `留意：${r.F.at(-1).why || r.F.at(-1).what}`.slice(0, 120), cyc: '1w', ph: 'a', lk: 1, src: '', by: 'U', u: '', lo: null, hi: null, last: today(), from: '', on: 1 }); say(`已把${r.part}加進每週點檢`); } render(); }
+  else if (d.rm != null) { const m = S.mc[+d.rm], u = S.logs.some(l => l.m === m.id) || S.fix.some(f => f.m === m.id); if (u && was !== b.id) { arm = b.id; return say(`${m.name}有點檢或維修紀錄，再按一次會一起刪除`); } mark(); S.mc.splice(+d.rm, 1); S.logs = S.logs.filter(l => l.m !== m.id); S.fix = S.fix.filter(f => f.m !== m.id); render(); say(`已刪除${m.name}，按「復原」可以找回`); }
+  else if (DO[b.id]) DO[b.id](b); if (was && !arm && $(was) && ARM[was]) render();
+});
+const parseV = v => { const s = half(v).replace(/[,\s]/g, ''); return s !== '' && Number.isFinite(+s) ? +s : null; };
+document.addEventListener('toggle', e => { if (e.target.id === 'early') open = e.target.open ? 'early' : ''; }, true);
+document.addEventListener('change', async e => {
+  const t = e.target, D = t.dataset, p = D.f; if (t.id === 'u-csv' || t.id === 'u-json') { const f = t.files[0]; t.value = ''; if (f) await load(f); return; } if (t.id === 'day') { if (isD(t.value)) S.d = dn(t.value) > NOW ? yd(NOW) : t.value; later(); return soon(); } if (t.id === 'sm') { S.m = t.value; open = ''; later(); return soon(); } if (t.id === 'span') { span = +t.value; return soon(); } if (t.id === 'ff-m' || t.id === 'ff-s') { ff[t.id.slice(3)] = t.value; open = ''; return soon(); }
+  if (t.id === 'who') { mark(); S.who = t.value.trim(); const l = log(cur().id, S.d); if (l) l.who = S.who; if (S.who && !S.people.split('\n').includes(S.who)) S.people = (S.people + '\n' + S.who).trim(); return soon(); }
+  if (t.id === 'mh' || D.meter != null) { const v = parseV(t.value), m = D.meter != null ? S.mc[+D.meter] : cur(), d0 = S.d; if (v == null && t.value.trim()) { t.value = ''; return say('請輸入數字'); } mark(); if (D.meter != null) S.d = today(); if (v != null) { const q = m.meter.filter(r => r.d < S.d).at(-1); if (q && v < q.h) say(`比 ${q.d} 的 ${N0(q.h)} 小，若是換表或重設請確認`); } if (v != null || D.meter == null) setMeter(m, v == null ? null : clamp(v, 0, 1e7)); S.d = d0; if (v != null && D.meter != null) say(`已記錄${m.name}時數 ${N0(v)}`); return soon(); }
+  if (D.v) { const m = cur(), it = itemOf(m, D.v), v = parseV(t.value), l = log(m.id, S.d), r = l && l.r[D.v]; if (v == null) { if (t.value.trim()) { t.value = r && r.v != null ? r.v : ''; return say('請輸入數字'); } if (r) { mark(); setR(D.v, null); soon(); } return; } mark(); just = down ? D.v : ''; if (outR(it, v)) { setR(D.v, 'ng', v, `${v} ${it.u}，超出 ${rng(it)}`); say(`超出範圍，已標示異常並開維修單`); } else setR(D.v, r && r.s === 'ng' && !(r.v != null && outR(it, r.v)) ? 'ng' : 'ok', v); return soon(); }
+  if (D.note) { mark(); const l = log(cur().id, S.d); if (l && l.r[D.note]) setR(D.note, 'ng', null, t.value.trim()); return soon(); } if (D.wd) { const w = +D.wd, L = S.wd.filter(x => x !== w); if (t.checked) L.push(w); if (!L.length) { t.checked = true; return say('至少保留一個上班日'); } mark(); S.wd = L; return soon(); } if (!p) return;
+  let v = t.type === 'checkbox' ? +t.checked : t.value; if (D.n) { const q = parseV(v); if (q == null && !(D.nul && !v.trim())) { t.value = get(p) ?? ''; return say('請輸入數字'); } v = q == null ? null : clamp(q, +D.lo, +D.hi); if (q !== v) say(`已調整為可用範圍內的 ${v}`); } if (t.type === 'date') { if (!v && !/\.(last|done)$/.test(p)) { t.value = get(p); return; } if (v && !isD(v)) { t.value = get(p); return; } if (v > today() && !/start$/.test(p)) v = today(); } if (/\.(name|n)$/.test(p) && !v.trim()) { t.value = get(p); return say('名稱需要填寫'); }
+  const K = p.split('.'); if (K[2] === 'kind') { const m = S.mc[+K[1]]; if (S.logs.some(l => l.m === m.id)) { t.value = m.kind; return say('這台已有點檢紀錄，換種類請新增一台機台'); } mark(); m.kind = v; m.items = newItems(v); return soon(); }
+  if (K[0] === 'mc' && (K[4] === 'lo' || K[4] === 'hi') && v != null) { const it = S.mc[+K[1]].items[+K[3]], o = K[4] === 'lo' ? it.hi : it.lo; if (o != null && (K[4] === 'lo' ? v >= o : v <= o)) { t.value = get(p) ?? ''; return say('下限要小於上限'); } }
+  mark(); put(p, K[4] === 'p' ? +v : v); if (K[0] === 'mc' && K[2] === 'items') { const it = S.mc[+K[1]].items[+K[3]]; if (K[4] === 'cyc') { it.from = today(); if (it.by !== 'U') it.by = 'U'; } } if (K[0] === 'fix') { const f = S.fix[+K[1]]; if (K[2] === 'st') f.done = v === 'ok' ? f.done || today() : ''; if (K[2] === 'done' && v) { f.st = 'ok'; if (v < f.d) f.done = f.d; } if (K[2] === 'm') { f.part = ''; f.ref = ''; } if (K[2] === 'd' && f.done && f.done < v) f.done = v; } soon();
+});
+document.addEventListener('keydown', e => { const g = e.target.closest && e.target.closest('[data-pt]'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); return jump(g.dataset.pt); } if ((e.ctrlKey || e.metaKey) && /^[zy]$/i.test(e.key) && !/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) { e.preventDefault(); /y/i.test(e.key) || e.shiftKey ? DO.redo() : DO.undo(); } if (e.key === 'Enter' && e.target.matches('input:not([type=checkbox])')) { const L = [...document.querySelectorAll('#view input')], n = L[L.indexOf(e.target) + 1]; e.preventDefault(); if (n && n.offsetParent) n.focus(); else e.target.blur(); } });
+async function load(f) {
+  try { if (/\.json$/i.test(f.name)) { const j = JSON.parse(await f.text()), s = j && j.app === 'gca-maint' && tidy(j.S); if (!s) throw Error('這不是機台保養點檢的存檔'); mark(); S = s; say(`已開啟 ${f.name}`); } else { const b = await f.arrayBuffer(); let t = new TextDecoder('utf-8').decode(b); if (t.includes('\ufffd')) t = new TextDecoder('big5').decode(b); const c = JSON.parse(JSON.stringify(S)), z = importCSV(t, c); mark(); S = c; if (S.demo) S.touched = 1; view = 'fix'; say(z); } open = ''; later(); render(); } catch (x) { say(x instanceof SyntaxError ? '檔案內容無法讀取' : x.message); }
+}
+addEventListener('dragover', e => e.preventDefault()); addEventListener('drop', e => { e.preventDefault(); if (e.dataTransfer.files[0]) load(e.dataTransfer.files[0]); });
+document.addEventListener('pointermove', e => { const h = e.target.closest && e.target.closest('[data-tip]'), t = $('tip'); if (!h) { t.hidden = true; return; } t.textContent = h.dataset.tip; t.hidden = false; const w = t.offsetWidth, q = t.offsetHeight; t.style.left = clamp(e.clientX + 14, 6, innerWidth - w - 6) + 'px'; t.style.top = (e.clientY - q - 12 < 6 ? e.clientY + 18 : e.clientY - q - 12) + 'px'; });
+let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (view === 'val') charts(); if (view === 'fix') timeline(); }, 120); }); setInterval(() => { if (NOW !== dn(today()) && !/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName)) { if (S.d === yd(NOW)) S.d = today(); render(); } }, 30000);
+$('srcs').innerHTML = Object.values(SRC).map(([z, u]) => `<li><a href="${u}" target="_blank" rel="noopener">${esc(z)}</a></li>`).join('');
+try { const j = JSON.parse(localStorage.getItem(KEY)), s = j && tidy(j.S); if (s && !(s.demo && !s.touched && s.demo !== today())) S = s; if (!S.demo) S.d = today(); if (j && VIEWS.some(v => v[0] === j.view)) view = j.view; } catch (e) {}
+render(); baseInit();
+(async () => { FONT = await GCA.font('glyphs'); document.documentElement.dataset.ready = 1; })();
+}</script>
+</body>
+</html>

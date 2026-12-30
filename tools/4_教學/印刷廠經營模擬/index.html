@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<title>圖文系印刷廠經營模擬</title>
+<meta name="claude:search" content="印刷廠經營模擬：學生分組經營一家小型印刷廠，每週看詢價、算成本、報價、排機台、處理突發狀況，最後比較利潤、準交率與信譽。輸入同一組開局代碼，各組就面對相同的市場。黃色廠房地面、白色排程看板、彩色工單。Print shop management simulation, business game, scheduling and quoting game for class.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<script>/* 共用檔載入：字形與大型資料放在 tools/lib/，各工具共用，看過一次就留在瀏覽器裡 */
+window.GCA = (() => {
+const base = new URL('../../lib/', document.currentScript ? document.baseURI : location.href).href, NAME = 'gca-lib', R = {}, P = {}, F = {};
+let bar, busy = 0;
+const tip = (t, bad) => { if (!document.body) return; if (!bar) { bar = document.createElement('div'); bar.id = 'gca-load'; bar.setAttribute('role', 'status'); document.body.append(bar); } bar.className = bad ? 'bad' : ''; bar.textContent = t; if (bad) { const b = document.createElement('button'); b.type = 'button'; b.textContent = '重新載入'; b.onclick = () => location.reload(); bar.append(b); } };
+const get = f => F[f] ||= (async () => {
+let c = null; try { c = await caches.open(NAME); const h = await c.match(base + f); if (h) return await h.blob(); } catch (e) { /* 無法使用快取時直接下載 */ }
+const timer = setTimeout(() => tip('第一次開啟，正在下載字型與資料…'), 700); busy++;
+try {
+for (let k = 0; ; k++) try { const r = await fetch(base + f); if (!r.ok) throw Error(r.status); const t = await r.blob(); if (c) c.put(base + f, new Response(t)).then(async () => { const n = f.replace(/-\w+\.\w+$/, '-'); for (const q of await c.keys()) if (q.url.startsWith(base + n) && q.url !== base + f && !/-/.test(q.url.slice((base + n).length))) c.delete(q); }).catch(() => {}); return t; }
+catch (e) { if (k > 1) throw e; await new Promise(z => setTimeout(z, 600 * (k + 1))); }
+} catch (e) { tip('字型或資料沒有下載完整，請確認網路後再試一次。', 1); throw e; }
+finally { clearTimeout(timer); if (!--busy && bar && !bar.className) { bar.remove(); bar = null; } }
+})();
+/* 字形檔：字、字寬、指令、橫向與縱向座標分開壓縮，解開後還原成 { 字: [字寬, 路徑] } */
+const glyphs = async f => {
+const u = new Uint8Array(await new Response((await get(f)).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+const n = u.indexOf(10), h = JSON.parse(new TextDecoder().decode(u.subarray(0, n))), K = Array.from(h.k), D = {}; let o = n + 1, x = o + h.o, y = x + h.x;
+const X = () => { let v = 0, b; do v += b = u[x++]; while (b === 255); return v & 1 ? -(v + 1) / 2 : v / 2; }, Y = () => { let v = 0, b; do v += b = u[y++]; while (b === 255); return v & 1 ? -(v + 1) / 2 : v / 2; };
+for (let i = 0; i < K.length; i++) {
+let p = '', c; while ((c = u[o++]) !== 32) { const s = String.fromCharCode(c), l = s.toLowerCase(); p += s; if (l === 'q' || l === 's') p += X() + ',' + Y() + ' ' + X() + ',' + Y(); else if (l === 'c') p += X() + ',' + Y() + ' ' + X() + ',' + Y() + ' ' + X() + ',' + Y(); else if (l === 'h') p += X(); else if (l === 'v') p += Y(); else if (l !== 'z') p += X() + ',' + Y(); }
+D[K[i]] = [h.w[i], p];
+if (i % 1500 === 1499) await new Promise(z => setTimeout(z)); /* 讓手機畫面保持可以操作 */
+}
+return D;
+};
+return {
+/* lazy：用到時才下載 */
+set(o, lazy) { Object.assign(R, o); if (!lazy) for (const k in o) for (const f of R[k].t ? R[k].t.flatMap(q => q[1]) : [R[k]]) get(f).catch(() => {}); },
+text: async id => (await get(R[id])).text(),
+/* 字表：t 的每一列是 [位置, 共用字形檔, 直接寫在頁面的字]，j 是其餘設定 */
+font: id => P[id] ||= (async () => {
+let J = R[id].j; for (const [at, F, more] of R[id].t) { const d = Object.assign({}, ...await Promise.all(F.map(glyphs)), more); if (!at.length) return d; let o = J; for (const k of at.slice(0, -1)) o = o[k]; o[at[at.length - 1]] = d; }
+return J;
+})(),
+has: id => !!(R[id] && R[id].t),
+url: f => base + f
+};
+})();
+GCA.set({"glyphs":{"t":[[[],["glyph1a-230c50c3.bin"],{}]],"j":0}});</script>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffc91f,#2a2104);--floor:light-dark(#f0b400,#1d1703);--pp:light-dark(#fff,#191b24);--ink:light-dark(#141b38,#f2f0e8);--hd:light-dark(#141b38,#ffd75a);--mut:light-dark(#555b70,#b3b4c0);--line:light-dark(#cfd2dc,#41455a);--soft:light-dark(#f1f2f6,#242734);--act:light-dark(#1c37b8,#a9baff);--on:light-dark(#fff,#10142a);--bad:light-dark(#c01048,#ff8bab);--good:light-dark(#0b6b45,#6fdcab);--steel:light-dark(#25305c,#8d99c9);--steel2:light-dark(#3d4a80,#6a76a8);--glass:light-dark(#c9d6f5,#30375a);--ot:light-dark(#fff3c4,#3a3115)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+h1,h2,h3,h4,p,ul,ol,dl,dd{margin:0;padding:0}ul,ol{list-style:none}button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}button:disabled{opacity:.5;cursor:not-allowed}a{color:var(--act);text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--act);outline-offset:2px}
+.w{max-width:1320px;margin-inline:auto;padding-inline:max(16px,2.4vw)}
+header{color:var(--hd)}header .w{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center;padding-block:16px 0}h1{font-size:clamp(24px,2.8vw,36px);font-weight:900;line-height:1.15;margin-right:auto}
+.teams{display:flex;gap:6px;flex-wrap:wrap}.teams button{border:2px solid var(--hd);background:none;color:var(--hd);min-height:44px;padding:0 14px;font-weight:700;border-radius:22px;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.teams [aria-pressed=true]{background:var(--hd);color:light-dark(#fff,#1a1503)}
+nav{display:flex;gap:4px;overflow-x:auto;width:100%}nav button{border:0;background:none;color:var(--hd);font-weight:700;font-size:17px;min-height:48px;padding:0 18px;white-space:nowrap;border-radius:6px 6px 0 0}nav [aria-selected=true]{background:var(--pp);color:var(--ink)}nav :focus-visible{outline-offset:-4px}
+main{padding-bottom:56px}.sheet{background:var(--pp);padding:clamp(16px,2vw,28px);display:grid;gap:22px;grid-template-columns:minmax(0,1fr)}.sheet+.sheet{margin-top:14px}
+h2{font-size:clamp(21px,2vw,27px);font-weight:900;line-height:1.3}h3{font-size:18px;font-weight:700;line-height:1.4}.mu{color:var(--mut)}.sm{font-size:14.5px}.num{font-variant-numeric:tabular-nums}.bad{color:var(--bad);font-weight:700}.good{color:var(--good);font-weight:700}
+.bt{border:2px solid var(--act);background:none;color:var(--act);min-height:44px;padding:4px 16px;font-weight:700;border-radius:4px}.bt.p{background:var(--act);color:var(--on)}.bt.xl{font-size:19px;min-height:56px;padding-inline:26px}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.sp{justify-content:space-between}
+label{font-size:14.5px;font-weight:500;display:grid;gap:3px}input:not([type=range]):not([type=checkbox]):not([type=file]),select,textarea{width:100%;min-height:44px;border:1.5px solid var(--mut);background:var(--pp);padding:6px 10px;font-size:16px;border-radius:4px}textarea{min-height:110px;resize:vertical}input[type=range]{width:100%;height:32px;accent-color:var(--act)}input[type=checkbox]{width:22px;height:22px;accent-color:var(--act)}
+/* 開場 */
+.hero{overflow:hidden}.hero svg{display:block;width:100%;height:auto;min-height:210px}.start{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px 44px;align-items:start}.fm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.fm>.f{grid-column:1/-1}.code{font-size:30px!important;font-weight:900;letter-spacing:.14em;text-transform:uppercase}.how{display:grid;gap:12px;counter-reset:h}.how li{display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;counter-increment:h}.how li::before{content:counter(h);font-size:30px;font-weight:900;line-height:1.1;color:var(--act)}
+/* 狀態列 */
+.stat{display:grid;grid-template-columns:auto repeat(4,minmax(0,1fr));gap:8px 26px;align-items:end;padding-bottom:16px;border-bottom:2px solid var(--ink)}.stat div{display:grid}.stat b{font-size:clamp(20px,2.3vw,30px);font-weight:900;line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap}.stat span{font-size:14px;color:var(--mut)}.stat .wk b{font-size:clamp(26px,3.2vw,42px)}
+.steps{display:flex;gap:4px;font-size:15px;font-weight:700;flex-wrap:wrap}.steps li{flex:1 1 90px;border-top:6px solid var(--line);padding-top:5px;color:var(--mut)}.steps li.on{border-color:var(--act);color:var(--ink)}.steps li.ok{border-color:var(--steel2)}
+/* 詢價單 */
+.rfq{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,310px),1fr));gap:14px}.q{border:2px solid var(--line);border-radius:6px;padding:14px;display:grid;gap:10px;align-content:start;background:var(--pp)}.q.on{border-color:var(--act);box-shadow:0 0 0 2px var(--act)}.q header{all:unset;display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;align-items:center}.q svg{width:64px;height:64px}.q h3{line-height:1.25}.cost{border-collapse:collapse;width:100%;font-size:14.5px;font-variant-numeric:tabular-nums}.cost th{font-weight:500;text-align:left;color:var(--mut)}.cost td,.cost th{padding:2px 0}.cost td{text-align:right;padding-left:12px;white-space:nowrap}.cost .t td,.cost .t th{border-top:1.5px solid var(--ink);font-weight:700;color:var(--ink);padding-top:4px}.pr{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:10px;align-items:end}.pr input{font-weight:700;font-variant-numeric:tabular-nums}.mk{display:flex;justify-content:space-between;font-size:14.5px}.mk b{font-variant-numeric:tabular-nums}
+.tag{display:inline-grid;place-items:center;min-width:34px;height:26px;padding:0 6px;border-radius:4px;font-weight:900;font-size:15px;color:#141b38;background:var(--c);line-height:1}
+.dock{position:sticky;bottom:0;background:var(--ink);color:var(--pp);margin:0 calc(-1*clamp(16px,2vw,28px)) calc(-1*clamp(16px,2vw,28px));padding:12px clamp(16px,2vw,28px);display:flex;flex-wrap:wrap;gap:8px 26px;align-items:center;z-index:5}.dock .bt{border-color:var(--bg);background:light-dark(#ffc91f,#ffd75a);color:#141b38;margin-left:auto}.meter{flex:1 1 170px;max-width:270px;font-size:14px}.meter i{display:block;height:9px;background:color-mix(in srgb,var(--pp) 25%,transparent);margin-top:3px;position:relative;overflow:hidden}.meter i::before{content:"";position:absolute;inset:0;width:var(--v);background:light-dark(#ffc91f,#8a6500)}.meter.over i::before{background:light-dark(#ff7fa5,#c01048)}
+/* 投資 */
+.inv{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:10px}.inv button{border:2px solid var(--line);background:var(--pp);border-radius:6px;text-align:left;padding:10px 12px;display:grid;gap:2px;align-content:start}.inv button:not(:disabled):hover{border-color:var(--act)}.inv b{font-size:16px}.inv .own{border-color:var(--good);opacity:1}details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;gap:8px;font-size:17px}details summary::before{content:"＋";font-weight:900;color:var(--act)}details[open]>summary::before{content:"－"}
+/* 排程看板 */
+.scroll{overflow-x:auto}.bd{display:grid;grid-template-columns:176px minmax(0,1fr);min-width:calc(176px + var(--n)*128px);position:relative;border-top:2px solid var(--ink)}.bd>div{border-bottom:1px solid var(--line)}.bd .ln{position:sticky;left:0;z-index:3;background:var(--pp);padding:6px 10px 6px 0;display:grid;grid-template-columns:76px minmax(0,1fr);gap:2px 8px;align-items:center;font-size:14.5px;font-weight:700;line-height:1.3}.bd .ln svg{width:76px;height:42px;grid-row:1/3}.bd .ln label{display:flex;gap:5px;align-items:center;font-size:13px;min-height:28px}.bd .ln input{width:18px;height:18px}.tk{position:relative;min-height:62px;background:repeating-linear-gradient(90deg,transparent 0 calc(100%/var(--n)*.72),var(--soft) calc(100%/var(--n)*.72) calc(100%/var(--n) - 1.5px),var(--ink) calc(100%/var(--n) - 1.5px) calc(100%/var(--n)))}.dayh{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));font-size:14.5px;font-weight:700}.dayh span{padding:6px 8px}.dayh .now{background:var(--act);color:var(--on)}
+.op{position:absolute;top:8px;bottom:8px;border:0;background:var(--c);color:#141b38;font-size:13.5px;font-weight:700;padding:0 5px;overflow:hidden;white-space:nowrap;text-align:left;border-radius:3px;line-height:1.25}.op.fu{background:color-mix(in srgb,var(--c) 48%,#fff);outline:1.5px dashed #141b3899;outline-offset:-1.5px}.op.sel{box-shadow:0 0 0 3px var(--ink);z-index:2}.op .su{position:absolute;inset:0 auto 0 0;background:repeating-linear-gradient(135deg,#141b3855 0 3px,transparent 3px 7px)}.op em{position:relative;font-style:normal}.blk{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(45deg,var(--mut) 0 3px,transparent 3px 8px);opacity:.6}.otz{position:absolute;top:0;bottom:0;background:var(--ot)}
+.due{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr))}.due ul{display:flex;flex-wrap:wrap;gap:4px;padding:7px 6px;align-content:start;border-right:1.5px solid var(--ink)}.due button{border:0}.due .late{outline:3px solid var(--bad);outline-offset:1px}.due .dn::after{content:"✓";margin-left:3px}.due button.tag{grid-auto-flow:column}
+.ph{position:absolute;top:0;bottom:0;width:3px;background:var(--bad);z-index:2;pointer-events:none}.run .spin{animation:sp 1s linear infinite;transform-box:fill-box;transform-origin:center}@keyframes sp{to{transform:rotate(1turn)}}
+/* 派工欄 */
+.kb{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.col{background:var(--soft);padding:10px;border-radius:6px;display:grid;gap:8px;align-content:start;min-height:130px}.col.drop{outline:3px dashed var(--act)}.col h3{display:flex;justify-content:space-between;gap:8px;font-size:16px}.jc{background:var(--pp);border-left:10px solid var(--c);padding:9px 10px;display:grid;gap:5px;border-radius:3px;cursor:grab;font-size:14.5px;line-height:1.45}.jc.sel{box-shadow:0 0 0 2px var(--ink)}.jc.tgt{box-shadow:0 -4px 0 var(--act)}.jc b{font-size:15.5px}.jc .bar{display:flex;gap:4px;align-items:center;flex-wrap:wrap}.jc .bar button{border:1.5px solid var(--line);background:none;min-width:40px;min-height:40px;border-radius:4px;font-weight:700;padding:0 8px}.jc .bar button[aria-pressed=true]{background:var(--act);border-color:var(--act);color:var(--on)}.jc select{min-height:40px;width:auto;flex:1 1 84px;padding:2px 6px;font-size:14.5px}
+/* 狀況 */
+.evt{background:light-dark(#141b38,#0a0c14);color:#fff;border-radius:6px;padding:clamp(18px,2.4vw,30px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:20px 36px;align-items:center}.evt h2{font-size:clamp(24px,2.8vw,36px)}.evt .o{display:grid;gap:10px}.evt .o button{border:2px solid #ffc91f;background:none;color:#fff;text-align:left;padding:12px 16px;border-radius:5px;min-height:62px}.evt .o button:not(:disabled):hover{background:#ffc91f;color:#141b38}.evt .o b{display:block;font-size:17px}.evt :focus-visible{outline-color:#ffc91f}
+/* 圖表 */
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:26px 40px;align-items:start}.pl{display:grid;gap:5px;font-size:15.5px}.pl li{display:grid;grid-template-columns:132px minmax(0,1fr) 96px;gap:10px;align-items:center}.pl i{display:block;height:20px;position:relative}.pl i::before{content:"";position:absolute;inset:0 auto 0 var(--l);width:max(2px,var(--v));background:var(--k);border-radius:0 4px 4px 0}.pl span:last-child{text-align:right;font-variant-numeric:tabular-nums}.pl .t{border-top:2px solid var(--ink);padding-top:6px;margin-top:4px;font-weight:900;font-size:18px}
+table.tb{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}.tb th{font-weight:700;text-align:right;padding:6px 8px;border-bottom:2px solid var(--ink);white-space:nowrap;vertical-align:bottom}.tb td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.tb :is(th,td):first-child,.tb .l{text-align:left}.tb tr.me td{background:var(--soft)}.tb .sum td{font-weight:700;border-top:2px solid var(--ink)}
+.tips{display:grid;gap:10px}.tips li{padding-left:26px;position:relative}.tips li::before{content:"";position:absolute;left:2px;top:.5em;width:12px;height:12px;background:var(--k,var(--act))}
+.rank{display:grid;gap:8px}.rank li{display:grid;grid-template-columns:46px minmax(0,190px) minmax(0,1fr) 84px;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.rank .n{font-size:32px;font-weight:900;line-height:1}.rank .g{font-weight:700;font-size:17px;overflow-wrap:anywhere;line-height:1.3}.rank .g small{display:block;font-weight:400;font-size:14px;color:var(--mut)}.rank .s{font-size:28px;font-weight:900;text-align:right;line-height:1}.bars{display:flex;gap:2px;height:30px}.bars i{background:var(--k);width:var(--v);font-style:normal;font-size:13px;color:#fff;overflow:hidden;white-space:nowrap;padding:4px 6px;font-weight:700}.lg{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14.5px}.lg span::before{content:"";display:inline-block;width:14px;height:14px;background:var(--k);margin-right:6px;vertical-align:-2px}
+.cv{position:relative}.cv svg{display:block;width:100%;overflow:visible}.cv text{fill:var(--ink);font-size:13.5px}.cv .ax{fill:var(--mut);font-size:13px}.strip{display:grid;gap:0}.strip li{display:grid;grid-template-columns:190px minmax(0,1fr);gap:14px;align-items:center;border-bottom:1px solid var(--line);font-size:14.5px;padding:4px 0}
+#tip{position:fixed;z-index:70;pointer-events:none;background:var(--ink);color:var(--pp);padding:7px 11px;border-radius:4px;font-size:14px;max-width:300px;line-height:1.5;white-space:pre-line}#tip:empty{display:none}
+.big{font-size:clamp(70px,16vw,220px);font-weight:900;letter-spacing:.08em;line-height:1;text-align:center;color:#141b38}dialog{border:0;padding:0;color:var(--ink);background:var(--pp);width:min(720px,94vw);max-height:90vh;border-radius:6px}dialog::backdrop{background:#0009}.dl{padding:24px;display:grid;gap:16px}dialog.full{width:100vw;height:100vh;max-width:none;max-height:none;background:#ffc91f;border-radius:0}dialog.full .dl{min-height:100%;align-content:center;justify-items:center;color:#141b38}dialog.full .bt{color:#141b38;border-color:#141b38}
+.doc{display:grid;gap:26px}.doc section{display:grid;gap:10px;max-width:none}.doc p,.doc li{max-width:72ch}.doc ol,.doc ul{padding-left:22px;list-style:revert;display:grid;gap:5px}
+footer{color:var(--hd);padding-bottom:40px;font-size:14.5px}#say{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#141b38;color:#fff;border:1px solid #ffffff90;padding:11px 18px;border-radius:4px;z-index:80;font-size:15px;max-width:92vw;width:max-content}#say:empty{display:none}
+@media(max-width:940px){.start,.evt,.two{grid-template-columns:minmax(0,1fr)}.kb{grid-template-columns:repeat(2,minmax(0,1fr))}.stat{grid-template-columns:repeat(2,minmax(0,1fr))}.stat .wk{grid-column:1/-1}}
+@media(max-width:560px){.w.nop{padding-inline:0}.kb,.fm{grid-template-columns:minmax(0,1fr)}.bd{grid-template-columns:104px minmax(0,1fr);min-width:calc(104px + var(--n)*112px)}.bd .ln{grid-template-columns:minmax(0,1fr);font-size:13px}.bd .ln svg{display:none}.rank li{grid-template-columns:34px minmax(0,1fr) 62px}.rank .bars{grid-column:1/-1;order:4}.rank .n{font-size:26px}.rank .s{font-size:24px}.strip li{grid-template-columns:minmax(0,1fr);gap:0}.pl li{grid-template-columns:100px minmax(0,1fr) 84px;font-size:14.5px}nav button{padding:0 12px;font-size:16px}.dock .bt{width:100%}.meter{flex-basis:130px}}
+@media(prefers-reduced-motion:reduce){.run .spin{animation:none}}
+</style>
+<style id="gca-mobile">#gca-load{position:fixed;z-index:99999;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));margin:auto;max-width:460px;padding:12px 16px;border-radius:10px;background:#17191c;color:#fff;font:15px/1.6 system-ui,"Noto Sans TC",sans-serif;box-shadow:0 6px 24px #0005;text-align:center}#gca-load button{margin-left:12px;min-height:40px;padding:0 14px;border:0;border-radius:7px;background:#fff;color:#17191c;font:inherit;font-weight:700}@media print{#gca-load{display:none}}
+@media (max-width:820px),(pointer:coarse){
+button.lk,button.lnk,.seg>button,.tg>button,ul.pl button.b,.pick>button{min-height:44px!important}
+button.lk,button.lnk{min-width:40px!important}
+label.chk{min-height:44px!important}
+input[type=range]{min-height:44px!important;touch-action:pan-y}
+td>input[type=checkbox],li>input[type=checkbox],.rw>input[type=checkbox]{width:28px!important;height:28px!important;margin:7px!important;flex:none}
+details>summary{padding-block:10px!important}
+ul.src>li>a,ul.ck>li>a,.chk>a{display:inline-block!important;padding-block:10px!important}
+}
+@media (max-width:820px){label.f:has(>input[type=checkbox]){min-height:44px!important;align-items:center}}</style>
+</head>
+<body>
+<header><div class="w"><h1>印刷廠經營模擬</h1><div class="teams" id="teams"></div><nav role="tablist" id="nav"><button role="tab" id="t-play" data-a="view" data-v="play">經營</button><button role="tab" id="t-book" data-a="view" data-v="book">帳本</button><button role="tab" id="t-rank" data-a="view" data-v="rank">各組比較</button><button role="tab" id="t-help" data-a="view" data-v="help">規則與課堂流程</button></nav></div></header>
+<main id="main" class="w nop"></main>
+<footer><div class="w">國立臺灣藝術大學 圖文傳播藝術學系。客戶、價目、機台與狀況皆為教學用假設資料。</div></footer>
+<dialog id="dg" aria-label="對話框"></dialog><div id="tip"></div><p id="say" role="status"></p>
+<script type="application/octet-stream" id="glyphs"></script>
+<script src="../../lib/pdf-lib-45ad811f.js"></script>
+<script>{
+/* ===== 精確分數運算與齊邊裁切最大模數（沿用測試 3 已驗證的程式） ===== */
+var B0_ = BigInt(0), B1_ = BigInt(1), B2_ = BigInt(2);
+
+// ---------- 分數 [分子, 分母]，分母恆正 ----------
+function fr_(v) {
+  if (Array.isArray(v)) return v;
+  if (Number.isSafeInteger(v)) return [BigInt(v), B1_];
+  var m = /^(-?)(\d+)(?:\.(\d+))?(?:e([+-]?\d+))?$/i.exec(String(v));
+  if (!m) throw new Error('無法解析數值：' + v);
+  var dec = m[3] || '', exp = Number(m[4] || 0) - dec.length;
+  var n = BigInt(m[2] + dec), p = BigInt('1' + '0'.repeat(Math.abs(exp)));
+  if (m[1]) n = -n;
+  return exp >= 0 ? [n * p, B1_] : reduce_([n, p]);
+}
+function gcd_(a, b) {
+  if (a < B0_) a = -a;
+  while (b) { var t = a % b; a = b; b = t; }
+  return a;
+}
+function reduce_(q) { var g = gcd_(q[0], q[1]); return g > B1_ ? [q[0] / g, q[1] / g] : q; }
+function add_(a, b) {
+  a = fr_(a); b = fr_(b);
+  return a[1] === b[1] ? [a[0] + b[0], a[1]] : [a[0] * b[1] + b[0] * a[1], a[1] * b[1]];
+}
+function sub_(a, b) { b = fr_(b); return add_(a, [-b[0], b[1]]); }
+function mul_(a, b) { a = fr_(a); b = fr_(b); return [a[0] * b[0], a[1] * b[1]]; }
+function div_(a, b) { a = fr_(a); b = fr_(b); return [a[0] * b[1], a[1] * b[0]]; } // b > 0
+function cmp_(a, b) {
+  a = fr_(a); b = fr_(b);
+  var x = a[0] * b[1], y = b[0] * a[1];
+  return x < y ? -1 : x > y ? 1 : 0;
+}
+function max_(a, b) { return cmp_(a, b) >= 0 ? a : b; }
+function floorDiv_(n, d) { var q = n / d; return n % d < B0_ ? q - B1_ : q; }
+function floor_(a) { a = fr_(a); return Number(floorDiv_(a[0], a[1])); }
+function ceil_(a) { a = fr_(a); return Number(-floorDiv_(-a[0], a[1])); }
+function round_(a) { a = fr_(a); return Number(floorDiv_(B2_ * a[0] + a[1], B2_ * a[1])); }
+function cdiv_(a, b) { return Math.ceil(a / b); } // 小整數用
+
+/** 某工序產出 out 所需的投入量。 */
+function feed_(out, proc) { return ceil_(div_(out, sub_(1, proc.rate))) + proc.setup; }
+
+function tiered_(amount, tiers, uptoKey, rateKey) {
+  var total = fr_(0), low = 0;
+  for (var i = 0; i < tiers.length; i++) {
+    var top = tiers[i][uptoKey], rate = tiers[i][rateKey];
+    if (top === null || cmp_(amount, top) <= 0) return add_(total, mul_(sub_(amount, low), rate));
+    total = add_(total, mul_(sub_(top, low), rate));
+    low = top;
+  }
+  return total;
+}
+
+// ---------- 齊邊裁切最大模數 ----------
+/** a×b 可旋轉；queries 為 [[X,Y],...]，全為整數；回傳對應的最大模數陣列。 */
+function guillotine_(a, b, queries) {
+  var big = 0, small = 0;
+  queries.forEach(function (q) {
+    big = Math.max(big, q[0], q[1]);
+    small = Math.max(small, Math.min(q[0], q[1]));
+  });
+  var seen = new Set();
+  for (var p = 0; p <= big; p += a) for (var r = p; r <= big; r += b) seen.add(r);
+  var pts = Array.from(seen).sort(function (x, y) { return x - y; });
+  function idx(v) { // 不超過 v 的最大節點
+    var lo = 0, hi = pts.length - 1;
+    while (lo < hi) { var m = (lo + hi + 1) >> 1; if (pts[m] <= v) lo = m; else hi = m - 1; }
+    return lo;
+  }
+  var ns = idx(small) + 1, lo = Math.min(a, b), hi = Math.max(a, b);
+  var cuts = pts.map(function (x) {
+    var m = idx(Math.floor(x / 2)), rem = new Int32Array(m + 1);
+    for (var c = 1; c <= m; c++) rem[c] = idx(x - pts[c]);
+    return rem;
+  });
+  var rows = [];
+  for (var k = 0; k < ns; k++) rows.push(new Int32Array(pts.length));
+  for (var i = 0; i < pts.length; i++) {
+    var row = i < ns ? rows[i] : new Int32Array(ns), ci = cuts[i];
+    for (var j = 0; j <= i && j < ns; j++) {
+      var v = 0;
+      if (pts[j] >= lo && pts[i] >= hi) {
+        v = 1;
+        // 面積上界（加微量容差，避免大整數相乘的浮點誤差低估）
+        var ub = Math.floor((pts[i] / a) * (pts[j] / b) + 1e-6), rj = rows[j], cj = cuts[j], t, c;
+        for (c = 1; c < ci.length && v < ub; c++) { t = rj[c] + rj[ci[c]]; if (t > v) v = t; }
+        for (c = 1; c < cj.length && v < ub; c++) { t = row[c] + row[cj[c]]; if (t > v) v = t; }
+      }
+      row[j] = v;
+      rows[j][i] = v;
+    }
+  }
+  return queries.map(function (q) { return rows[idx(Math.min(q[0], q[1]))][idx(Math.max(q[0], q[1]))]; });
+}
+
+
+/* ===== 預設價目與機台：全部為示範用假設值，可在「價目與機台」修改 ===== */
+const R31 = g => ({ long: 1092, short: 787, grain: g }), R25 = g => ({ long: 889, short: 635, grain: g });
+const pap = (name, kind, gsm, caliper, price_per_kg, parents) => ({ name, kind, gsm, caliper, price_per_kg, parents });
+const DEFAULT_CFG = {
+  sample: true, single_pass: true, bleed: 3, die_gap: 4, mill: 3, parent_trim: 3, max_split: 4, loose_surcharge: 0.12, spot_wash: 450,
+  presses: [
+    { id: 'P1', name: '對開四色機', units: 4, perfecting: false, min: [480, 350], max: [1050, 750], gripper: 12, tail: 8, side: 6, plate_fee: 420, makeready: 900, rate: 0.02, setup: 90, min_k: 1, run_tiers: [{ upto_k: 5, per_k: 360 }, { upto_k: 20, per_k: 290 }, { upto_k: null, per_k: 235 }] },
+    { id: 'P2', name: '對開八色雙面機', units: 8, perfecting: true, min: [520, 360], max: [1050, 750], gripper: 12, tail: 10, side: 7, plate_fee: 420, makeready: 2600, rate: 0.025, setup: 160, min_k: 3, run_tiers: [{ upto_k: 10, per_k: 560 }, { upto_k: null, per_k: 430 }] },
+    { id: 'P3', name: '四開四色機', units: 4, perfecting: false, min: [280, 200], max: [560, 410], gripper: 10, tail: 6, side: 5, plate_fee: 210, makeready: 480, rate: 0.02, setup: 60, min_k: 1, run_tiers: [{ upto_k: 3, per_k: 260 }, { upto_k: null, per_k: 225 }] },
+    { id: 'P4', name: '四開雙色機', units: 2, perfecting: false, min: [250, 180], max: [530, 400], gripper: 10, tail: 5, side: 5, plate_fee: 180, makeready: 260, rate: 0.015, setup: 40, min_k: 1, run_tiers: [{ upto_k: null, per_k: 150 }] },
+  ],
+  papers: {
+    ART100: pap('雙銅 100 g', 'coated', 100, 0.08, 36, [R31('long'), R25('long')]), ART150: pap('雙銅 150 g', 'coated', 150, 0.125, 36.5, [R31('long'), R25('long')]), ART250: pap('雙銅 250 g', 'coated', 250, 0.22, 38, [R31('short'), R25('long')]),
+    MAT150: pap('雪銅 150 g', 'coated', 150, 0.14, 37.5, [R31('long'), R25('long')]),
+    WF80: pap('道林 80 g', 'uncoated', 80, 0.1, 34.2, [R31('long'), R25('short'), R25('long')]), WF100: pap('道林 100 g', 'uncoated', 100, 0.125, 34.8, [R31('long'), R25('long')]), WF200: pap('道林 200 g', 'uncoated', 200, 0.25, 37.4, [R31('long')]),
+    CARD300: pap('銅西卡 300 g', 'coated', 300, 0.37, 41.5, [R31('long'), { long: 1000, short: 700, grain: 'short' }]), CARD350: pap('銅西卡 350 g', 'coated', 350, 0.45, 42.5, [R31('long'), R31('short'), { long: 1000, short: 700, grain: 'short' }]),
+    GREY350: pap('灰銅卡 350 g', 'coated', 350, 0.45, 26, [R31('long'), R31('short')]), KRAFT300: pap('牛皮卡 300 g', 'uncoated', 300, 0.42, 33, [R31('long')]),
+  },
+  finishing: {
+    laminate: { max: [1020, 730], rate: 0.01, setup: 30, rate_m2: 3.6, min_fee: 900, second_side: 0.8, kinds: [{ id: 'varnish', name: '水性光', rate_m2: 1.6, min_fee: 600 }, { id: 'gloss', name: '亮膜', rate_m2: 3.6, min_fee: 900 }, { id: 'matte', name: '霧膜', rate_m2: 4.2, min_fee: 1000 }] },
+    diecut: { max: [1040, 740], rate: 0.015, setup: 50, die_fee: 1800, die_per_m: 65, per_k: 650 }, fold: { rate: 0.01, setup: 40, per_k: 85 }, glue: { rate: 0.01, setup: 60, base: 1000, per_k: 260 },
+  },
+  cutting: { lift_mm: 80, per_cut: 7.5 },
+  binding: { saddle: { rate: 0.015, setup: 25, base: 800, per_k: 420, gather_per_k: 95, max_mm: 4.5 }, perfect: { rate: 0.02, setup: 35, base: 1800, per_k: 1650, gather_per_k: 120, min_mm: 3 } },
+  markup_tiers: [{ upto: 20000, rate: 0.35 }, { upto: 80000, rate: 0.25 }, { upto: null, rate: 0.18 }], rush: [{ max_days: 2, rate: 0.35 }, { max_days: 4, rate: 0.15 }], min_order: 2500, tax: 0.05,
+  company: { name: '國立臺灣藝術大學 圖文傳播藝術學系', addr: '', tel: '', notes: '報價含製版、印刷與所列加工，運費另計。\n客戶確認數位樣或看樣後上機，確認後的修改另行報價。\n印刷成品數量依業界慣例容許合理增減，以實際交貨數量計價。' },
+};
+
+/* ===== 計算核心：機台、開料、印法、放損、成本、報價 =====
+   規則沿用測試 3《拼版與報價規則書》；長度 mm、金額新臺幣，費用逐項四捨五入到元 */
+const STYLES = ['S', 'SW', 'WT', 'PF'], STYLE_ZH = ['單面印', '正反套版', '左右自翻', '雙面機一次印'];
+const SIGS = [[32, 4, 4, 4], [16, 4, 2, 3], [8, 2, 2, 2], [4, 2, 1, 1]];            // 頁數、欄、列、折數
+const ERR = {
+  E_PAPER: '選用的紙張已不在價目表，請重新選紙', E_PAGES: '頁數需為 4 的倍數，膠裝需為 8 的倍數',
+  E_THICK: '騎馬釘厚度超過裝訂上限，請減少頁數、改用較薄的紙，或改為膠裝', E_THIN: '膠裝書背低於最小厚度，請增加頁數、改用較厚的紙，或改為騎馬釘',
+  E_SIZE: '現有機台與紙張排不下這個尺寸，請調整尺寸、紙紋限制，或在「價目與機台」加入合適的機台與紙張',
+};
+const posCache = new Map();
+
+/* 每個候選版面的最大模數；nest 為盒型套排器 */
+function fillPos(cands, part) {
+  if (!cands.length) return;
+  if (part.nest) { for (const c of cands) c.pos = part.nest.count(floor_(mul_(c.al, 1000)) / 1000, floor_(mul_(c.as, 1000)) / 1000, c.grainL, part.grain); return; }
+  const cw = reduce_(fr_(part.cw)), ch = reduce_(fr_(part.ch));
+  if (part.grain) { for (const c of cands) { const w = c.grainL === (part.grain === 'w'); c.pos = floor_(div_(c.al, w ? cw : ch)) * floor_(div_(c.as, w ? ch : cw)); } return; }
+  const k = [cw[1] / gcd_(cw[1], ch[1]) * ch[1], B1_], qs = cands.map(c => [floor_(mul_(c.al, k)), floor_(mul_(c.as, k))]);
+  const a = floor_(mul_(cw, k)), b = floor_(mul_(ch, k)), key = [a, b, ...qs].join();
+  if (!posCache.has(key)) { if (posCache.size > 60) posCache.clear(); posCache.set(key, guillotine_(a, b, qs)); }
+  posCache.get(key).forEach((v, i) => { cands[i].pos = v; });
+}
+
+/* 各款共版所需最少張數與每款位置數 */
+function gangSheets(items, pos, per) {
+  let lo = 1, hi = Math.max(1, ...items.map(q => cdiv_(q, per)));
+  while (lo < hi) { const t = (lo + hi) >> 1; if (items.reduce((a, q) => a + Math.max(1, cdiv_(q, t * per)), 0) <= pos) hi = t; else lo = t + 1; }
+  return lo;
+}
+function gangAlloc(items, pos, per) {
+  const t = gangSheets(items, pos, per), n = items.map(q => Math.max(1, cdiv_(q, t * per)));
+  for (let left = pos - n.reduce((a, b) => a + b, 0); left > 0; left--) { let b = 0; items.forEach((q, i) => { if (q / n[i] > items[b] / n[b]) b = i; }); n[b]++; }
+  return n;
+}
+
+/* 一套版從好紙張數往前推放損，並逐項計價 */
+function runCost(cfg, part, c, good) {
+  const fin = cfg.finishing, press = c.press, paper = cfg.papers[part.paper], ups = c.pos * (c.si === 2 ? 2 : 1), f = {};
+  let n = good;
+  f.plate = round_(mul_(c.plates, press.plate_fee)); f.ready = round_(mul_(c.passes, press.makeready)); f.spot = round_(mul_(c.spots, cfg.spot_wash));
+  if (part.diecut) { n = feed_(n, fin.diecut); f.die = round_(add_(add_(fin.diecut.die_fee, mul_(mul_(fin.diecut.die_per_m || 0, String(+(part.knife || 0).toFixed(4))), ups)), mul_(cdiv_(n, 1000), fin.diecut.per_k))); }
+  if (part.laminate) {
+    n = feed_(n, fin.laminate); const co = (part.coat && fin.laminate.kinds || []).find(q => q.id === part.coat) || fin.laminate;
+    const faces = part.laminate === 2 ? add_(1, fin.laminate.second_side ?? 1) : 1;
+    f.lam = round_(max_(co.min_fee, div_(mul_(mul_(mul_(n, c.L * c.S), faces), co.rate_m2), 1000000)));
+  }
+  for (let i = 0; i < c.passes; i++) n = feed_(n, press);
+  const parents = cdiv_(n, c.nx * c.ny), loose = parents % 500; let eq = mul_(loose, add_(1, cfg.loose_surcharge)); if (cmp_(eq, 500) > 0) eq = fr_(500);
+  const price = div_(mul_(mul_(mul_(paper.price_per_kg, paper.gsm), c.par.long), c.par.short), 1000000000);
+  f.paper = round_(mul_(price, add_(parents - loose, eq)));
+  f.run = round_(mul_(tiered_(Math.max(press.min_k, cdiv_(n, 1000)), press.run_tiers, 'upto_k', 'per_k'), c.passes));
+  if (part.cutting) f.cut = round_(mul_(cdiv_(good, Math.max(1, floor_(div_(cfg.cutting.lift_mm, paper.caliper)))) * (ups + 3), cfg.cutting.per_cut));
+  return { fees: f, cost: Object.values(f).reduce((a, b) => a + b, 0), parents, n, good };
+}
+
+/* 列出機台 × 全紙 × 開料 × 印法的所有可行版面 */
+function candidates(cfg, part) {
+  const paper = cfg.papers[part.paper], fin = cfg.finishing, trim = cfg.parent_trim, F = [...new Set(part.front)], B = [...new Set(part.back)], U = [...new Set([...F, ...B])];
+  const spot = s => s.filter(c => !/^[CMYK]$/.test(c)).length, lim = [...(part.laminate ? [fin.laminate.max] : []), ...(part.diecut ? [fin.diecut.max] : [])], out = [];
+  cfg.presses.forEach((press, pi) => {
+    if (press.off) return; const u = press.units, st = [], four = s => s.filter(c => /^[CMYK]$/.test(c)).length;
+    if (cfg.single_pass && Math.max(four(F), four(B)) > u) return;                   // 四色疊印限一次套完
+    if (!B.length) st.push([0, F.length, spot(F), cdiv_(F.length, u)]);
+    else {
+      st.push([1, F.length + B.length, spot(F) + spot(B), cdiv_(F.length, u) + cdiv_(B.length, u)], [2, U.length, spot(U), 2 * cdiv_(U.length, u)]);
+      if (press.perfecting && 2 * F.length <= u && 2 * B.length <= u) st.push([3, F.length + B.length, spot(F) + spot(B), 1]);
+    }
+    paper.parents.forEach((par, gi) => {
+      for (let nx = 1; nx <= cfg.max_split; nx++) for (let ny = 1; ny <= cfg.max_split; ny++) {
+        const x = floor_(div_(sub_(par.long, mul_(2, trim)), nx)), y = floor_(div_(sub_(par.short, mul_(2, trim)), ny)), L = Math.max(x, y), S = Math.min(x, y);
+        if (L < press.min[0] || L > press.max[0] || S < press.min[1] || S > press.max[1] || lim.some(m => L > m[0] || S > m[1])) continue;
+        const grainL = (par.grain === 'long') === (x >= y);
+        for (const s of st) {
+          let al = sub_(L, mul_(2, press.side)); const as = sub_(sub_(S, press.gripper), s[0] === 3 ? press.gripper : press.tail);
+          if (s[0] === 2) al = div_(al, 2); if (cmp_(al, 0) <= 0 || cmp_(as, 0) <= 0) continue;
+          out.push({ pi, press, gi, par, nx, ny, L, S, grainL, si: s[0], plates: s[1], spots: s[2], passes: s[3], al, as, pos: 0 });
+        }
+      }
+    });
+  });
+  return out;
+}
+
+/* 部件的所有方案，由便宜到貴；同價依規則書的先後順序 */
+function planPart(cfg, part) {
+  const cands = candidates(cfg, part), out = []; fillPos(cands, part);
+  for (const c of cands) {
+    if (c.pos < 1) continue; const per = c.si === 2 ? 2 : 1, ups = c.pos * per, trials = [[1, part.items.map(q => runCost(cfg, part, c, cdiv_(q, ups)))]];
+    if (part.items.length > 1 && part.items.length <= c.pos) trials.push([0, [runCost(cfg, part, c, gangSheets(part.items, c.pos, per))]]);
+    for (const [mi, vers] of trials) {
+      const sum = k => vers.reduce((a, v) => a + v[k], 0), fees = {}; for (const v of vers) for (const k in v.fees) fees[k] = (fees[k] || 0) + v.fees[k];
+      const cost = sum('cost'), parents = sum('parents');
+      out.push({ ...c, mi, per, ups, vers, fees, cost, parents, n: sum('n'), id: [c.press.id, c.gi, c.nx, c.ny, c.si, mi].join('|'), key: [cost, parents, c.pi, c.gi, c.nx, c.ny, c.si, mi] });
+    }
+  }
+  return out.sort((a, b) => { for (let i = 0; i < 8; i++) if (a.key[i] !== b.key[i]) return a.key[i] - b.key[i]; return 0; });
+}
+const choose = (part, all, pins) => { const pin = pins && pins[part.name], p = pin && all.find(q => q.id === pin); return { part, all, plan: p || all[0], pinned: !!p, count: 1 }; };
+
+/* 成本 → 報價 */
+function finish(cfg, job, parts, fees, extra) {
+  const P = fees.paper || 0, C = Object.values(fees).reduce((a, b) => a + b, 0), M = round_(tiered_(C, cfg.markup_tiers, 'upto', 'rate'));
+  const r = cfg.rush.find(q => job.days <= q.max_days), R = round_(mul_(C - P, r ? r.rate : 0)), adj = add_(1, div_(String(job.adj || 0), 100));
+  const net = ceil_(div_(mul_(max_(C + M + R, cfg.min_order), adj), 10)) * 10, tax = round_(mul_(net, cfg.tax));
+  return { ok: true, parts, fees, C, P, M, R, rushRate: r ? r.rate : 0, net, tax, total: net + tax, ...extra };
+}
+const addFees = (to, f, n = 1) => { for (const k in f) to[k] = (to[k] || 0) + f[k] * n; return to; };
+const extras = (fees, job, qty) => { for (const e of job.extras || []) { const v = round_(add_(String(e.fixed || 0), mul_(String(e.per || 0), qty))); if (v) fees.extra = (fees.extra || 0) + v; } };
+
+function quoteFlat(cfg, o, pins) {
+  if (!Object.hasOwn(cfg.papers, o.paper)) return { err: 'E_PAPER' };
+  const fold = cfg.finishing.fold, fees = {}, ex = 2 * cfg.bleed; let items = o.designs.map(d => d.qty); const sum = items.reduce((a, b) => a + b, 0);
+  if (o.folds) { items = items.map(q => feed_(q, fold)); fees.fold = items.reduce((a, q) => a + round_(mul_(cdiv_(q, 1000) * o.folds, fold.per_k)), 0); }
+  const gap = add_(ex, o.diecut ? cfg.die_gap : 0), part = { name: 'flat', zh: '印件', paper: o.paper, cw: add_(o.w, gap), ch: add_(o.h, gap), tw: o.w, th: o.h, grain: o.grain, front: o.front, back: o.back, items, laminate: o.laminate, coat: o.coat, diecut: o.diecut, cutting: !o.diecut, knife: 2 * (o.w + o.h) / 1000 };
+  const all = planPart(cfg, part); if (!all.length) return { err: 'E_SIZE' };
+  const got = choose(part, all, pins); addFees(fees, got.plan.fees); extras(fees, o, sum);
+  return finish(cfg, o, [got], fees, { qty: sum });
+}
+
+/* 盒型：每一片展開（天地盒為兩片）各自求最低成本 */
+function quoteBox(cfg, o, blanks, pins) {
+  if (!Object.hasOwn(cfg.papers, o.paper)) return { err: 'E_PAPER' };
+  const gl = cfg.finishing.glue, fees = {}; let q = o.qty;
+  if (o.glued) { q = feed_(q, gl); fees.glue = round_(add_(gl.base, mul_(cdiv_(q, 1000) * blanks.length, gl.per_k))); }
+  const parts = [];
+  for (const b of blanks) {
+    const part = { name: b.name, zh: b.zh, paper: o.paper, tw: b.w, th: b.h, grain: o.grain, front: o.front, back: o.back, items: [q], laminate: o.laminate, coat: o.coat, diecut: true, cutting: false, knife: b.knife, nest: b.nest, blank: b };
+    const all = planPart(cfg, part); if (!all.length) return { err: 'E_SIZE' }; const g = choose(part, all, pins); addFees(fees, g.plan.fees); parts.push(g);
+  }
+  extras(fees, o, o.qty); return finish(cfg, o, parts, fees, { qty: o.qty });
+}
+
+function quoteBook(cfg, o, pins) {
+  const { body, cover, pages } = o, perfect = o.binding === 'perfect', pp = cfg.papers;
+  if (!Object.hasOwn(pp, body.paper) || !Object.hasOwn(pp, cover.paper)) return { err: 'E_PAPER' };
+  if (!(pages > 0) || pages % (perfect ? 8 : 4)) return { err: 'E_PAGES' };
+  const bind = cfg.binding[o.binding], thick = mul_(div_(pages, 2), pp[body.paper].caliper); let spine = 0, mill = 0;
+  if (perfect) { spine = div_(ceil_(mul_(thick, 2)), 2); mill = cfg.mill; if (cmp_(spine, bind.min_mm) < 0) return { err: 'E_THIN', bind: 1 }; }
+  else if (cmp_(add_(thick, mul_(2, pp[cover.paper].caliper)), bind.max_mm) > 0) return { err: 'E_THICK', bind: 1 };
+  const books = feed_(o.qty, bind), cellH = add_(o.h, 2 * cfg.bleed), sp = Number(spine[0] ?? 0) / Number(spine[1] ?? 1), fees = {};
+  const cp = { name: 'cover', zh: '封面', paper: cover.paper, cw: add_(add_(mul_(2, o.w), spine), 2 * cfg.bleed), ch: cellH, tw: 2 * o.w + sp, th: o.h, spine: sp, grain: pp[cover.paper].gsm >= 200 ? 'h' : null, front: cover.front, back: cover.back, items: [books], laminate: cover.laminate, coat: cover.coat, diecut: false, cutting: true };
+  const ca = planPart(cfg, cp); if (!ca.length) return { err: 'E_SIZE' }; const cov = choose(cp, ca, pins);
+  const fold = cfg.finishing.fold, copies = feed_(books, fold), gather = round_(mul_(cdiv_(books, 1000), bind.gather_per_k)), colW = add_(add_(o.w, cfg.bleed), mill);
+  const plans = SIGS.map(g => {
+    if (g[0] > pages || perfect && g[0] === 4) return null;
+    const part = { name: 'body' + g[0], zh: `內文 ${g[0]} 頁台`, paper: body.paper, cw: mul_(g[1], colW), ch: mul_(g[2], cellH), sig: g, mill, grain: 'h', front: body.colors, back: body.colors, items: [copies], laminate: 0, diecut: false, cutting: false };
+    const all = planPart(cfg, part); if (!all.length) return null; const r = choose(part, all, pins);
+    r.fold = round_(mul_(cdiv_(copies, 1000) * g[3], fold.per_k)); r.unit = r.plan.cost + r.fold + gather; return r;
+  });
+  let best = null;
+  const rec = (i, left, cost, cs) => {
+    if (i === 4) { if (left) return; const key = [cost, cs.reduce((a, b) => a + b), ...cs.map(c => -c)]; if (!best || lex(key, best.key)) best = { key, cs }; return; }
+    if (!plans[i]) return rec(i + 1, left, cost, [...cs, 0]);
+    const hi = Math.floor(left / SIGS[i][0]), last = !plans.slice(i + 1).some(Boolean);
+    for (let c = last ? hi : 0; c <= hi; c++) rec(i + 1, left - c * SIGS[i][0], cost + c * plans[i].unit, [...cs, c]);
+  };
+  const lex = (a, b) => { for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] < b[i]; return false; };
+  rec(0, pages, 0, []); if (!best) return { err: 'E_SIZE' };
+  const parts = [cov], sigs = {}; addFees(fees, cov.plan.fees);
+  best.cs.forEach((n, i) => { sigs[SIGS[i][0]] = n; if (n) { plans[i].count = n; parts.push(plans[i]); addFees(fees, plans[i].plan.fees, n); addFees(fees, { fold: plans[i].fold, bind: gather }, n); } });
+  addFees(fees, { bind: round_(add_(bind.base, mul_(cdiv_(books, 1000), bind.per_k))) }); extras(fees, o, o.qty);
+  return finish(cfg, o, parts, fees, { qty: o.qty, sigs, spine: sp });
+}
+
+/* ===== 模擬核心：全部由「開局代碼＋決策紀錄」推算，同樣的決策必得同樣的結果 =====
+   時間以分鐘計，0 為第 1 週星期一 00:00；金額為新臺幣。
+   報價成本直接呼叫「拼版與報價系統」的 quoteFlat／quoteBook；機台準備與速度沿用「工單與排程」的預設值。 */
+const VER = 1, DAY = 1440, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), sum = (a, f = x => x) => a.reduce((s, x) => s + f(x), 0), r10 = v => Math.round(v / 10) * 10;
+const LANE = { P3: '四開四色機', P1: '對開四色機', LAM: '上光覆膜', DIE: '軋型糊盒', BIND: '摺紙裝訂', PACK: '裁切包裝' }, LK = Object.keys(LANE), POST = LK.slice(2);
+/* 準備分鐘、同單換版分鐘、每小時產量。模擬廠是使用多年的舊機台：印刷機準備時間乘 PSET、速度乘 PSP（含洗車、追色與小停頓後的實際平均），加工速度乘 EFF */
+const MC = { P1: [35, 14, 9000], P3: [25, 12, 8000], LAM: [30, 30, 3000], DIE: [60, 60, 4500], GLU: [45, 45, 15000], FOLD: [25, 8, 6000], saddle: [30, 30, 4000], perfect: [40, 40, 2500], CUT: [10, 10, 200], PACK: [10, 10, 50] };
+const EFF = .5, PSP = .3, PSET = 1.6, SAME = .6, PREP = 120, DRY = { coated: 240, uncoated: 480 }, OTFEE = { P3: 1800, P1: 2400, LAM: 900, DIE: 900, BIND: 900, PACK: 900 };
+const VAR = { paper: 1, plate: 1, spot: 1, die: .7 }, vShare = .3, OUTX = 1.18, FIX = 70000, CASH0 = 200000;
+const LEVEL = [{ zh: '入門', mu: .04, n: 7, due: 1, df: .06, ev: false, note: '客戶預算較寬、交期多一天，沒有突發狀況' }, { zh: '標準', mu: 0, n: 8, due: 0, df: .12, ev: true, note: '每週一次突發狀況，適合多數課堂' }, { zh: '挑戰', mu: -.03, n: 9, due: 0, df: .18, ev: true, note: '詢價多、預算緊、補印機率高' }];
+const WKS = [3, 4, 6, 8], AZ = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ', WD5 = '一二三四五六日';
+const hash = s => { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } h ^= h >>> 15; h = Math.imul(h, 2246822507); h ^= h >>> 13; h = Math.imul(h, 3266489909); return (h ^ h >>> 16) >>> 0; };
+const rng = s => { let a = hash(s); return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
+/* 開局代碼：四碼市場、一碼設定 */
+const mkCode = (wk, lv, r = Math.random) => Array.from({ length: 4 }, () => AZ[Math.floor(r() * 32)]).join('') + AZ[WKS.indexOf(wk) * 3 + lv];
+const readCode = c => { c = String(c || '').toUpperCase().replace(/[^0-9A-Z]/g, ''); const i = AZ.indexOf(c[4]); return c.length === 5 && [...c].every(x => AZ.includes(x)) && i < 12 ? { code: c, weeks: WKS[Math.floor(i / 3)], lv: i % 3 } : null; };
+
+/* ---------- 客戶與印件 ---------- */
+const CT = { price: ['價格導向', .08, .22, .03, .05], rush: ['交期導向', .2, .4, .1, .14], qual: ['品質導向', .24, .42, .03, .05], loyal: ['長期客戶', .16, .32, .03, .05] };
+const CTIP = { price: '會多方比價，單價是關鍵', rush: '交期每提早 1 天，約多付 10%', qual: '重視色彩穩定，做過品檢投資會加分', loyal: '往來多年，信譽越好越願意加價' };
+const CL = [['晨光生活百貨', 'price'], ['大觀文創', 'qual'], ['板橋觀光協會', 'loyal'], ['米多烘焙', 'rush'], ['浮洲書店', 'loyal'], ['山嵐茶業', 'qual'], ['青田出版', 'loyal'], ['力行補習班', 'price'], ['禾火劇團', 'rush'], ['新月美術館', 'qual'], ['好日子婚禮', 'rush'], ['全順賣場', 'price'], ['藍田生技', 'qual'], ['樂活旅行社', 'price'], ['展翼會展', 'rush'], ['湳仔農會', 'loyal']];
+const C4 = ['C', 'M', 'Y', 'K'], K1 = ['K'], fl = (n, w, h, paper, x = {}) => ({ n, f: 'flat', w, h, paper, front: C4, back: C4, grain: null, folds: 0, ...x }), bk = (n, w, h, pages, binding, bp, cp, x = {}) => ({ n, f: 'book', w, h, pages, binding, body: { paper: bp, colors: C4, ...x }, cover: { paper: cp, front: C4, back: binding === 'saddle' ? C4 : [], laminate: binding === 'perfect' ? 1 : 0, coat: 'matte' } });
+const TP = [
+  fl('A4 雙面 DM', 210, 297, 'ART100'), fl('A5 雙面傳單', 148, 210, 'ART100'), fl('A4 三折頁', 210, 297, 'ART150', { folds: 2 }), fl('A3 折頁地圖', 297, 420, 'MAT150', { folds: 3 }),
+  fl('A2 活動海報', 420, 594, 'ART150', { back: [] }), fl('A3 菜單卡', 297, 420, 'ART250', { laminate: 2, coat: 'gloss' }), fl('明信片', 100, 148, 'CARD300', { laminate: 1, coat: 'matte' }), fl('產品吊牌', 55, 95, 'CARD350', { diecut: true }),
+  bk('A5 騎馬釘手冊 16 頁', 148, 210, 16, 'saddle', 'ART100', 'ART150'), bk('A4 型錄 24 頁', 210, 297, 24, 'saddle', 'MAT150', 'ART250'), bk('A5 膠裝書 160 頁', 148, 210, 160, 'perfect', 'WF80', 'ART250', { colors: K1 }), bk('A5 彩色作品集 96 頁', 148, 210, 96, 'perfect', 'MAT150', 'ART250'),
+  fl('糕餅彩盒', 330, 250, 'CARD350', { back: [], laminate: 1, coat: 'gloss', diecut: true, glued: true }), fl('茶葉小盒', 210, 180, 'CARD300', { back: [], laminate: 1, coat: 'matte', diecut: true, glued: true }), fl('A4 文件夾', 440, 380, 'CARD300', { back: [], laminate: 1, coat: 'matte', diecut: true, glued: true }),
+];
+const QS = [300, 500, 800, 1000, 1500, 2000, 3000, 4000, 5000, 6000, 8000, 10000, 12000, 15000, 20000, 25000, 30000, 40000, 50000, 60000, 80000, 100000, 120000, 150000, 200000, 250000, 300000, 400000];
+const PCFG = { P1: { ...DEFAULT_CFG, presses: [DEFAULT_CFG.presses[0]] }, P3: { ...DEFAULT_CFG, presses: [DEFAULT_CFG.presses[2]] } }, QC = new Map();
+/* 單一機台的標準成本與工時 */
+function costOf(ti, qty, m) {
+  const key = ti + '|' + qty + '|' + m; if (QC.has(key)) return QC.get(key); const t = TP[ti], cfg = PCFG[m]; let r, q = qty; const gl = cfg.finishing.glue;
+  if (t.f === 'flat') { if (t.glued) q = feed_(q, gl); r = quoteFlat(cfg, { ...t, designs: [{ qty: q }], days: 9, laminate: t.laminate || 0, diecut: !!t.diecut }); } else r = quoteBook(cfg, { ...t, qty, days: 9 });
+  if (r.err) { QC.set(key, null); return null; } const f = { ...r.fees }; if (t.glued) f.glue = round_(add_(gl.base, mul_(cdiv_(q, 1000), gl.per_k)));
+  let imp = 0, sets = 0, sh = 0, dieN = 0, foldN = 0, cuts = 0, coated = true, thick = 0;
+  for (const p of r.parts) { const L = p.plan, pp = cfg.papers[p.part.paper]; imp += L.n * L.passes * p.count; sets += L.passes * p.count; sh += L.n * p.count; if (p.part.diecut) dieN += L.vers[0].good; if (p.part.sig) foldN += L.vers[0].good * p.count; else if (!p.part.diecut) cuts += Math.ceil(L.vers[0].good * pp.caliper / 80) * (L.ups + 3); if (pp.kind !== 'coated') coated = false; }
+  const s = MC[m], du = (k, n, st = MC[k][0]) => st + n / (MC[k][2] * EFF) * 60, post = {};
+  if (f.lam) post.LAM = du('LAM', sum(r.parts, p => p.part.laminate ? p.plan.n * p.part.laminate : 0)); if (t.diecut) post.DIE = du('DIE', dieN) + (t.glued ? du('GLU', qty) : 0);
+  if (t.folds) post.BIND = du('FOLD', qty * t.folds / 2); if (t.f === 'book') post.BIND = MC.FOLD[0] + (sum(r.parts, p => p.part.sig ? p.count : 0) - 1) * MC.FOLD[1] + foldN / (MC.FOLD[2] * EFF) * 60 + du(t.binding, qty);
+  post.PACK = MC.PACK[0] + (cuts ? MC.CUT[0] + cuts / MC.CUT[2] * 60 : 0) + qty / (t.f === 'book' ? 50 : t.glued ? 200 : t.diecut ? 1000 : 500) / MC.PACK[2] * 60;
+  const C = sum(Object.values(f)), o = { m, f, C, imp, sets, sh, set0: s[0] * PSET, sets_: (sets - 1) * s[1] * PSET, run: imp / (s[2] * PSP) * 60, post, dry: coated ? DRY.coated : DRY.uncoated, how: r.parts.map(p => [p.part.zh, p.plan.ups, p.count, p.plan.n]) };
+  o.mat = f.paper + f.plate; o.cons = Math.round(sum(Object.entries(f), ([k, v]) => k === 'paper' || k === 'plate' ? 0 : v * (VAR[k] ?? vShare))); o.min = o.set0 + o.sets_ + o.run; QC.set(key, o); return o;
+}
+const bestM = o => !o.P1 ? 'P3' : !o.P3 ? 'P1' : o.P3.C <= o.P1.C ? 'P3' : 'P1', costOn = (o, m) => o[m === 'OUT' || !m ? o.best : m];
+/* 單獨生產時最快幾個工作天完成（第 1 天為 0） */
+function soloDays(c) { let g = blankG(); const j = { id: 'x', o: { P1: c, P3: c, best: c.m, paper: 'x' }, m: c.m }; g.jobs = [j]; g.q[c.m] = ['x']; return Math.floor(plan(g).get('x').done / DAY); }
+function mkOrder(cf, w, i, x = {}) {
+  const R = rng(`${cf.code}|o|${w}|${i}`), L = LEVEL[cf.lv], [client, ct] = CL[Math.floor(R() * CL.length)], small = i % 2; const deck = small ? [0, 1, 2, 3, 5, 6, 7, 12, 13] : TP.map((_, k) => k), D = rng(`${cf.code}|d|${w}|${small}`); for (let k = deck.length - 1; k; k--) { const m = Math.floor(D() * (k + 1)); [deck[k], deck[m]] = [deck[m], deck[k]]; }
+  let ti = x.ti ?? deck[(i >> 1) % deck.length], hit = null; const big = x.h || (small ? 90 + R() * 220 : 320 + R() * 300);
+  /* 數量由小往大找：上機時間接近目標、各加工站不超過 9 小時、金額在 1 到 13 萬之間；單數序號的詢價以四開機較省的小量單為主 */
+  for (let k = 0; k < TP.length && !hit; k++) { const u = k ? deck[((i >> 1) + k * 5) % deck.length] : ti; for (const q of QS) { const a = costOf(u, q, 'P1'), b = costOf(u, q, 'P3'); if (!a && !b) continue; const c = b && (!a || b.C <= a.C) ? b : a; if (Math.max(...Object.values(c.post)) > 600 || c.C > 130000 || c.min > 700) break; if (small && c.m !== 'P3' && hit) break; if (c.C < (small ? 5000 : 15000) || !small && c.m === 'P3' || c.min < 60) continue; hit = { u, q, a, b }; if (c.min > big * .85) break; } if (small && hit && !(hit.b && (!hit.a || hit.b.C <= hit.a.C))) hit = null; }
+  ti = hit.u; const qty = hit.q, a = hit.a, b = hit.b;
+  const T = CT[ct], o = { id: `${w}-${i}`, w, i, ti, n: TP[ti].n, paper: TP[ti].f === 'book' ? TP[ti].body.paper : TP[ti].paper, qty, unit: TP[ti].f === 'book' ? '本' : TP[ti].glued ? '個' : '張', client, ct, P1: a, P3: b }; o.best = bestM(o);
+  const need = soloDays(o[o.best]); o.lead = Math.max(need + 1, 2 + Math.floor(R() * 4)) + L.due + (x.lead || 0); if (x.lead0) o.lead = Math.max(need, x.lead0);
+  const last = (cf.weeks - w) * 5 - 1; o.lead = Math.min(o.lead, last); o.due = w * 7 + Math.floor(o.lead / 5) * 7 + o.lead % 5; o.mu = T[1] + R() * (T[2] - T[1]) + L.mu; o.dq = R(); o.C = o[o.best].C; o.hint = R() < .45; return o;
+}
+const wdays = (a, b) => { let n = 0; for (let d = a + 1; d <= b; d++) if (d % 7 < 5) n++; return n; };       // a 之後到 b 的工作天數
+const addW = (d, n) => { while (n > 0) { d++; if (d % 7 < 5) n--; } while (n < 0) { d--; if (d % 7 < 5) n++; } return d; };
+const upOf = (g, w = g.w) => g.up !== null && w >= g.up ? 1.08 : 1, matOf = (g, c, w = g.w) => Math.round(c.f.paper * upOf(g, w)), fullOf = (g, c) => c.C - c.f.paper + matOf(g, c);
+/* 客戶願付上限：最省機台的標準成本 ×（1＋預算加成），受信譽、交期與品檢影響 */
+function capOf(g, o, sh = 0) { const T = CT[o.ct]; return r10(fullOf(g, o[o.best]) * (1 + o.mu + (g.rep - 70) * (o.ct === 'loyal' ? .005 : .003) + (o.ct === 'qual' && g.inv.qc !== undefined ? .05 : 0)) * (1 + (sh < 0 ? T[3] : sh > 0 ? -T[4] : 0))); }
+
+/* ---------- 排程 ---------- */
+const blankG = () => ({ t: 480, w: 0, jobs: [], q: { P1: [], P3: [] }, fz: {}, hot: {}, ot: {}, blocks: [], slows: [], drys: [], inv: {}, up: null });
+const WIN = [[480, 720], [780, 1020], [1050, 1230]];
+function calendar(g) {
+  const C = new Map(); const segs = (lane, d) => {
+    const k = lane + d; if (C.has(k)) return C.get(k); let o = []; if (d % 7 < 5) for (const [i, [a, b]] of WIN.entries()) if (i < 2 || g.ot[lane + d]) o.push([d * DAY + a, d * DAY + b, 1]);
+    for (const x of g.blocks) if (x.l.includes(lane)) o = o.flatMap(([a, b, r]) => x.b <= a || x.a >= b ? [[a, b, r]] : [[a, Math.max(a, x.a), r], [Math.min(b, x.b), b, r]].filter(q => q[1] > q[0]));
+    for (const x of g.slows) if (x.l.includes(lane)) o = o.flatMap(([a, b, r]) => x.b <= a || x.a >= b ? [[a, b, r]] : [[a, Math.max(a, x.a), r], [Math.max(a, x.a), Math.min(b, x.b), r * x.r], [Math.min(b, x.b), b, r]].filter(q => q[1] > q[0])); C.set(k, o); return o; };
+  const from = (lane, t) => { for (let d = Math.floor(t / DAY); d < 400; d++) for (const [a, b] of segs(lane, d)) if (b > t) return Math.max(a, t); return Infinity; };
+  const adv = (lane, t, n) => { for (let d = Math.floor(t / DAY); d < 400; d++) for (const [a, b, r] of segs(lane, d)) { if (b <= t) continue; const s = Math.max(a, t), c = (b - s) * r; if (n <= c + 1e-9) return s + n / r; n -= c; } return Infinity; }; return { segs, from, adv };
+}
+const defP = (g, j, m, a) => LEVEL[g.lv ?? 1].df * (g.inv.qc !== undefined ? .35 : 1) + sum(g.dfx || [], x => x.l === m && a >= x.a && a < x.b ? x.p : 0);
+/* 回傳每張工單的工序時段。truth 為真時把補印算進去（只在實際執行時使用） */
+function plan(g, truth = false) {
+  const K = calendar(g), out = new Map(), J = new Map(g.jobs.map(j => [j.id, j])), tr = g.inv.tr !== undefined ? .7 : 1, sp = l => l === 'BIND' && g.inv.fd !== undefined ? .65 : 1;
+  for (const j of g.jobs) out.set(j.id, { ops: [], done: j.m === 'OUT' ? j.od : Infinity });
+  const run = (lane, list, press) => {
+    const fz = list.filter(x => g.fz[x.j.id + lane]).sort((a, b) => g.fz[a.j.id + lane].a - g.fz[b.j.id + lane].a); let free = 0, prev = null;
+    const put = (x, a, dur, re, fzd) => { const b = K.adv(lane, a, dur); out.get(x.j.id).ops.push({ id: x.j.id, lane, a, b, dur, re, fz: fzd }); free = b; prev = x.j; };
+    for (const x of fz) { const f = g.fz[x.j.id + lane]; put(x, f.a, f.dur, f.re, true); }
+    let rest = list.filter(x => !g.fz[x.j.id + lane]);
+    while (rest.length) {
+      let x; if (press) x = rest[0]; else { const t = Math.max(free, g.t), ok = rest.filter(q => q.r <= t); x = (ok.length ? ok : [rest.reduce((a, b) => b.r < a.r ? b : a)]).sort((a, b) => !!g.hot[b.j.id] - !!g.hot[a.j.id] || a.r - b.r)[0]; }
+      rest = rest.filter(q => q !== x); if (x.r === Infinity) continue; const c = costOn(x.j.o, x.j.m), a = K.from(lane, Math.max(free, g.t, x.r)); let dur, re = false;
+      if (press) { const same = prev && prev.o.paper === x.j.o.paper; dur = (c.set0 * (same ? SAME : 1) + c.sets_) * tr + c.run + (x.j.ex || 0); if (truth && x.j.o.dq < defP(g, x.j, lane, a)) { re = true; dur += c.set0 * tr + c.run * .15; } } else dur = c.post[lane] * sp(lane);
+      put(x, a, dur, re, false);
+    }
+  };
+  const dryX = t => g.drys.some(x => t >= x.a && t < x.b) ? 2 : 1;
+  for (const m of ['P3', 'P1']) { const ids = g.q[m]; run(m, [...g.jobs.filter(j => j.m === m && !ids.includes(j.id) && g.fz[j.id + m]), ...ids.map(i => J.get(i)).filter(Boolean)].map(j => ({ j, r: j.r0 || 0 })), true); }
+  const rdy = new Map(); for (const j of g.jobs) { const o = out.get(j.id).ops[0]; rdy.set(j.id, o ? o.b + costOn(j.o, j.m).dry * dryX(o.b) : Infinity); }
+  for (const l of POST) { const list = g.jobs.filter(j => j.m && j.m !== 'OUT' && costOn(j.o, j.m).post[l] && rdy.get(j.id) < Infinity).map(j => ({ j, r: rdy.get(j.id) })); run(l, list, false); for (const x of list) { const o = out.get(x.j.id).ops.find(p => p.lane === l); rdy.set(x.j.id, l === 'LAM' ? o.b + 120 : o.b); if (l === 'PACK') out.get(x.j.id).done = o.b; } }
+  return out;
+}
+
+/* ---------- 改善投資與突發狀況 ---------- */
+const INV = {
+  tr: ['校機標準化訓練', 15000, '兩台印刷機的準備時間減少 30%'], qc: ['品檢與色彩管理', 14000, '補印機率降到約三分之一，品質導向客戶願意多付約 5%'],
+  pm: ['預防保養', 9000, '印刷機故障類的狀況可以免費排除'], bd: ['業務開發', 12000, '下週起每週多 2 張詢價'], fd: ['摺紙裝訂自動化', 18000, '摺紙裝訂時間減少 35%'],
+};
+/* 狀況：時刻（星期, 分）、標題、說明、選項 [文字, 結果說明, 執行]；cond 不成立時換下一個 */
+const hrs = (g, l, h) => { const K = calendar(g), a = K.from(l, g.t); return { l: [l], a: g.t, b: K.adv(l, a, h * 60) }; }, wkEnd = g => (g.w * 7 + 5) * DAY, pay = (g, k, amt, note, j) => { g.led.push({ w: g.w, k, amt: Math.round(amt), note, j }); }, repu = (g, d) => { g.rep = clamp(g.rep + d, 0, 100); };
+const wait1 = g => { const P = plan(g); return g.jobs.filter(j => !j.end && j.m && j.m !== 'OUT' && !g.fz[j.id + j.m] && P.get(j.id).ops.length).sort((a, b) => b.price - a.price)[0]; }, lastD = g => g.jobs.filter(j => j.end === 'ok').sort((a, b) => b.dt - a.dt || b.price - a.price)[0];
+const EV = {
+  feed: { d: 1, t: 600, h: '四開機一直進雙張', b: () => '飛達吸嘴老化，每印幾百張就停一次。', o: [['停機更換吸嘴', '停 3 小時，零件 2,500 元', g => { pay(g, 'ev', -2500, '更換飛達吸嘴'); g.blocks.push(hrs(g, 'P3', 3)); }], ['放慢速度繼續印', '四開機到週末慢 30%', g => { g.slows.push({ l: ['P3'], a: g.t, b: wkEnd(g), r: .7 }); }], ['用保養備品立即換上', '停 30 分鐘，費用 0 元', g => { g.blocks.push(hrs(g, 'P3', .5)); }, 'pm']] },
+  blanket: { d: 2, t: 540, h: '對開機橡皮布壓傷', b: () => '滿版區域出現淡淡的凹痕，師傅問要不要現在換。', o: [['立即更換', '停 1.5 小時，橡皮布 4,500 元', g => { pay(g, 'ev', -4500, '更換橡皮布'); g.blocks.push(hrs(g, 'P1', 1.5)); }], ['墊紙修補，繼續印', '本週對開機補印機率增加 35%', g => { g.dfx.push({ l: 'P1', a: g.t, b: wkEnd(g), p: .35 }); }], ['用保養備品立即換上', '停 30 分鐘，費用 0 元', g => { g.blocks.push(hrs(g, 'P1', .5)); }, 'pm']] },
+  revise: { d: 1, t: 660, h: '客戶看樣後要改版', c: wait1, b: (g, j) => `「${j.o.client}」的${j.o.n}還沒上機，客戶想換一張主圖，需要重出一套版。`, o: [['收改版費，照改', '重新出版，向客戶收回版費；上機多 30 分鐘，信譽減 1', (g, j) => { pay(g, 'ev', 0, '改版費與出版費相抵', j.id); j.ex = (j.ex || 0) + 30; repu(g, -1); }], ['免費替客戶改', '自行吸收 4 塊版費；上機多 30 分鐘，信譽加 3', (g, j) => { pay(g, 'ev', -4 * DEFAULT_CFG.presses[j.m === 'P1' ? 0 : 2].plate_fee, '免費改版', j.id); j.ex = (j.ex || 0) + 30; repu(g, 3); }], ['依原稿印刷', '生產照舊，信譽減 6', g => repu(g, -6)]] },
+  paper: { d: 0, t: 900, h: '紙廠通知下週起漲價 8%', b: () => '業務可以先替你留一批現有價格的紙。', c: g => g.w < g.weeks - 1 && g.up === null, o: [['先訂一批紙', '付倉儲與訂金成本 8,000 元，之後維持原價', g => pay(g, 'ev', -8000, '提前訂紙')], ['照新價格進貨', '下週起紙張成本增加 8%，報價成本同步調整', g => { g.up = g.w + 1; }]] },
+  urgent: { d: 1, t: 540, h: '老客戶臨時追加急單', c: g => urgentO(g), b: (g, o) => `「${o.client}」要 ${o.qty.toLocaleString('en-US')} ${o.unit}${o.n}，星期${WD5[o.due % 7]}前交貨，願意付 ${r10(o.C * 1.55).toLocaleString('en-US')} 元。`, o: [['接下急單', '加入排程，排在四開或對開機的最前面', (g, o) => { const j = { id: o.id, o, price: r10(o.C * 1.55), due: o.due, m: o.best, r0: g.t + PREP, ev: 1 }; g.jobs.push(j); const q = g.q[j.m], i = q.findIndex(x => !g.fz[x + j.m]); q.splice(i < 0 ? q.length : i, 0, j.id); }], ['婉拒並介紹同業', '專心做手上的單，信譽減 1', g => repu(g, -1)]] },
+  sick: { d: 2, t: 480, h: '裝訂師傅請假到週末', b: () => '摺紙裝訂組少了主要的操作人員。', o: [['請退休師傅回來支援', '支出 5,000 元，速度照常', g => pay(g, 'ev', -5000, '裝訂支援人力')], ['找臨時人員', '支出 2,000 元，摺紙裝訂慢 25%', g => { pay(g, 'ev', -2000, '裝訂臨時人員'); g.slows.push({ l: ['BIND'], a: g.t, b: wkEnd(g), r: .75 }); }], ['由現有人員分擔', '摺紙裝訂慢 45%', g => { g.slows.push({ l: ['BIND'], a: g.t, b: wkEnd(g), r: .55 }); }]] },
+  power: { d: 3, t: 780, h: '下午廠區停電 4 小時', b: () => '電力公司搶修線路，預計傍晚恢復。', o: [['租發電機', '支出 7,000 元，照常生產', g => pay(g, 'ev', -7000, '租用發電機')], ['全廠停工', '所有機台停到 17:00', g => { g.blocks.push({ l: LK, a: g.t, b: g.t + 240 }); }]] },
+  humid: { d: 0, t: 840, h: '梅雨鋒面，車間濕度 85%', b: () => '墨膜乾得慢，後加工容易反印與刮傷。', o: [['開除濕機並改用快乾墨', '支出 3,500 元，乾燥時間照常', g => pay(g, 'ev', -3500, '除濕與快乾墨')], ['多等一倍時間再加工', '本週印完的單，乾燥時間加倍', g => { g.drys.push({ a: g.t, b: wkEnd(g) }); }]] },
+  claim: { d: 2, t: 840, h: '客戶反映顏色不一樣', c: lastD, b: (g, j) => `「${j.o.client}」收到${j.o.n}後，認為紅色比上次偏橘。`, o: [['折讓 8%', '退還部分貨款，信譽不變', (g, j) => pay(g, 'ev', -j.price * .08, '色差折讓', j.id)], ['免費補印一部分', '付出一成材料費，信譽加 2', (g, j) => { pay(g, 'ev', -(costOn(j.o, j.m).mat * .1 + 1500), '色差補印', j.id); repu(g, 2); }], ['請客戶接受現況', '費用 0 元，信譽減 7', g => repu(g, -7)], ['出示量測報告說明 ΔE00', '在約定允差內，客戶接受，信譽加 3', g => repu(g, 3), 'qc']] },
+  ctp: { d: 2, t: 600, h: '製版機雷射模組異常', b: () => '還沒上機的單都需要出版，維修人員下午才到。', o: [['送外面的製版廠', '支出 4,000 元，約 1 小時後拿到版', g => { pay(g, 'ev', -4000, '外送製版'); for (const l of ['P1', 'P3']) holdNew(g, l, 60); }], ['等維修完成', '還沒上機的單往後延 4 小時', g => { for (const l of ['P1', 'P3']) holdNew(g, l, 240); }]] },
+  expo: { d: 0, t: 960, h: '畢業展邀請贊助印製', b: () => '附近大學的畢業展需要導覽手冊，願意在會場放上廠名。', o: [['贊助一批手冊', '支出 6,000 元，信譽加 6', g => { pay(g, 'ev', -6000, '贊助畢業展'); repu(g, 6); }], ['這次先婉謝', '費用 0 元', () => { }]] },
+};
+const holdNew = (g, l, n) => { const K = calendar(g), t = K.adv(l, K.from(l, g.t), n); for (const j of g.jobs) if (j.m !== 'OUT' && !j.end && !g.fz[j.id + j.m]) j.r0 = Math.max(j.r0 || 0, t); };
+const urgentO = g => { const o = mkOrder(g, g.w, 90, { h: 110, ti: [0, 1, 2, 5][hash(g.code + g.w) % 4], lead0: 3 }); o.id = g.w + '-U'; return o; };
+/* 每週狀況由代碼決定，各組相同；第一週固定從較單純的狀況開始 */
+function eventOf(g) {
+  if (!LEVEL[g.lv].ev) return null; const R = rng(g.code + '|e'), ks = Object.keys(EV), a = []; while (ks.length) a.push(ks.splice(Math.floor(R() * ks.length), 1)[0]); const used = Object.values(g.ev).map(e => e.k); if (!g.w) return ['feed', 'humid', 'power'][hash(g.code) % 3];
+  return a.filter(k => !used.includes(k)).slice(0)[0] || null;
+}
+const evT = (g, k) => (g.w * 7 + EV[k].d) * DAY + EV[k].t;
+
+/* ---------- 進行流程 ---------- */
+function newGame(code) {
+  const cf = readCode(code); if (!cf) throw Error('code'); const g = { ...blankG(), ...cf, phase: 'quote', rep: 70, led: [], quotes: {}, dfx: [], ev: {}, hist: [], evNow: null }; startWeek(g); return g;
+}
+function startWeek(g) { g.t = g.w * 7 * DAY + 480; g.phase = 'quote'; pay(g, 'fix', -FIX, '薪資、租金與折舊'); const n = LEVEL[g.lv].n + (g.inv.bd !== undefined && g.w > g.inv.bd ? 2 : 0) - (g.w === g.weeks - 1 ? 1 : 0); g.rfq = Array.from({ length: n }, (_, i) => mkOrder(g, g.w, i)); g.rep0 = g.rep; }
+const cashOf = g => CASH0 + sum(g.led, e => e.amt), profitOf = g => sum(g.led, e => e.amt), open = g => g.jobs.filter(j => !j.end), started = (g, j) => j.m === 'OUT' ? j.od !== undefined : !!(j.m && g.fz[j.id + j.m]);
+function applyPlan(g, p) {
+  const J = new Map(open(g).filter(j => !started(g, j)).map(j => [j.id, j])), seen = new Set(), next = { P1: [], P3: [] };
+  for (const m of ['P1', 'P3', 'OUT']) for (const id of p[m] || []) { const j = J.get(id); if (!j || seen.has(id)) throw Error('plan'); if (m !== 'OUT' && !j.o[m]) throw Error('press'); seen.add(id); if (m === 'OUT') j.toOut = 1; else next[m].push(id); j.m = m; }
+  for (const [id, j] of J) if (!seen.has(id)) j.m = null; g.q = { P1: next.P1, P3: next.P3 }; g.hot = Object.fromEntries((p.hot || []).filter(i => typeof i === 'string').map(i => [i, 1]));
+  const d0 = Math.floor(g.t / DAY); for (const l of LK) for (let d = d0; d < g.w * 7 + 5; d++) if (p.ot && p.ot[l]) g.ot[l + d] = 1; else delete g.ot[l + d];
+}
+const planOf = g => { const F = m => g.q[m].filter(id => { const j = g.jobs.find(x => x.id === id); return j && !j.end && !g.fz[id + m]; }), d = Math.floor(g.t / DAY); return { P1: F('P1'), P3: F('P3'), OUT: [], hot: Object.keys(g.hot).filter(i => open(g).some(j => j.id === i)), ot: Object.fromEntries(LK.filter(l => g.ot[l + d]).map(l => [l, 1])) }; };
+/* 執行到 T：凍結開工的工序，並依時間記帳 */
+function runTo(g, T) {
+  for (const j of open(g)) if (j.toOut) { delete j.toOut; const d = Math.floor(g.t / DAY); j.od = addW(d, 3 + (TP[j.o.ti].f === 'book' ? 1 : 0)) * DAY + 720; j.outC = Math.round(fullOf(g, j.o[j.o.best]) * OUTX); pay(g, 'out', -j.outC, '外發', j.id); }
+  const P = plan(g, true), d0 = Math.floor(g.t / DAY); for (const l of LK) for (let d = d0; d * DAY < T; d++) if (g.ot[l + d] && !g.otp[l + d]) { g.otp[l + d] = 1; pay(g, 'ot', -OTFEE[l], LANE[l]); }
+  for (const [id, r] of P) for (const o of r.ops) if (!o.fz && o.a < T) {
+    g.fz[id + o.lane] = { a: o.a, dur: o.dur, re: o.re }; const j = g.jobs.find(x => x.id === id), c = costOn(j.o, j.m);
+    if (o.lane === j.m) { const w = Math.floor(o.a / DAY / 7); pay(g, 'paper', -matOf(g, c, w), '', id); pay(g, 'plate', -c.f.plate, '', id); pay(g, 'cons', -c.cons, '', id); if (o.re) { pay(g, 'redo', -(matOf(g, c, w) * .15 + 600), '補印 15%', id); j.re = 1; } }
+  }
+  for (const j of open(g)) { const d = P.get(j.id).done; if (d < T) { const D = Math.floor(d / DAY), late = wdays(j.due, D); j.end = 'ok'; j.dt = d; j.late = late; pay(g, 'rev', j.price, '', j.id); if (late) { pay(g, 'late', -j.price * Math.min(.3, .05 * late), `遲交 ${late} 天`, j.id); repu(g, -2 - Math.min(4, late)); } else repu(g, j.re ? 0 : 1); } }
+  g.t = T;
+}
+function closeWeek(g) {
+  const c = cashOf(g); if (c < 0) pay(g, 'int', c * .02, '週轉金借款利息'); if (g.w === g.weeks - 1) for (const j of open(g)) { j.end = 'fail'; j.late = 9; pay(g, 'late', -j.price * .1, '未完成賠償', j.id); repu(g, -5); }
+  const K = calendar(g), P = plan(g), u = {}; for (const l of LK) { let av = 0, use = 0; for (let d = g.w * 7; d < g.w * 7 + 5; d++) { for (const [a, b] of [[480, 720], [780, 1020]]) av += b - a; for (const [a, b] of K.segs(l, d)) for (const r of P.values()) for (const o of r.ops) if (o.lane === l) use += Math.max(0, Math.min(b, o.b) - Math.max(a, o.a)); } u[l] = use / av; }
+  const L = {}; for (const e of g.led) if (e.w === g.w) L[e.k] = (L[e.k] || 0) + e.amt; g.hist.push({ w: g.w, L, net: sum(Object.values(L)), cum: profitOf(g), rep: g.rep, u, cash: cashOf(g) }); g.phase = g.w === g.weeks - 1 ? 'end' : 'report';
+}
+/* 決策紀錄的每一筆都經過這裡；資料不合理時丟出錯誤 */
+function act(g, a) {
+  const [k, v] = a;
+  if (k === 'i') { if (!['quote', 'plan', 'plan2'].includes(g.phase) || !Object.hasOwn(INV, v) || g.inv[v] !== undefined) throw Error('inv'); g.inv[v] = g.w; pay(g, 'inv', -INV[v][1], INV[v][0]); }
+  else if (k === 'q') {
+    if (g.phase !== 'quote') throw Error('phase'); const B = new Map(v.map(x => [x[0], x]));
+    for (const o of g.rfq) { const b = B.get(o.i), p = b && +b[1], s = b ? +b[2] : 0; if (!b) { g.quotes[o.id] = { o, cap: capOf(g, o) }; continue; } if (!(p > 0 && p < 1e8) || ![-1, 0, 1].includes(s)) throw Error('quote'); const cap = capOf(g, o, s), win = p <= cap; g.quotes[o.id] = { o, p, s, cap, win }; if (win) { const m = o.best; g.jobs.push({ id: o.id, o, price: p, due: s ? addW(o.due, s) : o.due, m, r0: g.t + PREP }); g.q[m].push(o.id); } }
+    g.phase = 'plan'; g.otp ||= {};
+  } else if (k === 'r') {
+    if (g.phase !== 'plan' && g.phase !== 'plan2') throw Error('phase'); applyPlan(g, v); if (g.phase === 'plan') { const e = eventOf(g); if (e) { runTo(g, evT(g, e)); const c = EV[e].c, x = c ? c(g) : true; if (x) { g.evNow = { k: e, x }; g.phase = 'event'; return g; } g.ev[g.w] = { k: 'none' }; } } runTo(g, wkEnd(g)); closeWeek(g);
+  } else if (k === 'e') {
+    if (g.phase !== 'event') throw Error('phase'); const e = EV[g.evNow.k], o = e.o[v]; if (!o || o[3] && g.inv[o[3]] === undefined) throw Error('opt'); o[2](g, g.evNow.x === true ? null : g.evNow.x); g.ev[g.w] = { k: g.evNow.k, v, x: g.evNow.x, t: g.t }; g.evNow = null; g.phase = 'plan2';
+  } else if (k === 'n') { if (g.phase !== 'report') throw Error('phase'); g.w++; startWeek(g); }
+  else throw Error('act'); return g;
+}
+const replay = (code, log) => log.reduce(act, newGame(code));
+/* 成績指標 */
+function metrics(g) {
+  const js = g.jobs, done = js.filter(j => j.end), ok = done.filter(j => j.end === 'ok' && !j.late), qs = Object.values(g.quotes), bid = qs.filter(q => q.p), win = bid.filter(q => q.win), L = {}; for (const e of g.led) L[e.k] = (L[e.k] || 0) + e.amt;
+  const av = l => g.hist.length ? sum(g.hist, h => h.u[l]) / g.hist.length : 0; return { profit: profitOf(g), rev: L.rev || 0, L, on: done.length ? ok.length / done.length : null, okN: ok.length, doneN: done.length, rep: g.rep, bid: bid.length, win: win.length, rfq: qs.length, left: sum(win, q => q.cap - q.p), mk: win.length ? sum(win, q => q.p) / sum(win, q => q.o.C) - 1 : 0, u1: av('P1'), u3: av('P3'), re: js.filter(j => j.re).length, w: g.hist.length, end: g.phase === 'end' };
+}
+/* 比較用總分：利潤以同場最高者為 100 分 */
+const scoreOf = (m, best, W) => { const a = best > 0 ? clamp(m.profit / best * 100, 0, 100) : 0, b = (m.on ?? 0) * 100, c = m.rep; return { a, b, c, s: (a * W[0] + b * W[1] + c * W[2]) / (W[0] + W[1] + W[2] || 1) }; };
+
+/* ---------- 自動店長：示範與基準，用同一套規則經營 ---------- */
+const BOT = { std: { n: '基準店長', mk: .2, load: 1.15, inv: ['tr', 'qc'], edd: true }, low: { n: '低價搶單組', mk: .06, load: 9, inv: [], edd: false }, high: { n: '高價精選組', mk: .32, load: .9, inv: ['qc'], edd: true }, all: { n: '來單就接組', mk: .18, load: 9, inv: ['bd'], edd: false } };
+function botPlay(code, key) {
+  const B = BOT[key], g = newGame(code), log = [], go = a => { log.push(a); act(g, a); };
+  while (g.phase !== 'end') {
+    if (g.phase === 'quote') {
+      const inv = B.inv.find(k => g.inv[k] === undefined && g.weeks - g.w > 1); if (inv && cashOf(g) > 40000) go(['i', inv]); const P = plan(g), used = { P1: 0, P3: 0 }; for (const j of open(g)) if (j.m && j.m !== 'OUT' && !g.fz[j.id + j.m]) used[j.m] += costOn(j.o, j.m).min; const q = [];
+      for (const o of [...g.rfq].sort((a, b) => b.C / b[b.best].min - a.C / a[a.best].min)) { const m = o.best, room = 2400 * B.load - used[m]; if (o[m].min > room) continue; used[m] += o[m].min * .8; const adj = B.edd ? { price: -.09, rush: .05, qual: .06, loyal: 0 }[o.ct] : 0; q.push([o.i, r10(fullOf(g, o[m]) * (1 + B.mk + adj)), 0]); } go(['q', q]);
+    } else if (g.phase === 'plan' || g.phase === 'plan2') {
+      let p = planOf(g); if (B.edd) { const D = id => g.jobs.find(j => j.id === id).due; for (const m of ['P1', 'P3']) p[m].sort((a, b) => D(a) - D(b)); p = improve(g, p); } go(['r', p]);
+    } else if (g.phase === 'event') { let i = 0; const o = EV[g.evNow.k].o; o.forEach((x, k) => { if (x[3] && g.inv[x[3]] !== undefined) i = k; }); go(['e', i]); } else go(['n']);
+  } return { log, g };
+}
+const copyG = g => ({ ...g, jobs: g.jobs.map(j => ({ ...j })), q: { P1: [...g.q.P1], P3: [...g.q.P3] }, ot: { ...g.ot }, hot: { ...g.hot } });
+const tryPlan = (g, p) => { const h = copyG(g); applyPlan(h, p); return h; };
+const lateCost = (g, p) => { const h = tryPlan(g, p), P = plan(h); return sum(open(h), j => { if (j.m === 'OUT' || !j.m) return 0; const d = Math.floor(P.get(j.id).done / DAY), l = wdays(j.due, d); return l ? j.price * (.05 * l + .05) : 0; }) + sum(Object.keys(p.ot || {}), l => OTFEE[l] * 5); };
+function improve(g, p) { let c = lateCost(g, p); for (let r = 0; r < 3 && c > 0; r++) { let hit = false; for (const m of ['P1', 'P3']) for (let i = 0; i + 1 < p[m].length; i++) { const q = { ...p, [m]: [...p[m]] };[q[m][i], q[m][i + 1]] = [q[m][i + 1], q[m][i]]; const n = lateCost(g, q); if (n < c - 1) { p = q; c = n; hit = true; } } for (const l of LK) if (!p.ot[l]) { const q = { ...p, ot: { ...p.ot, [l]: 1 } }, n = lateCost(g, q); if (n < c - 1) { p = q; c = n; hit = true; } } if (!hit) break; } return p; }
+
+/* ===== 插圖：機台側面圖（看板與開場共用）、印件小圖 ===== */
+const cyl = (x, y, r, c = 'var(--glass)') => `<g class="spin"><circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/><path d="M${x - r * .7} ${y}H${x + r * .7}" stroke="var(--steel)" stroke-width="${r * .22}"/></g>`, bx = (x, y, w, h, c, r = 2) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${c}"/>`;
+const pile = (x, y, w, h, c = '#fff') => bx(x, y - h, w, h, c, 0) + Array.from({ length: Math.floor(h / 5) }, (_, i) => `<path d="M${x} ${y - 3 - i * 5}h${w}" stroke="#141b38" stroke-opacity=".28" stroke-width="1"/>`).join('') + bx(x - 3, y, w + 6, 5, '#a8652a', 0);
+const INKS = ['#23232b', '#00a3dc', '#e5127d', '#ffd400'], tower = (x, c, s = 1) => `<g transform="translate(${x} ${84 - 72 * s}) scale(${s})">${bx(0, 8, 42, 64, 'var(--steel)', 4)}${bx(4, 0, 34, 12, c, 3)}${bx(5, 17, 32, 49, 'var(--steel2)', 3)}${cyl(21, 27, 7.5)}${cyl(21, 42, 7.5, '#8fb3ff')}${cyl(21, 57, 7.5)}</g>`;
+/* 畫布 240×90，地面在 y=84 */
+const ART = {
+  P1: pile(2, 79, 26, 38) + bx(28, 34, 8, 46, 'var(--steel2)') + INKS.map((c, i) => tower(38 + i * 43, c)).join('') + bx(210, 24, 6, 56, 'var(--steel2)') + pile(214, 79, 24, 26),
+  P3: pile(26, 79, 20, 26) + bx(46, 44, 7, 36, 'var(--steel2)') + INKS.map((c, i) => tower(54 + i * 33, c, .75)).join('') + bx(186, 40, 6, 40, 'var(--steel2)') + pile(192, 79, 20, 18),
+  LAM: `<path d="M44 40 L120 56 L206 56" stroke="#9fe4ff" stroke-width="4" fill="none"/>` + bx(34, 46, 12, 38, 'var(--steel)') + cyl(40, 38, 21, '#9fe4ff') + bx(92, 26, 62, 58, 'var(--steel)', 5) + cyl(112, 47, 13) + cyl(112, 71, 10) + cyl(138, 47, 9) + bx(154, 58, 52, 6, 'var(--steel2)') + pile(208, 79, 28, 22),
+  DIE: bx(22, 14, 96, 22, 'var(--steel)', 4) + bx(34, 36, 8, 34, 'var(--steel2)') + bx(98, 36, 8, 34, 'var(--steel2)') + bx(48, 36, 44, 10, '#ff8a5c') + bx(22, 66, 96, 18, 'var(--steel)', 3) + bx(46, 58, 48, 6, '#fff', 0) + bx(118, 70, 58, 6, 'var(--steel2)') + cyl(130, 80, 5) + cyl(164, 80, 5) + `<path d="M182 46l22-10 24 10v34l-22 6-24-6z" fill="#ffb36b"/><path d="M182 46l24 8 22-8M206 54v32" stroke="#141b38" stroke-width="2" fill="none" stroke-opacity=".6"/>`,
+  BIND: `<path d="M64 14L104 48M84 6L120 40" stroke="var(--steel2)" stroke-width="9"/>` + bx(24, 48, 128, 36, 'var(--steel)', 4) + cyl(100, 50, 8) + cyl(118, 50, 8) + cyl(109, 65, 8) + pile(4, 79, 18, 30) + bx(152, 66, 34, 6, 'var(--steel2)') + `<g transform="translate(188 46)">${bx(0, 26, 46, 7, '#ff7fb0', 1)}${bx(2, 18, 44, 7, '#5ec8e5', 1)}${bx(0, 10, 45, 7, '#ffd34d', 1)}${bx(3, 2, 43, 7, '#8fd16a', 1)}</g>` + bx(186, 79, 50, 5, '#a8652a', 0),
+  PACK: bx(14, 10, 84, 74, 'var(--steel)', 5) + bx(24, 34, 64, 30, 'var(--glass)') + `<path d="M24 40h64l-6 10H30z" fill="#fff" stroke="var(--steel)" stroke-width="2"/>` + bx(4, 64, 104, 7, 'var(--steel2)') + bx(38, 57, 36, 7, '#fff', 0) + ['130 56', '162 56', '194 56', '146 28', '178 28'].map(p => { const [x, y] = p.split(' ').map(Number); return bx(x, y, 30, 26, '#d79a56', 1) + bx(x + 12, y, 6, 26, '#f3cf9b', 0); }).join('') + bx(126, 82, 102, 4, '#8b5420', 0),
+}, machine = l => `<svg viewBox="0 0 240 90" aria-hidden="true">${ART[l]}</svg>`;
+const sceneSVG = () => {
+  const at = (l, x, y, s) => `<g transform="translate(${x} ${y - 84 * s}) scale(${s})">${ART[l]}</g>`, W = 1320, H = 400, saw = Array.from({ length: 6 }, (_, i) => `<path d="M${i * 220} 92V26L${i * 220 + 220} 92z" fill="var(--floor)"/><path d="M${i * 220 + 12} 84V46L${i * 220 + 56} 60V84z" fill="var(--glass)" opacity=".75"/>`).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice" role="img" aria-label="印刷廠內部：四開機、對開機、覆膜、軋型糊盒、摺紙裝訂與裁切包裝">${saw}<rect y="92" width="${W}" height="${H}" fill="var(--bg)"/><path d="M0 236H${W}V400H0z" fill="var(--floor)"/><path d="M0 252H${W}M0 384H${W}" stroke="var(--pp)" stroke-width="5" stroke-dasharray="46 26" opacity=".8"/>${[180, 620, 1060].map(x => `<path d="M${x} 92v26" stroke="var(--steel)" stroke-width="3"/><path d="M${x - 34} 134q34-34 68 0z" fill="var(--steel)"/><path d="M${x - 24} 134h48l64 102h-176z" fill="#fff" opacity=".16"/>`).join('')}<g class="run">${at('P3', 40, 240, 1.35)}${at('LAM', 420, 240, 1.1)}${at('DIE', 720, 240, 1.15)}${at('BIND', 1030, 240, 1.12)}${at('P1', 60, 372, 2)}${at('PACK', 640, 372, 1.6)}</g><g transform="translate(1060 268)"><path d="M0 0h150v92H0z" fill="#fff"/><path d="M156 30h44l28 34v28h-72z" fill="#e5127d"/><path d="M170 40h26l16 22h-42z" fill="#c9d6f5"/><path d="M0 92h228v8H0z" fill="#25305c"/><path d="M22 22h30v44H22zM60 22h30v44H60zM98 22h30v44H98z" fill="none" stroke="#25305c" stroke-width="3"/><circle cx="36" cy="102" r="15" fill="#141b38"/><circle cx="36" cy="102" r="6" fill="#c9d6f5"/><circle cx="190" cy="102" r="15" fill="#141b38"/><circle cx="190" cy="102" r="6" fill="#c9d6f5"/></g></svg>`;
+};
+const JC = ['#ff9166', '#63cbe8', '#ff8ab7', '#93d56d', '#bba2f5', '#ffd24a', '#52d3b4', '#a3bcff', '#e9a7dc', '#c9c36a'];
+const itemSVG = (ti, c) => {
+  const t = TP[ti], p = (d, f = c, s = '') => `<path d="${d}" fill="${f}" ${s}/>`, S = 'stroke="#141b38" stroke-width="2" stroke-linejoin="round"'; let o;
+  if (t.f === 'book') o = p('M14 10h34v46H14z', '#fff', S) + p('M10 7h34v46H10z', c, S) + (t.binding === 'saddle' ? '<path d="M10 18v6M10 36v6" stroke="#141b38" stroke-width="5"/>' : p('M10 7h7v46h-7z', '#141b3866')) + p('M23 16h15v5H23zM23 25h11v3H23z', '#fff');
+  else if (t.glued && ti !== 14) o = p('M8 24l24-10 24 10-24 11z', '#fff', S) + p('M8 24l24 11v24L8 48z', c, S) + p('M56 24L32 35v24l24-11z', c, S) + p('M56 24L32 35v24l24-11z', '#141b3833');
+  else if (ti === 14) o = p('M8 12h28v44H8z', c, S) + p('M36 12h20v44H36z', '#fff', S) + p('M8 40h28v16H8z', '#141b3833') + p('M36 40h20v16H36z', c, S);
+  else if (ti === 7) o = p('M22 18l10-12 10 12v40H22z', c, S) + '<circle cx="32" cy="19" r="3.5" fill="#fff" stroke="#141b38" stroke-width="2"/>' + p('M27 32h10v14H27z', '#fff');
+  else if (t.folds) o = p('M6 16l17-6v42l-17 6z', c, S) + p('M23 10l17 6v42l-17-6z', '#fff', S) + p('M40 16l17-6v42l-17 6z', c, S) + p('M27 24l9 3v9l-9-3z', c);
+  else if (t.w < t.h && t.w > 400) o = p('M10 4h44v56H10z', c, S) + '<circle cx="32" cy="25" r="12" fill="#fff"/>' + p('M18 44h28v5H18zM18 52h18v3H18z', '#fff');
+  else if (ti === 6) o = p('M6 14h52v36H6z', c, S) + p('M44 18h10v11H44z', '#fff', S) + p('M12 22h22v3H12zM12 30h22v3H12zM12 38h16v3H12z', '#fff');
+  else o = p('M18 12h34v44H18z', '#fff', S) + p('M12 8h34v44H12z', c, S) + p('M17 14h24v14H17z', '#fff') + p('M17 33h24v3H17zM17 40h16v3H17z', '#141b38aa');
+  return `<svg viewBox="0 0 64 64" aria-hidden="true">${o}</svg>`;
+};
+
+/* ===== PDF 基礎：字形內嵌（Type 3），免裝字型且可搜尋、複製 ===== */
+const MM = 72 / 25.4, F3 = v => String(+(+v).toFixed(3)), esc = v => String(v ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+let FONT = null; const MISS = new Set(); const GC = new Map();
+const pdfS = s => String(s).replace(/−/g, '-').replace(/≈/g, '約').replace(/≥/g, '不小於 ').replace(/≤/g, '不大於 ').replace(/σ/g, ' 標準差');
+/* 內嵌字型沒有的字（姓名用字、單位符號）改用畫面字型描成高解析點陣字形，仍可搜尋與複製 */
+const FB = new Map(); function fallback(c) {
+  if (FB.has(c)) return FB.get(c); const N = 256, k = document.createElement('canvas'); k.width = k.height = N; const g = k.getContext('2d', { willReadFrequently: true }); g.font = '500 200px "Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif'; g.fillText(c, 28, 200); const d = g.getImageData(0, 0, N, N).data, w = g.measureText(c).width * 1.25; let h = '', ink = 0;
+  for (let i = 0; i < N * N; i += 8) { let b = 0; for (let j = 0; j < 8; j++) { const on = d[(i + j) * 4 + 3] > 127; ink += on; b = b << 1 | !on; } h += b.toString(16).padStart(2, '0'); } if (!ink) MISS.add(c); const o = [Math.round(w), '', `q 320 0 0 320 -35 -70 cm BI /W ${N} /H ${N} /IM true /F /AHx ID ${h}> EI Q`]; FB.set(c, o); return o;
+}
+const glyphs = s => [...pdfS(s)].map(c => /\s/.test(c) ? [c === '\u3000' ? 250 : 56, ''] : FONT ? FONT[c] || fallback(c) : [140, '']), textW = (s, z) => glyphs(s).reduce((a, g) => a + g[0], 0) * z / 250;
+function parseGlyph(d) {
+  if (GC.has(d)) return GC.get(d); const out = []; let x = 0, y = 0;
+  for (const m of d.matchAll(/([mlqcz])([^mlqcz]*)/g)) {
+    const v = m[2] ? m[2].trim().split(/[ ,]+/).map(Number) : [], q = [], a = x, b = y; for (let i = 0; i < v.length; i += 2) { x += v[i]; y += v[i + 1]; q.push(x, y); }
+    if (m[1] === 'z') out.push(['Z']); else if (m[1] === 'q') out.push(['C', a + (q[0] - a) * 2 / 3, b + (q[1] - b) * 2 / 3, q[2] + (q[0] - q[2]) * 2 / 3, q[3] + (q[1] - q[3]) * 2 / 3, q[2], q[3]]); else out.push([m[1].toUpperCase(), ...q]);
+  } GC.set(d, out); return out;
+}
+const ZH_INK = { k: '0 0 0 1', g: '0 0 0 0.6', w: '0 0 0 0', r: '0 0.85 0.95 0', b: '0.95 0.8 0 0.05' };
+async function sheetDoc(title, PW, PH) {
+  const { PDFDocument, PDFName } = PDFLib, doc = await PDFDocument.create(), cx = doc.context, N = s => PDFName.of(s); doc.setTitle(title); doc.setCreator('圖文系印刷廠經營模擬');
+  const code = new Map(), pages = [], XO = {}; let ops = []; const n = (...v) => v.map(a => F3(a * MM)).join(' '), codeOf = c => { if (!code.has(c)) code.set(c, code.size); const i = code.get(c); return [Math.floor(i / 220), i % 220 + 32]; };
+  const D = {
+    y: 0, PW, PH, T(s, x, z, a = 0, c = 'k', yy = D.y) { s = pdfS(s ?? ''); if (!s) return; const x0 = x - textW(s, z) * a; let o = '', f = -1; for (const ch of s) { const [k, q] = codeOf(ch); if (k !== f) { o += `${f < 0 ? '' : '> Tj '}/T${k} ${F3(z * MM)} Tf <`; f = k; } o += q.toString(16).padStart(2, '0'); } ops.push(`${ZH_INK[c]} k BT ${n(x0, yy)} Td ${o}> Tj ET`); },
+    fit(s, x, z, w, a = 0, c = 'k', yy = D.y) { s = pdfS(s ?? ''); let q = z; while (q > z * .68 && textW(s, q) > w) q -= .1; if (textW(s, q) > w) { while (s && textW(s + '…', q) > w) s = [...s].slice(0, -1).join(''); s += '…'; } D.T(s, x, q, a, c, yy); },
+wrap(s, z, w) { const o = []; for (const l of String(s).split('\n')) { let b = ''; for (const c of l.match(/[Δ\w.,%:\/-]+|[^]/gu) || ['']) { if (textW(b + c, z) > w && b && !'，。、；：）」'.includes(c)) { o.push(b.trimEnd()); b = ''; } b += c; } o.push(b); } return o; },
+    line(x, y, X, Y, w = .2, c = 'k') { ops.push(`${ZH_INK[c]} K ${F3(w * MM)} w ${n(x, y)} m ${n(X, Y)} l S`); }, box(x, y, w, h, t = .2) { ops.push(`0 0 0 1 K ${F3(t * MM)} w ${n(x, y, w, h)} re S`); }, raw(s) { ops.push(s); }, dot(x, y, r, c, fill = true) { const k = r * .5523; ops.push(`${c} ${fill ? 'k' : 'K 0.9 w'} ${n(x + r, y)} m ${n(x + r, y + k, x + k, y + r, x, y + r)} c ${n(x - k, y + r, x - r, y + k, x - r, y)} c ${n(x - r, y - k, x - k, y - r, x, y - r)} c ${n(x + k, y - r, x + r, y - k, x + r, y)} c ${fill ? 'f' : 's'}`); }, path(p, w, c, dash = '') { ops.push(`q ${dash ? `[${dash}] 0 d ` : ''}${c} K ${F3(w * MM)} w 1 j ${p.map(([x, y], i) => `${n(x, y)} ${i ? 'l' : 'm'}`).join(' ')} S Q`); }, rect(x, y, w, h, c) { ops.push(`${c} k ${n(x, y, w, h)} re f`); },
+    async img(b, x, y, w, h) { const im = await doc.embedJpg(b), k = Math.min(w / im.width, h / im.height), a = im.width * k, c = im.height * k, i = 'I' + Object.keys(XO).length; XO[i] = im.ref; ops.push(`q ${F3(a * MM)} 0 0 ${F3(c * MM)} ${n(x, y - c)} cm /${i} Do Q`); return [a, c]; },
+    flush() { pages.push(ops); ops = []; }, get n() { return pages.length; },
+    async save(foot) {
+      for (const c of '0123456789 /') codeOf(c); const tail = pages.map((_, i) => { ops = []; D.T(foot, 12, 2.9, 0, 'g', 7); D.T(`${i + 1} / ${pages.length}`, PW - 12, 2.9, 1, 'g', 7); return ops; });
+      const all = [...code.keys()], F = {}, h2 = v => v.toString(16).padStart(2, '0'), u16 = c => [...Array(c.length).keys()].map(i => c.charCodeAt(i).toString(16).padStart(4, '0')).join('');
+      for (let f = 0; f * 220 < all.length; f++) {
+        const set = all.slice(f * 220, f * 220 + 220), pr = {}, wid = []; set.forEach((c, i) => { const g = glyphs(c)[0], d = parseGlyph(g[1]).map(o => o[0] === 'Z' ? 'h' : o.slice(1).map(v => +v.toFixed(2)).join(' ') + ' ' + { M: 'm', L: 'l', C: 'c' }[o[0]]).join(' '); wid.push(g[0]); pr['g' + i] = cx.register(cx.flateStream(`${g[0]} 0 -60 -80 320 260 d1 ${g[2] || d + (d ? ' f' : '')}`)); });
+        const cm = `/CIDInit /ProcSet findresource begin 12 dict begin begincmap /CMapName /U def /CMapType 2 def 1 begincodespacerange <00> <FF> endcodespacerange\n` + Array.from({ length: Math.ceil(set.length / 100) }, (_, k) => { const p = set.slice(k * 100, k * 100 + 100); return `${p.length} beginbfchar\n${p.map((c, i) => `<${h2(k * 100 + i + 32)}> <${u16(c)}>`).join('\n')}\nendbfchar\n`; }).join('') + 'endcmap CMapName currentdict /CMap defineresource pop end end';
+        F['T' + f] = cx.register(cx.obj({ Type: 'Font', Subtype: 'Type3', FontBBox: [-60, -80, 320, 260], FontMatrix: [.004, 0, 0, .004, 0, 0], CharProcs: pr, Encoding: { Type: 'Encoding', Differences: [32, ...set.map((_, i) => N('g' + i))] }, FirstChar: 32, LastChar: 31 + set.length, Widths: wid, Resources: {}, ToUnicode: cx.register(cx.flateStream(cm)) }));
+      }
+      pages.forEach((o, i) => { const p = doc.addPage([PW * MM, PH * MM]); p.node.set(N('Resources'), cx.obj({ Font: F, XObject: XO })); p.node.set(N('Contents'), cx.register(cx.flateStream([...o, ...tail[i]].join('\n')))); }); return doc.save();
+    },
+  }; return D;
+}
+
+/* ===== PDF：經營報告、各組比較、學習單 ===== */
+const DEPT = '國立臺灣藝術大學 圖文傳播藝術學系', YL = '0 0.2 0.92 0', NV = '0.95 0.85 0.3 0.35', SF = '0.03 0.02 0 0.05';
+const headP = (D, a, b) => { D.rect(0, D.PH - 34, D.PW, 34, YL); D.fit(a, 14, 9, D.PW - 28, 0, 'k', D.PH - 17); D.fit(b, 14, 3.9, D.PW - 90, 0, 'k', D.PH - 26.5); D.T(DEPT, D.PW - 14, 3.2, 1, 'k', D.PH - 26.5); };
+/* 表格：欄 [標題, 寬, 對齊 0 或 1]；自動換頁 */
+const tableP = (D, x, y, cols, rows, z = 3.5, h = 6.6, sum1 = false) => { const hd = () => { let X = x; for (const [t, w, a] of cols) { D.fit(t, a ? X + w - 1.5 : X + 1.5, z, w - 3, a, 'k', y); X += w; } y -= 2.4; D.line(x, y, X, y, .45); y -= h - 2; }; hd(); rows.forEach((r, i) => { if (y < 18) { D.flush(); y = D.PH - 20; hd(); } let X = x; if (sum1 && i === rows.length - 1) D.line(x, y + h - 2.2, x + cols.reduce((s, c) => s + c[1], 0), y + h - 2.2, .45); cols.forEach(([, w, a], k) => { D.fit(r[k], a ? X + w - 1.5 : X + 1.5, z, w - 3, a, 'k', y); X += w; }); D.line(x, y - 2.2, X, y - 2.2, .1, 'g'); y -= h; }); return y - 3; };
+async function teamPDF(t) {
+  const g = G(t), m = metrics(g), D = await sheetDoc(`${t.n} 印刷廠經營報告`, 210, 297), L = 14, W = 182; headP(D, `${t.n} 印刷廠經營報告`, `代碼 ${t.code}　${g.weeks} 週　${LEVEL[g.lv].zh}難度${t.mem ? '　組員 ' + t.mem : ''}`); let y = 246;
+  [['總利潤', M$(m.profit)], ['準交率', PC(m.on)], ['信譽', String(Math.round(m.rep))], ['成交／報價', `${m.win}／${m.bid}`]].forEach(([a, b], i) => { D.T(a, L + i * 46, 3.8, 0, 'g', y + 8); D.fit(b, L + i * 46, 9, 43, 0, m.profit < 0 && !i ? 'r' : 'k', y - 2); }); y -= 16;
+  if (g.phase !== 'end') { D.T(`進行到第 ${g.w + 1} 週，尚未結束`, L, 3.8, 0, 'r', y); y -= 8; } D.T('每週損益（元）', L, 5.4, 0, 'k', y); y -= 8; const H1 = g.hist, n = H1.length, cw = Math.min(22, (W - 44) / (n + 1)), tot = {}; for (const h of H1) for (const k in h.L) tot[k] = (tot[k] || 0) + h.L[k];
+  y = tableP(D, L, y, [['項目', 44, 0], ...H1.map(h => [`第 ${h.w + 1} 週`, cw, 1]), ['合計', cw, 1]], [...LEDG.filter(([k]) => tot[k]).map(([k, z]) => [z, ...H1.map(h => M$(h.L[k] || 0)), M$(tot[k])]), ['利潤', ...H1.map(h => M$(h.net)), M$(sum(H1, h => h.net))]], n > 6 ? 3 : 3.4, 6.4, true) - 3;
+  D.T('檢討重點', L, 5.4, 0, 'k', y); y -= 8; const seen = []; for (const h of H1) for (const [, s] of insights(g, h.w)) seen.push(`第 ${h.w + 1} 週：${s}`); for (const s of seen) { const ls = D.wrap(s, 3.7, W); if (y - ls.length * 5.6 < 16) { D.flush(); y = 277; } for (const l of ls) { D.T(l, L, 3.7, 0, 'k', y); y -= 5.6; } y -= 1.6; }
+  D.flush(); y = 278; D.T('工單明細', L, 5.4, 0, 'k', y); y -= 8; tableP(D, L, y, [['工單', 12, 0], ['印件', 40, 0], ['客戶', 28, 0], ['數量', 24, 1], ['售價', 20, 1], ['毛利', 20, 1], ['機台', 21, 0], ['結果', 17, 0]], g.jobs.map(j => [tag(j), j.o.n, j.o.client, Q$(j.o), M$(j.price), j.end ? M$(gross(g, j)) : '', j.m === 'OUT' ? '外發' : LANE[j.m] || '未排', resOf(j)]), 3.3, 6.2); D.flush(); return D.save(PF);
+}
+async function classPDF(a, W) {
+  const c = readCode(a[0].t.code), D = await sheetDoc('印刷廠經營模擬 各組比較', 297, 210), L = 14; headP(D, '印刷廠經營模擬 各組比較', `代碼 ${c.code}　${c.weeks} 週　${LEVEL[c.lv].zh}難度　評分比重：利潤 ${W[0]}、準交率 ${W[1]}、信譽 ${W[2]}`); let y = 165;
+  y = tableP(D, L, y, [['名次', 14, 0], ['組名', 46, 0], ['得分', 18, 1], ['利潤', 28, 1], ['營收', 30, 1], ['準交率', 20, 1], ['信譽', 16, 1], ['成交／報價', 26, 1], ['平均加成', 22, 1], ['四開機', 18, 1], ['對開機', 18, 1]], a.map((x, i) => [String(i + 1), x.t.n + (x.m.end ? '' : `（第 ${x.g.w + 1} 週）`), x.s.s.toFixed(0), M$(x.m.profit), M$(x.m.rev), PC(x.m.on), String(Math.round(x.m.rep)), `${x.m.win}／${x.m.bid}`, PC(x.m.mk), PC(x.m.u3), PC(x.m.u1)]), 3.7, 7.4) - 3;
+  if (y < 70) { D.flush(); y = 190; } D.T('討論題', L, 5.4, 0, 'k', y); y -= 8; topics(a).forEach((s, i) => { for (const l of D.wrap(`${i + 1}. ${s}`, 3.9, 269)) { if (y < 16) { D.flush(); y = 190; } D.T(l, L, 3.9, 0, 'k', y); y -= 6; } y -= 2; }); D.flush(); return D.save(PF);
+}
+async function sheetPDF() {
+  const D = await sheetDoc('印刷廠經營模擬 學習單', 210, 297), L = 14, R = 196; headP(D, '印刷廠經營模擬 學習單', '組名＿＿＿＿＿＿＿　開局代碼＿＿＿＿＿　日期＿＿＿＿＿＿'); let y = 253; const h = s => { D.T(s, L, 5, 0, 'k', y); y -= 7; }, ln = (n, g = 8.5) => { for (let i = 0; i < n; i++) { y -= g; D.line(L, y, R, y, .15, 'g'); } y -= 7; };
+  D.T('業務＿＿＿＿＿＿＿　生管＿＿＿＿＿＿＿　財務＿＿＿＿＿＿＿　品保＿＿＿＿＿＿＿', L, 4, 0, 'k', y); y -= 13; h('一、開局前的策略：想接哪一類客戶？加成大約多少？'); ln(2); h('二、每週紀錄');
+  const cs = [['週', 10], ['報價／成交張數', 28], ['平均加成', 20], ['最忙的一站', 28], ['突發狀況與選擇', 46], ['本週利潤', 25], ['下週要調整', 25]], rh = 13; let x = L; D.rect(L, y - 3, 182, 8, YL); for (const [t, w] of cs) { D.fit(t, x + 1.5, 3.5, w - 2, 0, 'k', y); x += w; } const y1 = y + 5; for (let i = 0; i < 8; i++) { D.T(String(i + 1), L + 4, 4, 0, 'k', y - 3 - rh * i - 8); D.line(L, y - 3 - rh * (i + 1), R, y - 3 - rh * (i + 1), .15); } x = L; for (const c of [...cs, ['', 0]]) { D.line(x, y1, x, y - 3 - rh * 8, .15); x += c[1]; } D.line(L, y1, R, y1, .3); y -= rh * 8 + 14;
+  h('三、挑一張單，寫出你們怎麼決定報價'); D.T('印件＿＿＿＿＿＿＿　標準成本＿＿＿＿＿＿　報價＿＿＿＿＿＿　結果＿＿＿＿＿＿', L, 4, 0, 'k', y); y -= 2; ln(2); D.flush(); y = 278;
+  h('四、結算'); D.T('總利潤＿＿＿＿＿＿＿　準交率＿＿＿＿＿　信譽＿＿＿＿＿　名次＿＿＿＿＿', L, 4, 0, 'k', y); y -= 14; h('五、哪一個決定影響最大？如果重來會怎麼做？'); ln(5); h('六、機台有空檔時，可以接低於標準成本的單嗎？底線在哪裡？'); ln(5); h('七、標準成本裡，哪些是真的要付出去的現金？哪些是分攤？'); ln(4); h('八、把學到的一件事寫成給印刷廠的建議'); ln(4); D.flush(); return D.save(PF);
+}
+
+/* ===== 介面 ===== */
+const $ = i => document.getElementById(i), H = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), M$ = v => (v < 0 ? '−' : '') + Math.abs(Math.round(v)).toLocaleString('en-US'), PC = v => v === null || v === undefined ? '尚無' : Math.round(v * 100) + '%', KEY = 'gca-shopsim-v1', PF = '圖文系印刷廠經營模擬';
+const uid = () => Math.random().toString(36).slice(2, 10), Z2 = v => String(v).padStart(2, '0'), today = () => { const d = new Date(); return `${d.getFullYear()}${Z2(d.getMonth() + 1)}${Z2(d.getDate())}`; };
+let sayT; const say = m => { $('say').textContent = m; clearTimeout(sayT); sayT = setTimeout(() => $('say').textContent = '', 4500); };
+let dl = null; if (window.claude && window.claude.use) window.claude.use('downloads').then(v => { dl = v; }, () => { dl = null; });
+async function give(data, name, type) { name = name.replace(/[\\/:*?"<>|]/g, '_'); const blob = new Blob([data], { type }); try { if (dl) { await dl.save({ filename: name, data: blob }); return say(`已下載 ${name}`); } } catch (e) { return say(e && e.code === 'declined' ? '已取消下載' : e && e.code === 'rate_limited' ? '前一個下載還在等待確認，請完成後再按一次' : '這個畫面無法下載檔案，請改用離線版'); } const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 8000); say(`已下載 ${name}`); }
+async function copy(s, m) { try { await navigator.clipboard.writeText(s); return say(m); } catch (e) { } const t = document.createElement('textarea'); t.value = s; t.style.cssText = 'position:fixed;opacity:0'; ($('dg').open ? $('dg') : document.body).append(t); t.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) { } t.remove(); say(ok ? m : '瀏覽器擋下了複製，請選取文字後按 Ctrl＋C'); }
+
+/* ---------- 存檔 ---------- */
+const S0 = () => ({ app: 'gca-shopsim', v: 1, teams: [], on: '', view: 'play', got: [], W: [50, 30, 20], bench: true, cmp: '', draft: null }); let S = S0(), form = null, sel = '', anim = null, newTeam = false;
+const cleanT = t => { if (!t || typeof t !== 'object' || !readCode(t.code) || !Array.isArray(t.log) || t.log.length > 200) return null; const o = { id: String(t.id || uid()).slice(0, 20).replace(/\W/g, ''), n: String(t.n || '未命名').slice(0, 20), mem: String(t.mem || '').slice(0, 120), code: readCode(t.code).code, log: t.log }; if (t.demo) o.demo = 1; try { replay(o.code, o.log); return o; } catch (e) { return null; } };
+const clean = o => { if (!o || o.app !== 'gca-shopsim') return null; const s = S0(); s.teams = (Array.isArray(o.teams) ? o.teams : []).slice(0, 40).map(cleanT).filter(Boolean); s.got = (Array.isArray(o.got) ? o.got : []).slice(0, 60).map(cleanT).filter(Boolean); s.on = s.teams.some(t => t.id === o.on) ? o.on : s.teams[0]?.id || ''; s.view = ['play', 'book', 'rank', 'help'].includes(o.view) ? o.view : 'play'; if (Array.isArray(o.W) && o.W.length === 3) s.W = o.W.map(v => clamp(+v || 0, 0, 100)); s.bench = o.bench !== false; s.cmp = String(o.cmp || ''); s.draft = o.draft && typeof o.draft === 'object' ? o.draft : null; return s; };
+try { S = clean(JSON.parse(localStorage.getItem(KEY))) || S0(); } catch (e) { } const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { say('瀏覽器無法儲存，請在「各組比較」下載存檔'); } };
+const GC1 = new Map(), G = t => { const k = t.id + '|' + t.code, c = GC1.get(k); if (c && c.n === t.log.length && c.l === t.log) return c.g; const g = replay(t.code, t.log); GC1.set(k, { n: t.log.length, l: t.log, g }); return g; }, team = () => S.teams.find(t => t.id === S.on);
+const BC = new Map(), bench = code => { if (!BC.has(code)) BC.set(code, { id: 'bench', n: '基準店長', mem: '電腦自動經營，供對照', code, bench: 1, ...botPlay(code, 'std') }); return BC.get(code); };
+/* 成績碼：決策紀錄壓縮後的文字，收到的一方會重新推算成績 */
+const b64 = u => btoa(Array.from(u, c => String.fromCharCode(c)).join('')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), un64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+const pack = async t => 'GP1.' + b64(new Uint8Array(await new Response(new Blob([JSON.stringify({ v: VER, i: t.id, n: t.n, m: t.mem, c: t.code, l: t.log })]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer())) + '.';
+async function unpack(s) { const r = new Blob([un64(s)]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader(), D = new TextDecoder(); let o = ''; for (; ;) { const { done, value } = await r.read(); if (done) break; o += D.decode(value, { stream: true }); if (o.length > 3e5) { r.cancel(); throw Error('big'); } } const j = JSON.parse(o); return j.v === VER ? cleanT({ id: j.i, n: j.n, mem: j.m, code: j.c, log: j.l }) : null; }
+
+/* ---------- 共用文字 ---------- */
+const tag = j => { const [w, i] = j.id.split('-'); return `${+w + 1}${i === 'U' ? '急' : AZ[+i + 8]}`; }, colOf = j => JC[(+j.id.split('-')[0] * 8 + (j.id.endsWith('U') ? 9 : +j.id.split('-')[1])) % JC.length], T$ = j => `<span class="tag" style="--c:${colOf(j)}">${tag(j)}</span>`;
+const dayN = d => `第 ${Math.floor(d / 7) + 1} 週星期${WD5[d % 7]}`, dayS = (d, w) => (Math.floor(d / 7) === w ? '本週' : Math.floor(d / 7) === w + 1 ? '下週' : `第 ${Math.floor(d / 7) + 1} 週`) + WD5[d % 7], tm = t => { const m = Math.round(t % DAY); return `${Z2(Math.floor(m / 60))}:${Z2(m % 60)}`; }, hr = m => (m / 60).toFixed(1), Q$ = o => `${o.qty.toLocaleString('en-US')} ${o.unit}`;
+const FZ = { plate: '印版', ready: '上機準備', spot: '特別色', paper: '紙張', run: '印刷', cut: '裁切', lam: '覆膜', die: '刀模軋型', fold: '摺紙', bind: '裝訂', glue: '糊盒' };
+const LEDG = [['rev', '營業收入'], ['paper', '紙張'], ['plate', '印版'], ['cons', '油墨、刀模與耗材'], ['out', '外發加工'], ['ot', '加班費'], ['redo', '補印'], ['late', '遲交與未完成賠償'], ['ev', '突發狀況'], ['inv', '改善投資'], ['fix', '薪資、租金與折舊'], ['int', '借款利息']];
+
+/* ---------- 主畫面 ---------- */
+function render() {
+  const t = team(); $('teams').innerHTML = S.teams.map(x => `<button data-a="team" data-v="${x.id}" aria-pressed="${x.id === S.on && !newTeam}">${H(x.n)}</button>`).join('') + (S.teams.length ? `<button data-a="newteam" aria-pressed="${newTeam}">＋ 加入一組</button>` : '');
+  for (const b of $('nav').children) b.setAttribute('aria-selected', b.dataset.v === S.view); const ae = document.activeElement, id = ae && ae.id, foc = !id && ae && ae.dataset && ae.dataset.a ? `[data-a="${ae.dataset.a}"][data-v="${CSS.escape(ae.dataset.v || '')}"]` : '';
+  const sc = document.querySelector('.scroll.bw'), sl = sc ? sc.scrollLeft : 0;
+  $('main').innerHTML = S.view === 'help' ? vHelp() : S.view === 'rank' ? vRank() : S.view === 'book' ? (t ? vBook(t) : vEmpty()) : !t || newTeam ? vStart() : vPlay(t); if (S.view === 'rank') charts();
+  const s2 = document.querySelector('.scroll.bw'); if (s2) s2.scrollLeft = sl; const el = id ? $(id) : foc ? $('main').querySelector(foc) : null; if (el && document.activeElement !== el) el.focus({ preventScroll: true });
+}
+const vEmpty = () => `<div class="sheet"><h2>開局後，這裡會出現每週損益與每張工單的結果</h2><div class="row"><button class="bt p" data-a="view" data-v="play">前往開局</button></div></div>`;
+function vStart() {
+  form ||= { n: `第${'一二三四五六七八九十'[S.teams.filter(t => !t.demo).length] || S.teams.length + 1}組`, mem: '', wk: 4, lv: 1, code: S.teams.find(t => !t.demo)?.code || mkCode(4, 1) }; const r = readCode(form.code);
+  return `<div class="hero">${sceneSVG()}</div><div class="sheet"><div class="start"><div style="display:grid;gap:16px"><h2>${S.teams.length ? '加入一組' : '成立你們的印刷廠'}</h2><div class="fm"><label>組名<input id="f-n" maxlength="20" value="${H(form.n)}"></label><label>組員（可留空）<input id="f-mem" maxlength="120" value="${H(form.mem)}"></label>
+<label class="f">開局代碼（各組輸入同一組代碼，就會遇到相同的客戶與狀況）<input id="f-code" class="code" maxlength="8" autocomplete="off" value="${H(form.code)}" aria-describedby="cinfo"></label><p id="cinfo" class="f sm ${r ? 'mu' : 'bad'}">${cinfo(r)}</p><label>經營週數<select id="f-wk">${WKS.map((w, i) => `<option value="${w}" ${w === (r || form).weeks || !r && w === form.wk ? 'selected' : ''}>${w} 週（約 ${[40, 50, 75, 100][i]} 分鐘）</option>`).join('')}</select></label><label>難度<select id="f-lv">${LEVEL.map((l, i) => `<option value="${i}" ${i === (r ? r.lv : form.lv) ? 'selected' : ''}>${l.zh}</option>`).join('')}</select></label></div>
+<div class="row"><button class="bt p xl" data-a="start" id="go">開始經營</button><button class="bt" data-a="newcode">換一組代碼</button><button class="bt" data-a="show">投影代碼</button>${S.teams.length ? '<button class="bt" data-a="cancel">返回</button>' : '<button class="bt" data-a="demo">看三組示範成績</button>'}</div></div>
+<div style="display:grid;gap:16px"><h2>每週要做的四件事</h2><ol class="how"><li><div><b>報價</b><p>客戶送來 7 到 9 張詢價。看成本與客戶類型，決定要報哪幾張、報多少錢。</p></div></li><li><div><b>派工</b><p>把接到的單排進兩台印刷機，安排先後、加班或外發。</p></div></li><li><div><b>應變</b><p>生產途中會遇到機台、人員或客戶的狀況，選一個處理方式後重新調整排程。</p></div></li><li><div><b>檢討</b><p>看週損益、沒接到的單差多少、哪一站最忙，再進入下一週。</p></div></li></ol></div></div></div>`;
+}
+const cinfo = r => r ? `${r.weeks} 週、${LEVEL[r.lv].zh}難度。${LEVEL[r.lv].note}。` : '代碼是 5 個英文字母與數字，請對照老師公布的內容。';
+const PH = [['quote', '報價'], ['plan', '派工'], ['event', '狀況'], ['plan2', '調整'], ['report', '檢討']];
+function vPlay(t) {
+  const g = G(t), z = anim ? anim.g0 : g, i = PH.findIndex(p => p[0] === (g.phase === 'end' ? 'report' : g.phase)), pr = profitOf(z), ph = LEVEL[g.lv].ev ? PH : PH.filter(p => !['event', 'plan2'].includes(p[0]));
+  return `<div class="sheet"><div class="stat"><div class="wk"><span>${H(t.n)}　代碼 ${t.code}</span><b>第 ${g.w + 1} 週<small style="font-size:.5em;font-weight:500">，共 ${g.weeks} 週</small></b></div><div><span>累計利潤</span><b class="${pr < 0 ? 'bad' : ''}" id="st-p">${M$(pr)}</b></div><div><span>現金</span><b class="${cashOf(z) < 0 ? 'bad' : ''}">${M$(cashOf(z))}</b></div><div><span>準交率</span><b>${PC(metrics(z).on)}</b></div><div><span>信譽</span><b>${Math.round(z.rep)}</b></div></div>
+<ol class="steps">${ph.map(p => { const k = PH.indexOf(p); return `<li class="${anim ? '' : k === i ? 'on' : k < i ? 'ok' : ''}" ${k === i ? 'aria-current="step"' : ''}>${p[1]}</li>`; }).join('')}</ol>
+${anim ? vRun(g) : g.phase === 'quote' ? vQuote(t, g) : g.phase === 'event' ? vEvent(g) + vBoard(g, plan(g), {}) : g.phase === 'report' || g.phase === 'end' ? vReport(t, g) : vPlan(t, g)}</div>`;
+}
+/* 報價 */
+const dr = (t, g) => { const k = `${t.id}|${t.log.length}`; if (!S.draft || S.draft.k !== k) S.draft = { k, q: {}, p: null }; return S.draft; };
+const qd = (d, g, o) => d.q[o.i] && Number.isFinite(d.q[o.i].p) ? d.q[o.i] : { on: 0, p: r10(fullOf(g, o[o.best]) * 1.25), s: 0 };
+const loads = (g, d) => { const u = { P1: 0, P3: 0 }; for (const j of open(g)) if (j.m && j.m !== 'OUT' && !g.fz[j.id + j.m]) u[j.m] += costOn(j.o, j.m).min; for (const o of g.rfq) if (qd(d, g, o).on) u[o.best] += o[o.best].min; return u; };
+const mkTxt = (g, o, p) => { const c = fullOf(g, o[o.best]), v = p / c - 1; return `<span>加成</span><b class="${v < 0 ? 'bad' : ''}">${v < 0 ? '低於成本 ' : ''}${(Math.abs(v) * 100).toFixed(0)}%</b>`; };
+function vQuote(t, g) {
+  const d = dr(t, g), L = loads(g, d), n = g.rfq.filter(o => qd(d, g, o).on).length, late = open(g).length;
+  return `<div class="row sp"><h2>${n ? `準備送出 ${n} 張報價` : `本週收到 ${g.rfq.length} 張詢價，選擇要報價的單`}</h2><p class="mu">${late ? `上週還有 ${late} 張單在生產。` : ''}本週固定費用 ${M$(FIX)} 元已先入帳。</p></div>
+<div class="rfq">${g.rfq.map(o => qCard(g, d, o)).join('')}</div>${vInv(g)}
+<div class="dock">${['P3', 'P1'].map(m => `<div class="meter ${L[m] > 2400 ? 'over' : ''}" id="mt-${m}" style="--v:${Math.min(100, L[m] / 24)}%"><span>${LANE[m]} ${hr(L[m])} 小時，每週 40 小時</span><i></i></div>`).join('')}<button class="bt xl" data-a="sendq" id="sendq">送出報價</button></div>`;
+}
+function qCard(g, d, o) {
+  const q = qd(d, g, o), c = o[o.best], lt = wdays(g.w * 7, o.due), tp = TP[o.ti], pap = DEFAULT_CFG.papers[o.paper].name, sz = `${tp.w}×${tp.h} mm`, b0 = capOf(g, o), hint = o.hint ? `<p class="sm">打聽到的預算：約 ${M$(Math.round(b0 * (.93 + o.dq * .05) / 100) * 100)} 到 ${M$(Math.round(b0 * (1.02 + o.dq * .06) / 100) * 100)} 元</p>` : '';
+  const kf = [...new Set(['paper', 'plate', 'ready', 'run', ...['P3', 'P1'].flatMap(m => o[m] ? Object.keys(o[m].f) : [])])], fv = (m, k) => o[m] ? k === 'paper' ? matOf(g, o[m]) : o[m].f[k] || 0 : null, wk = kf.filter(k => !['paper', 'plate', 'ready', 'run'].includes(k) && (fv('P3', k) || fv('P1', k))), cell = f => ['P3', 'P1'].map(m => `<td>${o[m] ? f(m) : ''}</td>`).join('');
+  return `<article class="q ${q.on ? 'on' : ''}" id="q-${o.i}"><header>${itemSVG(o.ti, colOf(o))}<div><h3>${T$(o)} ${o.n}</h3><p class="sm num">${Q$(o)}，${tp.f === 'book' ? '成品 ' : ''}${sz}</p></div></header>
+<p class="sm"><b>${H(o.client)}</b>，${CT[o.ct][0]}：${CTIP[o.ct]}</p>${hint}<p class="sm">紙張 ${pap}，希望<b>${dayS(o.due, g.w)}</b>交貨（${lt + 1} 個工作天內）</p>
+<table class="cost"><tr><th></th><th style="text-align:right">四開機</th><th style="text-align:right">對開機</th></tr><tr><th>紙張與印版</th>${cell(m => M$(fv(m, 'paper') + fv(m, 'plate')))}</tr><tr><th>上機與印刷</th>${cell(m => M$(fv(m, 'ready') + fv(m, 'run')))}</tr>${wk.length ? `<tr><th>${wk.map(k => FZ[k]).join('、')}</th>${cell(m => M$(sum(wk, k => fv(m, k))))}</tr>` : ''}<tr class="t"><th>標準成本</th>${cell(m => M$(fullOf(g, o[m])))}</tr><tr><th>上機時間</th>${cell(m => hr(o[m].min) + ' 小時')}</tr>${!o.P3 || !o.P1 ? `<tr><th colspan="3">尺寸或版面只能在${o.P1 ? '對開機' : '四開機'}印</th></tr>` : ''}</table>
+<div class="pr"><label>報價（未稅，元）<input type="number" id="p-${o.i}" data-q="p" data-v="${o.i}" min="10" step="10" value="${q.p}"></label><label>交期<select id="s-${o.i}" data-q="s" data-v="${o.i}">${[[0, '照客戶希望'], [-1, '提早 1 天'], [1, '晚 1 天']].filter(s => s[0] >= 0 && (s[0] === 0 || g.w < g.weeks - 1 || lt < 4) || s[0] < 0 && lt > 1).map(s => `<option value="${s[0]}" ${q.s === s[0] ? 'selected' : ''}>${s[1]}</option>`).join('')}</select></label></div>
+<div><div class="mk" id="k-${o.i}">${mkTxt(g, o, q.p)}</div><input type="range" id="r-${o.i}" data-q="r" data-v="${o.i}" min="-10" max="60" value="${Math.round((q.p / fullOf(g, c) - 1) * 100)}" aria-label="${o.n}加成百分比"></div>
+<button class="bt ${q.on ? 'p' : ''}" data-a="qon" data-v="${o.i}" aria-pressed="${!!q.on}" id="on-${o.i}">${q.on ? '已選，按一下取消' : '報這張'}</button></article>`;
+}
+const vInv = g => `<details ${S.invOpen ? 'open' : ''} data-inv><summary>改善投資（每項整場一次，買了立即生效）</summary><div class="inv">${Object.entries(INV).map(([k, v]) => `<button data-a="inv" data-v="${k}" id="inv-${k}" class="${g.inv[k] !== undefined ? 'own' : ''}" ${g.inv[k] !== undefined ? 'disabled' : ''}><b>${v[0]}</b><span class="num ${g.inv[k] !== undefined ? 'good' : ''}">${g.inv[k] !== undefined ? `第 ${g.inv[k] + 1} 週已投資` : M$(v[1]) + ' 元'}</span><span class="sm">${v[2]}</span></button>`).join('')}</div></details>`;
+/* 派工 */
+const pd = (t, g) => { const d = dr(t, g); if (!d.p) d.p = planOf(g); return d.p; };
+function vPlan(t, g) {
+  const p = pd(t, g), h = tryPlan(g, p), P = plan(h), free = open(g).filter(j => !started(g, j)), J = new Map(free.map(j => [j.id, j])), late = open(h).filter(j => j.m && lateOf(h, j, P) > 0).length, hold = free.filter(j => !['P1', 'P3', 'OUT'].some(m => p[m].includes(j.id))), otd = LK.filter(l => p.ot[l]), dl = 5 - Math.floor(g.t / DAY) % 7, first = g.phase === 'plan';
+  const res = first && !g.shown ? qResult(g) : '';
+  return `${res}<div class="row sp"><h2>${free.length ? late ? `照目前排法，有 ${late} 張會遲交` : '照目前排法，全部趕得上交期' : '沒有待派工的單，可以直接開始生產'}</h2><div class="row"><button class="bt" data-a="edd">依交期排序</button><button class="bt" data-a="same">同紙接續</button><button class="bt" data-a="resetp">還原</button></div></div>
+${vBoard(h, P, p)}
+<div class="kb">${[['P3', '四開機'], ['P1', '對開機'], ['OUT', '外發'], ['', '先不排']].map(([m, z]) => { const l = m ? p[m].map(i => J.get(i)).filter(Boolean) : hold; return `<section class="col" data-col="${m}"><h3>${z}<span class="mu num">${m === 'P1' || m === 'P3' ? hr(sum(l, j => costOn(j.o, m).min)) + ' 小時' : l.length + ' 張'}</span></h3>${m === 'OUT' ? '<p class="sm mu">費用約為標準成本的 118%，3 個工作天完成，書刊 4 天</p>' : ''}${l.map((j, i) => jCard(h, P, j, m, i, l.length, p)).join('')}</section>`; }).join('')}</div>
+${vInv(g)}<div class="dock"><p>${otd.length ? `加班 ${otd.map(l => LANE[l]).join('、')}，每天 ${M$(sum(otd, l => OTFEE[l]))} 元` : '本週不加班'}</p>${hold.length ? `<p>有 ${hold.length} 張先不排，會留到下一次派工</p>` : ''}<button class="bt xl" data-a="run" id="run">${first ? '開始生產' : '繼續生產到週五'}</button></div>`;
+}
+const lateOf = (g, j, P) => { const d = j.end ? j.dt : P.get(j.id).done; return d === Infinity || j.m === 'OUT' && d === undefined ? 0 : wdays(j.due, Math.floor(d / DAY)); };
+const outDay = (g, j) => addW(Math.floor(g.t / DAY), 3 + (TP[j.o.ti].f === 'book' ? 1 : 0));
+function jCard(g, P, j, m, i, n, p) {
+  const dn = m === 'OUT' ? outDay(g, j) : m ? Math.floor(P.get(j.id).done / DAY) : null, l = dn === null ? 0 : wdays(j.due, dn), over = dn !== null && dn >= g.weeks * 7;
+  return `<article class="jc ${sel === j.id ? 'sel' : ''}" draggable="true" data-j="${j.id}" style="--c:${colOf(j)}"><div><b>${tag(j)}　${j.o.n}</b><br><span class="num">${Q$(j.o)}，${DEFAULT_CFG.papers[j.o.paper].name}</span></div><div>${dayS(j.due, g.w)}要交，${dn === null ? '尚未安排' : over ? '<span class="bad">做不完，超過最後一週</span>' : `${dayS(dn, g.w)}完成 ${l ? `<span class="bad">遲 ${l} 天</span>` : '<span class="good">準時</span>'}`}</div>
+<div class="bar">${m === 'P1' || m === 'P3' ? `<button data-a="up" data-v="${j.id}" ${i ? '' : 'disabled'} aria-label="${tag(j)} 往前">↑</button><button data-a="down" data-v="${j.id}" ${i < n - 1 ? '' : 'disabled'} aria-label="${tag(j)} 往後">↓</button><button data-a="hot" data-v="${j.id}" aria-pressed="${p.hot.includes(j.id)}" title="後加工各站優先處理">優先</button>` : ''}<select data-mv="${j.id}" id="mv-${j.id}" aria-label="${tag(j)} 移到">${[['P3', '四開機'], ['P1', '對開機'], ['OUT', '外發'], ['', '先不排']].filter(x => !['P1', 'P3'].includes(x[0]) || j.o[x[0]]).map(x => `<option value="${x[0]}" ${x[0] === m ? 'selected' : ''}>${x[1]}</option>`).join('')}</select></div></article>`;
+}
+function qResult(g) {
+  const Q = g.rfq.map(o => g.quotes[o.id]).filter(q => q.p), w = Q.filter(q => q.win); if (!Q.length) return '<p class="mu">本週沒有送出報價。</p>';
+  return `<section style="display:grid;gap:10px"><h2>接到 ${w.length} 張，共 ${M$(sum(w, q => q.p))} 元${Q.length > w.length ? `，${Q.length - w.length} 張給了同業` : ''}</h2><ul class="rfq" style="gap:4px 26px">${Q.map(q => `<li class="row" style="flex-wrap:nowrap;border-bottom:1px solid var(--line);padding:4px 0">${T$(q.o)}<span style="flex:1">${q.o.n}</span><span class="num ${q.win ? 'good' : 'bad'}">${q.win ? `成交 ${M$(q.p)}` : `比同業高 ${Math.max(1, Math.round((q.p / q.cap - 1) * 100))}%`}</span></li>`).join('')}</ul></section>`;
+}
+/* 看板：g 為試排或實際狀態，P 為排程，p 有值時可調整加班 */
+function vBoard(g, P, p, now = g.t, end = null) {
+  const w0 = g.w * 7, jobs = g.jobs.filter(j => !j.end || Math.floor(j.dt / DAY) >= w0), K = calendar(g); let mx = w0 + 4; for (const j of jobs) { const r = P.get(j.id); mx = Math.max(mx, Math.min(j.due, w0 + 11)); for (const o of r.ops) if (o.b < Infinity) mx = Math.max(mx, Math.min(Math.floor(o.b / DAY), w0 + 11)); } if (g.w === g.weeks - 1) mx = w0 + 4;
+  const days = []; for (let d = w0; d <= mx; d++) if (d % 7 < 5) days.push(d); const n = days.length, x = t => { const d = Math.floor(t / DAY), i = days.indexOf(d); return i < 0 ? d < w0 ? 0 : 100 : (i + clamp((t % DAY - 480) / 750, 0, 1)) / n * 100; }, td = Math.floor(now / DAY), ed = p && p.ot && !end;
+  const bars = l => { let h = ''; for (const j of jobs) { const o = P.get(j.id).ops.find(o => o.lane === l); if (!o || o.b < w0 * DAY) continue; const c = costOn(j.o, j.m), su = o.lane === j.m ? c.set0 / o.dur : 0; let first = true, big = -1; const seg = []; for (const d of days) { const s = K.segs(l, d).map(([a, b]) => [Math.max(a, o.a), Math.min(b, o.b)]).filter(q => q[1] > q[0] + .5); if (s.length) seg.push([s[0][0], s.at(-1)[1]]); } seg.forEach((q, i) => { if (big < 0 || q[1] - q[0] > seg[big][1] - seg[big][0] + 1) big = i; });
+    seg.forEach(([a, b], i) => { const W = x(b) - x(a), fu = o.a >= now, ti = `${tag(j)} ${j.o.n}\n${LANE[l]} ${dayS(Math.floor(o.a / DAY), g.w)} ${tm(o.a)} 到 ${dayS(Math.floor(o.b / DAY), g.w)} ${tm(o.b)}${o.re && o.a < now ? '\n發現色偏，補印 15%' : ''}`; h += `<button class="op ${fu ? 'fu' : ''} ${sel === j.id ? 'sel' : ''}" data-a="sel" data-v="${j.id}" tabindex="${i ? -1 : 0}" data-t="${H(ti)}" aria-label="${H(ti)}" style="--c:${colOf(j)};left:${x(a)}%;width:max(3px,calc(${W}% - 2px))">${first && su ? `<span class="su" style="width:${Math.min(100, su * o.dur / (b - a) * 100)}%"></span>` : ''}${i === big && W * n > 7 ? `<em>${tag(j)}${W * n > 34 ? ' ' + j.o.n : ''}${o.re && o.a < now ? '<br>補印' : ''}</em>` : ''}</button>`; first = false; }); } return h; };
+  const ex = l => days.map(d => g.ot[l + d] ? `<i class="otz" style="left:${x(d * DAY + 1050)}%;width:${180 / 750 / n * 100}%"></i>` : '').join('') + g.blocks.filter(b => b.l.includes(l) && b.b > w0 * DAY && b.a < now + 1).map(b => `<i class="blk" data-t="停機" style="left:${x(b.a)}%;width:${x(b.b) - x(b.a)}%"></i>`).join(''), busy = l => jobs.some(j => { const o = P.get(j.id).ops.find(o => o.lane === l); return o && o.a <= now && o.b > now; });
+  const du = days.map(d => `<ul>${jobs.filter(j => j.due === d).map(j => { const L = lateOf(g, j, P), dn = j.end ? j.dt <= now : false; return `<li><button class="tag ${L ? 'late' : ''} ${dn ? 'dn' : ''}" data-a="sel" data-v="${j.id}" style="--c:${colOf(j)}" data-t="${H(`${tag(j)} ${j.o.n}\n${H(j.o.client)}，${M$(j.price)} 元${L ? `\n預計遲 ${L} 天` : ''}`)}">${tag(j)}</button></li>`; }).join('')}</ul>`).join('');
+  return `<div class="scroll bw"><div class="bd ${end ? 'run' : ''}" style="--n:${n}"><div class="ln" style="display:block">${end ? `<span id="clk" class="num">星期${WD5[td % 7]} ${tm(now)}</span>` : ''}</div><div class="dayh">${days.map(d => `<span class="${d === td ? 'now' : ''}" data-d="${d}">${d < w0 + 7 ? '' : '下週 '}星期${WD5[d % 7]}</span>`).join('')}</div>${LK.map(l => `<div class="ln" data-l="${l}">${machine(l).replace('<svg', busy(l) || !end ? '<svg' : '<svg')}<span>${LANE[l]}</span>${ed ? `<label><input type="checkbox" data-ot="${l}" id="ot-${l}" ${p.ot[l] ? 'checked' : ''}>加班</label>` : '<span></span>'}</div><div class="tk">${ex(l)}${bars(l)}<i class="ph" style="left:${x(now)}%"></i></div>`).join('')}<div class="ln" style="display:block;padding-top:9px">交貨日</div><div class="due">${du}</div></div></div><p class="sm mu">斜線是上機準備時間，虛線框是還沒開始的工序，黃底是加班時段（17:30 到 20:30）。點選任一工單可標出它在各站的位置。</p>`;
+}
+const vRun = g => `<h2 id="rh">生產中</h2>${vBoard(g, anim.P, null, anim.now, anim.b)}<div class="row"><button class="bt" data-a="skip">直接看結果</button></div>`;
+function vEvent(g) { const e = EV[g.evNow.k], x = g.evNow.x === true ? null : g.evNow.x; return `<section class="evt"><div><p>星期${WD5[EV[g.evNow.k].d]} ${tm(EV[g.evNow.k].t)}</p><h2>${e.h}</h2><p style="margin-top:10px">${H(e.b(g, x)).replace(/&#(\d+);/g, (m, c) => m)}</p></div><div class="o">${e.o.map((o, i) => { const no = o[3] && g.inv[o[3]] === undefined; return `<button data-a="opt" data-v="${i}" ${no ? 'disabled' : ''}><b>${o[0]}</b>${o[1]}${o[3] ? `（${no ? '需要' : '已有'}「${INV[o[3]][0]}」）` : ''}</button>`; }).join('')}</div></section>`; }
+/* 檢討 */
+function insights(g, w) {
+  const h = g.hist.find(x => x.w === w), Q = Object.values(g.quotes).filter(q => q.o.w === w), lost = Q.filter(q => q.p && !q.win), win = Q.filter(q => q.win), o = [], dn = g.jobs.filter(j => j.end === 'ok' && Math.floor(j.dt / DAY / 7) === w), late = dn.filter(j => j.late), left = sum(win, q => q.cap - q.p), near = lost.filter(q => q.p / q.cap < 1.06);
+  if (left > 4000) o.push(['act', `成交的 ${win.length} 張單，客戶原本最多願意再多付 ${M$(left)} 元。${top(win).client}那張差距最大，下次遇到${CT[top(win).ct][0]}的客戶可以多報一點。`]); if (near.length) o.push(['bad', `${near.map(q => `「${q.o.n}」`).join('、')}只比同業高不到 6%，小幅調降就有機會接到。`]);
+  if (late.length) o.push(['bad', `${late.length} 張遲交，扣款 ${M$(sum(late, j => j.price * Math.min(.3, .05 * j.late)))} 元，信譽下降。先確認後加工站的時間，再決定上機順序。`]); const bz = LK.reduce((a, b) => h.u[b] > h.u[a] ? b : a), u = (h.u.P1 + h.u.P3) / 2; if (h.u[bz] > .85) o.push(['act', `${LANE[bz]}用了 ${PC(h.u[bz])} 的正常工時，是本週最忙的一站。`]);
+  if (u < .35) o.push(['bad', `兩台印刷機平均只用了 ${PC(u)} 的工時。薪資、租金與折舊每週固定 ${M$(FIX)} 元，工作量少時每張單要分攤更多。`]); const re = g.jobs.filter(j => j.re && g.fz[j.id + j.m] && Math.floor(g.fz[j.id + j.m].a / DAY / 7) === w); if (re.length) o.push(['bad', `${re.map(tag).join('、')} 發生色偏補印，多用 15% 的紙與工時。`]); if (h.cash < 0) o.push(['bad', '現金低於 0，每週支付借款金額 2% 的利息。']);
+  if (!o.length) o.push(['good', '接單、排程與交貨都很順利，可以評估投資改善或爭取更多單。']); return o;
+}
+const top = win => win.reduce((a, b) => b.cap - b.p > a.cap - a.p ? b : a).o;
+const plBars = L => { const net = sum(Object.values(L)), a = LEDG.filter(([k]) => Math.abs(L[k] || 0) > .5), mx = Math.max(L.rev || 0, -sum(Object.entries(L), ([k, v]) => k === 'rev' ? 0 : v), 1); let acc = L.rev || 0; if (acc < mx) acc = Math.max(acc, 0); return `<ul class="pl">${a.map(([k, z]) => { const v = L[k]; let l, W; if (k === 'rev') { l = 0; W = v; } else { W = Math.abs(v); acc -= v < 0 ? W : 0; l = acc; } const lo = Math.max(0, l), wd = Math.max(0, k === 'rev' ? W : W + Math.min(0, l)); return `<li><span>${z}</span><i style="--l:${lo / mx * 100}%;--v:${wd / mx * 100}%;--k:${v >= 0 ? 'light-dark(#257de0,#338ced)' : 'light-dark(#d93d7a,#e24d8b)'}"></i><span>${M$(v)}</span></li>`; }).join('')}<li class="t"><span>${net < 0 ? '虧損' : '利潤'}</span><i></i><span class="${net < 0 ? 'bad' : ''}">${M$(net)}</span></li></ul>`; };
+function vReport(t, g) {
+  const h = g.hist.at(-1), end = g.phase === 'end', dn = g.jobs.filter(j => j.end && (j.end === 'fail' || Math.floor(j.dt / DAY / 7) === g.w)), Q = Object.values(g.quotes).filter(q => q.o.w === g.w), m = metrics(g);
+  return `${end ? vEnd(t, g, m) : ''}<h2>第 ${g.w + 1} 週${h.net < 0 ? '虧損' : '賺了'} ${M$(Math.abs(h.net))} 元</h2><div class="two"><section style="display:grid;gap:14px"><h3>本週損益</h3>${plBars(h.L)}</section><section style="display:grid;gap:14px"><h3>值得討論的地方</h3><ul class="tips">${insights(g, g.w).map(([k, s]) => `<li style="--k:var(--${k})">${H(s)}</li>`).join('')}</ul><h3>各站使用正常工時的比例</h3><ul class="pl">${LK.map(l => `<li><span>${LANE[l]}</span><i style="--l:0%;--v:${Math.min(100, h.u[l] * 72)}%;--k:light-dark(#257de0,#338ced)"></i><span>${PC(h.u[l])}</span></li>`).join('')}</ul></section></div>
+<div class="two"><section><h3>本週報價的結果</h3><div class="scroll"><table class="tb"><thead><tr><th>詢價</th><th>你的報價</th><th>客戶上限</th><th>結果</th></tr></thead><tbody>${Q.map(q => `<tr><td>${T$(q.o)} ${q.o.n}</td><td>${q.p ? M$(q.p) : '未報'}</td><td>${M$(q.cap)}</td><td class="${q.win ? 'good' : ''}">${q.p ? q.win ? '成交' : '未成交' : ''}</td></tr>`).join('')}</tbody></table></div></section><section><h3>本週交貨</h3>${dn.length ? `<div class="scroll"><table class="tb"><thead><tr><th>工單</th><th>金額</th><th>交貨</th><th>結果</th></tr></thead><tbody>${dn.map(j => `<tr><td>${T$(j)} ${j.o.n}</td><td>${M$(j.price)}</td><td>${j.end === 'fail' ? '' : '星期' + WD5[Math.floor(j.dt / DAY) % 7]}</td><td class="${j.late ? 'bad' : 'good'}">${j.end === 'fail' ? '未完成' : j.late ? `遲 ${j.late} 天` : '準時'}</td></tr>`).join('')}</tbody></table></div>` : '<p class="mu">本週沒有交貨。</p>'}</section></div>
+${end ? '' : `<div class="dock"><p>${open(g).length ? `${open(g).length} 張單會繼續在下週生產` : '所有工單都已交貨'}</p><button class="bt xl" data-a="next" id="next">進入第 ${g.w + 2} 週</button></div>`}`;
+}
+function vEnd(t, g, m) {
+  const b = metrics(bench(t.code).g), best = Math.max(m.profit, b.profit), s = scoreOf(m, best, S.W), d = m.profit - b.profit; return `<section style="display:grid;gap:16px;border-bottom:2px solid var(--ink);padding-bottom:24px"><h2 style="font-size:clamp(28px,4vw,48px)">${g.weeks} 週經營結束，總利潤 ${M$(m.profit)} 元</h2><p>${d >= 0 ? `比電腦經營的基準店長多賺 ${M$(d)} 元` : `基準店長面對同樣的市場賺了 ${M$(b.profit)} 元，差距 ${M$(-d)} 元`}。準交率 ${PC(m.on)}，信譽 ${Math.round(m.rep)}，報價 ${m.bid} 張、接到 ${m.win} 張。綜合得分 ${s.s.toFixed(0)} 分。</p><div class="row"><button class="bt p" data-a="code">複製成績碼交給老師</button><button class="bt" data-a="pdf">下載經營報告 PDF</button><button class="bt" data-a="view" data-v="rank">看各組比較</button><button class="bt" data-a="again">用同一代碼再玩一次</button></div></section>`;
+}
+/* 帳本 */
+function vBook(t) {
+  const g = G(t), m = metrics(g), H1 = g.hist, cur = {}; for (const e of g.led) if (e.w === g.w) cur[e.k] = (cur[e.k] || 0) + e.amt; const cols = H1.map(h => [`第 ${h.w + 1} 週`, h.L]); if (g.phase !== 'end' && g.phase !== 'report') cols.push([`第 ${g.w + 1} 週（進行中）`, cur]); const tot = {}; for (const e of g.led) tot[e.k] = (tot[e.k] || 0) + e.amt;
+  const row = (z, f, c = '') => `<tr class="${c}"><td>${z}</td>${cols.map(x => `<td>${f(x[1])}</td>`).join('')}<td><b>${f(tot)}</b></td></tr>`, js = g.jobs;
+  return `<div class="sheet"><div class="row sp"><h2>${H(t.n)}累計${m.profit < 0 ? '虧損' : '利潤'} ${M$(Math.abs(m.profit))} 元</h2><div class="row"><button class="bt" data-a="pdf">經營報告 PDF</button><button class="bt" data-a="csv">工單明細 CSV</button><button class="bt" data-a="code">複製成績碼</button></div></div><div class="scroll"><table class="tb"><thead><tr><th>項目（元）</th>${cols.map(c => `<th>${c[0]}</th>`).join('')}<th>合計</th></tr></thead><tbody>${LEDG.filter(([k]) => tot[k]).map(([k, z]) => row(z, L => L[k] ? M$(L[k]) : '0')).join('')}${row('利潤', L => M$(sum(Object.values(L))), 'sum')}</tbody></table></div></div>
+<div class="sheet"><h2>每張工單賺多少</h2><p class="mu">毛利＝售價－紙張、印版、耗材、補印、外發與罰款，還沒扣掉每週固定的薪資、租金與折舊。每小時毛利高的單，最能善用印刷機的時間。</p>${js.length ? `<div class="scroll"><table class="tb"><thead><tr><th>工單</th><th class="l">客戶</th><th>數量</th><th>售價</th><th>毛利</th><th>每上機小時毛利</th><th class="l">機台</th><th>交期</th><th>結果</th></tr></thead><tbody>${js.map(j => { const gp = gross(g, j), hrz = j.m && j.m !== 'OUT' ? costOn(j.o, j.m).min / 60 : 0; return `<tr><td>${T$(j)} ${j.o.n}</td><td class="l">${H(j.o.client)}</td><td>${Q$(j.o)}</td><td>${M$(j.price)}</td><td>${j.end ? M$(gp) : ''}</td><td>${j.end && hrz ? M$(gp / hrz) : ''}</td><td class="l">${j.m === 'OUT' ? '外發' : j.m ? LANE[j.m] : '未排'}</td><td>${Math.floor(j.due / 7) + 1} 週${WD5[j.due % 7]}</td><td class="${j.end ? j.late ? 'bad' : 'good' : ''}">${resOf(j)}</td></tr>`; }).join('')}</tbody></table></div>` : '<p>送出報價並成交後，工單會列在這裡。</p>'}</div>`;
+}
+const gross = (g, j) => sum(g.led.filter(e => e.j === j.id), e => e.amt), resOf = j => !j.end ? '生產中' : j.end === 'fail' ? '未完成' : j.late ? `遲 ${j.late} 天` : '準時';
+
+/* ---------- 各組比較 ---------- */
+const allT = () => { const m = new Map(); for (const t of [...S.got, ...S.teams]) m.set(t.id + t.code, t); return [...m.values()]; }, cmpCode = () => { const a = allT(); return a.some(t => t.code === S.cmp) ? S.cmp : team()?.code || a[0]?.code || ''; };
+const board = () => { const c = cmpCode(); if (!c) return []; const a = allT().filter(t => t.code === c).map(t => ({ t, g: G(t) })); if (S.bench) a.push({ t: bench(c), g: bench(c).g }); for (const x of a) x.m = metrics(x.g); const best = Math.max(0, ...a.map(x => x.m.profit)); for (const x of a) x.s = scoreOf(x.m, best, S.W); return a.sort((p, q) => q.s.s - p.s.s || q.m.profit - p.m.profit); };
+const SC = ['light-dark(#257de0,#338ced)', 'light-dark(#c4521a,#e76624)', 'light-dark(#00806a,#00a888)'];
+function vRank() {
+  const a = board(), code = cmpCode(), codes = [...new Set(allT().map(t => t.code))], W = sum(S.W) || 1, un = a.filter(x => !x.m.end).length;
+  return `<div class="sheet"><div class="row sp"><h2>${a.length ? `${H(a[0].t.n)}目前領先，得分 ${a[0].s.s.toFixed(0)} 分` : '收齊各組成績碼，比較利潤與準交率'}</h2><div class="row">${codes.length > 1 ? `<label class="row" style="gap:6px">代碼<select id="cmp" style="width:auto">${codes.map(c => `<option ${c === code ? 'selected' : ''}>${c}</option>`).join('')}</select></label>` : ''}<button class="bt" data-a="cpdf" ${a.length ? '' : 'disabled'}>比較報告 PDF</button><button class="bt" data-a="ccsv" ${a.length ? '' : 'disabled'}>成績 CSV</button></div></div>
+${a.length ? `<div class="lg">${['利潤', '準交率', '信譽'].map((z, i) => `<span style="--k:${SC[i]}">${z} ${Math.round(S.W[i] / W * 100)}%</span>`).join('')}</div><ol class="rank">${a.map((x, i) => `<li><span class="n">${i + 1}</span><span class="g">${H(x.t.n)}<small>利潤 ${M$(x.m.profit)}，準交率 ${PC(x.m.on)}，信譽 ${Math.round(x.m.rep)}${x.m.end ? '' : `，進行到第 ${x.g.w + 1} 週`}</small></span><span class="bars" data-t="${H(`利潤分 ${x.s.a.toFixed(0)}\n準交分 ${x.s.b.toFixed(0)}\n信譽分 ${x.s.c.toFixed(0)}`)}">${['a', 'b', 'c'].map((k, j) => x.s[k] * S.W[j] < 1 ? '' : `<i style="--k:${SC[j]};--v:${x.s[k] * S.W[j] / W}%">${x.s[k] * S.W[j] / W > 7 ? (x.s[k] * S.W[j] / W).toFixed(0) : ''}</i>`).join('')}</span><span class="s">${x.s.s.toFixed(0)}</span></li>`).join('')}</ol>${un ? `<p class="mu">有 ${un} 組還沒經營完，名次會再變動。</p>` : ''}` : ''}
+<div class="two"><div class="fm" style="grid-template-columns:repeat(3,minmax(0,1fr))">${['利潤', '準交率', '信譽'].map((z, i) => `<label>${z}比重<input type="number" id="w-${i}" data-w="${i}" min="0" max="100" value="${S.W[i]}"></label>`).join('')}<label class="f row" style="gap:8px"><input type="checkbox" id="bench" ${S.bench ? 'checked' : ''}>加入電腦經營的基準店長</label><p class="f sm mu">利潤分以同場最高利潤為 100 分，虧損為 0 分；準交率與信譽直接採用 0 到 100 的數值。</p></div><div style="display:grid;gap:10px"><label>貼上各組成績碼（可一次貼多組）<textarea id="paste" placeholder="GP1. 開頭的文字" spellcheck="false"></textarea></label><div class="row"><button class="bt p" data-a="addcodes">加入比較</button>${S.got.length ? `<button class="bt" data-a="clearcodes">清除貼上的 ${S.got.length} 組</button>` : ''}<button class="bt" data-a="demo">加入三組示範</button><button class="bt" data-a="json">下載存檔</button><label class="bt" style="display:inline-grid;align-content:center;cursor:pointer">讀取存檔<input type="file" id="imp" accept=".json" style="position:absolute;opacity:0;width:1px;height:1px"></label></div></div></div></div>
+${a.length > 1 ? `<div class="sheet"><div class="two"><section class="cv"><h2>賺錢與準時，哪一組兼顧？</h2><p class="mu sm">越靠右上越好</p><div id="c1"></div></section><section class="cv"><h2>利潤是哪一週拉開的？</h2><p class="mu sm">累計利潤，千元</p><div id="c2"></div></section></div></div><div class="sheet"><section class="cv"><div class="row sp"><h2>同一張詢價，各組報多少？</h2><label class="row" style="gap:6px">週次<select id="qw" style="width:auto">${Array.from({ length: readCode(code).weeks }, (_, i) => `<option value="${i}" ${i === qw ? 'selected' : ''}>第 ${i + 1} 週</option>`).join('')}</select></label></div><p class="mu sm">橫軸是報價相對標準成本的加成。實心是成交，空心是未成交，直線是一般信譽下客戶願付的上限。</p><div id="c3"></div></section></div><div class="sheet"><h2>討論題</h2><ol class="tips">${topics(a).map(s => `<li>${H(s)}</li>`).join('')}</ol></div>` : ''}`;
+}
+let qw = 0;
+function topics(a) { const R = a.filter(x => !x.t.bench), o = []; if (!R.length) return ['加入各組成績後，這裡會依實際結果產生討論題。']; const by = f => R.reduce((p, q) => f(q) > f(p) ? q : p), P = by(x => x.m.profit), W = by(x => x.m.win), O = by(x => x.m.on ?? -1), L = by(x => x.m.left); if (W !== P) o.push(`${W.t.n}接了最多單（${W.m.win} 張），利潤最高的卻是${P.t.n}（${P.m.win} 張）。差別來自加成、排程，還是遲交？`); o.push(`${P.t.n}的平均加成是 ${PC(P.m.mk)}，對開機使用率 ${PC(P.m.u1)}。如果加成再提高 5%，可能會少接哪幾張單？`); if (O !== P) o.push(`${O.t.n}準交率最高（${PC(O.m.on)}）。準時交貨要付出哪些代價？值得嗎？`); if (L.m.left > 0) o.push(`${L.t.n}成交的單合計還有 ${M$(L.m.left)} 元的議價空間。報價時有哪些線索可以看出客戶願意付多少？`); o.push('標準成本包含機台與人工的分攤，實際付出去的現金只有紙張、印版與耗材。機台有空檔時，可以接低於標準成本的單嗎？底線在哪裡？'); return o; }
+function charts() {
+  const a = board(); if (a.length < 2) return; const W = $('c1').clientWidth, HH = 300, L = 58, R = 16, T = 12, B = 40, ps = a.map(x => x.m.profit / 1000), nice = (lo, hi) => { const s = Math.pow(10, Math.floor(Math.log10((hi - lo) / 4 || 1))), st = [1, 2, 5, 10].map(k => k * s).find(k => (hi - lo) / k <= 5) || s * 10, o = []; for (let v = Math.ceil(lo / st) * st; v <= hi + 1e-9; v += st) o.push(Math.round(v * 1e6) / 1e6); return o; };
+  { let lo = Math.min(0, ...ps), hi = Math.max(10, ...ps); const pd = (hi - lo) * .12; hi += pd; if (lo < 0) lo -= pd; const y0 = Math.max(0, Math.min(.5, Math.floor(Math.min(...a.map(x => x.m.on ?? 0)) * 10) / 10 - .1)), x = v => L + (v - y0) / (1.02 - y0) * (W - L - R), y = v => T + (hi - v) / (hi - lo) * (HH - T - B), used = [];
+    const lab = a.map((p, i) => { const cx = x(p.m.on ?? 0), cy = y(ps[i]), w = [...p.t.n].length * 14 + 6, rt = cx + 12 + w < W; let ty = cy + 5; while (used.some(u => Math.abs(u[1] - ty) < 17 && Math.abs(u[0] - cx) < 130)) ty += 17; used.push([cx, ty]); return `<g data-t="${H(`${p.t.n}\n利潤 ${M$(p.m.profit)}\n準交率 ${PC(p.m.on)}`)}"><circle cx="${cx}" cy="${cy}" r="16" fill="transparent"/><circle cx="${cx}" cy="${cy}" r="6.5" fill="${p.t.bench ? 'var(--mut)' : SC[0]}" stroke="var(--pp)" stroke-width="2"/><text x="${cx + (rt ? 12 : -12)}" y="${ty}" text-anchor="${rt ? 'start' : 'end'}">${H(p.t.n)}</text></g>`; }).join('');
+    $('c1').innerHTML = `<svg height="${HH}" viewBox="0 0 ${W} ${HH}" role="img" aria-label="各組利潤與準交率散佈圖">${nice(lo, hi).map(v => `<path d="M${L} ${y(v)}H${W - R}" stroke="var(--line)"${v === 0 ? ' stroke-width="2"' : ''}/><text class="ax" x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${v}</text>`).join('')}${nice(y0, 1).filter(v => v <= 1).map(v => `<text class="ax" x="${x(v)}" y="${HH - 20}" text-anchor="middle">${Math.round(v * 100)}%</text>`).join('')}<text class="ax" x="${W - R}" y="${HH - 3}" text-anchor="end">準交率</text><text class="ax" x="2" y="${T}">千元</text>${lab}</svg>`; }
+  { const wk = readCode(a[0].t.code).weeks, A = a.slice(0, 8), sr = A.map(p => [0, ...p.g.hist.map(h => h.cum / 1000)]), W2 = $('c2').clientWidth, RR = 110; let lo = Math.min(0, ...sr.flat()), hi = Math.max(10, ...sr.flat()); const pd = (hi - lo) * .06; hi += pd; lo -= pd; const x = i => L + i / wk * (W2 - L - RR), y = v => T + (hi - v) / (hi - lo) * (HH - T - B), C8 = ['#257de0,#338ced', '#f47230,#e76624', '#00b894,#00a888', '#f2a600,#d28e05', '#ee7fac,#e24d8b', '#008a17,#0aac23', '#6a4ce2,#9887ef', '#ec4647,#eb6263'], ord = [...A].sort((p, q) => p.t.id < q.t.id ? -1 : 1), col = p => p.t.bench ? 'var(--mut)' : `light-dark(${C8[ord.filter(q => !q.t.bench).indexOf(p) % 8]})`;
+    const ends = A.map((p, i) => ({ p, i, y: y(sr[i].at(-1)) })).sort((u, v) => u.y - v.y); let ly = -99; for (const e of ends) { e.l = Math.max(e.y, ly + 17); ly = e.l; } const ov = Math.max(0, ly - (HH - B + 6)); if (ov) for (const e of ends) e.l -= ov;
+    $('c2').innerHTML = `<svg height="${HH}" viewBox="0 0 ${W2} ${HH}" role="img" aria-label="各組累計利潤折線圖">${nice(lo, hi).map(v => `<path d="M${L} ${y(v)}H${W2 - RR}" stroke="var(--line)"${v === 0 ? ' stroke-width="2"' : ''}/><text class="ax" x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${v}</text>`).join('')}${Array.from({ length: wk }, (_, i) => `<text class="ax" x="${x(i + 1)}" y="${HH - 20}" text-anchor="middle">${i + 1}</text>`).join('')}<text class="ax" x="${W2 - RR}" y="${HH - 3}" text-anchor="end">週末</text>${A.map((p, i) => `<path d="${sr[i].map((v, k) => `${k ? 'L' : 'M'}${x(k)} ${y(v)}`).join('')}" fill="none" stroke="${col(p)}" stroke-width="2" ${p.t.bench ? 'stroke-dasharray="6 4"' : ''}/>${sr[i].map((v, k) => k ? `<circle cx="${x(k)}" cy="${y(v)}" r="4.5" fill="${col(p)}" stroke="var(--pp)" stroke-width="2" data-t="${H(`${p.t.n} 第 ${k} 週末\n累計 ${M$(v * 1000)}`)}"/>` : '').join('')}`).join('')}${ends.map(e => { const ex = x(sr[e.i].length - 1); return `<path d="M${W2 - RR + 6} ${e.l}h12" stroke="${col(e.p)}" stroke-width="4"/><text x="${W2 - RR + 23}" y="${e.l + 5}">${H([...e.p.t.n].slice(0, 6).join(''))}</text>`; }).join('')}</svg>`; }
+  { const code = a[0].t.code, by = new Map(); for (const p of a) for (const q of Object.values(p.g.quotes)) if (q.o.w === qw) { if (!by.has(q.o.id)) by.set(q.o.id, [q.o, []]); if (q.p) by.get(q.o.id)[1].push([p, q]); } const f = v => clamp((v + .1) / .8 * 100, 0, 100);
+    $('c3').innerHTML = by.size ? `<ul class="strip"><li><span></span><span class="cv" style="display:block;height:20px">${[0, 20, 40, 60].map(v => `<span class="sm mu" style="position:absolute;left:${f(v / 100)}%;transform:translateX(-50%)">${v}%</span>`).join('')}</span></li>${[...by.values()].sort((x, y) => x[0].i - y[0].i).map(([o, l]) => { const c = capOf({ rep: 70, inv: {}, up: null, w: 0 }, o) / o.C - 1, n = l.length; return `<li><span>${T$(o)} ${o.n}<br><span class="mu">${CT[o.ct][0]}</span></span><span style="position:relative;height:${Math.max(44, 20 + n * 9)}px;display:block"><i style="position:absolute;left:${f(0)}%;top:0;bottom:0;width:1px;background:var(--line)"></i><i style="position:absolute;left:${f(c)}%;top:0;bottom:0;width:3px;background:var(--ink)" data-t="一般信譽下的客戶上限 ${Math.round(c * 100)}%"></i>${l.map(([p, q], i) => { const v = q.p / q.o.C - 1, k = p.t.bench ? 'var(--mut)' : SC[0]; return `<i data-t="${H(`${p.t.n}\n報 ${M$(q.p)}（${Math.round(v * 100)}%）\n${q.win ? '成交' : '未成交'}`)}" style="position:absolute;left:${f(v)}%;top:${n > 1 ? 4 + i / (n - 1) * (Math.max(44, 20 + n * 9) - 22) : 14}px;width:14px;height:14px;margin-left:-7px;border-radius:50%;border:3px solid ${k};background:${q.win ? k : 'var(--pp)'}"></i>`; }).join('')}</span></li>`; }).join('')}</ul>` : '<p class="mu">這一週還沒有組別送出報價。</p>'; }
+}
+
+/* ---------- 規則 ---------- */
+function vHelp() {
+  const A = (r, x) => `<tr>${r.map(c => `<${x}>${c}</${x}>`).join('')}</tr>`, tb = (h, b) => `<div class="scroll"><table class="tb"><thead>${A(h, 'th')}</thead><tbody>${b.map(r => A(r, 'td')).join('')}</tbody></table></div>`;
+  return `<div class="sheet doc"><section><h2>50 分鐘課堂怎麼進行</h2>${tb(['時間', '老師', '學生'], [['5 分', '公布開局代碼（可投影），說明目標與評分比重', '2 到 4 人一組，輸入代碼與組名'], ['8 分', '帶全班走第 1 週：看成本、客戶類型與上機時間', '分工：業務、生管、財務，送出第一次報價'], ['25 分', '巡視各組，提醒留意後加工站與交期', '完成其餘週次，每週檢討後調整策略'], ['5 分', '收成績碼，貼到「各組比較」', '按「複製成績碼」，貼到群組或課程平台'], ['7 分', '投影比較圖，用討論題引導', '說明報價依據與下次會改變的做法']]).replaceAll('<td>', '<td class="l" style="white-space:normal">').replaceAll('<th>', '<th class="l">')}<p>4 週標準難度適合 50 分鐘；連續兩節可用 6 或 8 週，中間安排一次策略發表。同一台電腦可以用「加入一組」讓多組輪流操作。</p><div class="row"><button class="bt p" data-a="wpdf">下載學習單 PDF</button></div></section>
+<section><h2>成本怎麼算</h2><p>標準成本與「拼版與報價系統」使用同一套計算與示範價目，包含紙張、印版、上機、印刷與加工。成交後實際支付紙張與印版的全額、刀模軋型的七成，以及其餘加工與上機費用的三成（油墨、電力與耗材）。人工、租金與折舊另以每週 ${M$(FIX)} 元計算，因此接單多、機台忙，固定費用才能攤平。</p></section>
+<section><h2>客戶怎麼決定</h2><p>報價在客戶願付上限以內就成交。上限以標準成本加上預算加成計算，信譽 70 為基準，每多 1 點約多付 0.3%（長期客戶 0.5%）。</p>${tb(['客戶類型', '預算加成', '交期提早 1 天', '交期晚 1 天'], Object.values(CT).map(c => [c[0], `${Math.round(c[1] * 100)}% 到 ${Math.round(c[2] * 100)}%`, `＋${Math.round(c[3] * 100)}%`, `－${Math.round(c[4] * 100)}%`]))}<p>入門難度的加成再多 4 個百分點，挑戰難度少 3 個百分點。</p></section>
+<section><h2>機台與排程</h2>${tb(['工作站', '首次準備', '同單換版', '實際平均速度', '每日加班費'], [['四開四色機', MC.P3[0] * PSET + ' 分', (MC.P3[1] * PSET).toFixed(0) + ' 分', M$(MC.P3[2] * PSP) + ' 張／時', M$(OTFEE.P3)], ['對開四色機', MC.P1[0] * PSET + ' 分', (MC.P1[1] * PSET).toFixed(0) + ' 分', M$(MC.P1[2] * PSP) + ' 張／時', M$(OTFEE.P1)], ['上光覆膜', MC.LAM[0] + ' 分', '', M$(MC.LAM[2] * EFF) + ' 張／時', M$(OTFEE.LAM)], ['軋型糊盒', `${MC.DIE[0]}＋${MC.GLU[0]} 分`, '', `軋 ${M$(MC.DIE[2] * EFF)}、糊 ${M$(MC.GLU[2] * EFF)}／時`, M$(OTFEE.DIE)], ['摺紙裝訂', `摺 ${MC.FOLD[0]}、騎馬釘 ${MC.saddle[0]}、膠裝 ${MC.perfect[0]} 分`, '', `摺 ${M$(MC.FOLD[2] * EFF)}、騎馬釘 ${M$(MC.saddle[2] * EFF)}、膠裝 ${M$(MC.perfect[2] * EFF)}／時`, M$(OTFEE.BIND)], ['裁切包裝', MC.PACK[0] + ' 分', '', `裁 ${MC.CUT[2]} 刀、包裝 ${MC.PACK[2]} 包／時`, M$(OTFEE.PACK)]])}<ul><li>準備時間以「工單與排程」的預設值為基礎。模擬廠使用多年的舊機台，印刷機準備時間為預設的 1.6 倍，速度為 3 成，已含洗車、追色與小停頓；加工站速度為 5 成。</li><li>上班時間 08:00 到 12:00、13:00 到 17:00，加班 17:30 到 20:30，週末休息。成交後 2 小時備妥紙張與印版。</li><li>接續使用同一種紙的單，首次準備時間只要六成。</li><li>印完要等乾燥才能後加工：塗布紙 4 小時、非塗布紙 8 小時，晚上也計入。覆膜後再等 2 小時。</li><li>後加工各站先到先做，標「優先」的單會排在等候的單前面。</li><li>每張單都有補印機率，入門 6%、標準 12%、挑戰 18%，發生時多用 15% 的紙與工時。</li></ul></section>
+<section><h2>交貨、信譽與結算</h2><ul><li>交期當天結束前完成就是準時。每遲 1 個工作天扣售價 5%，最多 30%，信譽減 3 到 6；準時且沒有補印，信譽加 1。</li><li>最後一週結束仍未完成的單沒有收入，另賠售價 10%，並算入未準交。</li><li>起始現金 ${M$(CASH0)} 元。週末現金低於 0 時，支付借款金額 2% 的利息。</li><li>準交率＝準時交貨張數÷已結案張數。</li></ul></section>
+<section><h2>改善投資</h2>${tb(['項目', '費用', '效果'], Object.values(INV).map(v => [v[0], M$(v[1]), v[2]])).replaceAll('<td>', '<td class="l" style="white-space:normal">').replaceAll('<th>', '<th class="l">')}</section>
+<section><h2>和真實工廠的差別</h2><ul><li>客戶、預算、價目、機速、薪資與狀況都是教學用假設值，利潤數字適合組間比較，請勿當作實際經營預估。</li><li>模擬沒有納入月結票期、稅金、紙張庫存、運費與人員排班。交貨當天就收到現金。</li><li>各組不會互相搶單，競爭對手以客戶願付上限表示，這樣各組才能在同樣條件下比較。</li><li>成績碼內含每次決策，匯入時會重新推算成績。成績碼含有組名與組員姓名，分享前請留意。</li></ul></section></div>`;
+}
+
+/* ---------- 操作 ---------- */
+const reduce = () => matchMedia('(prefers-reduced-motion:reduce)').matches, scrollTop_ = () => { const r = $('main').getBoundingClientRect(); if (r.top < 0) scrollTo({ top: scrollY + r.top - 8, behavior: 'instant' }); };
+function commit(a) { const t = team(); act(replay(t.code, t.log), a); t.log = [...t.log, a]; S.draft = null; save(); }
+function runAnim(a) {
+  const t = team(), g0 = G(t), t0 = g0.t; commit(a); const g = G(t), t1 = g.phase === 'event' || g.phase === 'plan2' ? g.t : wkEnd(g), P = plan(g); if (reduce() || document.hidden) { render(); return scrollTop_(); }
+  anim = { g0, a: t0, b: t1, now: t0, P, id: 0 }; sel = ''; render(); scrollTop_(); const days = Math.max(1, (t1 - t0) / DAY), T = clamp(days * 1300, 1500, 6500), s0 = performance.now(); let last = 0;
+  const step = n => { if (!anim) return; const f = clamp((n - s0) / T, 0, 1); let x = t0 + (t1 - t0) * f; const m = x % DAY; if (m < 480) x += 480 - m; else if (m > 1230) x += 480 + DAY - m; if (x > t1) x = t1; if (f >= 1) return endAnim(); if (n - last > 90) { last = n; anim.now = x; const sc = document.querySelector('.scroll.bw'), l = sc ? sc.scrollLeft : 0, b = $('main').querySelector('.bw'); if (b) { const d = document.createElement('div'); d.innerHTML = vBoard(g, P, null, x, t1); const nw = d.querySelector('.bd'), od = b.querySelector('.bd'); for (const q of ['.tk', '.due', '.dayh']) { const A = od.querySelectorAll(q), B = nw.querySelectorAll(q); A.forEach((e, i) => { e.innerHTML = B[i].innerHTML; }); } $('clk').textContent = `星期${WD5[Math.floor(x / DAY) % 7]} ${tm(x)}`; } } anim.id = requestAnimationFrame(step); }; anim.id = requestAnimationFrame(step);
+}
+function endAnim() { if (!anim) return; cancelAnimationFrame(anim.id); anim = null; render(); scrollTop_(); }
+const dlg = (h, c = '') => { $('dg').className = c; $('dg').innerHTML = `<div class="dl">${h}</div>`; if (!$('dg').open) $('dg').showModal(); }; let yes = null; const ask = (h, b, f) => { yes = f; dlg(`${h}<div class="row"><button class="bt p" data-a="yes">${b}</button><button class="bt" data-a="close">返回</button></div>`); };
+const mvJob = (id, m, at = 1e9) => { const p = pd(team(), G(team())), j = G(team()).jobs.find(x => x.id === id); if (!j || (m === 'P1' || m === 'P3') && !j.o[m]) return say('這張單的尺寸無法在這台機器印'); for (const k of ['P1', 'P3', 'OUT']) p[k] = p[k].filter(x => x !== id); if (m) p[m].splice(at, 0, id); save(); render(); };
+const pdfT = async t => { if (!FONT) return say('字型準備中，請稍候再按一次'); await give(await teamPDF(t), `經營報告_${t.n}_${t.code}.pdf`, 'application/pdf'); }, csvQ = v => { v = String(v ?? ''); if (/^[=+\-@\t]/.test(v) && !/^-?[\d.]+$/.test(v)) v = "'" + v; return /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; }, csv = r => '\ufeff' + r.map(x => x.map(csvQ).join(',')).join('\r\n');
+const ACT = {
+  view: v => { S.view = v; if (v === 'play') newTeam = false; if (anim) { cancelAnimationFrame(anim.id); anim = null; } save(); render(); }, team: v => { S.on = v; newTeam = false; if (anim) { cancelAnimationFrame(anim.id); anim = null; } if (S.view === 'help' || S.view === 'rank') S.view = 'play'; sel = ''; save(); render(); }, newteam: () => { newTeam = true; form = null; S.view = 'play'; if (anim) endAnim(); render(); }, cancel: () => { newTeam = false; render(); },
+  newcode: () => { const r = readCode(form.code) || { weeks: form.wk, lv: form.lv }; form.code = mkCode(r.weeks, r.lv); render(); }, show: () => { const r = readCode(form.code); if (!r) return say('請先輸入正確的代碼'); dlg(`<p style="font-size:clamp(20px,3vw,40px);font-weight:700">請各組輸入開局代碼</p><p class="big">${r.code}</p><p style="font-size:clamp(18px,2.4vw,32px)">${r.weeks} 週，${LEVEL[r.lv].zh}難度</p><button class="bt" data-a="close">關閉</button>`, 'full'); },
+  start: () => { const r = readCode(form.code); if (!r) { $('f-code').focus(); return say('開局代碼不正確，請再核對'); } const n = form.n.trim() || '未命名'; if (S.teams.length >= 40) return say('這台電腦最多保留 40 組，請先下載存檔再清除'); const t = { id: uid(), n, mem: form.mem.trim(), code: r.code, log: [] }; S.teams = [...S.teams.filter(x => !x.demo || S.view), t]; S.on = t.id; S.cmp = r.code; form = null; newTeam = false; S.draft = null; save(); render(); scrollTop_(); },
+  demo: () => { const c = readCode(S.view === 'rank' && cmpCode() || form && form.code)?.code || mkCode(4, 1); S.got = S.got.filter(t => !(t.demo && t.code === c)); for (const k of ['low', 'high', 'all']) S.got.push({ id: 'demo' + k, n: BOT[k].n, mem: '示範資料', code: c, log: botPlay(c, k).log, demo: 1 }); S.cmp = c; S.view = 'rank'; save(); render(); say('已加入三組示範：低價搶單、高價精選、來單就接'); },
+  qon: v => { const t = team(), g = G(t), d = dr(t, g), o = g.rfq[+v], q = qd(d, g, o); d.q[v] = { ...q, on: q.on ? 0 : 1 }; save(); render(); },
+  inv: v => { const g = G(team()); ask(`<h2>投資「${INV[v][0]}」</h2><p>費用 ${M$(INV[v][1])} 元，${INV[v][2]}。目前現金 ${M$(cashOf(g))} 元，還有 ${g.weeks - g.w} 週可以發揮效果。</p>`, '確定投資', () => { const o = S.draft; commit(['i', v]); if (o) S.draft = { ...o, k: `${team().id}|${team().log.length}` }; save(); render(); say(`已投資${INV[v][0]}`); }); },
+  sendq: () => { const t = team(), g = G(t), d = dr(t, g), l = g.rfq.filter(o => qd(d, g, o).on), go = () => { commit(['q', l.map(o => { const q = qd(d, g, o); return [o.i, q.p, q.s]; })]); render(); scrollTop_(); }; ask(l.length ? `<h2>送出 ${l.length} 張報價</h2><ul>${l.map(o => { const q = qd(d, g, o), v = q.p / fullOf(g, o[o.best]) - 1; return `<li class="row sp" style="border-bottom:1px solid var(--line);padding:5px 0"><span>${T$(o)} ${o.n}</span><span class="num">${M$(q.p)} 元，${v < 0 ? '<span class="bad">低於標準成本</span>' : `加成 ${Math.round(v * 100)}%`}</span></li>`; }).join('')}</ul><p>送出後客戶立即決定，價格無法再更改。</p>` : '<h2>本週不報價</h2><p>本週不會有新單，固定費用仍會照常支出。</p>', '送出', go); },
+  edd: () => { const t = team(), g = G(t), p = pd(t, g), D = i => g.jobs.find(j => j.id === i).due; for (const m of ['P1', 'P3']) p[m].sort((a, b) => D(a) - D(b)); save(); render(); say('已依交期先後排列'); }, same: () => { const t = team(), g = G(t), p = pd(t, g), J = i => g.jobs.find(j => j.id === i); for (const m of ['P1', 'P3']) { const o = [], r = [...p[m]]; while (r.length) { const f = r.shift(); o.push(f); for (let i = 0; i < r.length;) if (J(r[i]).o.paper === J(f).o.paper) o.push(...r.splice(i, 1)); else i++; } p[m] = o; } save(); render(); say('已把同一種紙的單排在一起，請確認交期'); }, resetp: () => { S.draft = null; save(); render(); },
+  up: v => { const p = pd(team(), G(team())), m = p.P1.includes(v) ? 'P1' : 'P3', i = p[m].indexOf(v); mvJob(v, m, Math.max(0, i - 1)); }, down: v => { const p = pd(team(), G(team())), m = p.P1.includes(v) ? 'P1' : 'P3', i = p[m].indexOf(v); mvJob(v, m, i + 1); }, hot: v => { const p = pd(team(), G(team())); p.hot = p.hot.includes(v) ? p.hot.filter(x => x !== v) : [...p.hot, v]; save(); render(); }, sel: v => { if (anim) return; sel = sel === v ? '' : v; render(); },
+  run: () => { const t = team(), g = G(t), p = pd(t, g); const go = () => runAnim(['r', { P1: p.P1, P3: p.P3, OUT: p.OUT, hot: p.hot, ot: p.ot }]), n = p.OUT.length, last = g.w === g.weeks - 1, hold = open(g).filter(j => !started(g, j) && !['P1', 'P3', 'OUT'].some(m => p[m].includes(j.id))).length; if (n || last && hold) ask(`<h2>確認後開始生產</h2>${n ? `<p>外發 ${n} 張，費用約 ${M$(sum(p.OUT, i => { const j = g.jobs.find(x => x.id === i); return fullOf(g, j.o[j.o.best]) * OUTX; }))} 元。</p>` : ''}${last && hold ? `<p class="bad">最後一週還有 ${hold} 張沒有安排，未完成會沒有收入並賠償。</p>` : ''}`, '開始生產', go); else go(); }, skip: endAnim,
+  opt: v => { commit(['e', +v]); render(); scrollTop_(); }, next: () => { commit(['n']); render(); scrollTop_(); },
+  code: async () => { const t = team(), g = G(t); if (g.phase !== 'end') { const c = await pack(t); return ask(`<h2>目前進行到第 ${g.w + 1} 週</h2><p>現在交出成績碼，比較時會以目前的進度計算。</p>`, '複製目前成績碼', () => copy(c, '已複製成績碼')); } copy(await pack(t), '已複製成績碼，請貼到老師指定的地方'); }, again: () => { newTeam = true; form = { n: team().n + ' 再戰', mem: team().mem, wk: 4, lv: 1, code: team().code }; render(); scrollTop_(); },
+  pdf: () => pdfT(team()), csv: () => { const t = team(), g = G(t); give(csv([['工單', '印件', '客戶', '客戶類型', '數量', '單位', '售價', '標準成本', '毛利', '機台', '上機小時', '交期', '結果'], ...g.jobs.map(j => [tag(j), j.o.n, j.o.client, CT[j.o.ct][0], j.o.qty, j.o.unit, j.price, j.o.C, j.end ? Math.round(gross(g, j)) : '', j.m === 'OUT' ? '外發' : LANE[j.m] || '', j.m && j.m !== 'OUT' ? hr(costOn(j.o, j.m).min) : '', dayN(j.due), resOf(j)])]), `工單明細_${t.n}_${t.code}.csv`, 'text/csv'); },
+  cpdf: async () => { if (!FONT) return say('字型準備中，請稍候再按一次'); await give(await classPDF(board(), S.W), `各組比較_${cmpCode()}.pdf`, 'application/pdf'); }, wpdf: async () => { if (!FONT) return say('字型準備中，請稍候再按一次'); await give(await sheetPDF(), '印刷廠經營模擬_學習單.pdf', 'application/pdf'); }, ccsv: () => give(csv([['名次', '組名', '組員', '代碼', '得分', '利潤', '營收', '準交率%', '信譽', '報價張數', '成交張數', '平均加成%', '四開機使用率%', '對開機使用率%', '補印張數', '進度'], ...board().map((x, i) => [i + 1, x.t.n, x.t.mem, x.t.code, x.s.s.toFixed(1), Math.round(x.m.profit), x.m.rev, x.m.on === null ? '' : (x.m.on * 100).toFixed(1), x.m.rep, x.m.bid, x.m.win, (x.m.mk * 100).toFixed(1), (x.m.u3 * 100).toFixed(1), (x.m.u1 * 100).toFixed(1), x.m.re, x.m.end ? '完成' : `第 ${x.g.w + 1} 週`])]), `各組成績_${cmpCode()}.csv`, 'text/csv'),
+  addcodes: async () => { const s = $('paste').value.replace(/\s+/g, ''), f = [...s.matchAll(/GP1\.([\w-]{20,40000})\./g)].map(m => m[1]); if (!f.length) return say('找不到成績碼，請貼上 GP1. 開頭、句點結尾的完整文字'); let ok = 0, no = 0, own = 0, cs = new Set(); for (const x of f.slice(0, 60)) { let t = null; try { t = await unpack(x); } catch (e) { } if (!t) { no++; continue; } if (S.teams.some(q => q.id === t.id && q.code === t.code)) { own++; continue; } S.got = [...S.got.filter(q => !(q.id === t.id && q.code === t.code)), t].slice(-60); cs.add(t.code); ok++; } if (cs.size === 1) S.cmp = [...cs][0]; save(); render(); say(`加入 ${ok} 組${own ? `，${own} 組原本就在這台電腦` : ''}${no ? `，${no} 組內容不完整或被改動` : ''}${cs.size > 1 ? '。代碼不只一種，請用上方的代碼選單切換' : ''}`); },
+  clearcodes: () => ask(`<h2>清除貼上的 ${S.got.length} 組成績</h2><p>這台電腦上經營的組別會保留。</p>`, '清除', () => { S.got = []; save(); render(); }), json: () => give(JSON.stringify(S), `印刷廠經營模擬_存檔_${today()}.json`, 'application/json'), close: () => $('dg').close(), yes: () => { const f = yes; yes = null; $('dg').close(); f && f(); },
+};
+document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) ACT[b.dataset.a](b.dataset.v || ''); });
+document.addEventListener('toggle', e => { if (e.target.dataset && 'inv' in e.target.dataset) S.invOpen = e.target.open; }, true);
+document.addEventListener('input', e => {
+  const x = e.target; if (/^f-(n|mem|code)$/.test(x.id)) { form[x.id.slice(2)] = x.value; if (x.id === 'f-code') { const r = readCode(x.value); $('cinfo').textContent = cinfo(r); $('cinfo').className = 'f sm ' + (r ? 'mu' : 'bad'); if (r) { $('f-wk').value = r.weeks; $('f-lv').value = r.lv; form.wk = r.weeks; form.lv = r.lv; } } return; }
+  if (x.dataset.q === 'p' || x.dataset.q === 'r') { const t = team(), g = G(t), d = dr(t, g), o = g.rfq[+x.dataset.v], c = fullOf(g, o[o.best]), q = { ...qd(d, g, o) }; if (x.dataset.q === 'r') { q.p = r10(c * (1 + x.valueAsNumber / 100)); $('p-' + o.i).value = q.p; } else { if (!(x.valueAsNumber > 0)) return; q.p = Math.min(9999990, Math.round(x.valueAsNumber)); $('r-' + o.i).value = Math.round((q.p / c - 1) * 100); } q.on = 1; d.q[o.i] = q; $('k-' + o.i).innerHTML = mkTxt(g, o, q.p); $('q-' + o.i).classList.add('on'); const b = $('on-' + o.i); b.classList.add('p'); b.textContent = '已選，按一下取消'; b.setAttribute('aria-pressed', 'true'); const L = loads(g, d); for (const m of ['P3', 'P1']) { const e2 = $('mt-' + m); e2.style.setProperty('--v', Math.min(100, L[m] / 24) + '%'); e2.classList.toggle('over', L[m] > 2400); e2.firstChild.textContent = `${LANE[m]} ${hr(L[m])} 小時，每週 40 小時`; } save(); }
+});
+document.addEventListener('change', async e => {
+  const x = e.target; if (x.id === 'f-wk' || x.id === 'f-lv') { form[x.id.slice(2)] = +x.value; const r = readCode(form.code), a = r ? form.code.toUpperCase().replace(/[^0-9A-Z]/g, '').slice(0, 4) : mkCode(4, 1).slice(0, 4); form.code = a + mkCode(+$('f-wk').value, +$('f-lv').value)[4]; return render(); }
+  if (x.dataset.q === 'p') { const t = team(), g = G(t), o = g.rfq[+x.dataset.v]; if (!(x.valueAsNumber > 0)) x.value = qd(dr(t, g), g, o).p; return; } if (x.dataset.q === 's') { const t = team(), g = G(t), d = dr(t, g), o = g.rfq[+x.dataset.v]; d.q[o.i] = { ...qd(d, g, o), s: +x.value, on: 1 }; save(); return render(); }
+  if (x.dataset.ot) { const p = pd(team(), G(team())); p.ot = { ...p.ot }; if (x.checked) p.ot[x.dataset.ot] = 1; else delete p.ot[x.dataset.ot]; save(); return render(); } if (x.dataset.mv) return mvJob(x.dataset.mv, x.value); if (x.dataset.w) { S.W[+x.dataset.w] = clamp(Math.round(x.valueAsNumber) || 0, 0, 100); if (!sum(S.W)) S.W = [50, 30, 20]; save(); return render(); }
+  if (x.id === 'bench') { S.bench = x.checked; save(); return render(); } if (x.id === 'cmp') { S.cmp = x.value; qw = 0; save(); return render(); } if (x.id === 'qw') { qw = +x.value; return render(); }
+  if (x.id === 'imp') { const f = x.files[0]; if (!f) return; let n = null; try { n = clean(JSON.parse(await f.text())); } catch (q) { } x.value = ''; if (!n) return say('這個檔案不是本工具的存檔，目前內容維持不變'); ask(`<h2>讀取存檔</h2><p>存檔內有 ${n.teams.length} 組經營紀錄、${n.got.length} 組貼上的成績，會取代目前內容。</p>`, '取代目前內容', () => { S = n; form = null; newTeam = false; save(); render(); }); }
+});
+/* 拖曳派工 */
+let drag = ''; document.addEventListener('dragstart', e => { const c = e.target.closest && e.target.closest('[data-j]'); if (!c) return; drag = c.dataset.j; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', drag); }); const offD = () => document.querySelectorAll('.drop,.tgt').forEach(x => x.classList.remove('drop', 'tgt'));
+document.addEventListener('dragover', e => { if (!drag) return; const c = e.target.closest && e.target.closest('[data-col]'); offD(); if (!c) return; e.preventDefault(); const j = e.target.closest('[data-j]'); (j && j.dataset.j !== drag ? j : c).classList.add(j && j.dataset.j !== drag ? 'tgt' : 'drop'); });
+document.addEventListener('drop', e => { if (!drag) return; const c = e.target.closest && e.target.closest('[data-col]'); if (!c) return; e.preventDefault(); const j = e.target.closest('[data-j]'), m = c.dataset.col, id = drag; drag = ''; if (j && j.dataset.j === id) return offD(); const l = m ? pd(team(), G(team()))[m].filter(x => x !== id) : [], at = j ? l.indexOf(j.dataset.j) : -1; mvJob(id, m, at < 0 ? 1e9 : at); }); document.addEventListener('dragend', () => { drag = ''; offD(); });
+/* 提示框 */
+const tipAt = (el, x, y) => { const T = $('tip'); T.textContent = el ? el.dataset.t : ''; if (!el) return; const r = T.getBoundingClientRect(); T.style.left = clamp(x + 14, 6, innerWidth - r.width - 6) + 'px'; T.style.top = (y + 18 + r.height > innerHeight ? y - r.height - 10 : y + 18) + 'px'; };
+document.addEventListener('pointermove', e => { if (e.pointerType !== 'touch') tipAt(e.target.closest && e.target.closest('[data-t]'), e.clientX, e.clientY); }); document.addEventListener('focusin', e => { const b = e.target.closest('[data-t]'); if (b && b.matches(':focus-visible')) { const r = b.getBoundingClientRect(); tipAt(b, r.left, r.bottom - 10); } else tipAt(null); }); document.addEventListener('scroll', () => tipAt(null), true);
+let rz, lw = innerWidth; addEventListener('resize', () => { if (innerWidth === lw) return; lw = innerWidth; clearTimeout(rz); rz = setTimeout(() => { if (S.view === 'rank') charts(); }, 120); });
+render();
+(async () => { FONT = await GCA.font('glyphs'); document.documentElement.dataset.ready = 1; })();
+}</script>
+</body>
+</html>

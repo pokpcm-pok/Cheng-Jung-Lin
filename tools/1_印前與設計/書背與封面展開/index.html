@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<title>圖文系書背與封面展開</title>
+<meta name="claude:search" content="書背厚度計算與封面展開模板工具：輸入頁數、紙張與裝訂方式，算出書背厚度與封面展開尺寸，並下載分圖層的可編輯 PDF 或 SVG 模板。支援平裝膠裝、摺口、方背與圓背精裝、書衣、騎馬釘，含書背直排文字、ISBN 條碼、立體書預覽與稿件尺寸核對。深藍展開台與淺藍立體台的印刷介面。Book spine width calculator and cover template generator.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<script>/* 共用檔載入：字形與大型資料放在 tools/lib/，各工具共用，看過一次就留在瀏覽器裡 */
+window.GCA = (() => {
+const base = new URL('../../lib/', document.currentScript ? document.baseURI : location.href).href, NAME = 'gca-lib', R = {}, P = {}, F = {};
+let bar, busy = 0;
+const tip = (t, bad) => { if (!document.body) return; if (!bar) { bar = document.createElement('div'); bar.id = 'gca-load'; bar.setAttribute('role', 'status'); document.body.append(bar); } bar.className = bad ? 'bad' : ''; bar.textContent = t; if (bad) { const b = document.createElement('button'); b.type = 'button'; b.textContent = '重新載入'; b.onclick = () => location.reload(); bar.append(b); } };
+const get = f => F[f] ||= (async () => {
+let c = null; try { c = await caches.open(NAME); const h = await c.match(base + f); if (h) return await h.blob(); } catch (e) { /* 無法使用快取時直接下載 */ }
+const timer = setTimeout(() => tip('第一次開啟，正在下載字型與資料…'), 700); busy++;
+try {
+for (let k = 0; ; k++) try { const r = await fetch(base + f); if (!r.ok) throw Error(r.status); const t = await r.blob(); if (c) c.put(base + f, new Response(t)).then(async () => { const n = f.replace(/-\w+\.\w+$/, '-'); for (const q of await c.keys()) if (q.url.startsWith(base + n) && q.url !== base + f && !/-/.test(q.url.slice((base + n).length))) c.delete(q); }).catch(() => {}); return t; }
+catch (e) { if (k > 1) throw e; await new Promise(z => setTimeout(z, 600 * (k + 1))); }
+} catch (e) { tip('字型或資料沒有下載完整，請確認網路後再試一次。', 1); throw e; }
+finally { clearTimeout(timer); if (!--busy && bar && !bar.className) { bar.remove(); bar = null; } }
+})();
+/* 字形檔：字、字寬、指令、橫向與縱向座標分開壓縮，解開後還原成 { 字: [字寬, 路徑] } */
+const glyphs = async f => {
+const u = new Uint8Array(await new Response((await get(f)).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+const n = u.indexOf(10), h = JSON.parse(new TextDecoder().decode(u.subarray(0, n))), K = Array.from(h.k), D = {}; let o = n + 1, x = o + h.o, y = x + h.x;
+const X = () => { let v = 0, b; do v += b = u[x++]; while (b === 255); return v & 1 ? -(v + 1) / 2 : v / 2; }, Y = () => { let v = 0, b; do v += b = u[y++]; while (b === 255); return v & 1 ? -(v + 1) / 2 : v / 2; };
+for (let i = 0; i < K.length; i++) {
+let p = '', c; while ((c = u[o++]) !== 32) { const s = String.fromCharCode(c), l = s.toLowerCase(); p += s; if (l === 'q' || l === 's') p += X() + ',' + Y() + ' ' + X() + ',' + Y(); else if (l === 'c') p += X() + ',' + Y() + ' ' + X() + ',' + Y() + ' ' + X() + ',' + Y(); else if (l === 'h') p += X(); else if (l === 'v') p += Y(); else if (l !== 'z') p += X() + ',' + Y(); }
+D[K[i]] = [h.w[i], p];
+if (i % 1500 === 1499) await new Promise(z => setTimeout(z)); /* 讓手機畫面保持可以操作 */
+}
+return D;
+};
+return {
+/* lazy：用到時才下載 */
+set(o, lazy) { Object.assign(R, o); if (!lazy) for (const k in o) for (const f of R[k].t ? R[k].t.flatMap(q => q[1]) : [R[k]]) get(f).catch(() => {}); },
+text: async id => (await get(R[id])).text(),
+/* 字表：t 的每一列是 [位置, 共用字形檔, 直接寫在頁面的字]，j 是其餘設定 */
+font: id => P[id] ||= (async () => {
+let J = R[id].j; for (const [at, F, more] of R[id].t) { const d = Object.assign({}, ...await Promise.all(F.map(glyphs)), more); if (!at.length) return d; let o = J; for (const k of at.slice(0, -1)) o = o[k]; o[at[at.length - 1]] = d; }
+return J;
+})(),
+has: id => !!(R[id] && R[id].t),
+url: f => base + f
+};
+})();
+GCA.set({"glyphs":{"t":[[[],["glyph1a-230c50c3.bin"],{}]],"j":0}});</script>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#161616);--ink:light-dark(#141414,#f4f4f1);--mut:light-dark(#5b5b58,#b0b0aa);--line:light-dark(#d9d9d4,#3a3a38);--fld:light-dark(#f3f3f0,#242423);--b:#0a1fa8;--b2:light-dark(#0a1fa8,#9fb0ff);--t:light-dark(#bfcaf8,#5d6fc4);--y:#ffd500;--m:#d6006f;--k:#141414}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+h1,h2,h3,p,ul,fieldset{margin:0;padding:0;border:0}ul{list-style:none}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}button:disabled{opacity:.4;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--m);outline-offset:2px}
+header{background:var(--k);color:#fff;display:flex;align-items:center;gap:6px 10px;padding:12px 20px;flex-wrap:wrap}
+h1{font-size:24px;font-weight:900;line-height:1.2}header p{font-size:14px;color:#d2d2cc;flex:1 1 180px;margin-left:8px}
+header a,header button{background:none;color:#fff;border:1px solid #6b6b66;min-height:44px;padding:0 14px;border-radius:4px;font-size:15px;text-decoration:none;display:inline-flex;align-items:center}
+#kinds{display:flex;overflow-x:auto;border-bottom:1px solid var(--line);scrollbar-width:thin}
+#kinds button{flex:1 0 108px;background:none;border:0;border-right:1px solid var(--line);padding:10px 6px 8px;display:grid;justify-items:center;gap:4px;font-size:15px;font-weight:500;color:var(--ink)}#kinds button:last-child{border:0}
+#kinds svg{height:46px;width:92px}#kinds [aria-pressed=true]{background:var(--b);color:#fff;font-weight:700}
+#kinds path{fill:light-dark(#fff,#2b2b2a);stroke:currentColor;stroke-width:1.3;stroke-linejoin:round}#kinds .s{fill:var(--y)}#kinds .n{fill:none}#kinds [aria-pressed=true] path{fill:#fff;stroke:#141414}#kinds [aria-pressed=true] .s{fill:var(--y)}#kinds [aria-pressed=true] .n{fill:none}
+main{display:grid;grid-template-columns:minmax(0,1fr)}
+#panel{padding:18px 20px 24px;display:grid;gap:16px;align-content:start}
+#panel h2{font-size:19px;font-weight:900;line-height:1.2}
+label{display:grid;gap:4px;font-size:14px;font-weight:500;align-content:start}
+input:not([type=checkbox]):not([type=range]):not([type=color]):not([type=file]),select{width:100%;min-height:44px;background:var(--fld);border:0;border-bottom:2px solid var(--ink);border-radius:3px 3px 0 0;padding:6px 10px;font-size:16px}
+input[aria-invalid=true]{border-color:var(--m)!important}
+.g{display:grid;gap:10px}.r2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.r3{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:8px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px 4px;padding-bottom:12px;border-bottom:1px solid var(--line)}.row .r3{grid-column:1/-1;grid-template-columns:1fr 84px 1fr}
+.x{border:0;background:none;font-size:22px;min-height:44px;align-self:end}.hd{display:flex;justify-content:space-between;align-items:center}
+.txt{background:none;border:0;padding:0;min-height:44px;text-decoration:underline;text-underline-offset:4px;font-size:15px;text-align:left}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--fld);border-radius:4px;padding:3px}.seg button{border:0;background:none;min-height:42px;border-radius:3px;font-size:15px;padding:0 4px}.seg [aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:700}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;font-weight:400}.chk input{width:20px;height:20px;accent-color:var(--b);flex:none}
+details{border-top:1px solid var(--line)}summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700;font-size:16px}summary::before{content:"+";width:22px;font-size:20px}details[open] summary::before{content:"−"}summary::-webkit-details-marker{display:none}details>div{display:grid;gap:12px;padding-bottom:10px}
+.hint{font-size:14px;color:var(--mut)}.hint a{color:var(--b2)}
+.act{border:1px solid var(--ink);background:none;border-radius:4px;min-height:44px;font-size:15px;padding:0 10px}
+#desk{background:var(--b);color:#fff;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;height:min(84vh,600px)}
+.bar{display:flex;align-items:center;gap:4px 14px;padding:10px 16px;flex-wrap:wrap}
+.tog{display:inline-flex;align-items:center;gap:7px;min-height:44px;font-size:14px;font-weight:500;cursor:pointer}.tog input{position:absolute;opacity:0}.tog i{width:20px;height:6px;border-radius:1px;outline:1px solid #fff}.tog input:not(:checked)+i{opacity:.35}.tog input:not(:checked)~span{text-decoration:line-through;opacity:.7}.tog input:focus-visible~span{outline:3px solid var(--y);outline-offset:3px}
+.zoom{margin-left:auto;display:flex;gap:4px}.zoom button{background:#fff;color:var(--k);border:0;min-width:44px;height:44px;border-radius:4px;font-size:18px;padding:0 10px}.zoom .w{font-size:14px}
+#sheet{width:100%;height:100%;display:block;touch-action:none;cursor:grab}#sheet:active{cursor:grabbing}
+#art{display:flex;gap:8px 14px;align-items:center;padding:8px 16px 12px;flex-wrap:wrap;font-size:14px}#art .seg{background:#fff;color:var(--k);flex:0 1 330px}#art .seg button{min-height:38px}#art .seg [aria-pressed=true]{background:var(--k);color:#fff}#art input[type=color]{width:44px;height:44px;border:2px solid #fff;border-radius:4px;padding:0;background:none}
+#fit{flex:1 1 200px;font-size:15px}#fit b{color:var(--y);font-weight:700}
+#stats{display:flex;gap:4px 24px;flex-wrap:wrap;background:var(--k);padding:9px 16px;font-size:14px}#stats b{font-size:18px;font-weight:700;margin-left:6px;white-space:nowrap}
+#res{display:grid;align-content:start}
+#three{background:var(--t);color:var(--k);height:330px;display:grid;grid-template-rows:minmax(0,1fr) auto}
+#stage{position:relative;perspective:1500px;overflow:hidden;touch-action:none;cursor:grab}
+.sc{position:absolute;left:50%;top:50%;transform-style:preserve-3d}.pn,.blk{transform-style:preserve-3d}.blk{position:absolute}.pn s,.blk s,.cs s{position:absolute;display:block;text-decoration:none}
+.fr,.pn>b{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden}.pn>b{transform:rotateY(180deg)}.fr canvas{display:block}.shd{position:absolute;inset:0;background:#000;opacity:0}.fr u{position:absolute;top:0;bottom:0;background:linear-gradient(90deg,#0000,#0005 45%,#0004 60%,#fff3 92%,#0000)}
+.ctl{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:2px 16px 10px;font-size:14px;font-weight:500}.ctl button{background:var(--k);color:#fff;border:0;min-height:44px;padding:0 14px;border-radius:4px;font-size:15px}input[type=range]{width:100%;height:44px;accent-color:var(--k);margin:0}
+#sp{padding:14px 20px 4px;display:grid;gap:10px}#sp h2{font-size:17px;font-weight:700}#big{display:flex;align-items:baseline;gap:8px;line-height:1}#big strong{font-size:68px;font-weight:700;letter-spacing:-.02em;color:var(--b2)}#big span{font-size:22px;font-weight:700}#sub{font-size:15px;color:var(--mut)}
+#cut{display:flex;height:34px;border:2px solid var(--ink)}#cut i{display:block;flex:none;border-right:1px solid var(--ink)}#cut i:last-child{border:0}
+#led li{display:grid;grid-template-columns:16px minmax(0,1fr) auto auto;gap:10px;align-items:center;font-size:15px;min-height:32px;border-bottom:1px solid var(--line)}#led i{width:16px;height:16px;border:1px solid var(--ink)}#led span{color:var(--mut);white-space:nowrap}#led b{font-weight:700;min-width:58px;text-align:right;white-space:nowrap}
+#msg{display:grid;gap:6px;font-size:15px}#msg:not(:empty){padding:8px 20px 0}#msg li{padding:8px 12px;border-radius:3px;background:light-dark(#fff3b0,#3b3510)}#msg .bad{background:var(--m);color:#fff;font-weight:500}
+#out{padding:14px 20px 22px;display:grid;gap:10px}#pdf{background:var(--b);color:#fff;border:0;min-height:56px;border-radius:4px;font-size:19px;font-weight:700}#say{font-size:14px;color:var(--mut);min-height:21px}
+footer{padding:26px 20px 34px;border-top:1px solid var(--line)}footer h2{font-size:22px;font-weight:900;margin-bottom:12px}
+#lay{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:10px 26px;font-size:15px}#lay li{display:grid;grid-template-columns:26px minmax(0,1fr);gap:10px}#lay i{height:0;margin-top:11px;border-top:4px solid}#lay b{display:block;font-weight:700}#lay span{color:var(--mut)}
+footer p{max-width:74ch;margin-top:18px;font-size:15px}
+@media(min-width:760px){#panel{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 28px}#res{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#three{grid-row:1/4;height:auto;min-height:420px}}
+@media(min-width:1180px){main{grid-template-columns:316px minmax(0,1fr) 372px;height:max(660px,calc(100vh - 158px))}#panel{grid-template-columns:minmax(0,1fr);overflow-y:auto}#desk{height:100%;min-height:0}#res{grid-template-columns:minmax(0,1fr);overflow-y:auto}#three{grid-row:auto;min-height:0;height:300px}}
+@media(max-width:1179px){#desk{order:-2}#res{order:-1}}
+@media(max-width:759px){h1{font-size:21px}header p{flex-basis:100%;order:9;margin:0}header a,header button{padding:0 10px;font-size:14px}.bar{padding:8px 12px;gap:0 12px}#desk{height:min(88vh,600px)}#art,#stats{padding-inline:12px}#stats b{font-size:16px}}
+</style>
+<style id="gca-mobile">#gca-load{position:fixed;z-index:99999;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));margin:auto;max-width:460px;padding:12px 16px;border-radius:10px;background:#17191c;color:#fff;font:15px/1.6 system-ui,"Noto Sans TC",sans-serif;box-shadow:0 6px 24px #0005;text-align:center}#gca-load button{margin-left:12px;min-height:40px;padding:0 14px;border:0;border-radius:7px;background:#fff;color:#17191c;font:inherit;font-weight:700}@media print{#gca-load{display:none}}
+@media (max-width:820px),(pointer:coarse){
+button.lk,button.lnk,.seg>button,.tg>button,ul.pl button.b,.pick>button{min-height:44px!important}
+button.lk,button.lnk{min-width:40px!important}
+label.chk{min-height:44px!important}
+input[type=range]{min-height:44px!important;touch-action:pan-y}
+td>input[type=checkbox],li>input[type=checkbox],.rw>input[type=checkbox]{width:28px!important;height:28px!important;margin:7px!important;flex:none}
+details>summary{padding-block:10px!important}
+ul.src>li>a,ul.ck>li>a,.chk>a{display:inline-block!important;padding-block:10px!important}
+}</style>
+</head>
+<body>
+<header><h1>圖文系書背與封面展開</h1><p>國立臺灣藝術大學 圖文傳播藝術學系</p><button id="undo" type="button" disabled>復原</button><a href="../../1_印前與設計/印前檢查/" target="_blank" rel="noopener">印前檢查</a><a href="../../2_接單與生產/拼版與報價系統/" target="_blank" rel="noopener">拼版與報價</a></header>
+<nav id="kinds" aria-label="裝訂方式"></nav>
+<main>
+<section id="panel" aria-label="書籍規格">
+<div class="g"><label for="sample">套用範例<select id="sample"></select></label>
+<label for="size">成品尺寸<select id="size"></select></label>
+<div class="r2"><label for="w">寬 mm<input id="w" data-n inputmode="decimal" autocomplete="off"></label><label for="h">高 mm<input id="h" data-n inputmode="decimal" autocomplete="off"></label></div>
+<div class="seg" id="dir"><button type="button" data-v="ltr">左翻（橫排）</button><button type="button" data-v="rtl">右翻（直排）</button></div></div>
+<div class="g"><div class="hd"><h2>內文用紙</h2><button class="txt" id="add" type="button">加一種紙</button></div><div class="g" id="rows"></div></div>
+<div class="g"><h2 id="cvh">封面用紙</h2><div class="r2"><label for="cp">紙張<select id="cp"></select></label><label for="ct">紙厚 mm<input id="ct" data-n inputmode="decimal" autocomplete="off"></label></div></div>
+<div class="g"><h2>書背文字與條碼</h2>
+<label for="title">書名<input id="title" data-s maxlength="60" autocomplete="off"></label>
+<div class="r2"><label for="author">作者<input id="author" data-s maxlength="40" autocomplete="off"></label><label for="pub">出版單位<input id="pub" data-s maxlength="60" autocomplete="off"></label></div>
+<div class="r2"><label for="order">由上而下<select id="order"><option value="title">書名、作者、單位</option><option value="pub">單位、書名、作者</option></select></label><label class="chk" for="text" style="align-self:end"><input type="checkbox" id="text">放入書背文字</label></div>
+<label for="isbn">書號 ISBN（13 碼）<input id="isbn" data-s maxlength="20" inputmode="text" autocomplete="off" placeholder="978-"></label>
+<div class="r2"><label for="mag">條碼倍率 %<input id="mag" data-n inputmode="decimal" autocomplete="off"></label><label for="pos">條碼位置<select id="pos"><option value="spine">封底靠書背</option><option value="edge">封底靠書口</option></select></label></div></div>
+<details id="adv"><summary>裝訂與製版細節</summary><div><div class="r2" id="opts"></div><label class="chk" for="inside" id="inl"><input type="checkbox" id="inside">PDF 附封面裡與上膠免印區</label><button class="txt" id="reset" type="button">恢復預設細節</button></div></details>
+<details id="mea"><summary>以實測換算紙厚</summary><div><p class="hint">取同批紙一疊壓平後以卡尺量測，比參考表更貼近實際書背。</p><div class="r2"><label for="mn">量測張數<input id="mn" inputmode="numeric" value="100" autocomplete="off"></label><label for="mt">整疊厚 mm<input id="mt" inputmode="decimal" autocomplete="off"></label></div><div class="r2"><label for="mr">套用到<select id="mr"></select></label><button class="act" id="mgo" type="button" style="align-self:end">套用</button></div><p class="hint" id="ms" role="status"></p></div></details>
+</section>
+<section id="desk" aria-label="封面展開">
+<div class="bar" id="togs"></div>
+<svg id="sheet" role="img" aria-label="封面展開圖"></svg>
+<div id="art"><div class="seg" id="as"><button type="button" data-v="demo">示範封面</button><button type="button" data-v="plain">素面</button><button type="button" data-v="mine">核對稿件</button></div><input type="color" id="col" aria-label="素面底色"><input type="file" id="file" accept=".pdf,.ai,.jpg,.jpeg,.png,application/pdf,image/*" hidden><p id="fit" role="status"></p><span class="zoom"><button type="button" id="zin" aria-label="放大">＋</button><button type="button" id="zout" aria-label="縮小">−</button><button type="button" id="fit0" class="w">全圖</button></span></div>
+<div id="stats"></div>
+</section>
+<section id="res" aria-label="書背與輸出">
+<div id="three"><div id="stage" tabindex="0" role="img" aria-label="立體書預覽，可拖曳旋轉"></div><div class="ctl"><button id="play" type="button">播放裝訂</button><input id="fold" type="range" min="0" max="1000" value="1000" aria-label="裝訂進度"><span id="pct">成書</span></div></div>
+<div id="sp"><h2 id="spn">書背厚度</h2><div id="big"><strong id="mm"></strong><span>mm</span></div><p id="sub"></p><div id="cut" aria-hidden="true"></div><ul id="led"></ul></div>
+<div><ul id="msg" aria-live="polite"></ul>
+<div id="out"><button id="pdf" type="button">下載封面模板 PDF</button><div class="r2"><button class="act" id="svg" type="button">SVG 具名圖層</button><button class="act" id="copy" type="button">複製規格文字</button></div><p id="say" role="status">1:1 實際尺寸，文字已轉外框</p></div></div>
+</section>
+</main>
+<footer><h2>模板裡的圖層</h2><ul id="lay"></ul>
+<p>使用步驟：在 Illustrator 開啟 PDF，把設計稿放在各條線下方，底色做到出血線，文字留在安全範圍內。完成後關閉參考線圖層，保留設計稿、書背文字、條碼與裁切標記，再輸出送印稿。</p>
+<p>紙厚預設為參考值，參考自<a href="https://www.ok888.com.tw/html/bookdepth.asp" target="_blank" rel="noopener" style="color:var(--b2)">建明印刷書刊厚度對照表</a>與<a href="https://hoin955.com.tw/guide/paper-thickness-chart" target="_blank" rel="noopener" style="color:var(--b2)">恆印紙張厚度對照表</a>。同磅數的紙會因廠牌、批次與濕度而有差異，正式製版前請以實際用紙做假書確認，或在細節中填入裝訂廠指定的厚度。</p></footer>
+<script type="application/octet-stream" id="glyphs"></script>
+<script src="../../lib/pdf-lib-45ad811f.js"></script>
+<script src="../../lib/pdfjs-3a9b23d2.js"></script>
+
+<script>{
+/* ===== 書籍資料與幾何：頁數、紙厚 → 書背 → 封面展開尺寸（單位 mm，原點在成品左下角、y 向上）===== */
+/* 紙厚為參考值：雪銅、特銅、模造取自建明印刷「書刊厚度對照表」換算每張厚度；其餘取自恆印「紙張厚度對照表」，範圍值取中間數 */
+const BODY = [['模造 70P', .075], ['模造 80P', .1], ['模造 100P', .125], ['道林 80 g', .095], ['道林 100 g', .118], ['道林 120 g', .15], ['米道林 80 g', .103], ['米道林 100 g', .128], ['劃刊紙 100 g', .11], ['劃刊紙 120 g', .13], ['雪銅 100P', .1], ['雪銅 120P', .116], ['雪銅 150P', .149], ['特銅 120P', .104], ['特銅 150P', .125], ['特銅 180P', .158]];
+const COVER = [['銅西卡 200 g', .2], ['銅西卡 250 g', .25], ['銅西卡 300 g', .32], ['銅西卡 350 g', .38], ['象牙卡 250 g', .31], ['萊妮 250 g', .31], ['細紋 220 g', .28], ['特銅 150P', .125], ['特銅 180P', .158]];
+const BINDS = [{ id: 'perfect', zh: '平裝膠裝' }, { id: 'flap', zh: '摺口平裝' }, { id: 'hard', zh: '方背精裝' }, { id: 'round', zh: '圓背精裝' }, { id: 'jacket', zh: '精裝書衣' }, { id: 'saddle', zh: '騎馬釘' }];
+const SIZES = [['A4', 210, 297], ['A5', 148, 210], ['B5', 182, 257], ['16 開', 190, 260], ['25 開', 148, 210], ['菊 16 開', 210, 297], ['正方', 210, 210]].filter(q => q[0] !== '25 開' && q[0] !== '菊 16 開');
+const FRESH = { bind: 'perfect', title: '網點之間', author: '圖文傳播藝術學系', pub: '示範出版', order: 'title', w: 148, h: 210, dir: 'ltr', rows: [{ p: '道林 100 g', n: 192, u: 'p', t: .118 }, { p: '雪銅 150P', n: 16, u: 'p', t: .149 }], cp: '銅西卡 250 g', ct: .25, glue: .3, fix: null, flap: 80, ease: 1, score: 8, board: 2.5, over: 3, set: 6, gap: null, turn: 15, arc: 100, end: .15, loose: 1, bleed: 3, safe: 5, inside: true, text: true, isbn: '978-0-00-000000-2', mag: 100, pos: 'spine', art: 'demo', col: '#a8937d' };
+const SAMPLES = [
+  ['小說 A5 膠裝', {}],
+  ['學位論文 A4 膠裝', { title: '噴墨印刷色彩一致性之研究', author: '王小明 撰', pub: '國立臺灣藝術大學圖文傳播藝術學系碩士論文', order: 'pub', w: 210, h: 297, rows: [{ p: '模造 80P', n: 130, u: 's', t: .1 }], cp: '細紋 220 g', ct: .28, isbn: '', art: 'plain' }],
+  ['作品集 正方 摺口平裝', { bind: 'flap', title: '畢業製作集', author: '圖文傳播藝術學系', w: 210, h: 210, rows: [{ p: '雪銅 150P', n: 160, u: 'p', t: .149 }], cp: '象牙卡 250 g', ct: .31 }],
+  ['畫冊 A4 方背精裝', { bind: 'hard', title: '版畫與油墨', w: 210, h: 297, rows: [{ p: '特銅 150P', n: 192, u: 'p', t: .125 }], cp: '特銅 150P', ct: .125 }],
+  ['手冊 A5 騎馬釘', { bind: 'saddle', title: '印刷週手冊', rows: [{ p: '特銅 120P', n: 32, u: 'p', t: .104 }], cp: '特銅 180P', ct: .158, isbn: '' }],
+];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), num = v => String(Math.round(v * 100) / 100), r1 = v => Math.round(v * 10 + 1e-7) / 10, rad = d => d * Math.PI / 180;
+const leaves = r => r.u === 's' ? r.n : Math.ceil(r.n / 2), isCase = b => b === 'hard' || b === 'round' || b === 'jacket';
+
+/* ISBN／EAN-13 檢查碼 */
+function ean(raw) {
+  const d = String(raw || '').replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 65248)).replace(/[^0-9Xx]/g, ''); if (!d) return null;
+  if (!/^\d{12,13}$/.test(d)) return { err: `書號應為 13 碼數字，目前 ${d.length} 碼` };
+  const c = (10 - [...d.slice(0, 12)].reduce((a, v, i) => a + v * (i % 2 ? 3 : 1), 0) % 10) % 10;
+  return d.length === 12 || +d[12] !== c ? { err: `書號檢查碼應為 ${c}，請核對書號` } : { d };
+}
+
+function solve(s) {
+  const errs = [], warns = [], need = (v, a, b, n) => { if (!(v >= a && v <= b)) errs.push(`${n}請填 ${a}–${b}`); };
+  need(s.w, 50, 450, '成品寬 mm '); need(s.h, 50, 600, '成品高 mm '); need(s.ct, .05, 3, '封面紙厚 mm '); need(s.bleed, 0, 20, '出血 mm '); need(s.safe, 0, 30, '安全距離 mm ');
+  if (!s.rows.length) errs.push('請至少加入一種內文紙');
+  s.rows.forEach((r, i) => { const n = `第 ${i + 1} 種內文的`; if (!(r.n >= 1 && r.n <= 5000 && r.n % 1 === 0)) errs.push(n + (r.u === 's' ? '張數' : '頁數') + '請填 1–5000 的整數'); if (!(r.t >= .02 && r.t <= 3)) errs.push(n + '紙厚請填 0.02–3 mm'); });
+  const kase = isCase(s.bind), rnd = s.bind === 'round', sad = s.bind === 'saddle';
+  if (kase) { need(s.board, .5, 5, '紙板厚 mm '); need(s.over, 0, 10, '飄口 mm '); need(s.set, 2, 20, '書溝 mm '); need(s.turn, 8, 40, '包邊 mm '); need(s.end, 0, 1, '蝴蝶頁紙厚 mm '); if (s.gap != null) need(s.gap, 3, 30, '板距 mm '); if (rnd) need(s.arc, 40, 170, '圓背弧度 '); } else if (!sad) { need(s.glue, -2, 5, '膠層與蓬鬆修正 mm '); }
+  if (s.bind === 'flap' || s.bind === 'jacket') need(s.flap, 30, 250, '摺口寬 mm '); if (s.bind === 'flap') need(s.ease, 0, 5, '摺口讓位 mm '); if (s.bind === 'jacket') need(s.loose, 0, 5, '書衣鬆份 mm '); if (s.fix != null) need(s.fix, .1, 200, '指定厚度 mm ');
+  if (['perfect', 'flap'].includes(s.bind)) need(s.score, 0, 30, '翻閱壓線 mm '); if (s.isbn) need(s.mag, 80, 200, '條碼倍率 % ');
+  if (errs.length) return { errs, warns };
+  /* 厚度組成 */
+  const parts = s.rows.map(r => ({ zh: r.p || '自訂紙', n: leaves(r), t: r.t, mm: leaves(r) * r.t })); let block = parts.reduce((a, p) => a + p.mm, 0); const pages = s.rows.reduce((a, r) => a + (r.u === 's' ? r.n * 2 : r.n), 0);
+  if (kase && s.end > 0) { parts.push({ zh: '蝴蝶頁', n: 4, t: s.end, mm: 4 * s.end, k: 1 }); block += 4 * s.end; }
+  const auto = kase ? block : sad ? block + 2 * s.ct : block + 2 * s.ct + s.glue;
+  if (kase) parts.push({ zh: '封面紙板', n: 2, t: s.board, mm: 2 * s.board, k: 2 }); else { parts.push({ zh: '封面', n: 2, t: s.ct, mm: 2 * s.ct, k: 2 }); if (!sad && s.glue > 0) parts.push({ zh: '膠層與蓬鬆', n: 0, mm: s.glue, k: 3 }); }
+  const T = r1(s.fix != null && !sad ? s.fix : auto), b = kase ? s.board : 0;
+  if (!(T > 0)) return { errs: ['算出的書背小於 0，請核對修正值'], warns };
+  const th = rad(s.arc), chord = T + 2 * b, spine = sad ? 0 : r1(s.bind === 'round' ? chord * (th / 2) / Math.sin(th / 2) : s.bind === 'jacket' ? chord + s.loose : chord);
+  /* 由左到右的版面（左翻書：封底｜書背｜封面） */
+  const gap = s.gap ?? s.set + b; let P = [], H = s.h, y0 = 0;
+  if (s.bind === 'hard' || rnd) { const bw = s.w - s.set + s.over; H = s.h + 2 * (s.over + s.turn); y0 = s.turn; P = [['turn', '包邊', s.turn], ['back', '封底', bw], ['gap', '書溝', gap], ['spine', '書背', spine], ['gap', '書溝', gap], ['front', '封面', bw], ['turn', '包邊', s.turn]]; }
+  else if (s.bind === 'jacket') { const fw = r1(s.w + s.over + 1.5 * b); H = s.h + 2 * s.over; P = [['fb', '後摺口', s.flap], ['back', '封底', fw], ['spine', '書背', spine], ['front', '封面', fw], ['ff', '前摺口', s.flap]]; }
+  else if (s.bind === 'flap') P = [['fb', '後摺口', s.flap], ['back', '封底', s.w + s.ease], ['spine', '書背', spine], ['front', '封面', s.w + s.ease], ['ff', '前摺口', s.flap]];
+  else if (sad) P = [['back', '封底', s.w], ['front', '封面', s.w]];
+  else P = [['back', '封底', s.w], ['spine', '書背', spine], ['front', '封面', s.w]];
+  if (s.dir === 'rtl') P.reverse(); let x = 0; const panels = P.map(([id, zh, w]) => { const q = { id, zh, x, w }; x = +(x + w).toFixed(4); return q; }), W = x, at = i => panels.find(p => p.id === i);
+  /* 提醒 */
+  const pf = s.bind === 'perfect' || s.bind === 'flap', sp = kase ? spine : T;
+  if (pf && T < 3) warns.push(`書背 ${num(T)} mm 偏薄，膠裝建議 3 mm 以上，可改騎馬釘或換較厚的紙`);
+  if (sad && T > 4.5) warns.push(`書冊厚 ${num(T)} mm，騎馬釘建議 4.5 mm 以內，可改膠裝`);
+  if (sad ? pages % 4 : pages % 2) { const m = sad ? 4 : 2; warns.push(`內文 ${pages} 頁，${sad ? '騎馬釘以 4 頁為一組' : '每張紙有 2 頁'}，請補 ${m - pages % m} 頁`); }
+  if (s.bind === 'hard' && T > 20) warns.push(`書芯 ${num(T)} mm，超過 20 mm 建議改圓背精裝`); if (rnd && T < 10) warns.push(`書芯 ${num(T)} mm 偏薄，方背精裝較容易成形`);
+  const L = Math.max(W, H) + 2 * s.bleed, M = Math.min(W, H) + 2 * s.bleed; if (L > 1030 || M > 720) warns.push(`展開含出血 ${num(L)} × ${num(M)} mm，超出一般對開機印刷面積，請與印刷廠確認`);
+  const code = ean(s.isbn); if (code && code.err) warns.push(code.err);
+  const m = { errs, warns, s, parts, block, auto, T, b, spine, gap, panels, W, H, y0, at, pages, sad, kase, rnd, chord, code: code && code.d, creep: sad ? s.rows.reduce((a, r) => a + leaves(r) / 2 * r.t, 0) : 0 };
+  m.text = spineText(m); if (s.text && !sad && !m.text.length && (s.title || s.author || s.pub)) warns.push(`書背 ${num(sp)} mm 放不下 6 pt 以上的文字，模板保留空白書背`);
+  if (m.text.pt && m.text.pt < 8) warns.push(`書背文字約 ${num(Math.round(m.text.pt * 10) / 10)} pt，建議使用較粗的字體`);
+  m.bar = m.code ? barcode(m) : null; if (m.code && !m.bar) warns.push('封底空間放不下這個倍率的條碼，請縮小倍率');
+  return m;
+}
+/* 每 1 mm 變動參考：再加 16 頁會讓書背增加多少（取張數最多的紙） */
+const per16 = s => { const r = [...s.rows].sort((a, b) => leaves(b) - leaves(a))[0]; return r ? 8 * r.t : 0; };
+
+/* ===== 製圖層：圖層、文字外框、書背直排、條碼、尺寸標註、PDF 與 SVG =====
+   路徑格式：[['M',x,y],['L',x,y],['C',x1,y1,x2,y2,x,y],['Z']]，單位 mm、y 向上 */
+const LAYERS = [
+  { id: 'ART', zh: '設計稿', en: 'ARTWORK', cmyk: [0, 0, 0, 0], hex: '#ffffff', note: '含出血的底色範圍，設計稿放這一層' },
+  { id: 'NOINK', zh: '免印區', en: 'GLUE_NO_INK', cmyk: [.5, .6, 0, 0], hex: '#8f76b5', spot: 'GlueArea', area: 1, iso: ['Structural', 'Gluing'], note: '封面裡的上膠範圍，保持空白、免上光' },
+  { id: 'BLEED', zh: '出血線', en: 'BLEED', cmyk: [0, .5, 1, 0], hex: '#f08300', spot: 'Bleed', w: .25, iso: ['Structural', 'Bleed'], note: '底色與圖片做到這條線' },
+  { id: 'SAFE', zh: '安全範圍', en: 'SAFE_AREA', cmyk: [.75, 0, 1, 0], hex: '#3aaa35', spot: 'SafeArea', w: .25, dash: [1, 1], note: '文字與標誌放在框內' },
+  { id: 'BOARD', zh: '紙板位置', en: 'BOARD', cmyk: [.6, .9, 0, 0], hex: '#7b2d8e', spot: 'Board', w: .4, dash: [4, 1.2, .8, 1.2], note: '封面板、中徑板與封底板' },
+  { id: 'CREASE', zh: '摺線', en: 'CREASE', cmyk: [1, 0, 0, 0], hex: '#009fe3', spot: 'Crease', w: .4, dash: [2.5, 1.2], iso: ['Structural', 'Creasing'], note: '書背、摺口與翻閱壓線' },
+  { id: 'CUT', zh: '裁切線', en: 'TRIM', cmyk: [0, 1, 0, 0], hex: '#e6007e', spot: 'TrimLine', w: .4, iso: ['Structural', 'Cutting'], note: '封面裁切後的外框' },
+  { id: 'TEXT', zh: '書背文字', en: 'SPINE_TEXT', cmyk: [0, 0, 0, 1], hex: '#141414', note: '已置中並轉外框，可直接改色' },
+  { id: 'CODE', zh: '書號條碼', en: 'BARCODE', cmyk: [0, 0, 0, 1], hex: '#000000', note: 'EAN-13 向量條碼，K100，含白底與靜區' },
+  { id: 'MARK', zh: '裁切與摺線標記', en: 'MARKS', cmyk: [1, 1, 1, 1], hex: '#141414', spot: 'All', w: .25, note: '出血外的標記，印刷時保留' },
+  { id: 'DIM', zh: '尺寸標註', en: 'DIMENSIONS', cmyk: [0, 0, 0, .75], hex: '#575756', w: .25, iso: ['Dimensions'], note: '各面寬度與展開尺寸' },
+  { id: 'INFO', zh: '圖說', en: 'LEGEND', cmyk: [0, 0, 0, 1], hex: '#1d1d1b', w: .25, iso: ['Legend'], note: '規格、圖例與 50 mm 校正尺' },
+];
+let FONT = null; const GC = new Map();
+function glyphs(str) { return [...String(str)].map(c => /\s/.test(c) ? [c === '\u3000' ? 250 : 56, ''] : (FONT && (FONT[c] || FONT['□'])) || [140, '']); }
+const textW = (str, size) => glyphs(str).reduce((a, g) => a + g[0], 0) * size / 250;
+function parseGlyph(d) {
+  if (GC.has(d)) return GC.get(d); const out = []; let x = 0, y = 0;
+  for (const m of d.matchAll(/([mlqcz])([^mlqcz]*)/g)) {
+    const v = m[2] ? m[2].trim().split(/[ ,]+/).map(Number) : [], q = [], a = x, b = y; for (let i = 0; i < v.length; i += 2) { x += v[i]; y += v[i + 1]; q.push(x, y); }
+    if (m[1] === 'z') out.push(['Z']); else if (m[1] === 'q') out.push(['C', a + (q[0] - a) * 2 / 3, b + (q[1] - b) * 2 / 3, q[2] + (q[0] - q[2]) * 2 / 3, q[3] + (q[1] - q[3]) * 2 / 3, q[2], q[3]]); else out.push([m[1].toUpperCase(), ...q]);
+  }
+  GC.set(d, out); return out;
+}
+function textPath(str, x, y, size, anchor = .5, rot = 0) {
+  const k = size / 250, c = Math.cos(rad(rot)), s = Math.sin(rad(rot)), out = []; let cx = -textW(str, size) * anchor;
+  for (const g of glyphs(str)) { for (const op of parseGlyph(g[1])) { const r = [op[0]]; for (let i = 1; i < op.length; i += 2) { const u = cx + op[i] * k, v = op[i + 1] * k; r.push(x + u * c - v * s, y + u * s + v * c); } out.push(r); } cx += g[0] * k; }
+  return out;
+}
+/* 中文直排：漢字直立、括號與西文轉 90 度、兩位數以內的數字縱中橫、句讀移到右上 */
+function vRuns(str) { const o = []; for (const m of String(str).matchAll(/[A-Za-z0-9][A-Za-z0-9 .,&:'"+\-–/%]*[A-Za-z0-9.%+]|[A-Za-z0-9]|\s|[\s\S]/gu)) { const t = m[0]; o.push(/^\s$/.test(t) ? [t, 's'] : /^\d{1,2}$/.test(t) || /^[A-Za-z]$/.test(t) ? [t, 'h'] : /^[A-Za-z0-9]/.test(t) ? [t, 'r'] : /[「」『』（）()《》〈〉【】—–…～\-~：／/]/.test(t) ? [t, 'b'] : /[，。、；]/.test(t) ? [t, 'p'] : [t, 'u']); } return o; }
+const vAdv = ([t, k]) => k === 's' ? (t === '\u3000' ? 1 : .4) : k === 'r' ? textW(t, 1) + .16 : k === 'b' ? Math.max(.5, textW(t, 1)) : 1.04, vLen = str => vRuns(str).reduce((a, r) => a + vAdv(r), 0);
+function vText(str, x, y, z) {
+  const o = []; for (const r of vRuns(str)) { const [t, k] = r, a = vAdv(r) * z, w = textW(t, 1);
+    if (k === 'r') o.push(textPath(t, x - .36 * z, y - .08 * z, z, 0, -90)); else if (k === 'b') o.push(textPath(t, x - .38 * z, y - (a - w * z) / 2, z, 0, -90)); else if (k === 'p') o.push(textPath(t, x + .6 * z, y - .4 * z, z, .5)); else if (k !== 's') { const zz = k === 'h' ? Math.min(z, z * .95 / Math.max(.1, w)) : z; o.push(textPath(t, x, y - a / 2 - (k === 'h' ? .36 : .38) * zz, zz)); } y -= a; }
+  return o;
+}
+/* 書背文字：依書背寬自動取最大字級，三段分別靠上、置中、靠下 */
+function spineText(m) {
+  const s = m.s, out = []; out.pt = 0; const list = (s.order === 'pub' ? [s.pub, s.title, s.author] : [s.title, s.author, s.pub]).map(t => String(t || '').trim()); if (!s.text || m.sad || !list.some(Boolean)) return out;
+  const p = m.at('spine'), big = s.order === 'pub' ? 1 : 0, wide = Math.min(p.w, m.kase ? m.chord : p.w) - 2 * 1.5, y0 = m.y0 + Math.max(8, s.safe) + (m.kase ? s.over : 0), len = m.H - 2 * y0, ks = list.map((t, i) => i === big ? 1 : .74), tot = list.reduce((a, t, i) => a + (t ? vLen(t) * ks[i] : 0), 0) + 1.6 * (list.filter(Boolean).length - 1), z = Math.min(wide / 1.02, 9, len / tot), pt = z * .74 * 72 / 25.4; if (z * 72 / 25.4 * Math.min(...list.map((t, i) => t ? ks[i] : 1)) < 6) return out;
+  const L = list.map((t, i) => t ? vLen(t) * ks[i] * z : 0), top = m.H - y0, X = p.x + p.w / 2, free = len - L[0] - L[2]; const ys = [top, L[0] && L[2] ? top - L[0] - (free - L[1]) / 2 : L[0] ? y0 + L[1] : L[2] ? top : (top + y0 + L[1]) / 2, y0 + L[2]];
+  list.forEach((t, i) => { if (t) out.push(...vText(t, X, ys[i], z * ks[i])); }); out.pt = pt; out.z = z; return out;
+}
+/* EAN-13：X＝0.33 mm × 倍率，左靜區 11X、右靜區 7X */
+function barcode(m) {
+  const A = ['0001101', '0011001', '0010011', '0111101', '0100011', '0110001', '0101111', '0111011', '0110111', '0001011'], PT = ['LLLLLL', 'LLGLGG', 'LLGGLG', 'LLGGGL', 'LGLLGG', 'LGGLLG', 'LGGGLL', 'LGLGLG', 'LGLGGL', 'LGGLGL'];
+  const inv = v => [...v].map(c => c === '1' ? '0' : '1').join(''), d = m.code, k = m.s.mag / 100, X = .33 * k, bars = '101' + [...d.slice(1, 7)].map((c, i) => PT[+d[0]][i] === 'L' ? A[+c] : [...inv(A[+c])].reverse().join('')).join('') + '01010' + [...d.slice(7)].map(c => inv(A[+c])).join('') + '101';
+  const near0 = m.s.pos === 'spine', lab = 'ISBN ' + m.s.isbn.trim(), bw = 113 * X + 1.4, z = Math.min(2.9 * k, (bw - 2) / textW(lab, 1)), bh = 25.93 * k + z * 1.5 + 2.4, p = m.at('back'), mg = Math.max(m.s.safe + 2, 8, near0 && !m.kase && !m.sad ? m.s.score + 2 : 0), rt = m.s.dir === 'rtl', near = m.s.pos === 'spine'; if (bw + 2 * mg > p.w || bh + 2 * mg > m.H - 2 * m.y0) return null;
+  const x0 = near !== rt ? p.x + p.w - mg - bw : p.x + mg, y0 = m.y0 + mg, bx = x0 + .7 + 11 * X, by = y0 + 1 + 3.08 * k, R = (x, y, w, h) => [['M', x, y], ['L', x + w, y], ['L', x + w, y + h], ['L', x, y + h], ['Z']], black = [];
+  for (let i = 0; i < 95;) { if (bars[i] === '0') { i++; continue; } let n = 1; while (bars[i + n] === '1') n++; const g = i < 3 || i > 91 || i > 44 && i < 50; black.push(R(bx + i * X, by - (g ? 1.65 * k : 0), n * X, 22.85 * k + (g ? 1.65 * k : 0))); i += n; }
+  const dz = 3.1 * k, dy = by - 2.62 * k; black.push(textPath(d[0], bx - 7 * X, dy, dz)); for (let i = 0; i < 6; i++) { black.push(textPath(d[1 + i], bx + (3 + 7 * i + 3.5) * X, dy, dz)); black.push(textPath(d[7 + i], bx + (50 + 7 * i + 3.5) * X, dy, dz)); }
+  if (d.startsWith('978') || d.startsWith('979')) black.push(textPath(lab, x0 + bw / 2, y0 + 1 + 25.93 * k + z * .45, z)); return { white: [R(x0, y0, bw, bh)], black, box: [x0, y0, bw, bh] };
+}
+const mapPath = (path, f) => path.map(op => { const r = [op[0]]; for (let i = 1; i < op.length; i += 2) r.push(...f(op[i], op[i + 1])); return r; });
+const rect = (x, y, w, h) => [['M', x, y], ['L', x + w, y], ['L', x + w, y + h], ['L', x, y + h], ['Z']], seg = (a, b, c, d) => [['M', a, b], ['L', c, d]];
+
+/* 組成製圖。inner＝封面裡（左右鏡射、標出上膠免印區） */
+function drawing(m, ts, info, inner) {
+  const D = {}, s = m.s, { W, H, y0 } = m, B = s.bleed, S = s.safe; for (const l of LAYERS) D[l.id] = { stroke: [], fill: [], white: [], key: [] };
+  const pan = inner ? m.panels.map(p => ({ ...p, x: +(W - p.x - p.w).toFixed(4) })).sort((a, b) => a.x - b.x) : m.panels, at = i => pan.find(p => p.id === i);
+  D.ART.fill.push(rect(-B, -B, W + 2 * B, H + 2 * B)); if (B > 0) D.BLEED.stroke.push(rect(-B, -B, W + 2 * B, H + 2 * B)); D.CUT.stroke.push(rect(0, 0, W, H));
+  const folds = []; const bd = s.bind === 'hard' || s.bind === 'round';
+  if (bd) for (const p of pan) { if (['front', 'back', 'spine'].includes(p.id)) D.BOARD.stroke.push(rect(p.x, y0, p.w, H - 2 * y0)); } else for (const p of pan.slice(1)) folds.push(p.x);
+  for (const x of folds) D.CREASE.stroke.push(seg(x, 0, x, H));
+  const spn = at('spine'); if (spn && !m.kase && s.score > 0) for (const x of [spn.x - s.score, spn.x + spn.w + s.score]) D.CREASE.stroke.push(seg(x, 0, x, H));
+  for (const p of pan) { if (p.id === 'turn' || p.id === 'gap') continue; const ix = p.id === 'spine' ? 1.5 : S, w = p.w - 2 * ix, h = H - 2 * y0 - 2 * S; if (w > 1 && h > 5 && S > 0) D.SAFE.stroke.push(rect(p.x + ix, y0 + S, w, h)); }
+  if (inner && spn) { const g = 5; D.NOINK.fill.push(rect(spn.x - g, -B, spn.w + 2 * g, H + 2 * B)); }
+  if (!inner) { D.TEXT.fill.push(...m.text); if (m.bar) { D.CODE.white.push(...m.bar.white); D.CODE.fill.push(...m.bar.black); } }
+  /* 標記：從出血外 1 mm 起，長 4 mm */
+  const a = B + 1, e = a + 4; for (const [x, q] of [[0, 0], [W, 0]]) for (const [u, v] of [[-a, -e], [H + a, H + e]]) D.MARK.stroke.push(seg(x, u, x, v)); for (const y of [0, H]) for (const [u, v] of [[-a, -e], [W + a, W + e]]) D.MARK.stroke.push(seg(u, y, v, y));
+  const fm = bd ? pan.filter(p => p.id === 'spine').flatMap(p => [p.x, p.x + p.w]) : folds; for (const x of fm) for (const [u, v] of [[-a, -e], [H + a, H + e]]) { const n = 3, l = (v - u) / (2 * n - 1); for (let i = 0; i < n; i++) D.MARK.stroke.push(seg(x, u + 2 * i * l, x, u + (2 * i + 1) * l)); }
+  /* 尺寸鏈 */
+  const T = (t, x, y, z, r = 0, an = .5) => D.DIM.fill.push(textPath(t, x, y, z, an, r)), tk = ts * .35, by = -e - ts * .9; let low = 0, prev = 0;
+  D.DIM.stroke.push(seg(0, by, W, by)); for (const x of [0, ...pan.map(p => p.x + p.w)]) D.DIM.stroke.push(seg(x, by - tk, x, by + tk));
+  for (const p of pan) { const tx = num(p.w), tight = textW(tx, ts) > p.w - .6, lift = tight ? (prev === 1 ? 2 : 1) : 0; prev = lift; low = Math.max(low, lift); T(tx, p.x + p.w / 2, by - ts * (1.25 + lift * 1.1), ts); }
+  const b2 = by - ts * (2.7 + low * 1.1); D.DIM.stroke.push(seg(0, b2, W, b2)); for (const x of [0, W]) D.DIM.stroke.push(seg(x, b2 - tk, x, b2 + tk)); T(`${num(W)}`, W / 2, b2 - ts * 1.35, ts * 1.12);
+  const lx = -e - ts * .9, vch = (v, x) => { D.DIM.stroke.push(seg(x, v[0], x, v[v.length - 1])); v.forEach((y, i) => { D.DIM.stroke.push(seg(x - tk, y, x + tk, y)); if (i) T(num(y - v[i - 1]), x - ts * .5, (y + v[i - 1]) / 2, ts, 90); }); };
+  let lft = lx; if (y0) { vch([0, y0, H - y0, H], lx); lft = lx - ts * 2.1; } vch([0, H], lft);
+  for (const p of pan) { const nm = p.zh + (inner && ['front', 'back'].includes(p.id) ? '裡' : ''), tight = textW(nm, ts) > p.w - .5; if (!(tight && (p.id === 'gap' || p.id === 'turn'))) T(nm, p.x + p.w / 2, H + e + ts * .7, ts); }
+  let box = [lft - ts * 1.9, b2 - ts * 1.9, W + e + ts * .8, H + e + ts * 2.1];
+  if (info) {
+    const g = 8, y1 = box[1] - 4, yb = y1 - 47, wid = Math.max(box[2] - box[0] + 2 * g, 208), X0 = (box[0] + box[2]) / 2 - wid / 2, X = X0 + g, t = (str, x, y, z, an = 0) => D.INFO.fill.push(textPath(str, x, y, z, an)); D.INFO.stroke.push(seg(X, y1, X0 + wid - g, y1));
+    let z = 5.2; while (textW(info.title, z) > 90 && z > 2.2) z -= .2; t(info.title, X, y1 - 8, z); info.rows.forEach((r, i) => { let q = 2.9; while (textW(r, q) > 94 && q > 1.8) q -= .1; t(r, X, y1 - 14 - i * 4.7, q); });
+    const LX = X + 100, used = LAYERS.filter(l => !['ART', 'INFO', 'DIM', 'TEXT', 'CODE', 'MARK'].includes(l.id) && (D[l.id].stroke.length || D[l.id].fill.length));
+    used.forEach((l, i) => { const x = LX + (i % 2) * 48, y = y1 - 7 - (i >> 1) * 6.2; D.INFO.key.push([l, l.area ? rect(x, y, 9, 2.4) : seg(x, y + 1, x + 9, y + 1)]); t(`${l.zh} ${l.en}`, x + 11, y, 2.6); });
+    const ry = yb + 7; D.INFO.stroke.push(seg(LX, ry, LX + 50, ry)); for (let i = 0; i <= 10; i++) D.INFO.stroke.push(seg(LX + i * 5, ry, LX + i * 5, ry + (i % 5 ? 1.5 : 2.8))); t('0', LX, ry - 3.4, 2.4, .5); t('50 mm', LX + 50, ry - 3.4, 2.4, .5); t('列印後量這把尺，長度應為 50 mm', LX, ry + 4.2, 2.6); box = [X0, yb, X0 + wid, box[3] + g];
+  }
+  return { D, box, size: [W, H], bleed: B };
+}
+
+/* ---------- PDF：分層、專色、裁切框，文字為外框 ---------- */
+const MM = 72 / 25.4;
+function makePDF(pages, meta) {
+  const n = v => String(+v.toFixed(3)), hex = str => '<FEFF' + [...Array(str.length).keys()].map(i => str.charCodeAt(i).toString(16).padStart(4, '0')).join('').toUpperCase() + '>', obj = [], add = str => obj.push(str), ref = i => i + ' 0 R';
+  const has = l => pages.some(p => ['stroke', 'fill', 'white', 'key'].some(k => p.D[l.id][k].length)), used = LAYERS.filter(has), spots = used.filter(l => l.spot), g0 = 5, sp0 = g0 + used.length, pg0 = sp0 + spots.length;
+  add('<< /Type /Catalog /Pages 2 0 R /OCProperties 3 0 R /PageMode /UseOC /ViewerPreferences << /PrintScaling /None /DisplayDocTitle true >> >>'); add(`<< /Type /Pages /Kids [${pages.map((_, i) => ref(pg0 + 2 * i)).join(' ')}] /Count ${pages.length} >>`);
+  const refs = used.map((_, i) => ref(g0 + i)); add(`<< /OCGs [${refs.join(' ')}] /D << /Name ${hex('封面模板圖層')} /BaseState /ON /ON [${refs.join(' ')}] /Order [${[...refs].reverse().join(' ')}] /ListMode /AllPages >> >>`);
+  const d = new Date(), z = v => String(v).padStart(2, '0'), off = -d.getTimezoneOffset(); add(`<< /Title ${hex(meta.title)} /Subject ${hex(meta.subject)} /Creator ${hex('圖文系書背與封面展開')} /CreationDate (D:${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}${off < 0 ? '-' : '+'}${z(Math.floor(Math.abs(off) / 60))}'${z(Math.abs(off) % 60)}') >>`);
+  for (const l of used) add(`<< /Type /OCG /Name ${hex(l.zh + ' ' + l.en)}${l.iso ? ` /GTS_Metadata << /GTS_ProcStepsGroup /${l.iso[0]}${l.iso[1] ? ` /GTS_ProcStepsType /${l.iso[1]}` : ''} >>` : ''} >>`);
+  for (const l of spots) add(`[/Separation /${l.spot} /DeviceCMYK << /FunctionType 2 /Domain [0 1] /C0 [0 0 0 0] /C1 [${l.cmyk.map(n).join(' ')}] /N 1 >>]`);
+  pages.forEach((p, pi) => {
+    const [x0, y0, x1, y1] = p.box, op = q => q.map(o => { const c = []; for (let i = 1; i < o.length; i += 2) c.push(n((o[i] - x0) * MM), n((o[i + 1] - y0) * MM)); return o[0] === 'Z' ? 'h' : c.join(' ') + ' ' + { M: 'm', L: 'l', C: 'c' }[o[0]]; }).join('\n'), box = q => [-q - x0, -q - y0, p.size[0] + q - x0, p.size[1] + q - y0].map(v => n(v * MM)).join(' ');
+    add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${n((x1 - x0) * MM)} ${n((y1 - y0) * MM)}] /BleedBox [${box(p.bleed)}] /TrimBox [${box(0)}] /Contents ${ref(pg0 + 2 * pi + 1)} /Resources << /ProcSet [/PDF] /ExtGState << /OV << /Type /ExtGState /OP true /op true /OPM 1 >> /KO << /Type /ExtGState /OP false /op false >> >> /ColorSpace << ${spots.map((l, i) => `/S_${l.id} ${ref(sp0 + i)}`).join(' ')} >> /Properties << ${used.map((l, i) => `/L_${l.id} ${refs[i]}`).join(' ')} >> >> >>`);
+    let c = ''; for (const l of used) {
+      const q = p.D[l.id]; c += `/OC /L_${l.id} BDC\nq\n`; if (q.white.length) c += `/KO gs 0 0 0 0 k\n${q.white.map(op).join('\n')}\nf\n`; c += `/${['ART', 'TEXT'].includes(l.id) ? 'KO' : 'OV'} gs\n` + (l.spot ? `/S_${l.id} CS 1 SCN /S_${l.id} cs ${l.area ? .35 : 1} scn\n` : `${l.cmyk.map(n).join(' ')} K ${l.cmyk.map(n).join(' ')} k\n`) + `${l.w || .25} w [${(l.dash || []).map(v => n(v * MM)).join(' ')}] 0 d\n`;
+      for (const v of q.fill) if (v.length) c += op(v) + '\nf\n'; for (const v of q.stroke) c += op(v) + '\nS\n'; for (const [k, v] of q.key) { const t = k.cmyk.map(a => n(a * (k.area ? .35 : 1))).join(' '); c += `${t} K ${t} k ${k.w || .25} w [${(k.dash || []).map(a => n(a * MM)).join(' ')}] 0 d\n${op(v)}\n${k.area ? 'f' : 'S'}\n`; } c += 'Q\nEMC\n';
+    } add(`<< /Length ${c.length} >>\nstream\n${c}\nendstream`);
+  });
+  let out = '%PDF-1.6\n%\xE2\xE3\xCF\xD3\n'; const at = []; obj.forEach((o, i) => { at.push(out.length); out += `${i + 1} 0 obj\n${o}\nendobj\n`; }); const xr = out.length;
+  out += `xref\n0 ${obj.length + 1}\n0000000000 65535 f \n${at.map(a => String(a).padStart(10, '0') + ' 00000 n \n').join('')}trailer\n<< /Size ${obj.length + 1} /Root 1 0 R /Info 4 0 R >>\nstartxref\n${xr}\n%%EOF\n`; return Uint8Array.from(out, ch => ch.charCodeAt(0));
+}
+const svgD = (p, fx, fy, dp = 3) => p.map(o => { if (o[0] === 'Z') return 'Z'; let r = o[0]; for (let i = 1; i < o.length; i += 2) r += (i > 1 ? ' ' : '') + +fx(o[i]).toFixed(dp) + ' ' + +fy(o[i + 1]).toFixed(dp); return r; }).join('');
+const esc = v => String(v).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+function makeSVG(dw, title) {
+  const [x0, y0, x1, y1] = dw.box, fx = x => x - x0, fy = y => y1 - y, sz = `${(x1 - x0).toFixed(3)}`, sh = `${(y1 - y0).toFixed(3)}`, ln = (l, p) => `<path fill="none" stroke="${l.hex}" stroke-width="${((l.w || .25) / MM).toFixed(3)}"${l.dash ? ` stroke-dasharray="${l.dash.join(' ')}"` : ''} d="${svgD(p, fx, fy)}"/>`, ar = (l, p) => `<path fill="${l.hex}"${l.area ? ' fill-opacity="0.35"' : ''} d="${svgD(p, fx, fy)}"/>`;
+  const g = LAYERS.map(l => { const d = dw.D[l.id], c = [...d.white.map(p => `<path fill="#fff" d="${svgD(p, fx, fy)}"/>`), ...d.fill.filter(p => p.length).map(p => ar(l, p)), ...d.stroke.map(p => ln(l, p)), ...d.key.map(([k, p]) => k.area ? ar(k, p) : ln(k, p))]; return c.length ? `<g id="${l.en}" inkscape:groupmode="layer" inkscape:label="${l.zh} ${l.en}">\n${c.join('\n')}\n</g>` : ''; }).join('\n');
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="${sz}mm" height="${sh}mm" viewBox="0 0 ${sz} ${sh}">\n<title>${esc(title)}</title>\n${g}\n</svg>\n`;
+}
+
+/* ===== 預覽：示範封面（網點疊印）與立體書 ===== */
+function paintArt(m, mine) {
+  const s = m.s, B = s.bleed, W = m.W + 2 * B, H = m.H + 2 * B, k = Math.min(1800 / W, 1400 / H), cv = document.createElement('canvas'); cv.width = Math.round(W * k); cv.height = Math.round(H * k); const c = cv.getContext('2d'); c.scale(k, k); c.translate(B, B);
+  const F = m.at('front'), top = m.y0, fh = m.H - 2 * m.y0, face = '900 {}px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif', lum = h => { const v = parseInt(h.slice(1), 16); return ((v >> 16) * 299 + (v >> 8 & 255) * 587 + (v & 255) * 114) / 1000; };
+  c.fillStyle = s.art === 'demo' ? '#ffd500' : s.art === 'plain' ? s.col : '#fff'; c.fillRect(-B, -B, W, H); m.dark = s.art === 'plain' && lum(s.col) < 90;
+  if (s.art === 'mine' && mine) c.drawImage(mine.cv, m.W / 2 - mine.w / 2, m.H / 2 - mine.h / 2, mine.w, mine.h);
+  if (s.art === 'demo') {
+    const disc = (cx, cy, R, ang, col, up) => { const p = s.w / 21, a = rad(ang), co = Math.cos(a), si = Math.sin(a), N = Math.ceil(R / p) + 1; c.fillStyle = col; c.globalCompositeOperation = 'multiply'; c.beginPath(); for (let i = -N; i <= N; i++) for (let j = -N; j <= N; j++) { const x = (i * co - j * si) * p, y = (i * si + j * co) * p, d = Math.hypot(x, y); if (d > R) continue; const t = clamp(.5 + up * y / R / 1.7 + x / R * .12, 0, 1), r = p * (.1 + .62 * t); c.moveTo(cx + x + r, cy + y); c.arc(cx + x, cy + y, r, 0, 7); } c.fill(); c.globalCompositeOperation = 'source-over'; };
+    const sg = s.dir === 'rtl' ? -1 : 1, mx = F.x + F.w / 2; disc(mx + sg * F.w * .13, top + fh * .68, Math.min(F.w * .47, fh * .36), 15, '#e5007e', 1); disc(mx - sg * F.w * .62, top + fh * .74, Math.min(F.w * .56, fh * .4), 75, '#009fe3', -1); if (!m.sad) { const q = m.at('spine'); c.fillStyle = '#ffd500'; c.fillRect(q.x, -B, q.w, H); }
+  }
+  if (s.art !== 'mine') {
+    const mg = F.w * .09, w = F.w - 2 * mg; c.fillStyle = m.dark ? '#fff' : '#141414'; c.textBaseline = 'top'; let z = s.art === 'demo' ? F.w * .2 : F.w * .085, L; const cut = () => { c.font = face.replace('{}', z); const o = []; let b = ''; for (const t of String(s.title).match(/[A-Za-z0-9]+|[\s\S]/g) || []) { if (b && c.measureText(b + t).width > w) { o.push(b); b = t; } else b += t; } o.push(b); return o; }; L = cut(); while (z > F.w * .05 && (L.length > 2 || L.length > 1 && [...L[L.length - 1]].length < 2)) { z *= .95; L = cut(); }
+    if (s.art === 'demo') { L.forEach((t, i) => c.fillText(t, F.x + mg, top + fh * .08 + i * z * 1.16)); c.font = face.replace('900', '700').replace('{}', F.w * .05); c.fillText(s.author, F.x + mg, top + fh * .08 + L.length * z * 1.16 + F.w * .035, w); }
+    else { c.textAlign = 'center'; const X = F.x + F.w / 2; c.font = face.replace('900', '500').replace('{}', F.w * .038); c.fillText(s.pub, X, top + fh * .12, w); c.font = face.replace('{}', z); L.forEach((t, i) => c.fillText(t, X, top + fh * .34 + i * z * 1.4)); c.font = face.replace('900', '500').replace('{}', F.w * .045); c.fillText(s.author, X, top + fh * .78, w); c.textAlign = 'left'; }
+  }
+  /* 書背文字與條碼（與輸出檔同一組路徑） */
+  const P = q => new Path2D(svgD(q, x => x, y => m.H - y)), show = s.art !== 'mine' || !mine; if (show) { c.fillStyle = m.dark ? '#fff' : '#141414'; for (const q of m.text) c.fill(P(q)); if (m.bar) { c.fillStyle = '#fff'; for (const q of m.bar.white) c.fill(P(q)); c.fillStyle = '#000'; for (const q of m.bar.black) c.fill(P(q)); } }
+  return cv;
+}
+class Book3D {
+  constructor(el) {
+    this.el = el; this.yaw = 32; this.pit = -16; this.p = 1; this.sc = document.createElement('div'); this.sc.className = 'sc'; el.append(this.sc); let last = null;
+    el.addEventListener('pointerdown', e => { last = [e.clientX, e.clientY]; el.setPointerCapture(e.pointerId); });
+    el.addEventListener('pointermove', e => { if (!last) return; this.yaw += (this.sg || 1) * (e.clientX - last[0]) * .5; this.pit = clamp(this.pit - (e.clientY - last[1]) * .4, -80, 80); last = [e.clientX, e.clientY]; this.pose(); });
+    for (const k of ['pointerup', 'pointercancel']) el.addEventListener(k, () => { last = null; });
+    el.addEventListener('keydown', e => { const k = { ArrowLeft: [-10, 0], ArrowRight: [10, 0], ArrowUp: [0, -8], ArrowDown: [0, 8] }[e.key]; if (k) { e.preventDefault(); this.yaw += (this.sg || 1) * k[0]; this.pit = clamp(this.pit + k[1], -80, 80); this.pose(); } });
+  }
+  /* 以封面為基準，書背與封底依序接在書口對側，逐段轉折 */
+  set(m, art) {
+    const s = m.s, B = s.bleed, K = 300 / Math.max(m.H, m.W / 2.4), sg = s.dir === 'rtl' ? -1 : 1, jk = s.bind === 'jacket', bd = s.bind === 'hard' || s.bind === 'round', y0 = m.y0, h = m.H - 2 * y0, r = art.width / (m.W + 2 * B), F = m.at('front'), Bk = m.at('back'), Sp = m.at('spine'), E = (t, css) => { const e = document.createElement(t); Object.assign(e.style, css); return e; }, px = v => v * K + 'px';
+    const J = bd ? m.gap : 0, fw = F.w + J, sw = m.sad ? clamp(m.T, .3, 2.5) : Sp.w, lo = (p, j) => sg > 0 === (p === F) ? p.x - j : p.x; this.sc.innerHTML = ''; this.K = K; this.sg = sg; this.m = m; this.shade = [];
+    const crop = (x, w, ww = w) => { const c = E('canvas', { width: px(ww), height: px(h) }); c.width = Math.max(1, Math.round(ww * r)); c.height = Math.round(h * r); c.getContext('2d').drawImage(art, (x + B) * r, (y0 + B) * r, w * r, h * r, 0, 0, c.width, c.height); return c; };
+    const face = (c, w, groove, inn) => { const d = E('div', { width: px(w), height: px(h) }); d.className = 'pn'; const sh = E('i', {}); sh.className = 'shd'; const bk = E('b', { background: inn || '#f1eee6' }); const fr = E('div', {}); fr.className = 'fr'; fr.append(c, sh); if (groove) { const g = E('u', { [groove]: px(m.b + .8), width: px(J - m.b - 1) }); fr.append(g); } d.append(fr, bk); d.sh = sh; return d; };
+    const L = sg > 0 ? 'left' : 'right', R = sg > 0 ? 'right' : 'left', join = (par, d, side, w) => { d.style.position = 'absolute'; d.style.top = 0; d.style[side] = '100%'; d.style.transformOrigin = side === 'right' ? '100% 50%' : '0 50%'; par.append(d); return d; };
+    /* 紙板厚度的三個側邊 */
+    const rim = (d, x, w, col, out) => { const t = px(m.b), mk = (css, tf, org) => { const e = E('s', { background: col, ...css, transform: tf, transformOrigin: org }); d.append(e); }; mk({ left: px(x), top: 0, width: px(w), height: t }, 'rotateX(-90deg)', '50% 0'); mk({ left: px(x), top: px(h), width: px(w), height: t }, 'rotateX(-90deg)', '50% 0'); mk({ left: px(out === 'right' ? x + w : x), top: 0, width: t, height: px(h) }, 'rotateY(90deg)', '0 50%'); const q = E('s', { left: px(x), top: 0, width: px(w), height: px(h), background: '#f4f1ea', transform: `translateZ(${-m.b * K}px)` }); d.append(q); };
+    const edge = s.art === 'demo' ? '#e3bd00' : s.art === 'plain' ? s.col : '#dcdcd6';
+    this.f = face(crop(lo(F, J), fw), fw, bd && L); this.f.style.position = 'relative'; this.f.classList.add('root'); this.sc.append(this.f); this.shade.push([this.f, 0]);
+    this.hin = []; let par = this.f; const N = m.rnd ? 10 : 1, a0 = m.rnd ? (180 - s.arc) / 2 : 90, da = m.rnd ? s.arc / N : 0, sx = m.sad ? (sg > 0 ? F.x : Bk.x) - .5 : Sp.x; let acc = 0;
+    for (let i = 0; i < N; i++) { const w = sw / N, x = m.sad ? sx : sg > 0 ? sx + sw - (i + 1) * w : sx + i * w, d = join(par, face(crop(x, m.sad ? 1 : w, w), w + (N > 1 ? .15 : 0)), R === 'right' ? 'right' : 'left'); d.style.width = px(w); const a = i ? da : a0 + da / 2; acc += a; this.hin.push([d, a, 1]); this.shade.push([d, acc]); par = d; }
+    const bk = join(par, face(crop(lo(Bk, J), fw), fw, bd && R), R === 'right' ? 'right' : 'left'); this.hin.push([bk, a0 + da / 2, 1]); this.shade.push([bk, 180]);
+    if (bd) { rim(this.f, sg > 0 ? J : 0, F.w, edge, R); rim(bk, sg > 0 ? 0 : J, F.w, edge, L); }
+    if (m.at('ff')) { const ff = join(this.f, face(crop(m.at('ff').x, s.flap), s.flap), L), fb = join(bk, face(crop(m.at('fb').x, s.flap), s.flap), R); this.hin.push([ff, 178, 2], [fb, -178, 2]); }
+    /* 書芯：位置由書背外緣起算紙板厚；書衣內側另畫書殼 */
+    const b = m.kase ? m.b : 0, ov = m.kase ? s.over : 0, bw = s.w, bh = s.h, T = m.sad ? m.T : m.kase ? m.T : Math.max(.3, m.T - 2 * s.ct), oy = (h - bh) / 2, z = b + (m.kase ? 0 : s.ct) + (jk ? s.loose / 2 : 0), blk = E('div', { width: px(bw), height: px(bh), top: px(oy), [L]: px(b + (jk ? s.loose / 2 : 0)), transform: `translateZ(${-z * K}px)` }); blk.className = 'blk'; this.blk = blk;
+    const page = (dir) => `repeating-linear-gradient(${dir},#fbf9f3 0 1.4px,#d9d4c6 1.4px 2px)`, sd = (css, tf, org) => { const e = E('s', { ...css, transform: tf, transformOrigin: org }); blk.append(e); return e; }, bul = m.rnd ? (m.chord / 2 / Math.sin(rad(s.arc / 2))) * (1 - Math.cos(rad(s.arc / 2))) * .92 : 0;
+    for (const y of [0, bh]) { const e = sd({ left: sg > 0 ? px(-bul) : 0, top: px(y), width: px(bw + bul), height: px(T), background: page('0deg') }, 'rotateX(-90deg)', '50% 0'); if (bul) { const c = E('canvas', { position: 'absolute', inset: 0, width: '100%', height: '100%' }), g = c.getContext('2d'); c.width = 600; c.height = 80; g.beginPath(); for (let i = 0; i <= 24; i++) { const t = i / 24, x = bul * (1 - 4 * t * (1 - t)) / (bw + bul); g.lineTo((sg > 0 ? x : 1 - x) * 600, t * 80); } g.lineTo(sg > 0 ? 600 : 0, 80); g.lineTo(sg > 0 ? 600 : 0, 0); g.clip(); for (let y = 0; y < 80; y += 4) { g.fillStyle = '#fbf9f3'; g.fillRect(0, y, 600, 3); g.fillStyle = '#d9d4c6'; g.fillRect(0, y + 3, 600, 1); } e.style.background = 'none'; e.append(c); } }
+    sd({ left: sg > 0 ? px(bw) : 0, top: 0, width: px(T), height: px(bh), background: page('90deg') }, 'rotateY(90deg)', '0 50%'); sd({ left: 0, top: 0, width: px(bw), height: px(bh), background: '#fbf9f3', transform: '' }, `translateZ(${-T * K}px)`, '0 0'); sd({ left: 0, top: 0, width: px(bw), height: px(bh), background: '#fbf9f3' }, 'translateZ(-.2px)', '0 0');
+    if (jk) for (const zz of [0, m.b + m.T]) { const w = bw + ov - s.set, e = E('div', { position: 'absolute', top: 0, [L]: px(b + s.set), width: px(w), height: px(h), transform: `translateZ(${-(zz + s.loose / 2) * K}px)`, transformStyle: 'preserve-3d' }), t0 = px(m.b); for (const [css, tf, og] of [[{ left: 0, top: 0, width: px(w), height: t0 }, 'rotateX(-90deg)', '50% 0'], [{ left: 0, top: px(h), width: px(w), height: t0 }, 'rotateX(-90deg)', '50% 0'], [{ left: sg > 0 ? px(w) : 0, top: 0, width: t0, height: px(h) }, 'rotateY(90deg)', '0 50%']]) e.append(E('s', { ...css, background: '#2b2b2a', transform: tf, transformOrigin: og })); e.className = 'cs'; this.f.append(e); }
+    this.f.append(blk); this.fw = fw; this.h = h; this.sw = sw; this.pose();
+  }
+  pose() {
+    const { m, sg, K, p } = this; if (!m) return; const flap = !!m.at('ff'), q1 = clamp(p / (flap ? .7 : 1), 0, 1), q2 = clamp((p - .55) / .45, 0, 1), open = 1 - q1;
+    for (const [d, a, k] of this.hin) d.style.transform = `rotateY(${k === 1 ? -sg * a * q1 : sg * a * q2}deg)`;
+    for (const e of this.f.querySelectorAll(':scope>.blk,:scope>.cs')) e.style.opacity = clamp((p - .35) * 4, 0, 1);
+    for (const [d, a] of this.shade) d.sh.style.opacity = clamp(.24 * (1 - Math.cos(rad(this.yaw * q1 - a * q1 - 14 * q1))), 0, .4);
+    const w = this.el.clientWidth, h = this.el.clientHeight, wide = (this.fw * 2 + this.sw + (flap ? 2 * m.s.flap * (1 - q2) : 0)) * open + Math.hypot(this.fw, this.sw) * 1.06 * q1, tall = this.h + this.sw * .5 * q1 + this.fw * .3 * Math.abs(Math.sin(rad(this.pit))) * q1;
+    const z = Math.min(w * .9 / (wide * K), h * .86 / (tall * K)); this.sc.style.transform = `translate(-50%,-50%) scale(${z.toFixed(4)}) rotateX(${this.pit * q1}deg) rotateY(${sg * this.yaw * q1}deg) translate3d(${sg * (this.fw + this.sw) / 2 * K * open}px,0,${this.sw * K / 2 * q1}px)`;
+  }
+}
+
+/* ===== 工單袋：各工具共用的工單資料（母檔在「圖文系印刷工具總入口/原始碼/共用/job.js」，各工具 src/job.js 為同一份） =====
+   一張工單 = 拼版與報價的 gca-job v1（規格與印量，不含成本與售價）＋ uid ＋ log（各站紀錄）。
+   離線版放在同一個資料夾並用 Chrome 或 Edge 開啟時，各工具共用同一份 localStorage；網頁版各自獨立，改用複製貼上。 */
+const JobBag = (() => {
+  const KEY = 'gca-jobbag-v1', MAX = 80, E = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), N = v => Math.round(v).toLocaleString('en-US');
+  /* k 站名、z 名稱、d 資料夾、p 分類、u 網頁版、f 適用的工單種類 */
+  const ST = [['quote', '報價', '拼版與報價系統', 1, 'YZwaBYxGVcTaXN9Lo4J7ax'], ['cover', '封面', '書背與封面展開', 0, 'XnApfxdj23wQZzaVytWZtR', 'book'], ['die', '刀模', '刀模產生器', 0, 'T6GwzyJBmwU8o2C4p1GqTm', 'box'], ['order', '工單', '工單與排程', 1, 'BKSKxuM6b7gbS46VkqMzM5'], ['paper', '領紙', '紙張換算與庫存', 1, 'TFyKW5QHSPf4DevYMkqoa5'], ['press', '上機', '稼動率與損耗分析', 1, 'R2KDQTS2wSwUN3njkBRphE'], ['qc', '檢驗', '印刷品質檢驗', 2, 'LqN2TXDxYHyTR9AzwwC3yy'], ['pack', '裝箱', '裝箱與棧板', 1, 'V5SKRX197dGk1j5nDQdMtC'], ['co2', '碳排', '碳足跡估算', 1, 'FUhvvh9h2remxqp83dBgYb']].map(([k, z, d, p, u, f]) => ({ k, z, d, p, u, f }));
+  const DIR = ['1_印前與設計', '2_接單與生產', '3_色彩與網版', '4_教學'], str = (v, n) => String(v ?? '').replace(/[\u0000-\u0008\u000b-\u001f]/g, '').slice(0, n), pos = (v, d = 0) => { const n = Number(v); return Number.isFinite(n) && n >= 0 ? Math.min(n, 1e8) : d; }, arr = v => Array.isArray(v) ? v : [], obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : null;
+  const hash = s => { let a = 5381, b = 52711; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a, 33) ^ c; b = Math.imul(b, 31) ^ c; } return (a >>> 0).toString(36) + (b >>> 0).toString(36); };
+
+  /* 只取用已知欄位 */
+  const POS = new Set(['at', 'good', 'waste', 'n', 'boxes', 'pallets', 'per', 'kg', 'g', 'spine', 'w', 'h', 'done', 'total', 'price']);
+  function logOf(l) { const o = {}; for (const s of ST) { const q = obj(l) && obj(l[s.k]); if (!q) continue; const r = { s: +q.s === 2 ? 2 : 1, at: pos(q.at), src: str(q.src, 20), t: str(q.t, 40) }; for (const k in q) if (!(k in r) && Object.keys(r).length < 16 && /^[a-z]\w{0,11}$/i.test(k)) { if (POS.has(k)) r[k] = pos(q[k]); else if (typeof q[k] === 'string') r[k] = str(q[k], 60); } if (s.k === 'paper' && Array.isArray(q.ps)) r.ps = q.ps.slice(0, 20).map(x => ({ zh: str(x && x.zh, 20), price: pos(x && x.price) })); o[s.k] = r; } return o; }
+  function norm(j) {
+    if (!obj(j) || j.app !== 'gca-job' || !arr(j.parts).length || !(+j.qty > 0)) return null; const z = obj(j.size), b = obj(j.box), k = obj(j.book);
+    const o = { app: 'gca-job', v: 1, kind: ['flat', 'book', 'box', 'gang'].includes(j.kind) ? j.kind : 'flat', no: str(j.no, 24), name: str(j.name, 60) || '印件', client: str(j.client, 60), qty: Math.round(pos(j.qty, 1)), unit: str(j.unit, 4) || '張', days: pos(j.days, 7), spec: arr(j.spec).slice(0, 60).map(s => str(s, 300)), binding: ['saddle', 'perfect'].includes(j.binding) ? j.binding : '', folds: pos(j.folds), glued: !!j.glued, glueParts: pos(j.glueParts, 1), extras: arr(j.extras).slice(0, 12).map(s => str(s, 30)),
+      parts: j.parts.slice(0, 20).map(p => obj(p) || {}).map(p => ({ zh: str(p.zh, 20) || '印件', sets: pos(p.sets, 1) || 1, plates: pos(p.plates), passes: pos(p.passes, 1) || 1, sheets: pos(p.sheets), good: pos(p.good), ups: pos(p.ups, 1), press: str(p.press, 20), pressName: str(p.pressName, 30), style: str(p.style, 20), paper: str(p.paper, 40), coated: !!p.coated, caliper: pos(p.caliper, .15), parent: str(p.parent, 30), split: pos(p.split, 1) || 1, sheet: str(p.sheet, 30), parents: pos(p.parents), laminate: pos(p.laminate), coat: str(p.coat, 20), diecut: !!p.diecut, pages: pos(p.pages) })) };
+    if (z && +z.w > 0 && +z.h > 0) o.size = { w: pos(z.w), h: pos(z.h) }; if (b && [b.L, b.W, b.H].every(v => +v > 0)) o.box = { type: str(b.type, 12), L: pos(b.L), W: pos(b.W), H: pos(b.H), basis: b.basis === 'out' ? 'out' : 'in', t: pos(b.t) }; if (k && +k.pages > 0) o.book = { pages: Math.round(pos(k.pages)), paper: str(k.paper, 40), t: pos(k.t), cover: str(k.cover, 40), ct: pos(k.ct) };
+    const h = hash(JSON.stringify(o)); return { ...o, uid: typeof j.uid === 'string' && /^[a-z0-9]{6,20}$/.test(j.uid) ? j.uid : hash([o.kind, o.no, o.name, o.client].join('|')), h, at: pos(j.at), log: logOf(j.log) };
+  }
+  const parse = t => { const m = /\{[\s\S]*\}/.exec(t || ''); try { return norm(JSON.parse(m ? m[0] : t)); } catch (e) { return null; } };
+  /* 讀寫：每次都重讀再寫，多個分頁同時使用時各站紀錄都會保留 */
+  let mem = [], ls = true; const read = () => { try { const s = localStorage.getItem(KEY); if (s) mem = arr(JSON.parse(s).jobs).map(norm).filter(Boolean); else if (ls) mem = []; } catch (e) { ls = false; } return mem; }, write = L => { mem = L.sort((a, b) => b.at - a.at).slice(0, MAX); try { localStorage.setItem(KEY, JSON.stringify({ v: 1, jobs: mem })); ls = true; } catch (e) { ls = false; } paint(); };
+  const get = uid => uid ? read().find(j => j.uid === uid) || null : null;
+  function put(j, noQuote) { const n = norm(j); if (!n) return null; const L = read(), old = L.find(q => q.uid === n.uid), now = Date.now(); if (old) for (const k in old.log) if (!n.log[k] || old.log[k].at > n.log[k].at) n.log[k] = old.log[k]; if (noQuote) ; else if (!n.log.quote) n.log.quote = { s: 2, at: now, src: n.h, t: n.no }; else if (n.log.quote.src !== n.h) n.log.quote = { ...n.log.quote, at: now, src: n.h, t: n.no }; n.at = now; write([n, ...L.filter(q => q.uid !== n.uid)]); return n; }
+  /* 把本工具目前的狀態寫回工單袋。m：{ uid: { src, s, t, … } }；上次有、這次沒有的（刪除或復原）會一併清掉 */
+  let was = {}, wasS = '';
+  function sync(k, m) {
+    const s = JSON.stringify(m); if (s === wasS) return; const L = read(), old_ = was; let ch = false; was = m; wasS = s;
+    for (const u in m) { const j = L.find(q => q.uid === u); if (!j) continue; const n = logOf({ [k]: { ...m[u], at: 0 } })[k], o = j.log[k] ? { ...j.log[k], at: 0 } : null; if (JSON.stringify(n) === JSON.stringify(o)) continue; j.log[k] = { ...n, at: Date.now() }; j.at = Date.now(); ch = true; }
+    for (const u in old_) if (!m[u]) { const j = L.find(q => q.uid === u); if (j && j.log[k]) { delete j.log[k]; ch = true; } } if (ch) write(L);
+  }
+  const ref = j => ({ u: j.uid, h: j.h }), tag = b => obj(b) && /^[a-z0-9]{6,20}$/.test(b.u) ? { u: b.u, h: str(b.h, 20), ...(b.ok ? { ok: 1 } : {}) } : undefined;
+  const drop = uid => write(read().filter(j => j.uid !== uid)), old = (j, k) => k !== 'quote' && j.log[k] && j.log[k].src !== j.h, stages = j => ST.filter(s => !s.f || s.f === j.kind);
+  const text = j => JSON.stringify(j), noOf = j => (j.log.order && j.log.order.no) || (j.no ? 'W' + j.no : ''), dueOf = j => (j.log.order && j.log.order.due) || '';
+
+  /* ---------- 連結：在「印刷工具」資料夾內用相對路徑，其他情況開網頁版 ---------- */
+  const here = () => { let p = ''; try { p = decodeURIComponent(location.pathname); } catch (e) {} if (false) return null; if (DIR.some(d => p.includes(`/${d}/`))) return '../../'; return /\/tools\/(index\.html)?$/.test(p) ? '' : null; };
+  const href = (s, uid) => { const r = here(); return r === null ? `https://claude.ai/artifact/${s.u}` : encodeURI(`${r}${DIR[s.p]}/${s.d}/`) + (uid ? '#job=' + uid : ''); };
+
+  /* ---------- 畫面 ---------- */
+  const CSS = `:host{--p:light-dark(#fff,#1d1d1c);--i:light-dark(#161616,#f3f3ef);--m:light-dark(#595955,#b4b4ad);--l:light-dark(#cfcfc9,#4a4a46);--f:light-dark(#efefeb,#2c2c2a);--h:light-dark(#ffe45c,#7a6700);--r:light-dark(#b3123a,#ff9fb4);color:var(--i);font:500 16px/1.5 "GCA TC","Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif}
+*{box-sizing:border-box;min-width:0}h2,h3,p,ul{margin:0;padding:0}ul{list-style:none}button,textarea{font:inherit;color:inherit}button{cursor:pointer}a{color:inherit;text-decoration:none}[hidden]{display:none!important}:focus-visible{outline:3px solid var(--i);outline-offset:2px}
+dialog{border:0;padding:0;width:min(900px,95vw);max-height:92vh;background:var(--f);color:var(--i);overscroll-behavior:contain}dialog::backdrop{background:#000a}
+.top{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:12px;background:var(--f);padding:16px 22px 12px}.top h2{font-size:24px;font-weight:900;line-height:1.2;flex:1}
+.b{min-height:44px;padding:0 14px;border:1.5px solid currentColor;border-radius:3px;background:none;font-size:15px;font-weight:700;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center}.go{background:var(--i);border-color:var(--i);color:var(--p)}
+.L{padding:0 22px;display:grid;gap:14px}.L.home{padding:0}
+.t{background:var(--p);padding:16px 18px 16px 42px;position:relative;display:grid;gap:12px}.t::before{content:"";position:absolute;left:14px;top:18px;width:14px;height:14px;border-radius:50%;background:var(--hole,var(--f))}.t.on{box-shadow:inset 6px 0 0 var(--i)}
+.hd{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 18px;align-items:start}.hd h3{font-size:20px;font-weight:900;line-height:1.3;overflow-wrap:anywhere}.hd p{font-size:14px;color:var(--m);overflow-wrap:anywhere}.q{text-align:right;font-size:20px;font-weight:900;line-height:1.3;white-space:nowrap}.q small{display:block;font-size:14px;font-weight:500;color:var(--m)}
+.s{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));border:1.5px solid var(--i)}.s li+li{border-left:1.5px solid var(--i)}.s a{display:block;height:100%;padding:6px 8px 7px;font-size:13px;line-height:1.35}.s b{display:block;font-size:15px;font-weight:900}.s span{display:block;overflow-wrap:anywhere}.s .d2 a{background:var(--i);color:var(--p)}.s .d1 a{background:var(--h)}.s .d2+.d2{border-left-color:var(--p)}.s .d0{color:var(--m)}.s a:hover b{text-decoration:underline;text-underline-offset:3px}.s em{font-style:normal;font-weight:700;display:block}
+.a{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.w{font-size:14px;color:var(--m)}.old{font-size:14px;color:var(--r);font-weight:700}
+.in{padding:18px 22px 24px;display:grid;gap:8px}.in label{font-size:15px;font-weight:700}textarea{width:100%;min-height:76px;resize:vertical;border:1.5px solid var(--i);border-radius:0;background:var(--p);padding:8px 10px;font-size:14px}.e{padding:22px;background:var(--p);display:grid;gap:6px;font-size:15px}.e b{font-size:18px;font-weight:900}input[type=file]{position:absolute;opacity:0;width:1px;height:1px}label.b:focus-within{outline:3px solid var(--i);outline-offset:2px}
+.x{border:0;background:none;min-height:44px;padding:0 8px;font-size:15px;text-decoration:underline;text-underline-offset:4px}.x.arm{color:var(--r);font-weight:700}
+@media(max-width:640px){.top,.L,.in{padding-left:14px;padding-right:14px}.L.home{padding:0}.t{padding:14px 14px 14px 34px}.t::before{left:10px;width:12px;height:12px}.s{grid-template-columns:repeat(4,minmax(0,1fr));border-width:1.5px 0 0 1.5px}.s li,.s li+li,.s .d2+.d2{border:0;border-right:1.5px solid var(--i);border-bottom:1.5px solid var(--i)}.hd{grid-template-columns:minmax(0,1fr)}.q{text-align:left}.q small{display:inline;margin-left:8px}}`;
+  const cells = (j, me) => `<ul class="s" style="--n:${stages(j).length}">${stages(j).map(s => { const l = j.log[s.k], o = l && old(j, s.k); return `<li class="d${l ? l.s : 0}"><a href="${href(s, j.uid)}" ${s.k === me ? 'aria-current="step"' : 'target="_blank" rel="noopener"'} data-s="${s.k}" data-u="${j.uid}" title="${l ? '' : '尚未處理，'}開啟「${s.d}」"><b>${s.z}</b><span>${l ? E(l.t || (l.s === 2 ? '完成' : '進行中')) : ''}</span>${o ? '<em>報價已改</em>' : ''}</a></li>`; }).join('')}</ul>`;
+  const head = j => `<div class="hd"><div><h3>${E(j.name)}</h3><p>${E([noOf(j), j.client].filter(Boolean).join('，'))}</p></div><p class="q">${N(j.qty)} ${E(j.unit)}<small>${dueOf(j) ? '交期 ' + E(dueOf(j)) : j.days + ' 個工作天'}</small></p></div>`;
+  let O = null, R = null, D = null, hot = '', msg = '', arm = '', HM = null;
+  function host(el) { const h = el || document.createElement('div'), r = h.attachShadow({ mode: 'open' }); if (!el) { h.id = 'jobbag'; document.body.append(h); } for (const e of ['click', 'keydown', 'keyup', 'input', 'change', 'paste', 'drop', 'dragover', 'pointerdown', 'pointerup', 'focusin', 'focusout']) h.addEventListener(e, v => v.stopPropagation()); return r; }
+  function list() {
+    const L = read().filter(j => !O.kind || O.kind === j.kind); if (hot) L.sort((a, b) => (b.uid === hot) - (a.uid === hot));
+    return L.length ? L.map(j => { const l = j.log[O.me], again = l, no = O.can ? O.can(j) : ''; return `<li class="t${j.uid === hot ? ' on' : ''}">${head(j)}${cells(j, O.me)}<div class="a">${!O.take ? '' : no ? `<span class="w">${E(no)}</span>` : `<button class="b go" type="button" data-take="${j.uid}">${again ? (old(j, O.me) ? '依新報價重新帶入' : '再帶入一次') : O.act}</button>`}<button class="b" type="button" data-copy="${j.uid}">複製工單資料</button><button class="x${arm === j.uid ? ' arm' : ''}" type="button" data-drop="${j.uid}">${arm === j.uid ? '再按一次移除' : '移除'}</button></div></li>`; }).join('') : `<li class="e"><b>工單袋是空的</b><p>${O.me === 'quote' ? '確認報價後按「轉成工單」，這張工單就會放進來。' : `在「<a href="${href(ST[0])}" target="_blank" rel="noopener" style="text-decoration:underline">拼版與報價系統</a>」按「轉成工單」，${here() === null ? '再把複製的內容貼到下方。' : '這裡就會出現。'}`}${O.kind ? `這項工具只列出${{ book: '書刊', box: '盒型' }[O.kind]}類的工單。` : ''}</p></li>`;
+  }
+  function paint() { if (HM) home(HM.el, HM.o); const b = document.getElementById('jbag'); if (b) { const n = mem.length; b.lastChild.textContent = n ? ` ${n}` : ''; } if (!D || !D.open) return; const v = R.querySelector('textarea').value; R.querySelector('.L').innerHTML = list(); R.querySelector('textarea').value = v; R.querySelector('#m').textContent = msg; }
+  async function copy(j) { try { await navigator.clipboard.writeText(text(j)); return true; } catch (e) { const t = document.createElement('textarea'); t.value = text(j); (D && D.open ? D : document.body).append(t); t.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (x) {} t.remove(); return ok; } }
+  const say = m => { msg = m; if (R) R.querySelector('#m').textContent = m; };
+  function ingest(t) { if (!t.trim()) return say(''); const j = parse(t); if (!j) return say('讀不到工單資料，請確認貼上的是「轉成工單」或「複製工單資料」的完整內容。'); put(j); hot = j.uid; msg = `已放進工單袋：${j.name}`; const a = R.querySelector('textarea'); a.value = ''; paint(); D.scrollTop = 0; const g = O.kind && O.kind !== j.kind; if (g) say('這張工單不是這項工具適用的種類，已放進工單袋供其他工具使用。'); }
+  function build() {
+    R = host(); R.innerHTML = `<style>${CSS}</style><dialog aria-label="工單袋"><div class="top"><h2>工單袋</h2><button class="b" type="button" id="c">關閉</button></div><ul class="L"></ul><div class="in"><label for="i">貼上工單資料</label><textarea id="i" spellcheck="false"></textarea><div class="a"><label class="b">選擇工單資料檔<input type="file" accept=".json,.txt,application/json,text/plain"></label><span id="m" role="status" class="w"></span></div><p class="w">${here() === null ? '網頁版的各項工具資料分開存放，請用「複製工單資料」帶到下一項工具。' : '這個網站的各項工具共用同一個工單袋，資料只存在您的瀏覽器裡。'}最多保留 ${MAX} 張，移除後，各工具裡已建立的資料仍會保留。</p></div></dialog>`;
+    D = R.querySelector('dialog'); R.querySelector('#c').onclick = () => D.close(); D.addEventListener('close', () => { hot = msg = arm = ''; });
+    R.querySelector('textarea').addEventListener('input', e => ingest(e.target.value)); R.querySelector('input').addEventListener('change', async e => { const f = e.target.files[0]; if (f) ingest(await f.text()); e.target.value = ''; });
+    R.addEventListener('click', async e => {
+      const c = e.target.closest('a[data-s]'); if (c) { if (c.dataset.s === O.me) e.preventDefault(); else if (here() === null) { const j = get(c.dataset.u); if (j && await copy(j)) say('工單資料已複製，到下一項工具打開「工單袋」貼上。'); } return; }
+      const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+      if (d.take) { const j = get(d.take); if (!j) return paint(); let r; try { r = await O.take(j); } catch (x) { console.error(x); r = '這張工單帶入時發生問題，請核對報價資料後再試一次。'; } if (typeof r === 'string') say(r); else D.close(); }
+      if (d.copy) { const j = get(d.copy); say(j && await copy(j) ? `已複製「${j.name}」的工單資料` : '瀏覽器擋下了複製，請改用 Chrome 或 Edge 再試一次。'); }
+      if (d.drop) { if (arm === d.drop) { arm = ''; drop(d.drop); say('已移除'); } else { arm = d.drop; paint(); } }
+    });
+  }
+  function open(uid, note) { if (!D) build(); hot = uid || ''; arm = msg = ''; if (!D.open) D.showModal(); paint(); D.scrollTop = 0; if (uid && !get(uid)) say('工單袋裡找不到這張工單，可能已移除。'); if (note) say(note); const f = R.querySelector('.go'); if (f) f.focus({ preventScroll: true }); }
+  /* o：me 站名、act 帶入按鈕文字、take(工單) 帶入（回傳字串代表未成功的原因）、kind 只列出的種類、can(工單) 回傳不能帶入的原因 */
+  function init(o) {
+    O = o; const h = document.querySelector('header'); if (h && !document.getElementById('jbag')) { const b = document.createElement('button'); b.type = 'button'; b.id = 'jbag'; b.setAttribute('aria-haspopup', 'dialog'); b.style.cssText = 'flex:none;align-self:center;background:none;border:1px solid currentColor;color:inherit;border-radius:4px;min-height:44px;padding:0 14px;font-weight:700;font-size:15px;cursor:pointer;white-space:pre'; if (getComputedStyle(h).alignItems === 'end') b.style.marginBottom = '8px'; b.append('工單袋', ''); b.addEventListener('click', e => { e.stopPropagation(); open(); }); const at = h.querySelector(':scope>#undo,:scope>button,:scope>a,:scope>nav'); at ? at.before(b) : h.append(b); }
+    read(); paint(); addEventListener('storage', e => { if (e.key === KEY || e.key === null) { read(); paint(); if (O.changed) O.changed(); } });
+    const go = () => { const m = /^#job=([a-z0-9]{6,20})$/.exec(location.hash); if (!m) return; try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} open(m[1]); }; go(); addEventListener('hashchange', go);
+  }
+  /* 首頁：列出進行中的工單 */
+  function home(el, o = {}) {
+    const first = !HM; if (first) { HM = { el, o, r: host(el), all: false }; read(); HM.r.addEventListener('click', e => { if (e.target.closest('#all')) { HM.all = !HM.all; home(el, o); } }); addEventListener('storage', e => { if (e.key === KEY || e.key === null) { read(); home(el, o); } }); addEventListener('focus', () => { read(); home(el, o); }); }
+    const L = mem, S = HM.all ? L : L.slice(0, 3); el.hidden = !L.length; HM.r.innerHTML = L.length ? `<style>${CSS}:host{display:block;--hole:var(--bg)}[hidden]{display:none}.top{position:static;padding:0 0 14px;background:none}</style><div class="top"><h2>進行中的工單</h2>${L.length > 3 ? `<button class="b" type="button" id="all">${HM.all ? '只看最近 3 張' : `全部 ${L.length} 張`}</button>` : ''}</div><ul class="L home">${S.map(j => `<li class="t">${head(j)}${cells(j)}</li>`).join('')}</ul>` : '';
+  }
+  return { init, open, put, get, sync, ref, tag, parse, norm, copy, home, noOf, dueOf, all: read, KEY, ST };
+})();
+
+/* ===== 共用基本資料：各工具共用的單位、機台、紙材、單價、人員與課程（母檔在「圖文系共用基本資料中心/原始碼/共用/base.js」，各工具 src/base.js 為同一份） =====
+   中心是唯一的填寫處，工具只讀取，按下「帶入」才寫進工具自己的資料；中心留白的欄位一律沿用工具原值。
+   離線版放在同一個資料夾並用 Chrome 或 Edge 開啟時共用同一份 localStorage；網頁版各自獨立，改用複製貼上。 */
+const BaseData = (() => {
+  const KEY = 'gca-base-v1', KIN = 'gca-base-in-v1', KL = 'gca-base-link-v1', E = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), N = v => (+v).toLocaleString('en-US', { maximumFractionDigits: 4 });
+  const arr = v => Array.isArray(v) ? v : [], obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {}, str = (v, n = 60) => typeof v === 'string' || typeof v === 'number' ? String(v).replace(/[\u0000-\u0008\u000b-\u001f]/g, '').trim().slice(0, n) : '', num = (v, a, b) => { if (v == null || v === '' || typeof v === 'boolean') return null; const x = Number(v); return Number.isFinite(x) ? Math.min(b, Math.max(a, x)) : null; }, one = (v, L, d) => L.includes(v) ? v : d;
+  const half = s => String(s ?? '').replace(/[！-～]/g, c => String.fromCharCode(c.charCodeAt(0) - 65248)).replace(/　/g, ' '), key = s => half(s).toLowerCase().replace(/[\s,，、．.・（）()\-－]/g, ''), okD = s => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(s); if (!m) return false; const d = new Date(Date.UTC(+m[1], m[2] - 1, +m[3])); return d.getUTCMonth() === m[2] - 1 && d.getUTCDate() === +m[3]; };
+  const hash = s => { let a = 5381, b = 52711; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a, 33) ^ c; b = Math.imul(b, 31) ^ c; } return (a >>> 0).toString(36) + (b >>> 0).toString(36); }, uid = () => 'b' + Math.random().toString(36).slice(2, 10);
+
+  /* ---------- 資料格式 ---------- */
+  const MK = { off: '平版印刷機', dig: '數位印刷機', scr: '網版印刷機', uvp: 'UV 平台印表機', flx: '柔版印刷機', let: '凸版印刷機', lrg: '大圖輸出機', exp: '曬版機', ctp: '製版機', cut: '裁紙機', fold: '摺紙機', bind: '膠裝機', sad: '騎馬釘機', die: '軋型機', lam: '上光覆膜機', glu: '糊盒機', uvd: 'UV 乾燥機', cmp: '空壓機', col: '量測與對色設備', pack: '品檢包裝組', etc: '其他設備' };
+  const PK = ['雙銅', '雪銅', '特銅', '道林', '模造', '米道林', '銅西卡', '象牙卡', '灰銅卡', '牛皮卡'], RC = ['紙材', '油墨', '版材', '溶劑與藥水', '防護具', '耗材'], RO = ['教師', '助教', '技術人員', '行政人員', '工讀生'], WD = '日一二三四五六';
+  const tiers = v => { const L = arr(v).slice(0, 8).map(q => Array.isArray(q) ? [q[0] == null ? null : num(q[0], .001, 1e6), num(q[1], 0, 1e7)] : null).filter(q => q && q[1] != null); return L.length ? L : null; };
+  const stuNo = v => half(v).trim().toUpperCase().slice(0, 20), roster = L => { const u = new Set(); return arr(L).slice(0, 600).map(obj).map(x => ({ no: stuNo(x.no), name: str(x.name, 30).replace(/[,，\t\n]/g, ' '), g: str(x.g, 10).replace(/[,，\t\n]/g, ' '), mail: /^[^\s@,;<>"']+@[^\s@,;<>"']+\.[^\s@,;<>"']+$/.test(x.mail) ? x.mail.slice(0, 80) : '' })).filter(x => x.no && x.name && !u.has(x.no) && u.add(x.no)); };
+  const ROW = {
+    mc: r => ({ n: str(r.n, 30), k: Object.hasOwn(MK, r.k) ? r.k : 'etc', on: r.on === 0 ? 0 : 1, qty: Math.round(num(r.qty, 1, 30) ?? 1), loc: str(r.loc, 30), md: str(r.md, 60), sn: str(r.sn, 30), keep: str(r.keep, 30), w: num(r.w, 1, 1e4), h: num(r.h, 1, 1e4), w0: num(r.w0, 1, 1e4), h0: num(r.h0, 1, 1e4), units: num(r.units, 1, 16), perf: r.perf === 1 ? 1 : r.perf === 0 ? 0 : null, sp: num(r.sp, 1, 2e5), sps: num(r.sps, .01, 2e5), set: num(r.set, 0, 600), swap: num(r.swap, 0, 600), hpd: num(r.hpd, 0, 24), rate: num(r.rate, 0, 1e6), plate: num(r.plate, 0, 1e6), mk: num(r.mk, 0, 1e6), run: tiers(r.run), note: str(r.note, 200) }),
+    pp: r => ({ n: str(r.n, 40), k: one(r.k, PK, '雙銅'), on: r.on === 0 ? 0 : 1, gsm: num(r.gsm, 10, 2000), cal: num(r.cal, .01, 10), w: num(r.w, 50, 5000), h: num(r.h, 50, 5000), g: r.g === 'short' ? 'short' : 'long', pk: num(r.pk, 0, 1e5), sup: str(r.sup, 40), lead: num(r.lead, 0, 365), code: str(r.code, 20), loc: str(r.loc, 30) }),
+    pr: r => ({ n: str(r.n, 40), c: one(r.c, RC, '耗材'), on: r.on === 0 ? 0 : 1, t: r.t === 'e' ? 'e' : 'c', u: str(r.u, 6) || '個', p: num(r.p, 0, 1e6), sup: str(r.sup, 40), lead: num(r.lead, 0, 365), code: str(r.code, 20), loc: str(r.loc, 30) }),
+    pe: r => ({ n: str(r.n, 30), r: one(r.r, RO, '教師'), on: r.on === 0 ? 0 : 1, tt: str(r.tt, 30), tel: str(r.tel, 40), mail: str(r.mail, 80) }),
+    cl: r => ({ n: str(r.n, 40), on: r.on === 0 ? 0 : 1, code: str(r.code, 20), term: str(r.term, 30), tea: str(r.tea, 30), cr: num(r.cr, 0, 12), per: num(r.per, 1, 12), day: num(r.day, 0, 6), time: /^([01]\d|2[0-3]):[0-5]\d$/.test(r.time) ? r.time : '', room: str(r.room, 40), start: okD(r.start) ? r.start : '', weeks: num(r.weeks, 1, 30), grp: num(r.grp, 1, 60), stu: roster(r.stu) }),
+  };
+  const ORG = { sch: 40, dept: 40, shop: 30, term: 30, who: 30, addr: 100, zip: 8, tel: 40, mail: 80, bank: 300, pi: 30 }, blank = () => ({ demo: 0, at: 0, org: Object.fromEntries(Object.keys(ORG).map(k => [k, ''])), mc: [], pp: [], pr: [], pe: [], cl: [] });
+  function norm(s) {
+    if (!s || typeof s !== 'object' || !s.org || !Array.isArray(s.mc)) return null; const o = blank(); o.demo = s.demo ? 1 : 0; o.at = num(s.at, 0, 1e14) || 0;
+    for (const k in ORG) o.org[k] = k === 'bank' ? String(s.org[k] ?? '').slice(0, ORG[k]) : str(s.org[k], ORG[k]); const ids = new Set(); for (const k in ROW) o[k] = arr(s[k]).slice(0, 1000).filter(r => r && typeof r === 'object').map(r => { let id = /^[\w-]{1,24}$/.test(r.id) && !/^__/.test(r.id) ? String(r.id) : uid(); if (ids.has(id)) id = uid(); ids.add(id); return { id, ...ROW[k](r) }; }); return o;
+  }
+  const get = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }, put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
+  let mem = null; const isDemo = () => !!obj(obj(get(KEY)).S).demo;
+  /* 中心在這台電腦的資料，或貼上的資料，取較新的一份；示範資料一律不提供給工具 */
+  const data = () => { const a = norm(obj(get(KEY)).S), b = norm(obj(get(KIN)).S) || mem, L = [a, b].filter(x => x && !x.demo).sort((x, y) => y.at - x.at); return L[0] || null; };
+
+  /* ---------- 對照：中心資料 → 各工具的欄位。items 回傳 { id, n, f 欄位, kk 比對時需相同的條件, x 只在新增時使用, need 缺少的必要資料 } ---------- */
+  const full = o => [o.sch, o.dept].filter(Boolean).join(' '), size = (a, b) => a > 0 && b > 0 ? [Math.max(a, b), Math.min(a, b)] : null, sz = r => [Math.min(r.w, r.h), Math.max(r.w, r.h)].map(Math.round).join('x'), miss = (...L) => L.filter(q => q[0] == null || q[0] === '').map(q => q[1]).join('、');
+  const org = f => b => { const v = f(b.org, b); return Object.values(v).some(Boolean) ? [{ id: 'org', n: '單位資料', f: v }] : []; }, mcs = (K, f) => b => b.mc.filter(m => m.n && (Array.isArray(K) ? K.includes(m.k) : m.k in K)).map(m => ({ id: m.id, n: m.n, off: !m.on, ...f(m, Array.isArray(K) ? m.k : K[m.k]) }));
+  const COAT = ['雙銅', '雪銅', '特銅', '銅西卡', '灰銅卡'], live = k => b => b[k].filter(r => r.on && r.n).map(r => ({ id: r.id, n: r.n, f: {} })), klass = f => b => b.cl.filter(c => c.on && c.n).map(c => ({ id: c.id, n: [c.n, c.term].filter(Boolean).join('　'), f: f(c) }));
+  const MAP = {
+    quote: { mc: { z: '機台', on: 1, items: mcs(['off'], m => ({ f: { name: m.n, units: m.units, perf: m.perf, max: size(m.w, m.h), min: size(m.w0, m.h0), plate_fee: m.plate, makeready: m.mk, run: m.run, on: m.on }, need: miss([size(m.w, m.h), '最大紙張'], [m.units, '色座數']) })), F: { name: '名稱', units: '色座', perf: '雙面機', max: '最大紙張', min: '最小紙張', plate_fee: '每版版費', makeready: '上機費', run: '印工', on: '狀態' } },
+      pp: { z: '紙張', items: b => { const G = new Map(); for (const p of b.pp) if (p.on && p.n) { const k = key(p.n); G.has(k) ? G.get(k).push(p) : G.set(k, [p]); } return [...G.values()].map(L => { const p = L[0], v = k => (L.find(q => q[k] != null) || p)[k], S = L.filter(q => q.w && q.h).map(q => ({ long: Math.round(Math.max(q.w, q.h)), short: Math.round(Math.min(q.w, q.h)), grain: q.g })); return { id: p.id, n: p.n, f: { name: p.n, kind: COAT.includes(p.k) ? 'coated' : 'uncoated', gsm: v('gsm'), caliper: v('cal'), price_per_kg: v('pk'), parents: S.length ? S : null }, need: miss([v('gsm'), '基重'], [v('cal'), '紙厚'], [v('pk'), '每公斤單價'], [S[0], '全紙尺寸']) }; }); }, F: { name: '名稱', kind: '紙面', gsm: '基重', caliper: '紙厚 mm', price_per_kg: '每公斤單價', parents: '全紙' } },
+      org: { z: '報價單抬頭', items: org(o => ({ name: full(o), addr: o.addr, tel: o.tel })), F: { name: '單位名稱', addr: '地址', tel: '電話' } } },
+    order: { mc: { z: '機台與產能', on: 1, items: mcs({ off: 'print', ctp: 'plate', cut: 'cut', lam: 'lam', die: 'die', fold: 'fold', sad: 'saddle', bind: 'perfect', glu: 'glue', pack: 'pack' }, (m, t) => ({ kk: t, x: { t }, f: { name: m.n, speed: m.sps, setup: m.set, swap: m.swap, ...(t === 'print' ? { units: m.units, max: size(m.w, m.h) } : {}), on: m.on }, need: miss([m.sps, '排程速度'], ...(t === 'print' ? [[size(m.w, m.h), '最大紙張'], [m.units, '色座數']] : [])) })), F: { name: '名稱', speed: '每小時產能', setup: '校機分鐘', swap: '換版分鐘', units: '色座', max: '最大紙張', on: '狀態' } }, org: { z: '單據抬頭', items: org(o => ({ company: full(o) })), F: { company: '單位名稱' } } },
+    paper: { pp: { z: '紙材', items: b => b.pp.filter(p => p.on && p.n).map(p => ({ id: p.id, n: p.n, kk: p.w && p.h ? sz(p) : '', f: { name: p.n, kind: p.k, gsm: p.gsm, cal: p.cal, w: p.w, h: p.h, grain: p.g, pk: p.pk, sup: p.sup, lead: p.lead, code: p.code, loc: p.loc }, need: miss([p.gsm, '基重'], [p.cal, '紙厚'], [p.w && p.h, '全紙尺寸'], [p.pk, '每公斤單價']) })), F: { name: '品名', kind: '紙類', gsm: '基重', cal: '紙厚 mm', w: '寬 mm', h: '長 mm', grain: '絲向', pk: '每公斤單價', sup: '供應商', lead: '交期天數', code: '編號', loc: '儲位' } }, org: { z: '單據抬頭', items: org(o => ({ company: full(o) })), F: { company: '單位名稱' } } },
+    press: { mc: { z: '機台', items: mcs(['off', 'dig', 'scr', 'uvp', 'flx', 'let', 'lrg'], m => ({ f: { name: m.n, sp: m.sp, rate: m.rate, std: m.set }, need: miss([m.sp, '理論速度']) })), F: { name: '名稱', sp: '理論速度 張/時', rate: '每小時成本', std: '標準校機分鐘' } } },
+    maint: { mc: { z: '機台', items: mcs({ off: 'offset', scr: 'screen', uvd: 'uvdry', uvp: 'uvjet', cut: 'cutter', fold: 'folder', bind: 'binder', dig: 'digital', flx: 'flexo', cmp: 'comp', let: 'other', lrg: 'other', exp: 'other', ctp: 'other', sad: 'other', die: 'other', lam: 'other', glu: 'other', col: 'other', etc: 'other' }, (m, k) => ({ x: { kind: k }, f: { name: m.n, hpd: m.hpd } })), F: { name: '名稱', hpd: '每日運轉時數' } }, pe: { z: '檢查人員', items: b => b.pe.filter(p => p.on && p.n && p.r !== '行政人員').map(p => ({ id: p.id, n: p.n, f: { name: p.n } })), F: { name: '姓名' } } },
+    book: { mc: { z: '設備', on: 1, items: mcs({ off: 'off', scr: 'scr', exp: 'exp', uvp: 'uvp', cut: 'cut', fold: 'bnd', bind: 'bnd', sad: 'bnd', glu: 'bnd', let: 'let', flx: 'let', die: 'let', dig: 'dig', col: 'col', ctp: 'etc', lam: 'etc', lrg: 'etc', uvd: 'etc', etc: 'etc' }, (m, k) => ({ x: { k }, f: { n: m.n, cap: m.qty, loc: m.loc, on: m.on } })), F: { n: '名稱', cap: '台數', loc: '位置', on: '狀態' } },
+      pr: { z: '耗材', items: b => b.pr.filter(p => p.on && p.n && p.t === 'c').map(p => ({ id: p.id, n: p.n, f: { n: p.n, k: p.c, u: p.u, cost: p.p, c: p.code, loc: p.loc } })), F: { n: '品名', k: '分類', u: '單位', cost: '單價', c: '品號', loc: '位置' } },
+      cl: { z: '學生名單', items: b => klass(c => ({ stu: c.stu }))(b).filter(i => i.f.stu.length), F: { stu: '學生' } }, org: { z: '工場名稱與學期', items: org(o => ({ name: o.shop, term: o.term })), F: { name: '工場名稱', term: '學期' } } },
+    cover: { pp: { z: '紙厚', live: '選紙時會直接列出中心的紙材與紙厚', items: b => b.pp.filter(p => p.on && p.n && p.cal).map(p => ({ id: p.id, n: p.n, f: { t: p.cal, card: /卡/.test(p.k) } })), F: {} } },
+    course: { cl: { z: '課程', items: klass(c => ({ name: c.n, code: c.code, term: c.term, teacher: c.tea, cr: c.cr, per: c.per, day: c.day, time: c.time, room: c.room, start: c.start, weeks: c.weeks, stu: c.stu.length || null, grp: c.grp })), F: { name: '課程名稱', code: '代碼', term: '學期', teacher: '授課教師', cr: '學分', per: '每週節數', day: '星期', time: '上課時間', room: '教室', start: '第一週日期', weeks: '週數', stu: '人數', grp: '組數' } },
+      pr: { z: '材料單價', items: b => b.pr.filter(p => p.on && p.n).map(p => ({ id: p.id, n: p.n, f: { u: p.u, p: p.p, d: p.lead, k: p.t } })), F: { u: '單位', p: '單價', d: '備料天數', k: '計算方式' } } },
+    lab: { cl: { z: '課程與名單', pick: 1, items: klass(c => ({ name: c.n, term: c.term, tea: c.tea, stu: c.stu.length ? c.stu.map(({ mail, ...x }) => x) : null })), F: { name: '課程名稱', term: '學期', tea: '授課教師', stu: '學生' } } },
+    safe: { cl: { z: '課程與名單', pick: 1, items: klass(c => ({ name: c.n, term: c.term, tea: c.tea, stu: c.stu.length ? c.stu.map(({ mail, ...x }) => x) : null })), F: { name: '課程名稱', term: '學期', tea: '授課教師', stu: '學生' } } },
+    wi: { mc: { z: '機台名稱', live: '填寫機台時會直接列出中心的機台', items: live('mc'), F: {} }, pe: { z: '製作、審核與核准人員', live: '發行時會直接列出中心的人員', items: live('pe'), F: {} }, org: { z: '單位名稱', items: org(o => ({ org: full(o) })), F: { org: '單位名稱' } } },
+    crm: { org: { z: '單據抬頭', items: org(o => ({ firm: full(o), addr: o.addr, zip: o.zip, tel: o.tel, mail: o.mail, bank: o.bank })), F: { firm: '單位名稱', addr: '地址', zip: '郵遞區號', tel: '電話', mail: '信箱', bank: '匯款資訊' } } },
+    evalu: { cl: { z: '課程', pick: 1, items: klass(c => ({ crs: c.n, term: c.term, tea: c.tea })), F: { crs: '課程名稱', term: '學期', tea: '授課教師' } } },
+    guide: { org: { z: '收件單位', items: org(o => ({ name: full(o), who: o.who, tel: o.tel, mail: o.mail })), F: { name: '單位名稱', who: '窗口', tel: '電話', mail: '信箱' } } },
+    prop: { org: { z: '主持人與單位', items: org((o, b) => { const p = b.pe.find(q => q.n === o.pi) || { n: o.pi, tt: '', tel: '', mail: '' }; return { n: o.sch, dept: o.dept, pi: o.pi, tt: p.tt, tel: p.tel || o.tel, mail: p.mail || o.mail }; }), F: { n: '學校', dept: '系所', pi: '主持人', tt: '職稱', tel: '電話', mail: '信箱' } } },
+  };
+  /* 串接的工具：k 代號、z 短名、d 資料夾、p 分類、u 網頁版 */
+  const TL = [['quote', '拼版報價', '拼版與報價系統', 1, 'YZwaBYxGVcTaXN9Lo4J7ax'], ['order', '工單排程', '工單與排程', 1, 'BKSKxuM6b7gbS46VkqMzM5'], ['paper', '紙倉', '紙張換算與庫存', 1, 'TFyKW5QHSPf4DevYMkqoa5'], ['press', '稼動率', '稼動率與損耗分析', 1, 'R2KDQTS2wSwUN3njkBRphE'], ['maint', '保養點檢', '機台保養點檢', 1, 'XvtKxAqSegQ5dXDyB8J4C4'], ['wi', '作業指導書', '作業指導書產生器', 1, '5MkrWsBhz1T62mDhmyv6CF'], ['crm', '客戶外包', '客戶與外包管理', 1, '6aqC5u3F2njtxptPLW6deg'], ['prop', '產學提案', '產學合作提案產生器', 1, 'TDi4AepAahxQwNQymereyQ'], ['cover', '書背封面', '書背與封面展開', 0, 'XnApfxdj23wQZzaVytWZtR'], ['guide', '完稿須知', '完稿須知產生器', 0, 'SCkuJZjeci1nuWPiR5JSAW'], ['course', '課程教案', '課程教案與進度規劃', 3, '55AQvht2rp2ZFb6ZnYX7Hy'], ['lab', '實習紀錄', '實習紀錄與評量', 3, 'ArHzUVuU8oSbquSw1hVK7r'], ['safe', '工安訓練', '印刷工安與化學品訓練', 3, 'RjxT5CZpMPMZEBTZEUFE8f'], ['book', '設備預約', '設備預約與耗材領用', 3, 'DWWYsQs7pzrFQuatEgEpia'], ['evalu', '課程成效', '課程成效與問卷分析', 3, 'WUkCGD37dbJs8cXvZAEiAG']].map(([k, z, d, p, u]) => ({ k, z, d, p, u }));
+  const HUB = { d: '共用基本資料中心', p: 1, u: 'WkvtAFSQkwGFvyzqPudny1' }, DIR = ['1_印前與設計', '2_接單與生產', '3_色彩與網版', '4_教學'];
+  const here = () => { let p = ''; try { p = decodeURIComponent(location.pathname); } catch (e) {} return true && DIR.some(d => p.includes(`/${d}/`)) ? '../../' : null; };
+  const href = (t, h) => { const r = here(); return r === null ? `https://claude.ai/artifact/${t.u}` : encodeURI(`${r}${DIR[t.p]}/${t.d}/`) + (h ? '#' + h : ''); };
+
+  /* ---------- 比對 ---------- */
+  const links = () => obj(get(KL)), r6 = v => typeof v === 'number' ? Math.round(v * 1e6) / 1e6 : Array.isArray(v) ? v.map(r6) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map(k => [k, r6(v[k])])) : typeof v === 'string' ? v.trim() : v, js = v => JSON.stringify(r6(v)), none = v => v == null || v === '' || Array.isArray(v) && !v.length, fh = f => hash(js(f));
+  const stuV = L => arr(L).map(x => [stuNo(x.no), x.name, x.g || '', x.mail || '']), fmt = (k, v) => { if (none(v)) return '未填'; if (k === 'on') return v ? '使用中' : '停用'; if (k === 'perf') return v ? '是' : '否'; if (k === 'day') return '週' + WD[v]; if (k === 'grain') return v === 'short' ? '短紋' : '長紋'; if (k === 'kind' && /coated$/.test(v)) return v === 'coated' ? '塗布' : '非塗布'; if (k === 'k' && (v === 'c' || v === 'e')) return v === 'c' ? '消耗品' : '器材'; if (k === 'max' || k === 'min') return v.join(' × ') + ' mm'; if (k === 'run') return v.map(q => `${q[0] == null ? '以上' : q[0] + ' 千'} ${N(q[1])} 元`).join('、'); if (k === 'parents') return v.map(q => `${q.long} × ${q.short} ${q.grain === 'short' ? '短紋' : '長紋'}`).join('、'); if (Array.isArray(v)) return v.length + ' 位'; return typeof v === 'number' ? k === 'gsm' || k === 'w' || k === 'h' || k === 'caliper' || k === 'cal' ? String(+v.toFixed(3)) : N(v) : String(v); };
+  function stuDiff(a, b) { const A = new Map(stuV(a).map(x => [x[0], x])), B = new Map(stuV(b).map(x => [x[0], x])); let n = 0, c = 0, d = 0; for (const [k, x] of B) if (!A.has(k)) n++; else if (js(A.get(k)) !== js(x)) c++; for (const k of A.keys()) if (!B.has(k)) d++; return [n && `新增 ${n} 位`, c && `更新 ${c} 位`, d && `移除 ${d} 位`].filter(Boolean).join('、') || '順序不同'; }
+  /* 每一項的狀態：new 新增、upd 更新、same 一致、need 中心還缺資料 */
+  function diff(k, b, C, L) {
+    const M = MAP[O.me][k], I = M.items(b), m = obj(obj(L.m)[k]), sk = obj(obj(L.sk)[k]), used = new Set(), by = new Map(C.map(c => [String(c.id), c])), out = []; if (M.pick) { const c = C[0]; return I.map(i => { const d = c ? cmp(i, c, M) : []; return { i, c, d, h: fh(i.f), st: c && !d.length ? 'same' : 'upd', on: !!c && obj(L.pk)[k] === i.id && String(obj(L.pc)[k]) === String(c.id) }; }); }
+    for (const i of I) { const c = by.get(String(m[i.id])); if (c && !used.has(c)) { used.add(c); i.c = c; } } for (const i of I) if (!i.c) { const c = C.find(c => !used.has(c) && key(c.n) === key(i.n) && (!i.kk || !c.kk || i.kk === c.kk)); if (c) { used.add(c); i.c = c; } }
+    for (const i of I) { const c = i.c, h = fh(i.f); if (i.off && (!c || !M.on)) continue; if (!c) { out.push({ i, h, d: [], st: i.need ? 'need' : 'new', skip: sk[i.id] === h }); continue; } const d = cmp(i, c, M); out.push({ i, c, d, h, st: d.length ? 'upd' : 'same', skip: sk[i.id] === h }); } return out;
+  }
+  /* 名單：中心留白的組別與信箱沿用工具原值 */
+  const fill = (a, b) => { const A = new Map(arr(a).map(x => [stuNo(x.no), x])); return b.map(x => { const o = A.get(x.no); return o ? { ...x, g: x.g || o.g || '', ...('mail' in x ? { mail: x.mail || o.mail || '' } : {}) } : x; }); }, near = (a, b) => a > 0 && b > 0 && Math.abs(a - b) < 2;
+  function cmp(i, c, M) { const o = [], A = c.f, B = i.f, wh = B.w && B.h && (near(A.w, B.w) && near(A.h, B.h) || near(A.w, B.h) && near(A.h, B.w)); for (const k of Object.keys(M.F)) { let b = B[k], a = A[k]; if (none(b) || wh && (k === 'w' || k === 'h')) continue; if (typeof a === 'function') a = a(i); if (k === 'stu' && Array.isArray(b)) { b = fill(a, b); if (js(stuV(a)) === js(stuV(b))) continue; } else if (js(a) === js(b)) continue; o.push({ k, a, b }); } return o; }
+  /* 中心頁用：依上次帶入的內容，推算各工具還有幾項待更新 */
+  function pend(t, b, L) { L = L || links()[t]; const M = MAP[t], o = { n: 0, at: L ? L.at : 0, k: {} }; for (const k in M) { if (M[k].live) continue; const v = obj(obj(L && L.v)[k]), sk = obj(obj(L && L.sk)[k]), pk = L && obj(L.pk)[k]; let n = 0; for (const i of M[k].items(b)) { if (M[k].pick ? i.id !== pk : i.off && !(i.id in v) || i.need && !(i.id in v)) continue; const h = fh(i.f); if (v[i.id] !== h && sk[i.id] !== h) n++; } o.k[k] = n; o.n += n; } return o; }
+
+  /* ---------- 工具端 ---------- */
+  let back = null, O = null, D = null, R = null, P = {}, msg = '', B = null;
+  const kinds = () => Object.keys(MAP[O.me]), curOf = k => { try { return arr(O.cur[k](B)); } catch (e) { console.error(e); return []; } };
+  function scan() { B = data(); const L = obj(links()[O.me]), r = {}; if (B) for (const k of kinds()) r[k] = MAP[O.me][k].live ? MAP[O.me][k].items(B).map(i => ({ i, d: [], st: 'live' })) : diff(k, B, curOf(k), L); return r; }
+  const todo = r => Object.keys(r).reduce((n, k) => n + r[k].filter(q => (q.st === 'new' || q.st === 'upd') && !q.skip && (!MAP[O.me][k].pick || q.on)).length, 0);
+  /* 工具內的內容與中心一致時，更新「已帶入」紀錄，讓中心頁顯示的進度正確 */
+  function seen(r) { const all = links(), L = all[O.me]; if (!L) return; const j = JSON.stringify(L); L.v = obj(L.v); for (const k in r) if (!MAP[O.me][k].live) { const v = L.v[k] = {}; for (const q of r[k]) if (q.st === 'same') v[q.i.id] = q.h; } if (JSON.stringify(L) !== j) put(KL, all); }
+  function badge() { const b = document.getElementById('gbase'); if (!b) return; let n = 0; try { const r = scan(); n = todo(r); seen(r); } catch (e) { console.error(e); } b.lastChild.textContent = n ? ` ${n}` : ''; b.title = n ? `共用基本資料有 ${n} 項尚未帶入` : '帶入共用基本資料中心的內容'; }
+  const CSS = `:host{--p:light-dark(#fff,#1d1d1c);--i:light-dark(#1c1610,#f5f1ea);--m:light-dark(#5c554c,#bdb5a9);--l:light-dark(#d5cfc5,#4b453c);--b:light-dark(#d9ab45,#c3983a);color:var(--i);font:500 16px/1.5 "GCA TC","Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif}
+*{box-sizing:border-box;min-width:0}h2,h3,p,ul{margin:0;padding:0}ul{list-style:none}button,textarea{font:inherit;color:inherit}button{cursor:pointer}a{color:inherit}[hidden]{display:none!important}:focus-visible{outline:3px solid var(--i);outline-offset:2px}
+dialog{border:0;padding:0;width:min(820px,95vw);max-height:92vh;background:var(--p);color:var(--i);overscroll-behavior:contain}dialog::backdrop{background:#000a}
+.top{position:sticky;top:0;z-index:1;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;background:var(--b);color:#1c1610;padding:14px 22px}.top h2{font-size:24px;font-weight:900;line-height:1.2;flex:1 1 200px}.top p{flex-basis:100%;order:3;font-size:15px}
+.b{min-height:44px;padding:0 14px;border:1.5px solid currentColor;border-radius:3px;background:none;font-size:15px;font-weight:700;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}.go{background:var(--i);border-color:var(--i);color:var(--p)}.go:disabled{opacity:.4;cursor:default}
+.in{padding:6px 22px 20px}section{padding-top:18px}h3{font-size:19px;font-weight:900;display:flex;flex-wrap:wrap;gap:0 14px;align-items:baseline}h3 small{font-size:14px;font-weight:500;color:var(--m)}
+li{border-top:1px solid var(--l)}ul{margin-top:8px;border-bottom:1px solid var(--l)}li label{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:2px 10px;padding:9px 0;align-items:start;min-height:44px;cursor:pointer}li input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--i)}li b{font-weight:700;overflow-wrap:anywhere}li span{font-size:14px;font-weight:700;white-space:nowrap}li p{grid-column:2/4;font-size:14px;color:var(--m);overflow-wrap:anywhere}li s{text-decoration-thickness:1px}li.no label{cursor:default}
+.new span{color:light-dark(#0b6b3a,#7fdca9)}.upd span{color:light-dark(#a8330c,#ffb08f)}
+.ft{position:sticky;bottom:0;background:var(--p);border-top:2px solid var(--i);padding:12px 22px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}.ft .w{flex:1 1 200px}.w{font-size:14px;color:var(--m)}.ck{display:flex;gap:10px;align-items:center;min-height:44px;font-size:15px}.ck input{width:20px;height:20px;accent-color:var(--i)}
+.ps{display:grid;gap:8px;padding-top:18px}.ps label{font-size:15px;font-weight:700}textarea{width:100%;min-height:76px;border:1.5px solid var(--i);border-radius:0;background:var(--p);padding:8px 10px;font-size:14px;resize:vertical}.a{display:flex;flex-wrap:wrap;gap:8px;align-items:center}input[type=file]{position:absolute;opacity:0;width:1px;height:1px}label.b:focus-within{outline:3px solid var(--i);outline-offset:2px}
+@media(max-width:600px){.top,.in,.ft{padding-left:14px;padding-right:14px}}`;
+  const TAG = { new: '新增', upd: '更新', need: '尚缺資料', same: '一致' };
+  function sect(k, L) {
+    const M = MAP[O.me][k], z = `<h3>${M.z}`; if (M.live) return `<section>${z}<small>${L.length ? `${L.length} 筆，${M.live}` : '中心尚未填寫'}</small></h3></section>`; if (!L.length) return `<section>${z}<small>中心尚未填寫</small></h3></section>`;
+    const S = L.filter(q => q.st === 'same').length, V = M.pick ? L : L.filter(q => q.st !== 'same'); return `<section>${z}<small>${M.pick ? '選一門課帶入' : S ? `${S} 筆已一致` : ''}</small></h3>${V.length ? `<ul>${V.map(q => { const no = q.st === 'need', on = P[k + '|' + q.i.id], id = `c-${k}-${q.i.id}`, C = q.st === 'new' ? Object.keys(M.F).filter(f => !none(q.i.f[f]) && f !== 'name' && f !== 'n' && f !== 'on').map(f => `${M.F[f]} ${E(fmt(f, q.i.f[f]))}`).join('，') : no ? `請到中心補上${E(q.i.need)}` : q.d.map(d => d.k === 'stu' && Array.isArray(d.b) ? `學生${E(stuDiff(d.a, d.b))}` : `${M.F[d.k]} ${none(d.a) ? '' : `<s>${E(fmt(d.k, d.a))}</s> `}${E(fmt(d.k, d.b))}`).join('，'); return `<li class="${no ? 'no' : q.st}"><label for="${id}"><input id="${id}" data-c="${k}|${E(q.i.id)}" type="${M.pick ? 'radio' : 'checkbox'}"${M.pick ? ` name="r-${k}"` : ''}${on ? ' checked' : ''}${no ? ' disabled' : ''}><b>${E(q.i.n)}</b><span>${M.pick && q.st === 'upd' ? '' : TAG[q.st]}${q.skip ? '，先前略過' : ''}</span>${C ? `<p>${C}</p>` : ''}</label></li>`; }).join('')}</ul>` : ''}</section>`;
+  }
+  let RS = {};
+  function paint(keep) {
+    const v = R.querySelector('textarea') ? R.querySelector('textarea').value : ''; RS = scan(); if (!keep) { P = {}; for (const k in RS) for (const q of RS[k]) P[k + '|' + q.i.id] = MAP[O.me][k].pick ? q.on && q.st === 'upd' : (q.st === 'new' || q.st === 'upd') && !q.skip; }
+    const n = Object.keys(P).filter(k => k.includes('|') && P[k]).length, web = here() === null, dm = O.demo ? O.demo() : 0, dz = typeof O.demoZ === 'function' ? O.demoZ() : O.demoZ, y = B && B.at ? new Date(B.at) : null, hub = `<a class="b" href="${href(HUB)}" target="_blank" rel="noopener">開啟基本資料中心</a>`;
+    R.querySelector('.bd').innerHTML = `<div class="in">${B ? Object.keys(RS).map(k => sect(k, RS[k])).join('') : `<section><h3>${isDemo() ? '中心目前是示範資料' : '還沒有共用基本資料'}</h3><p style="margin:6px 0 12px">${isDemo() ? '請在中心按「開始填自己的資料」，填好後這裡就會列出可以帶入的內容。' : web ? '在中心填好後按「複製給工具」，再貼到下方。' : '在中心填一次單位、機台、紙材、單價、人員與課程，這裡就會列出可以帶入的內容。'}</p></section>`}${web || !B ? `<div class="ps"><label for="gi">貼上中心複製的資料</label><textarea id="gi" spellcheck="false"></textarea><div class="a"><label class="b">選擇中心的存檔<input type="file" accept=".json,application/json"></label></div></div>` : ''}</div><div class="ft">${B && dm && O.clear && n ? `<label class="ck" for="gd"><input type="checkbox" id="gd"${(P.demo ?? dm === 1) ? ' checked' : ''}>${dz}</label>` : ''}<span class="w" id="gm" role="status">${E(msg)}</span>${back ? '<button class="b" type="button" id="gu">還原剛才的帶入</button>' : ''}${hub}${B && kinds().some(k => !MAP[O.me][k].live) ? `<button class="b go" type="button" id="gt"${n ? '' : ' disabled'}>${n ? `帶入 ${n} 項` : '選取要帶入的項目'}</button>` : ''}</div>`;
+    R.querySelector('.top p').textContent = B ? `中心資料更新於 ${y.getMonth() + 1} 月 ${y.getDate()} 日 ${String(y.getHours()).padStart(2, '0')}:${String(y.getMinutes()).padStart(2, '0')}。中心留白的欄位會沿用這裡原本的內容。` : ''; const t = R.querySelector('textarea'); if (t) t.value = v;
+  }
+  function apply() {
+    const gd = R.querySelector('#gd'), wipe = !!(gd && gd.checked), dm = wipe ? O.demo() : 0, T = [], num0 = {}; back = O.keep ? [O.keep(), localStorage.getItem(KL)] : null; for (const k in RS) for (const q of RS[k]) if (P[k + '|' + q.i.id] && (q.st === 'new' || q.st === 'upd')) { T.push([k, q.i.id]); num0[k] = (num0[k] || 0) + 1; } else if (wipe && q.st === 'same' && !MAP[O.me][k].pick) { T.push([k, q.i.id, 1]); num0[k] = (num0[k] || 0) + 1; } const all = links(), L0 = obj(all[O.me]), L = { at: Date.now(), m: { ...obj(L0.m) }, v: { ...obj(L0.v) }, sk: { ...obj(L0.sk) }, pk: { ...obj(L0.pk) }, pc: { ...obj(L0.pc) } }; let n = 0; const bad = [], lackL = [], skip = []; for (const k in RS) if (!MAP[O.me][k].pick) for (const q of RS[k]) if ((q.st === 'new' || q.st === 'upd') && !P[k + '|' + q.i.id]) skip.push([k, q.i.id, q.h]);
+    O.edit(() => {
+      if (wipe) O.clear(num0, dm); for (const k of kinds()) { const M = MAP[O.me][k], ids = T.filter(t => t[0] === k).map(t => t[1]), quiet = new Set(T.filter(t => t[2]).map(t => t[1])); L.m[k] = { ...obj(L.m[k]) }; L.v[k] = { ...obj(L.v[k]) }; L.sk[k] = {}; if (M.live) continue; if (ids.length) for (const q of diff(k, B, curOf(k), L)) if (ids.includes(q.i.id) && (q.st === 'new' || q.st === 'upd')) { const f = {}; for (const x in M.F) if (!none(q.i.f[x])) f[x] = q.i.f[x]; for (const d of q.d) f[d.k] = d.b; try { const id = O.set[k](q.c ? q.c.id : null, f, q.i); if (id == null) throw Error('未寫入'); if (M.pick) { L.pk[k] = q.i.id; L.pc[k] = String(id); } else L.m[k][q.i.id] = String(id); if (!quiet.has(q.i.id)) n++; } catch (e) { console.error(e); bad.push(q.i.n); } }
+        for (const q of diff(k, B, curOf(k), L)) if (q.st === 'need' && ids.includes(q.i.id)) lackL.push(`${q.i.n}尚缺${q.i.need}`); else if (q.st === 'same') { L.v[k][q.i.id] = q.h; if (q.c && !M.pick) L.m[k][q.i.id] = String(q.c.id); } }
+      for (const [k, i, h] of skip) L.sk[k][i] = h;
+    });
+    all[O.me] = L; put(KL, all); msg = `已帶入 ${n} 項${bad.length ? `，${bad.slice(0, 3).join('、')}請在工具內手動設定` : ''}${lackL.length ? `，${lackL.slice(0, 3).join('、')}` : ''}。${O.after ? O.after() : ''}`; if (O.done) O.done(msg); paint(); badge();
+  }
+  function ingest(t) { if (!t.trim()) return; let j = null; try { const m = /\{[\s\S]*\}/.exec(t); j = JSON.parse(m ? m[0] : t); } catch (e) {} const s = j && j.app === 'gca-base' && norm(j.S); if (!s) { msg = '讀不到共用基本資料，請貼上中心「複製給工具」的完整內容。'; return paint(1); } if (s.demo) { msg = '這份是中心的示範資料，請先在中心填入自己的資料。'; return paint(1); } mem = s; put(KIN, { S: s }); const a = R.querySelector('textarea'); if (a) a.value = ''; msg = '已讀入中心資料。'; if (O.live) O.live(); paint(); badge(); }
+  function build() {
+    const h = document.createElement('div'); h.id = 'gbase-dlg'; R = h.attachShadow({ mode: 'open' }); document.body.append(h); for (const e of ['click', 'keydown', 'keyup', 'input', 'change', 'paste', 'drop', 'dragover', 'pointerdown', 'pointerup', 'focusin', 'focusout']) h.addEventListener(e, v => v.stopPropagation());
+    R.innerHTML = `<style>${CSS}</style><dialog aria-label="共用基本資料"><div class="top"><h2>帶入共用基本資料</h2><button class="b" type="button" id="gc">關閉</button><p></p></div><div class="bd"></div></dialog>`; D = R.querySelector('dialog');
+    R.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'gc') D.close(); if (b.id === 'gt') apply(); if (b.id === 'gu' && back) { O.back(back[0]); try { back[1] ? localStorage.setItem(KL, back[1]) : localStorage.removeItem(KL); } catch (x) {} back = null; msg = '已還原成帶入前的內容。'; paint(); badge(); } });
+    R.addEventListener('input', e => { if (e.target.id === 'gi') ingest(e.target.value); }); R.addEventListener('change', async e => { const t = e.target; if (t.type === 'file') { const f = t.files[0]; t.value = ''; if (f) ingest(await f.text()); } else if (t.id === 'gd') P.demo = t.checked; else if (t.dataset.c) { if (t.type === 'radio') for (const k in P) if (k.split('|')[0] === t.dataset.c.split('|')[0]) P[k] = false; P[t.dataset.c] = t.checked; const dm = P.demo, s = D.scrollTop; msg = ''; paint(1); P.demo = dm; D.scrollTop = s; const n = [...R.querySelectorAll('[data-c]')].find(q => q.dataset.c === t.dataset.c); if (n) n.focus({ preventScroll: true }); } });
+  }
+  function open() { if (!D) build(); msg = ''; back = null; if (!D.open) D.showModal(); paint(); D.scrollTop = 0; }
+  /* o：me 代號；cur[種類](中心資料) 回傳工具目前的 [{ id, n, f, kk }]；set[種類](id 或 null, 欄位, 項目) 寫入並回傳識別碼；edit(f) 包成一次可復原的修改；demo()、clear() 示範資料；after() 補充說明；live() 中心更新時重新整理清單 */
+  function init(o) {
+    O = o; const h = document.querySelector('header'); if (h && !document.getElementById('gbase')) { const b = document.createElement('button'); b.type = 'button'; b.id = 'gbase'; b.setAttribute('aria-haspopup', 'dialog'); b.style.cssText = 'flex:none;align-self:center;justify-self:start;background:none;border:1px solid currentColor;color:inherit;border-radius:4px;min-height:44px;padding:0 14px;font-weight:700;font-size:15px;cursor:pointer;white-space:pre'; if (getComputedStyle(h).alignItems === 'end') b.style.marginBottom = '8px'; b.append('基本資料', ''); b.addEventListener('click', e => { e.stopPropagation(); open(); }); const slot = h.querySelector('[data-base]'), at = !slot && h.querySelector(':scope>#jbag,:scope>#undo,:scope>button,:scope>a,:scope>nav,:scope>#role'); at ? at.before(b) : (slot || h).append(b); }
+    badge(); addEventListener('storage', e => { if (e.key === KEY || e.key === KIN || e.key === null) { if (O.live) O.live(); badge(); if (D && D.open) paint(); } }); addEventListener('focus', badge);
+    const go = () => { if (location.hash !== '#base') return; try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} open(); }; go(); addEventListener('hashchange', go);
+  }
+  /* 只有老師頁使用的工具：切到學生頁時收起按鈕 */
+  const show = v => { const b = document.getElementById('gbase'); if (b) b.hidden = !v; };
+  const names = k => { const b = data(); return b ? b[k].filter(r => r.on && r.n).map(r => r.n) : []; };
+  return { init, open, show, badge: () => O && badge(), data, names, norm, blank, uid, MK, PK, RC, RO, MAP, TL, HUB, KEY, KL, links, pend, href, here, hash, key, half, okD, stuNo, roster, fmt, full, ROW, ORG };
+})();
+
+/* ===== 介面 ===== */
+{
+/* ===== 接上「共用基本資料中心」：讀出與寫入這個工具的欄位；規則在 base.js ===== */
+/* 中心的紙材排在紙張選單最前面；同名紙張以中心的紙厚為準 */
+const PAPER0 = [BODY, COVER].map(L => L.slice());
+const baseLive = () => { const b = BaseData.data(), I = b ? BaseData.MAP.cover.pp.items(b).map(i => [i.n.replace(/[<>&"]/g, ''), i.f.t, i.f.card]).filter((q, i, A) => q[0] && A.findIndex(z => z[0] === q[0]) === i) : []; [BODY, COVER].forEach((L, k) => { const T = I.filter(q => k ? true : !q[2]).sort((x, y) => k ? y[2] - x[2] : 0).map(q => [q[0], q[1]]), N = new Set(T.map(q => q[0])); L.splice(0, L.length, ...T, ...PAPER0[k].filter(q => !N.has(q[0]))); }); };
+const baseInit = () => BaseData.init({ me: 'cover', cur: {}, set: {}, edit: f => f(), live: () => { baseLive(); $('cp').innerHTML = opts(COVER); $('rows').innerHTML = ''; render(true); } });
+
+const $ = i => document.getElementById(i), KEY = 'gca-cover-v1', copyOf = o => JSON.parse(JSON.stringify(o));
+const OPT = { fix: ['', '自動計算'], glue: ['膠層與蓬鬆修正'], score: ['翻閱壓線距書背'], flap: ['摺口寬'], ease: ['摺口讓位'], board: ['紙板厚'], over: ['飄口'], set: ['書溝（板到書背）'], gap: ['封面板與中徑板距'], turn: ['包邊'], arc: ['圓背弧度', '', '度'], end: ['蝴蝶頁紙厚'], loose: ['書衣鬆份'], bleed: ['出血'], safe: ['安全距離'] };
+const USE = { perfect: ['fix', 'glue', 'score'], flap: ['fix', 'glue', 'score', 'flap', 'ease'], hard: ['fix', 'board', 'over', 'set', 'gap', 'turn', 'end'], round: ['fix', 'board', 'over', 'set', 'gap', 'turn', 'end', 'arc'], jacket: ['fix', 'board', 'over', 'flap', 'loose', 'end'], saddle: [] };
+const HUE = ['#ffd500', '#009fe3', '#e5007e', '#3aaa35', '#f08300', '#7b2d8e'], EXTRA = { 1: '#cfcbbd', 2: '#141414', 3: '#9a9a94' };
+let S = copyOf(FRESH), off = [], hist = [], m = null, dw = null, vb = null, home = null, mine = null, artCv = null, artKey = '', artUrl = '', raf = 0, play = 0;
+/* 工單袋：書背與展開尺寸；下載過模板就視為完成 */
+const bagSync = () => { const b = JobBag.tag(S.bag); JobBag.sync('cover', b && m && !m.errs.length ? { [b.u]: { src: b.h, s: b.ok ? 2 : 1, t: m.sad ? `${num(m.W)} × ${num(m.H)}` : `書背 ${num(m.kase ? m.spine : m.T)} mm`, spine: m.sad ? 0 : m.kase ? m.spine : m.T, w: +m.W.toFixed(1), h: +m.H.toFixed(1) } } : {}); };
+/* 由工單帶入：紙名在參考表內就用表列紙厚，其餘沿用報價的紙厚 */
+function takeBag(j) {
+  const k = j.book, alt = s => s.replace('雙銅', '特銅').replace(/ (\d+) g$/, ' $1P'), pick = (L, n, t) => { const q = L.find(b => b[0] === n) || L.find(b => b[0] === alt(n)); return q ? [q[0], q[1]] : ['', t || .1]; }; if (!k || !j.size) return '這張工單沒有書籍規格，請在拼版與報價重新按一次「轉成工單」。';
+  const [p, t] = pick(BODY, k.paper, k.t), [cp, ct] = pick(COVER, k.cover, k.ct); change(() => { S = { ...S, bag: JobBag.ref(j), bind: j.binding === 'saddle' ? 'saddle' : 'perfect', title: j.name, author: '', pub: '', isbn: '', fix: null, w: j.size.w, h: j.size.h, rows: [{ p, n: k.pages, u: 'p', t }], cp, ct }; }); say(`已帶入 ${j.name}。作者、出版單位與書號請自行填寫`);
+}
+const save = () => { bagSync(); try { localStorage.setItem(KEY, JSON.stringify({ S, off })); } catch (e) {} }, val = v => { const n = parseFloat(String(v).replace(/[０-９．]/g, c => String.fromCharCode(c.charCodeAt(0) - 65248))); return Number.isFinite(n) ? n : NaN; };
+const snap = () => { const j = JSON.stringify(S); if (hist[hist.length - 1] !== j) hist.push(j); if (hist.length > 60) hist.shift(); $('undo').disabled = false; };
+const book = new Book3D($('stage'));
+
+/* 裝訂方式圖示：書的端面 */
+const ICON = { perfect: '<path class="s" d="M14 34V14l8-6v20z"/><path d="M22 8h54v20H22z"/><path d="M14 34h54l8-6H22z"/>', flap: '<path class="s" d="M14 34V14l8-6v20z"/><path d="M22 8h54v20H22z"/><path d="M14 34h54l8-6H22z"/><path d="M76 8l9 5v20l-9-5z"/>', hard: '<path class="s" d="M12 36V13l9-7v23z"/><path d="M21 6h58v23H21z"/><path class="n" d="M27 6v23"/><path d="M15 34h54l8-5H22z"/><path class="n" d="M12 36h58l9-7"/>', round: '<path class="s" d="M13 36C6 30 6 18 13 13l8-7c-5 6-5 17 0 23z"/><path d="M21 6h58v23H21c-5-6-5-17 0-23z"/><path class="n" d="M27 6v23M13 36h57l9-7"/>', jacket: '<path class="s" d="M12 36V13l9-7v23z"/><path d="M21 6h52v23H21z"/><path d="M12 36h52l9-7H21z"/><path d="M73 6l13 4v23l-13-4z"/>', saddle: '<path d="M46 9L16 14v22l30-5z"/><path d="M46 9l30 5v22l-30-5z"/><path class="n" d="M46 9v22M44 15h4M44 25h4"/>' };
+$('kinds').innerHTML = BINDS.map(b => `<button type="button" data-v="${b.id}"><svg viewBox="4 2 84 38" aria-hidden="true">${ICON[b.id]}</svg>${b.zh}</button>`).join('');
+$('togs').innerHTML = LAYERS.filter(l => !['ART', 'NOINK', 'INFO', 'MARK'].includes(l.id)).map(l => `<label class="tog" id="tg-${l.id}"><input type="checkbox" id="l-${l.id}" data-l="${l.id}" checked><i style="background:${l.id === 'DIM' ? '#fff' : l.hex}"></i><span>${l.zh}</span></label>`).join('');
+$('lay').innerHTML = [...LAYERS].reverse().map(l => `<li><i style="border-color:${l.id === 'ART' ? 'var(--line)' : ['INFO', 'TEXT', 'CODE', 'MARK'].includes(l.id) ? 'var(--ink)' : l.hex}"></i><div><b>${l.zh} ${l.en}</b><span>${l.note}${l.spot && l.spot !== 'All' ? `，專色 ${l.spot}` : ''}</span></div></li>`).join('');
+$('sample').innerHTML = '<option value="">選擇範例</option>' + SAMPLES.map((s, i) => `<option value="${i}">${s[0]}</option>`).join('');
+$('size').innerHTML = SIZES.map((s, i) => `<option value="${i}">${s[0]}　${s[1]} × ${s[2]}</option>`).join('') + '<option value="">自訂尺寸</option>';
+baseLive(); const opts = L => L.map(([n, t]) => `<option value="${n}">${n}（${t}）</option>`).join('') + '<option value="">自訂紙張</option>'; $('cp').innerHTML = opts(COVER);
+
+function rowsUI() {
+  const k = S.rows.length; if ($('rows').children.length !== k) $('rows').innerHTML = S.rows.map((r, i) => `<div class="row"><label for="p${i}">紙張<select id="p${i}" data-i="${i}" data-f="p">${opts(BODY)}</select></label><button class="x" type="button" data-del="${i}" aria-label="移除第 ${i + 1} 種紙">×</button><div class="r3"><label for="n${i}">數量<input id="n${i}" data-i="${i}" data-f="n" inputmode="numeric" autocomplete="off"></label><label for="u${i}">單位<select id="u${i}" data-i="${i}" data-f="u"><option value="p">頁</option><option value="s">張</option></select></label><label for="t${i}">紙厚 mm<input id="t${i}" data-i="${i}" data-f="t" inputmode="decimal" autocomplete="off"></label></div></div>`).join('');
+  S.rows.forEach((r, i) => { for (const f of ['p', 'n', 'u', 't']) { const e = $(f + i); if (document.activeElement !== e || e.tagName === 'SELECT') e.value = Number.isNaN(r[f]) || r[f] == null ? '' : r[f]; if (f === 'n' || f === 't') e.setAttribute('aria-invalid', !(r[f] > 0)); } });
+  for (const b of $('rows').querySelectorAll('[data-del]')) b.disabled = k < 2; const mr = $('mr').value; $('mr').innerHTML = S.rows.map((r, i) => `<option value="${i}">內文 ${i + 1}：${esc(r.p || '自訂紙')}</option>`).join('') + '<option value="c">封面用紙</option>'; if (mr) $('mr').value = mr;
+}
+function fields() {
+  for (const e of document.querySelectorAll('#panel [data-n],#panel [data-s]')) { if (document.activeElement !== e) e.value = S[e.id] == null || Number.isNaN(S[e.id]) ? '' : S[e.id]; if ('n' in e.dataset) e.setAttribute('aria-invalid', !(S[e.id] > 0)); }
+  for (const k of ['cp', 'order', 'pos']) $(k).value = S[k]; $('text').checked = S.text; $('inside').checked = S.inside; $('col').value = S.col; $('col').hidden = S.art !== 'plain';
+  const si = SIZES.findIndex(q => q[1] === S.w && q[2] === S.h); $('size').value = si < 0 ? '' : si; $('cvh').textContent = isCase(S.bind) && S.bind !== 'jacket' ? '裱紙（封面用紙）' : S.bind === 'jacket' ? '書衣用紙' : '封面用紙';
+  for (const [id, v] of [['dir', S.dir], ['kinds', S.bind], ['as', S.art]]) for (const b of $(id).children) b.setAttribute('aria-pressed', b.dataset.v === v);
+  $('inl').hidden = isCase(S.bind) || S.bind === 'saddle'; rowsUI();
+  if ($('opts').dataset.k !== S.bind) { $('opts').dataset.k = S.bind; $('opts').innerHTML = [...USE[S.bind], 'bleed', 'safe'].map(k => `<label for="o-${k}">${k === 'fix' ? (isCase(S.bind) ? '指定書芯厚' : '裝訂廠指定書背') : OPT[k][0]} ${OPT[k][2] || 'mm'}<input id="o-${k}" data-k="${k}" inputmode="decimal" autocomplete="off"></label>`).join(''); }
+  for (const e of $('opts').querySelectorAll('input')) { const k = e.dataset.k; if (document.activeElement !== e) e.value = S[k] == null || Number.isNaN(S[k]) ? '' : S[k]; if (k === 'fix') e.placeholder = '自動計算'; if (k === 'gap') e.placeholder = `自動 ${num((S.set || 0) + (S.board || 0))}`; }
+  for (const l of LAYERS) { const e = $('l-' + l.id); if (e) e.checked = !off.includes(l.id); }
+}
+function drawFlat() {
+  const el = $('sheet'), w = el.clientWidth, h = el.clientHeight; if (!w || !h || !m || !m.panels) return; let ts = 4; for (let i = 0; i < 5; i++) { dw = drawing(m, ts); ts = (w < 420 ? 11.5 : 13) * Math.max((dw.box[2] - dw.box[0]) / w, (dw.box[3] - dw.box[1]) / h); } dw = drawing(m, ts);
+  const [x0, y0, x1, y1] = dw.box; home = [x0, -y1, x1 - x0, y1 - y0]; const fx = x => x, fy = y => -y, B = S.bleed, d = q => q.map(p => svgD(p, fx, fy, 2)).join(''), px = { CUT: 2, CREASE: 2, BOARD: 1.8, BLEED: 1.4, SAFE: 1.4, DIM: 1, MARK: 1 }, da = { CREASE: '7 4', SAFE: '2 3', BOARD: '9 3 2 3' };
+  const show = !(S.art === 'mine' && mine);
+  el.innerHTML = `<image href="${artUrl}" x="${-B}" y="${-m.H - B}" width="${m.W + 2 * B}" height="${m.H + 2 * B}" preserveAspectRatio="none"/>` + LAYERS.filter(l => px[l.id]).map(l => { const q = dw.D[l.id], c = l.id === 'DIM' || l.id === 'MARK' ? '#fff' : l.hex, D = d(q.stroke); return `<g data-l="${l.id}"${off.includes(l.id) ? ' display="none"' : ''}>` + (q.fill.length ? `<path fill="${c}" d="${d(q.fill)}"/>` : '') + (D ? (l.id === 'DIM' || l.id === 'MARK' ? '' : `<path fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="${px[l.id] + 2.4}" vector-effect="non-scaling-stroke" d="${D}"/>`) + `<path fill="none" stroke="${c}" stroke-width="${px[l.id]}" vector-effect="non-scaling-stroke"${da[l.id] ? ` stroke-dasharray="${da[l.id]}"` : ''} d="${D}"/>` : '') + '</g>'; }).join('');
+  if (!show) for (const k of ['TEXT', 'CODE']) if (!off.includes(k)) { const q = dw.D[k]; el.insertAdjacentHTML('beforeend', `<g data-l="${k}" opacity=".9">${q.white.length ? `<path fill="none" stroke="#fff" stroke-width="3" vector-effect="non-scaling-stroke" d="${d(q.white)}"/><path fill="none" stroke="#000" stroke-width="1.2" vector-effect="non-scaling-stroke" d="${d(q.white)}"/>` : ''}</g>`); }
+  if (!vb) vb = [...home]; setVB();
+}
+const setVB = () => $('sheet').setAttribute('viewBox', vb.map(v => v.toFixed(2)).join(' '));
+const zoomBy = (k, cx = .5, cy = .5) => { if (!vb) return; const w = clamp(vb[2] / k, home[2] / 40, home[2] * 1.5), r = w / vb[2]; vb = [vb[0] + vb[2] * (1 - r) * cx, vb[1] + vb[3] * (1 - r) * cy, w, vb[3] * r]; setVB(); };
+
+function render(refit) {
+  m = solve(S); const bad = m.errs.length > 0, lost = FONT ? [...new Set([...(S.title + S.author + S.pub)])].filter(c => c.trim() && !FONT[c]) : []; if (lost.length) m.warns.push(`「${lost.join('')}」不在內建字庫，書背會以 □ 表示，請在排版軟體補字`);
+  $('msg').innerHTML = [...m.errs.map(t => `<li class="bad">${esc(t)}</li>`), ...m.warns.map(t => `<li>${esc(t)}</li>`)].join(''); for (const k of ['pdf', 'svg', 'copy']) $(k).disabled = bad; for (const k of ['sheet', 'stage', 'sp']) $(k).style.opacity = bad ? .25 : 1; fields();
+  if (!bad) {
+    /* 示範圖上的書背文字與條碼跟著圖層開關 */
+    const v = { ...m, text: off.includes('TEXT') ? [] : m.text, bar: off.includes('CODE') ? null : m.bar }, key = JSON.stringify([S, off.includes('TEXT'), off.includes('CODE'), !!FONT, mine && mine.id]); if (key !== artKey) { artKey = key; artCv = paintArt(v, mine); artUrl = artCv.toDataURL('image/jpeg', .9); book.set(m, artCv); } if (refit) vb = null; drawFlat();
+    const sad = m.sad; $('spn').textContent = sad ? '書冊厚度' : m.kase ? { hard: '書芯厚度', round: '書芯厚度', jacket: '書芯厚度' }[S.bind] : '書背厚度'; $('mm').textContent = num(m.T);
+    const a = per16(S); $('sub').textContent = [sad ? `騎馬釘沒有書背，中央爬移約 ${num(m.creep)} mm` : S.fix != null ? `採用指定值，計算值為 ${num(r1(m.auto))} mm` : '', m.kase ? (S.bind === 'jacket' ? `書衣書背寬 ${num(m.spine)} mm` : `中徑板寬 ${num(m.spine)} mm`) : '', `內文 ${m.pages} 頁，每增加 16 頁約多 ${num(a)} mm`].filter(Boolean).join('。') + '。';
+    const tot = m.parts.reduce((q, p) => q + p.mm, 0), hue = m.parts.map((p, i) => EXTRA[p.k] || HUE[i % 6]), half = m.parts.find(p => p.k === 2), seq = [[half, .5], ...m.parts.filter(p => p !== half).map(p => [p, 1]), [half, .5]];
+    $('cut').innerHTML = seq.map(([p, k]) => `<i style="width:${(p.mm * k / tot * 100).toFixed(2)}%;background:${hue[m.parts.indexOf(p)]}"></i>`).join('');
+    $('led').innerHTML = m.parts.map((p, i) => `<li><i style="background:${hue[i]}"></i>${esc(p.zh)}<span>${p.n ? `${p.n} × ${+p.t.toFixed(4)}` : ''}</span><b>${p.mm.toFixed(2)}</b></li>`).join('');
+    $('stats').innerHTML = [['展開', `${num(m.W)} × ${num(m.H)} mm`], ['含出血', `${num(m.W + 2 * S.bleed)} × ${num(m.H + 2 * S.bleed)} mm`], ...(m.kase && S.bind !== 'jacket' ? [['紙板', `${num(m.at('front').w)} × ${num(m.H - 2 * m.y0)} mm`]] : []), ...(m.text.pt ? [['書背字級', `約 ${m.text.pt > 9.9 ? Math.round(m.z || m.text.z * 72 / 25.4) : num(r1(m.text.z * 72 / 25.4))} pt`]] : [])].map(([a, b]) => `<span>${a}<b>${b}</b></span>`).join('');
+    $('tg-BOARD').hidden = !dw.D.BOARD.stroke.length; $('tg-CREASE').hidden = !dw.D.CREASE.stroke.length; $('tg-TEXT').hidden = !m.text.length; $('tg-CODE').hidden = !m.bar; fitNote();
+  }
+  save();
+}
+const soon = r => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => render(r)); }, change = (fn, refit = true) => { snap(); fn(); render(refit); };
+
+/* 欄位 → 狀態 */
+const P = $('panel'); P.addEventListener('focusin', e => { if (e.target.matches('input')) snap(); }); P.addEventListener('focusout', () => { if (hist[hist.length - 1] === JSON.stringify(S)) { hist.pop(); $('undo').disabled = !hist.length; } if (m) setTimeout(fields); });
+P.addEventListener('input', e => { const t = e.target, d = t.dataset; if (t.tagName === 'SELECT' || t.type === 'checkbox') return; if ('n' in d) S[t.id] = val(t.value); else if ('s' in d) S[t.id] = t.value; else if (d.f) { S.rows[d.i][d.f] = val(t.value); if (d.f === 't') { const q = BODY.find(b => b[0] === S.rows[d.i].p); if (q && q[1] !== S.rows[d.i].t) S.rows[d.i].k = 1; } } else if (d.k) S[d.k] = t.value.trim() === '' && (d.k === 'fix' || d.k === 'gap') ? null : val(t.value); else return; soon(!('s' in d)); });
+P.addEventListener('change', e => { const t = e.target, d = t.dataset, v = t.value; if (t.type === 'checkbox') return change(() => { S[t.id] = t.checked; }, false); if (t.tagName !== 'SELECT') return;
+  if (t.id === 'sample') { if (v) change(() => { S = { ...copyOf(FRESH), dir: 'ltr', ...copyOf(SAMPLES[v][1]) }; }); t.value = ''; } else if (t.id === 'size') { if (v) change(() => { [, S.w, S.h] = SIZES[v]; }); else $('w').focus(); } else if (t.id === 'cp') { change(() => { S.cp = v; const q = COVER.find(b => b[0] === v); if (q) S.ct = q[1]; }); if (!v) $('ct').focus(); }
+  else if (d.f === 'p') { change(() => { const r = S.rows[d.i]; r.p = v; const q = BODY.find(b => b[0] === v); if (q) r.t = q[1]; }); if (!v) $('t' + d.i).focus(); } else if (d.f === 'u') change(() => { S.rows[d.i].u = v; }); else if (t.id === 'order' || t.id === 'pos') change(() => { S[t.id] = v; }, false); });
+P.addEventListener('keydown', e => { if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown' || !e.target.matches('[data-n],[data-f],[data-k]') || e.target.tagName === 'SELECT') return; e.preventDefault(); const t = e.target, thin = t.dataset.f === 't' || ['ct', 'o-end'].includes(t.id), st = thin ? .005 : t.dataset.k ? .5 : t.dataset.f === 'n' ? (e.shiftKey ? 16 : 2) : 1; t.value = Math.max(0, Math.round(((val(t.value) || 0) + (e.key === 'ArrowUp' ? st : -st)) * 1000) / 1000); t.dispatchEvent(new Event('input', { bubbles: true })); });
+$('rows').addEventListener('click', e => { const i = e.target.dataset.del; if (i !== undefined) change(() => { S.rows.splice(i, 1); }); }); $('add').addEventListener('click', () => change(() => { if (S.rows.length < 6) S.rows.push({ p: '雪銅 120P', n: 16, u: 'p', t: .116 }); }));
+$('kinds').addEventListener('click', e => { const b = e.target.closest('button'); if (b) change(() => { const was = isCase(S.bind); S.bind = b.dataset.v; const now = S.bind === 'hard' || S.bind === 'round' || S.bind === 'jacket'; if (now !== was) { S.fix = null; const q = COVER.find(c => c[0] === (now ? '特銅 150P' : '銅西卡 250 g')); [S.cp, S.ct] = q; } }); });
+$('dir').addEventListener('click', e => { const v = e.target.dataset.v; if (v) change(() => { S.dir = v; }); }); $('reset').addEventListener('click', () => change(() => { for (const k of [...Object.keys(OPT), 'inside']) S[k] = FRESH[k]; }));
+$('undo').addEventListener('click', () => { const now = JSON.stringify(S); let j; while ((j = hist.pop()) === now); if (j) S = JSON.parse(j); $('undo').disabled = !hist.length; render(true); });
+$('mgo').addEventListener('click', () => { const n = val($('mn').value), t = val($('mt').value); if (!(n > 0 && t > 0)) { $('ms').textContent = '請填入張數與整疊厚度'; return; } const c = Math.round(t / n * 10000) / 10000; if (!(c >= .02 && c <= 3)) { $('ms').textContent = `換算為 ${c} mm，超出 0.02–3 mm，請核對數字`; return; } const k = $('mr').value; change(() => { if (k === 'c') S.ct = c; else S.rows[k].t = c; }); $('ms').textContent = `每張 ${c} mm，已套用`; });
+$('togs').addEventListener('change', e => { const id = e.target.dataset.l; if (!id) return; off = off.filter(q => q !== id); if (!e.target.checked) off.push(id); render(false); });
+
+/* 核對稿件：讀成品尺寸，與模板 1:1 對齊 */
+let pdfjs = 0; const mmPt = 25.4 / 72;
+async function readFile(f) {
+  const say = t => { $('fit').textContent = t; }; say('讀取稿件中…');
+  try {
+    const buf = new Uint8Array(await f.arrayBuffer()), cv = document.createElement('canvas'); let w, h, how, tw, th;
+    if (buf[0] === 0x25 && buf[1] === 0x50) {
+      const doc = await PDFLib.PDFDocument.load(buf.slice(), { updateMetadata: false }), p = doc.getPage(0), t = p.getTrimBox(), c = p.getCropBox(), rot = p.getRotation().angle % 180 !== 0, has = !!p.node.TrimBox(); if (!pdfjs) { pdfjsLib.GlobalWorkerOptions.workerSrc = GCA.url('pdf-worker-e583321c.js'); pdfjs = 1; }
+      const d = await pdfjsLib.getDocument({ data: buf, isEvalSupported: false }).promise, pg = await d.getPage(1), v0 = pg.getViewport({ scale: 1 }), vp = pg.getViewport({ scale: Math.min(4, 2400 / Math.max(v0.width, v0.height)) }); cv.width = vp.width; cv.height = vp.height; await pg.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise; w = v0.width * mmPt; h = v0.height * mmPt; if (has) { [tw, th] = (rot ? [t.height, t.width] : [t.width, t.height]).map(v => v * mmPt); how = 'trim'; }
+      const ox = (t.x + t.width / 2 - c.x - c.width / 2) * mmPt, oy = (t.y + t.height / 2 - c.y - c.height / 2) * mmPt; if (has && !rot && Math.hypot(ox, oy) > .1) { const k = cv.width / w, q = document.createElement('canvas'), W = w + 2 * Math.abs(ox), H = h + 2 * Math.abs(oy); q.width = W * k; q.height = H * k; q.getContext('2d').drawImage(cv, (Math.abs(ox) - ox) * k, (Math.abs(oy) + oy) * k); mine = { cv: q, w: W, h: H, tw, th, how }; } else mine = { cv, w, h, tw, th, how };
+    } else { const b = await createImageBitmap(new Blob([buf], { type: f.type })); const k = Math.min(1, 2600 / Math.max(b.width, b.height)); cv.width = b.width * k; cv.height = b.height * k; cv.getContext('2d').drawImage(b, 0, 0, cv.width, cv.height); mine = { cv, ar: b.width / b.height, how: 'img' }; }
+    mine.name = f.name; mine.id = Date.now(); place(); S.art = 'mine'; render(false);
+  } catch (e) { mine = null; S.art = 'demo'; render(false); say(/encrypt/i.test(e.message) ? '這份 PDF 有密碼保護，請先解除後再放入' : '讀不到這個檔案，請改用 PDF、JPG 或 PNG'); }
+}
+const place = () => { if (mine && mine.how === 'img' && m && m.W) { const B = 2 * S.bleed; mine.w = m.W + B; mine.h = mine.w / mine.ar; } };
+function fitNote() {
+  const el = $('fit'); if (S.art !== 'mine') { el.textContent = S.art === 'demo' ? '示範圖僅供預覽，下載的模板為空白版面。' : '底色僅供預覽。'; return; } if (!mine) { el.textContent = '選擇 PDF 或圖片，核對展開尺寸是否與模板一致。'; return; }
+  const B = 2 * S.bleed; if (mine.how === 'img') { const ex = (m.W + B) / (m.H + B), dv = (mine.ar / ex - 1) * 100; el.innerHTML = Math.abs(dv) < .4 ? `<b>比例相符</b>，圖片以含出血滿版放置。` : `<b>寬高比例差 ${num(Math.abs(dv))}%</b>，含出血應為 ${num(m.W + B)} × ${num(m.H + B)} mm。`; return; }
+  let tw = mine.tw, th = mine.th, n = '成品'; if (!tw) { const bl = Math.abs(mine.w - m.W - B) + Math.abs(mine.h - m.H - B) < Math.abs(mine.w - m.W) + Math.abs(mine.h - m.H); tw = mine.w - (bl ? B : 0); th = mine.h - (bl ? B : 0); n = bl ? '扣除出血後' : '頁面'; }
+  const dx = Math.round((tw - m.W) * 10) / 10, dy = Math.round((th - m.H) * 10) / 10, say = (v, a) => `${a}${v > 0 ? '多' : '少'} ${Math.abs(v)} mm`;
+  el.innerHTML = Math.abs(dx) <= .2 && Math.abs(dy) <= .2 ? `<b>尺寸相符</b>，${n} ${num(tw)} × ${num(th)} mm。` : `<b>${[Math.abs(dx) > .2 && say(dx, '寬'), Math.abs(dy) > .2 && say(dy, '高')].filter(Boolean).join('，')}</b>，${n} ${num(tw)} × ${num(th)} mm。${Math.abs(dy) <= .2 && !m.sad && Math.abs(dx) < 30 ? `推估稿件書背為 ${num(m.spine + dx)} mm，請核對頁數與紙張。` : ''}`;
+}
+$('as').addEventListener('click', e => { const v = e.target.dataset.v; if (!v) return; if (v === 'mine') return $('file').click(); change(() => { S.art = v; }, false); });
+$('file').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) readFile(f); }); $('col').addEventListener('input', e => { S.col = e.target.value; soon(false); });
+$('desk').addEventListener('dragover', e => e.preventDefault()); $('desk').addEventListener('drop', e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) readFile(f); });
+
+/* 平移縮放 */
+{ const el = $('sheet'), pts = new Map(); let gap = 0;
+  el.addEventListener('wheel', e => { e.preventDefault(); const r = el.getBoundingClientRect(); zoomBy(Math.exp(-e.deltaY * .0015), (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); }, { passive: false });
+  el.addEventListener('pointerdown', e => { pts.set(e.pointerId, [e.clientX, e.clientY]); el.setPointerCapture(e.pointerId); gap = 0; });
+  el.addEventListener('pointermove', e => { const a = pts.get(e.pointerId); if (!a || !vb) return; const k = Math.max(vb[2] / el.clientWidth, vb[3] / el.clientHeight) / pts.size; vb[0] -= (e.clientX - a[0]) * k; vb[1] -= (e.clientY - a[1]) * k; pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 2) { const [p, q] = [...pts.values()], d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (gap) zoomBy(d / gap); gap = d; } setVB(); });
+  for (const k of ['pointerup', 'pointercancel']) el.addEventListener(k, e => { pts.delete(e.pointerId); gap = 0; }); $('zin').addEventListener('click', () => zoomBy(1.4)); $('zout').addEventListener('click', () => zoomBy(1 / 1.4)); $('fit0').addEventListener('click', () => { if (home) { vb = [...home]; setVB(); } }); }
+
+/* 裝訂動畫 */
+const setP = p => { book.p = p; $('fold').value = Math.round(p * 1000); $('pct').textContent = p <= 0 ? '攤平' : p >= 1 ? '成書' : Math.round(p * 100) + '%'; book.pose(); }, stop = () => { cancelAnimationFrame(play); play = 0; $('play').textContent = '播放裝訂'; };
+$('fold').addEventListener('input', e => { stop(); setP(e.target.value / 1000); });
+$('play').addEventListener('click', () => { if (play) return stop(); if (matchMedia('(prefers-reduced-motion: reduce)').matches) return setP(book.p >= 1 ? 0 : 1); const from = book.p >= 1 ? 0 : book.p, t0 = performance.now(); $('play').textContent = '暫停'; const go = t => { const p = from + (t - t0) / 3600, e = clamp(p, 0, 1); setP(e < 1 ? e * e * (3 - 2 * e) : 1); if (p < 1) play = requestAnimationFrame(go); else stop(); }; play = requestAnimationFrame(go); });
+
+/* 輸出 */
+const day = () => { const d = new Date(), z = v => String(v).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; }, zhB = () => BINDS.find(b => b.id === S.bind).zh, body = () => S.rows.map(r => `${r.p || '自訂紙'} ${r.n} ${r.u === 's' ? '張' : '頁'}（${+r.t.toFixed(4)} mm）`).join('＋');
+function sheet() {
+  const t = S.title.trim(), title = (t ? t + '｜' : '') + zhB() + '封面模板', ts = clamp(m.W / 95, 2.8, 5), n2 = m.sad ? `書冊厚 ${num(m.T)} mm，無書背` : m.kase ? `書芯厚 ${num(m.T)} mm・${S.bind === 'jacket' ? '書衣書背' : '中徑板'} ${num(m.spine)} mm・紙板 ${num(S.board)} mm` : `書背 ${num(m.T)} mm${S.fix != null ? '（裝訂廠指定）' : ''}${S.score > 0 ? `・翻閱壓線距書背 ${num(S.score)} mm` : ''}`;
+  const rows = [`成品 ${num(S.w)} × ${num(S.h)} mm・${S.dir === 'ltr' ? '左翻' : '右翻'}・${zhB()}`, `內文 ${body()}`, n2, `封面展開 ${num(m.W)} × ${num(m.H)} mm・出血 ${num(S.bleed)} mm`, `比例 1:1・印刷面朝上・${day()}`], pages = [drawing(m, ts, { title, rows })];
+  if (S.inside && !m.kase && !m.sad) pages.push(drawing(m, ts, { title: (t ? t + '｜' : '') + '封面裡', rows: [...rows.slice(0, 4), `比例 1:1・封面裡朝上・${day()}`] }, true));
+  return { pages, title, subject: `${zhB()} ${num(m.W)} × ${num(m.H)} mm`, name: [t.replace(/[\\/:*?"<>|\s]+/g, '_'), '封面模板', zhB(), `${num(S.w)}x${num(S.h)}`, m.sad ? '' : `${m.kase && S.bind !== 'jacket' ? '中徑' : '書背'}${num(m.kase ? m.spine : m.T)}`].filter(Boolean).join('_') };
+}
+const specText = () => [`【封面規格】${S.title}`, `裝訂：${zhB()}（${S.dir === 'ltr' ? '左翻橫排' : '右翻直排'}）`, `成品：寬 ${num(S.w)} × 高 ${num(S.h)} mm`, `內文：${body()}`, `${m.kase && S.bind !== 'jacket' ? '裱紙' : S.bind === 'jacket' ? '書衣' : '封面'}：${S.cp || '自訂紙'}（${+S.ct.toFixed(4)} mm）`, m.sad ? `書冊厚：${num(m.T)} mm（無書背）` : m.kase ? `書芯厚：${num(m.T)} mm，${S.bind === 'jacket' ? '書衣書背' : '中徑板'}寬 ${num(m.spine)} mm` : `書背：${num(m.T)} mm`, `由左到右：${m.panels.map(p => p.zh + ' ' + num(p.w)).join('｜')} mm`, `展開：${num(m.W)} × ${num(m.H)} mm，含出血 ${num(m.W + 2 * S.bleed)} × ${num(m.H + 2 * S.bleed)} mm`, `安全距離：${num(S.safe)} mm`, '紙厚依設定值計算，製版前請以假書或裝訂廠數據確認。'].join('\n');
+const say = t => { $('say').textContent = t; }; let dl; const inHost = !!(window.claude && window.claude.use); if (inHost) window.claude.use('downloads').then(v => { dl = v; if (!v) say('目前檢視方式無法存檔，請改用離線版 HTML 下載'); }, () => { dl = null; });
+async function give(kind) {
+  if (S.bag) { S.bag = { ...S.bag, ok: 1 }; save(); } const q = sheet(), blob = new Blob([kind === 'pdf' ? makePDF(q.pages, q) : makeSVG(q.pages[0], q.title)], { type: kind === 'pdf' ? 'application/pdf' : 'image/svg+xml' }), filename = `${q.name}.${kind}`;
+  if (inHost) { if (!dl) return say(dl === null ? '目前檢視方式無法存檔，請改用離線版 HTML 下載' : '存檔功能載入中，請再按一次'); try { await dl.save({ filename, data: blob }); say(`已存檔 ${filename}`); } catch (e) { say('這次沒有存檔，再按一次即可重新下載'); } }
+  else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); say(`已下載 ${filename}`); }
+}
+for (const k of ['pdf', 'svg']) $(k).addEventListener('click', () => give(k)); $('copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(specText()); say('已複製規格文字'); } catch (e) { say('瀏覽器未允許複製，請再按一次'); } });
+const merge = d => { if (d && d.S && BINDS.some(b => b.id === d.S.bind) && Array.isArray(d.S.rows)) { S = { ...copyOf(FRESH), ...d.S }; if (S.art === 'mine') S.art = 'demo'; off = d.off || []; } }, roF = new ResizeObserver(() => { vb = null; drawFlat(); }), roB = new ResizeObserver(() => book.pose());
+async function start(data) {
+  try { merge(JSON.parse(localStorage.getItem(KEY))); } catch (e) {} merge(data); render(true); JobBag.init({ me: 'cover', kind: 'book', act: '製作封面模板', take: takeBag }); baseInit(); roF.observe($('sheet')); roB.observe($('stage'));
+   FONT = await GCA.font('glyphs'); render(true);
+  try { await document.fonts.load('900 40px "Noto Sans TC"', S.title); await document.fonts.load('700 20px "Noto Sans TC"', S.author); artKey = ''; render(false); } catch (e) {}
+}
+const hot = window.claude && window.claude.hot; if (hot && hot.snapshot) hot.snapshot(() => ({ S, off })); hot && hot.ready ? hot.ready(start) : start(hot && hot.data);
+window.__cv = { get S() { return S; }, set(o) { S = { ...copyOf(FRESH), ...copyOf(o) }; render(true); return m; }, get m() { return m; }, sheet, makePDF, makeSVG, specText, setP, book };
+}
+}</script>
+</body>
+</html>

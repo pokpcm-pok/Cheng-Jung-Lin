@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<title>圖文系稼動率與損耗分析</title>
+<meta name="claude:search" content="印刷機台稼動率與損耗分析工具：記錄每班的校機、印刷、停機與損紙，算出時間稼動率、性能稼動率、良品率與 OEE，依金額排出損失順序，給出改善步驟並試算效果，另有放損建議、生產日報與改善報告。機台綠底色上，一條條逐階縮短的白色時間帶顯示時間流失在哪裡。Printing press OEE calculator, downtime log, makeready and paper waste analysis.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Semi+Condensed:wght@500;600&family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<script>/* 共用檔載入：字形與大型資料放在 tools/lib/，各工具共用，看過一次就留在瀏覽器裡 */
+window.GCA = (() => {
+const base = new URL('../../lib/', document.currentScript ? document.baseURI : location.href).href, NAME = 'gca-lib', R = {}, P = {}, F = {};
+let bar, busy = 0;
+const tip = (t, bad) => { if (!document.body) return; if (!bar) { bar = document.createElement('div'); bar.id = 'gca-load'; bar.setAttribute('role', 'status'); document.body.append(bar); } bar.className = bad ? 'bad' : ''; bar.textContent = t; if (bad) { const b = document.createElement('button'); b.type = 'button'; b.textContent = '重新載入'; b.onclick = () => location.reload(); bar.append(b); } };
+const get = f => F[f] ||= (async () => {
+let c = null; try { c = await caches.open(NAME); const h = await c.match(base + f); if (h) return await h.blob(); } catch (e) { /* 無法使用快取時直接下載 */ }
+const timer = setTimeout(() => tip('第一次開啟，正在下載字型與資料…'), 700); busy++;
+try {
+for (let k = 0; ; k++) try { const r = await fetch(base + f); if (!r.ok) throw Error(r.status); const t = await r.blob(); if (c) c.put(base + f, new Response(t)).then(async () => { const n = f.replace(/-\w+\.\w+$/, '-'); for (const q of await c.keys()) if (q.url.startsWith(base + n) && q.url !== base + f && !/-/.test(q.url.slice((base + n).length))) c.delete(q); }).catch(() => {}); return t; }
+catch (e) { if (k > 1) throw e; await new Promise(z => setTimeout(z, 600 * (k + 1))); }
+} catch (e) { tip('字型或資料沒有下載完整，請確認網路後再試一次。', 1); throw e; }
+finally { clearTimeout(timer); if (!--busy && bar && !bar.className) { bar.remove(); bar = null; } }
+})();
+/* 字形檔：字、字寬、指令、橫向與縱向座標分開壓縮，解開後還原成 { 字: [字寬, 路徑] } */
+const glyphs = async f => {
+const u = new Uint8Array(await new Response((await get(f)).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+const n = u.indexOf(10), h = JSON.parse(new TextDecoder().decode(u.subarray(0, n))), K = Array.from(h.k), D = {}; let o = n + 1, x = o + h.o, y = x + h.x;
+const X = () => { let v = 0, b; do v += b = u[x++]; while (b === 255); return v & 1 ? -(v + 1) / 2 : v / 2; }, Y = () => { let v = 0, b; do v += b = u[y++]; while (b === 255); return v & 1 ? -(v + 1) / 2 : v / 2; };
+for (let i = 0; i < K.length; i++) {
+let p = '', c; while ((c = u[o++]) !== 32) { const s = String.fromCharCode(c), l = s.toLowerCase(); p += s; if (l === 'q' || l === 's') p += X() + ',' + Y() + ' ' + X() + ',' + Y(); else if (l === 'c') p += X() + ',' + Y() + ' ' + X() + ',' + Y() + ' ' + X() + ',' + Y(); else if (l === 'h') p += X(); else if (l === 'v') p += Y(); else if (l !== 'z') p += X() + ',' + Y(); }
+D[K[i]] = [h.w[i], p];
+if (i % 1500 === 1499) await new Promise(z => setTimeout(z)); /* 讓手機畫面保持可以操作 */
+}
+return D;
+};
+return {
+/* lazy：用到時才下載 */
+set(o, lazy) { Object.assign(R, o); if (!lazy) for (const k in o) for (const f of R[k].t ? R[k].t.flatMap(q => q[1]) : [R[k]]) get(f).catch(() => {}); },
+text: async id => (await get(R[id])).text(),
+/* 字表：t 的每一列是 [位置, 共用字形檔, 直接寫在頁面的字]，j 是其餘設定 */
+font: id => P[id] ||= (async () => {
+let J = R[id].j; for (const [at, F, more] of R[id].t) { const d = Object.assign({}, ...await Promise.all(F.map(glyphs)), more); if (!at.length) return d; let o = J; for (const k of at.slice(0, -1)) o = o[k]; o[at[at.length - 1]] = d; }
+return J;
+})(),
+has: id => !!(R[id] && R[id].t),
+url: f => base + f
+};
+})();
+GCA.set({"glyphs":{"t":[[[],["glyph1a-230c50c3.bin"],{}]],"j":0}});</script>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a1a17);--ink:light-dark(#0b1f1b,#e9f5f1);--mut:light-dark(#4d625d,#a2bab4);--line:light-dark(#d6e0dd,#27403a);--fld:light-dark(#eef4f2,#142b26);--f:light-dark(#00594b,#00392f);--ft:#fff;--fm:#c4e3da;--go:light-dark(#00594b,#bff0df);--gt:light-dark(#fff,#04221b);--r:light-dark(#c62a12,#ff8f7d);--good:light-dark(#00594b,#d7f2e9);--setup:light-dark(#d99400,#cf9500);--stop:light-dark(#d8321c,#ee5a44);--small:light-dark(#0f8fa8,#3fa9c9);--speed:light-dark(#3d4fd1,#8a72ee);--waste:light-dark(#b0389a,#e070b0);--plan:light-dark(#c3cfcb,#3d5650)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+.fd{background:var(--f);color:var(--ft);--ink:#fff;--mut:var(--fm);--line:#ffffff40;--fld:#ffffff1f;--good:#fff;--setup:#f0ab00;--stop:#ff6a52;--small:#4fb8d8;--speed:#a08bff;--waste:#ee82c0;--plan:#5d9186;--r:#ffc4ba;--go:#fff;--gt:#00392f}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+h1,h2,h3,p,ul,ol,dl,dd{margin:0;padding:0}ul,ol{list-style:none}button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}button:disabled{opacity:.42;cursor:not-allowed}
+:focus-visible{outline:3px solid light-dark(#0a8f78,#7fe0c8);outline-offset:2px}.fd :focus-visible,header :focus-visible{outline-color:#ffd35c}
+.num{font-family:"Saira Semi Condensed","Noto Sans TC",sans-serif;font-weight:600;font-variant-numeric:tabular-nums}
+header{background:var(--f);color:#fff;display:flex;flex-wrap:wrap;align-items:end;gap:6px 28px;padding:16px 24px 0}header h1{font-size:clamp(23px,2.4vw,31px);font-weight:900;line-height:1.2}header p{font-size:14px;color:var(--fm);margin:2px 0 12px}
+#tabs{display:flex;margin-left:auto}#tabs button{border:0;background:none;color:#fff;min-height:50px;padding:0 20px;font-size:17px;font-weight:700;white-space:nowrap}#tabs [aria-selected=true]{background:var(--bg);color:light-dark(#00594b,#d7f2e9)}
+#bar{display:flex;flex-wrap:wrap;gap:8px 12px;padding:12px 24px;align-items:end}.sp{flex:1}#bar label{width:auto}#bar .n2{display:flex;gap:8px;align-items:end}
+h2{font-size:22px;font-weight:900;line-height:1.3}h3{font-size:17px;font-weight:700}.hint{font-size:14px;color:var(--mut);max-width:112ch}.mut{color:var(--mut)}
+.b{border:1.5px solid currentColor;background:none;min-height:44px;padding:0 15px;font-weight:700;font-size:15px;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;cursor:pointer;border-radius:3px;gap:8px}.go{background:var(--go);border-color:var(--go);color:var(--gt)}.arm{background:#c62a12;border-color:#c62a12;color:#fff}.acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+label{display:grid;gap:3px;font-size:14px;font-weight:500;align-content:end}input:not([type=file],[type=range]),select,textarea{width:100%;min-height:44px;border:0;border-bottom:2px solid var(--mut);background:var(--fld);padding:6px 10px;font-size:16px;border-radius:0}select option,optgroup{background:light-dark(#fff,#0a1a17);color:light-dark(#0b1f1b,#e9f5f1)}textarea{resize:vertical;min-height:64px}input::placeholder{color:var(--mut)}input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.seg{display:flex}.seg button{border:1.5px solid currentColor;margin-left:-1.5px;background:none;min-height:44px;font-size:15px;padding:0 14px;white-space:nowrap}.seg [aria-pressed=true]{background:var(--ink);color:light-dark(#fff,#0a1a17);font-weight:700}.fd .seg [aria-pressed=true]{background:#fff;color:#00392f}
+.sec{padding:30px 24px 8px;display:grid;gap:14px}.sec>.hd,.hd{display:flex;justify-content:space-between;align-items:end;gap:8px 20px;flex-wrap:wrap}.fd.sec{padding-bottom:30px}.scroll{overflow-x:auto}.two{display:grid;grid-template-columns:minmax(0,1fr)}
+table{border-collapse:collapse;width:100%;font-size:15px}th{text-align:left;font-size:14px;font-weight:500;color:var(--mut);white-space:nowrap}td,th{padding:8px 14px 8px 0;border-bottom:1px solid var(--line);vertical-align:middle}.r{text-align:right!important}td.num{font-size:18px;white-space:nowrap}
+/* 稼動率 */
+.hero{padding:26px 24px 34px;display:grid;gap:22px}.ttl{display:flex;flex-wrap:wrap;gap:10px 40px;align-items:end}.ttl b{font-size:clamp(76px,10vw,136px);line-height:.8;letter-spacing:-.02em}.ttl b small{font-size:.45em}.ttl h2{font-size:clamp(25px,3vw,38px);max-width:18em;line-height:1.25}.ttl p{font-size:16px;color:var(--mut);margin-top:6px}
+.lad{display:grid;gap:9px}.lad>div{display:grid;grid-template-columns:9em minmax(0,1fr) 7.6em;gap:0 18px;align-items:center}.lad .t{font-size:16px;font-weight:700}.lad .v{font-size:27px;line-height:1.05;text-align:right}.lad .v small{display:block;font:400 14px/1.3 "Noto Sans TC",sans-serif;color:var(--mut)}
+.st{display:flex;height:52px;gap:2px}.st i{display:flex;align-items:center;font-style:normal;padding:0 0 0 10px;font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;color:#0b1f1b;flex:none}.st .g{background:var(--good);color:#00392f;font-size:19px}.st i.nl{padding:0}
+.st i[data-k=setup]{background:var(--setup)}.st i[data-k=stop]{background:var(--stop)}.st i[data-k=small]{background:var(--small)}.st i[data-k=speed]{background:var(--speed)}.st i[data-k=waste]{background:var(--waste)}
+.lg{display:flex;flex-wrap:wrap;gap:4px 22px;font-size:15px}.lg span{display:inline-flex;align-items:center;gap:7px}.lg i{width:14px;height:14px;flex:none}.lg b{font-size:17px}
+svg.ch{display:block;width:100%;overflow:visible}svg.ch text{font-size:14px;fill:var(--ink)}svg.ch .ax{fill:var(--mut);font-size:13px}svg.ch .hit{fill:transparent;cursor:pointer}
+.mach{display:grid;gap:18px}.mach li{display:grid;grid-template-columns:minmax(8em,12em) minmax(0,1fr) 6.4em;gap:4px 18px;align-items:center}.mach .st{height:38px;position:relative}.mach .st .g{background:light-dark(#00594b,#d7f2e9);color:light-dark(#fff,#00392f);font-size:17px}.mach .st i{color:light-dark(#fff,#0b1f1b)}.mach .st i[data-k=setup]{color:#0b1f1b}.mach strong{font-size:17px;display:block;line-height:1.3}.mach small{font-size:14px;color:var(--mut)}.mach .o{font-size:32px;text-align:right;line-height:1}.tg{position:absolute;top:-5px;bottom:-5px;width:3px;background:var(--ink);box-shadow:0 0 0 1.5px var(--bg)}
+/* 改善 */
+.par{display:grid;gap:7px}.par li{display:grid;grid-template-columns:10.5em minmax(0,1fr) 7em 4.6em;gap:14px;align-items:center;font-size:16px}.par i{display:block;height:30px;min-width:2px}.par .num{font-size:20px;text-align:right}.par .c{color:var(--mut);font-size:17px}
+.fi>li{display:grid;grid-template-columns:minmax(0,1fr);gap:8px 40px;padding:20px 0;border-top:1px solid var(--line)}.fi>li:first-child{border-top:3px solid var(--ink)}.fi h3{font-size:21px;font-weight:900;display:flex;gap:10px;align-items:center}.fi h3 i,.sw{width:16px;height:16px;flex:none;display:inline-block}.fi .m{font-size:28px;line-height:1.1}.fi .m small{font:400 14px "Noto Sans TC",sans-serif;color:var(--mut);margin-right:8px}.fi ol{counter-reset:a;display:grid;gap:6px;align-content:start}.fi ol li{counter-increment:a;padding-left:28px;position:relative}.fi ol li::before{content:counter(a);position:absolute;left:0;top:2px;font:600 17px/1.3 "Saira Semi Condensed",sans-serif;color:var(--mut)}
+.sim{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:14px 34px}.sim label{display:grid;grid-template-columns:minmax(0,1fr) auto;font-size:15px;align-items:end}.sim output{font-size:23px;line-height:1}.sim input{grid-column:1/3}.sim small{grid-column:1/3;font-size:14px;font-weight:400;color:var(--mut)}
+input[type=range]{width:100%;height:44px;margin:0;background:none;cursor:pointer;-webkit-appearance:none;appearance:none}input[type=range]::-webkit-slider-runnable-track{height:5px;background:currentColor}input[type=range]::-moz-range-track{height:5px;background:currentColor}input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-11px;border-radius:50%;background:#ffd35c;border:3px solid #00392f}input[type=range]::-moz-range-thumb{width:21px;height:21px;border-radius:50%;background:#ffd35c;border:3px solid #00392f}
+.cmp{display:grid;gap:10px}.cmp>div{display:grid;grid-template-columns:5em minmax(0,1fr);gap:14px;align-items:center;font-weight:700}.cmp .st{height:44px}.big{display:flex;flex-wrap:wrap;gap:10px 44px}.big dd{font-size:42px;line-height:1.05}.big small{font-size:19px;margin-left:4px}.big dt{font-size:15px;color:var(--mut)}
+/* 紀錄 */
+.tape{display:block;width:100%;overflow:visible}.tape rect{cursor:pointer}.tape text{fill:#fff;font-size:14px}.tape .in{fill:#0b1f1b;font-weight:700;pointer-events:none}.tape .on{fill:none;stroke:#ffd35c;stroke-width:4}
+.live{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.live .b{min-height:62px;font-size:18px;border:0;color:#0b1f1b}.live .b:nth-child(1){background:var(--setup)}.live .b:nth-child(2){background:#fff}.live .b:nth-child(3){background:var(--stop)}.live .b:nth-child(4){background:var(--plan);color:#fff}.live .b:nth-child(5){background:none;border:2px solid #fff;color:#fff}
+.rp{padding:22px 24px 30px;display:grid;gap:18px;align-content:start}.g{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}.g .w{grid-column:span 2}
+.ev{display:grid;gap:0}.er{display:grid;grid-template-columns:8px 86px minmax(8em,1.3fr) minmax(8em,1.5fr) 98px 88px 64px 44px;gap:6px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line)}.er>i{align-self:stretch;margin:-5px 0}.er.on{background:light-dark(#fff3cf,#33300f)}.er .d{text-align:right;font-size:18px}.er .nt{grid-column:3/7}.eh{font-size:14px;color:var(--mut);padding:0 0 4px}.er input,.er select{padding:6px 8px}.er input.r{font-family:"Saira Semi Condensed",sans-serif;font-size:18px}
+.x{border:0;background:none;font-size:23px;min-height:44px;width:44px;padding:0;color:var(--mut)}
+.iss li{border-top:1px solid var(--line)}.iss button{border:0;background:none;text-align:left;padding:10px 0 10px 28px;width:100%;min-height:44px;position:relative;font-size:15px}.iss button::before{content:'!';position:absolute;left:0;top:12px;width:19px;height:19px;line-height:19px;background:#f0ab00;color:#0b1f1b;font-weight:900;font-size:13px;text-align:center}.iss .e2::before{background:#c62a12;color:#fff}.iss .e0::before{content:'i';background:var(--mut);color:var(--bg)}
+.ed td{padding:4px 8px 4px 0}.ed td:last-child{width:44px;padding:0}.wait{padding:60px 24px;display:grid;gap:14px;justify-items:start}.wait h2{font-size:30px}
+#tip{position:fixed;z-index:20;background:#04221b;color:#fff;border:1px solid #ffffff66;padding:7px 12px;font-size:14px;pointer-events:none;white-space:pre-line;max-width:300px}#say{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#04221b;color:#fff;border:1px solid #ffffff88;padding:11px 20px;z-index:19;font-size:15px;max-width:92vw;width:max-content}#say:empty{display:none}
+footer{padding:14px 24px 60px;font-size:14px;color:var(--mut);border-top:1px solid var(--line);margin-top:26px}footer li{padding:3px 0;max-width:84ch}footer a{color:inherit}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700;color:var(--ink)}summary::after{content:'＋';margin-left:10px}details[open]>summary::after{content:'−'}summary::-webkit-details-marker{display:none}
+@media(min-width:900px){.two{grid-template-columns:repeat(2,minmax(0,1fr))}.fi>li{grid-template-columns:minmax(0,5fr) minmax(0,4fr)}}
+@media(min-width:1180px){.logw{display:grid;grid-template-columns:minmax(0,1fr) 380px}.logw .rp+.rp{border-left:1px solid var(--line)}}
+@media(max-width:760px){header{padding:12px 16px 0}#tabs{margin:0 -16px;width:calc(100% + 32px)}#tabs button{flex:1;padding:0 2px;font-size:16px}#bar,.hero,.sec,.rp,footer,.wait{padding-left:16px;padding-right:16px}#bar .sp{display:none}#bar label{flex:1 1 28%}#bar .acts{flex:1 1 100%}
+.lad>div{grid-template-columns:minmax(0,1fr) auto;row-gap:3px}.lad .st{grid-column:1/3;grid-row:2;height:44px}.lad .v{font-size:21px}.lad .v small{display:inline;margin-right:7px}.mach li{grid-template-columns:minmax(0,1fr) auto}.mach .st{grid-column:1/3;grid-row:2}.par li{grid-template-columns:minmax(0,1fr) auto;gap:2px 10px}.par i{grid-column:1/3;grid-row:2;height:18px}.par .c{display:none}
+.live{grid-template-columns:repeat(6,minmax(0,1fr))}.live .b{grid-column:span 2;padding:0 4px;font-size:17px}.live .b:nth-child(n+4){grid-column:span 3;min-height:50px}
+.eh{display:none}.er{grid-template-columns:8px minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) 44px;padding:8px 0}.er>i{grid-row:1/5;margin:-8px 0}.er>.tt{grid-column:2}.er>.d{grid-column:4;grid-row:1;align-self:center}.er>.rs{grid-column:2/6;grid-row:2}.er>.jb{grid-column:2/6}.er>.x{grid-column:5;grid-row:1}.er>.gd,.er>.ws{grid-row:4}.er>.gd{grid-column:2/4}.er>.ws{grid-column:4/6}.er .nt{grid-column:2/6}
+.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:grid;grid-template-columns:7em minmax(0,1fr);align-items:center;border:0;padding:3px 0!important;text-align:left!important;width:auto!important}.stack td::before{content:attr(data-l);font:14px "Noto Sans TC",sans-serif;color:var(--mut)}.stack td:last-child:has(.x){justify-items:end}}
+@media(prefers-reduced-motion:no-preference){.st i{transition:width .25s}}
+</style>
+<style id="gca-mobile">#gca-load{position:fixed;z-index:99999;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));margin:auto;max-width:460px;padding:12px 16px;border-radius:10px;background:#17191c;color:#fff;font:15px/1.6 system-ui,"Noto Sans TC",sans-serif;box-shadow:0 6px 24px #0005;text-align:center}#gca-load button{margin-left:12px;min-height:40px;padding:0 14px;border:0;border-radius:7px;background:#fff;color:#17191c;font:inherit;font-weight:700}@media print{#gca-load{display:none}}
+@media (max-width:820px),(pointer:coarse){
+button.lk,button.lnk,.seg>button,.tg>button,ul.pl button.b,.pick>button{min-height:44px!important}
+button.lk,button.lnk{min-width:40px!important}
+label.chk{min-height:44px!important}
+input[type=range]{min-height:44px!important;touch-action:pan-y}
+td>input[type=checkbox],li>input[type=checkbox],.rw>input[type=checkbox]{width:28px!important;height:28px!important;margin:7px!important;flex:none}
+details>summary{padding-block:10px!important}
+ul.src>li>a,ul.ck>li>a,.chk>a{display:inline-block!important;padding-block:10px!important}
+}</style>
+</head>
+<body>
+<header><div><h1>圖文系稼動率與損耗分析</h1><p>國立臺灣藝術大學 圖文傳播藝術學系</p></div><nav id="tabs" role="tablist" aria-label="功能"></nav></header>
+<div id="bar"></div><main id="view"><p class="wait">載入中</p></main>
+<input type="file" id="u-csv" accept=".csv,.tsv,.txt" tabindex="-1" aria-label="匯入 CSV"><input type="file" id="u-json" accept=".json" tabindex="-1" aria-label="開啟存檔">
+<footer><details id="doc"><summary>計算方式與依據</summary><ul>
+<li>設備綜合效率 OEE = 時間稼動率 × 性能稼動率 × 良品率。時間稼動率是印刷中的時間占計畫生產時間的比例，性能稼動率是實際產出占理論速度產出的比例，良品率是良品占印刷張數的比例。</li>
+<li>用餐、會議、計畫保養與無工單屬於計畫停機，先從班次時間扣除，不列入 OEE。校機屬於時間損失。分類參考 <a href="https://www.oee.com/oee-factors/" target="_blank" rel="noopener">OEE 三因子</a>與<a href="https://www.oee.com/oee-six-big-losses/" target="_blank" rel="noopener">六大損失</a>。</li>
+<li>短於「小停頓」門檻（預設 5 分鐘）的停機改列為性能損失，門檻可在設定修改。</li>
+<li>校機損紙是在校機時間內印的，時間已算在校機損失，所以良品率只看印刷中的損紙，避免重複扣分；校機損紙另外計入總損紙率與金額。也有廠商把校機損紙算進良品率（例如 <a href="https://library-files.taga.org/2013-proceedings/T20130294.pdf" target="_blank" rel="noopener">TAGA 2013 的印刷機績效指標</a>），兩種分法的良品率與性能稼動率不同，相乘後的 OEE 相同。</li>
+<li>常聽到的「世界級 85%」是離散製造業的目標（<a href="https://leanproduction.com/oee" target="_blank" rel="noopener">來源</a>）。張頁平版印刷換版頻繁，<a href="https://heidelberg.com/ph/en/products/offset_printing/topics_1/oee/oee.jsp" target="_blank" rel="noopener">海德堡公布的平均</a>約 20%，XL 106 Push to Stop 機型約 27%，表現好的可達 50% 以上，適合先和自己的上個月比較。</li>
+<li>「好的水準」取自己紀錄中最好的四分之一，各機台分開計算，至少 4 筆才列入。標示「以減半估算」的項目，是假設該損失減少一半。</li>
+<li>正反兩面分兩次印時，每次上機各算一次，張數以上機張數計。</li>
+<li>機台理論速度、每小時成本與紙價在示範中都是假設值，請到「設定」換成廠內數據。資料存在這台裝置的瀏覽器內，請定期存檔。</li></ul></details></footer>
+<p id="say" role="status"></p><div id="tip" hidden></div>
+<script type="application/octet-stream" id="glyphs"></script>
+<script src="../../lib/pdf-lib-45ad811f.js"></script>
+<script>{
+/* ===== 計算核心：時間以分鐘計，紀錄中的時刻為「當日 00:00 起算」，跨夜班會超過 1440 ===== */
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), Z2 = v => String(v).padStart(2, '0'), uid = () => Math.random().toString(36).slice(2, 10);
+const hhmm = t => `${Z2(Math.floor((((Math.round(t) % 1440) + 1440) % 1440) / 60))}:${Z2(((Math.round(t) % 60) + 60) % 60)}`;
+const half = s => String(s ?? '').replace(/[０-９．－：，]/g, c => c === '，' ? ',' : String.fromCharCode(c.charCodeAt(0) - 65248));
+const parseT = s => { s = half(s).trim(); const m = /^(\d{1,2}):?(\d{2})$/.exec(s); return m && +m[1] <= 24 && +m[2] < 60 ? +m[1] * 60 + +m[2] : null; };
+const ymd = d => `${d.getFullYear()}-${Z2(d.getMonth() + 1)}-${Z2(d.getDate())}`, dayOf = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const nowOf = date => (Date.now() - dayOf(date).getTime()) / 6e4;
+const sum = (a, f) => a.reduce((s, x) => s + f(x), 0), qt = (a, p) => { if (!a.length) return 0; const s = [...a].sort((x, y) => x - y), i = (s.length - 1) * p, k = Math.floor(i); return s[k] + ((s[k + 1] ?? s[k]) - s[k]) * (i - k); };
+
+/* 五種損失（＋計畫停機）；setup、stop 屬時間稼動率，small、speed 屬性能稼動率，waste 屬良品率 */
+const LOSS = { setup: '校機與準備', stop: '停機', small: '小停頓', speed: '速度不足', waste: '損紙' }, LK = Object.keys(LOSS);
+const RK = { setup: '校機與準備', stop: '停機', plan: '計畫停機' };
+/* 預設原因：代碼、名稱、類別、改善步驟 */
+const RS0 = [
+  ['mk', '換版校機', 'setup', ['把備版、備紙、備墨與工單確認移到前一件還在印的時候完成', '用 CIP3 墨區預設，或沿用上次同款印件的墨鍵設定', '固定校機順序，印出第一張就同時看套準、色彩與版面']],
+  ['ink', '調色追色', 'setup', ['先量紙白與標準濃度，再依色差數值調整墨鍵', '把客戶簽樣與目標色值跟工單放在一起', '特別色在上機前先打墨樣確認']],
+  ['wash', '換墨洗車', 'setup', ['同色系與同特別色的印件排在一起，由淺到深', '自動洗車程式依油墨種類設定，減少重複清洗', '下班清機寫成固定步驟並記錄時間']],
+  ['size', '換紙換規格', 'setup', ['同紙張尺寸與厚度的印件連續排', '飛達、側規與收紙的設定值寫在工單上']],
+  ['jam', '飛達與走紙不順', 'stop', ['檢查吸嘴、分紙吹風與紙堆高度', '紙張提前進廠平衡溫濕度，上機前鬆紙', '記下發生時的紙張與機速，找出固定組合']],
+  ['blk', '洗橡皮布與換橡皮布', 'stop', ['記錄每次清洗的間隔張數，間隔縮短時查紙粉與油墨', '橡皮布依使用張數定期更換，並備妥已裁好的備品']],
+  ['plate', '印版問題重出版', 'stop', ['出版後先檢查尺寸、網點與刮傷再送到機台', '統計重出的原因：檔案、出版或上版，各別處理']],
+  ['wet', '供墨供水異常', 'stop', ['每班量測潤版液的導電度、pH 與溫度', '檢查水輥壓力與墨輥溫度，紀錄異常時的數值']],
+  ['mech', '機械故障', 'stop', ['同一部位第二次故障就安排專項檢修', '把故障部位加進每日點檢', '列出常壞零件並備料']],
+  ['elec', '電控與感應器故障', 'stop', ['每日清潔感應器，記錄錯誤碼', '同一錯誤碼重複出現時通知原廠']],
+  ['wplate', '等版', 'stop', ['排程時設定出版要早於上機的時間', '每天下班前確認隔天第一件的版已到機台']],
+  ['wpaper', '等紙', 'stop', ['領紙單前一天送出，紙張先放到機台旁', '裁紙排程跟著印刷排程走']],
+  ['wok', '等看樣簽樣', 'stop', ['先約好看樣時間，並準備可以代簽的標準樣', '以色差數值作為放行標準，減少等人判斷']],
+  ['wman', '等人力', 'stop', ['交接與用餐採輪替，機台不停', '培養第二位會校機的人員']],
+  ['qc', '品質異常處理', 'stop', ['停機前先留樣並標記張數範圍', '查出原因後寫進故障履歷，供下次比對']],
+  ['air', '停電與氣壓不足', 'stop', ['檢查空壓機壓力與管路漏氣']],
+  ['small', '短暫卡紙與清潔', 'stop', ['記錄次數最多的時段與紙張', '每班固定清潔吸嘴、咬爪與感應器']],
+  ['meal', '用餐休息', 'plan', []], ['none', '無工單', 'plan', []], ['pm', '計畫保養', 'plan', []], ['meet', '會議與訓練', 'plan', []],
+], ACT = Object.fromEntries(RS0.map(r => [r[0], r[3]]));
+const reasons0 = () => RS0.map(([id, zh, k]) => ({ id, zh, k }));
+const UNREC = { id: '?', zh: '未記錄', k: 'stop' }, RUN = { id: 'run', zh: '印刷', k: 'run' };
+
+const index = S => ({ m: new Map(S.mc.map(x => [x.id, x])), r: new Map(S.rs.map(x => [x.id, x])), j: new Map(S.jobs.map(x => [x.id, x])) });
+const endOf = r => r.live ? clamp(nowOf(r.date), Math.max(r.a, r.ev.length ? r.ev.at(-1).t : r.a), r.a + 1440) : r.b;
+/* 一筆紀錄 → 連續時段。每筆只記開始時刻，結束就是下一筆的開始 */
+function segs(r, ix) {
+  const E = endOf(r), o = [], ev = r.ev; if (!ev.length || ev[0].t > r.a) o.push({ i: -1, a: r.a, b: ev.length ? Math.min(ev[0].t, E) : E, r: UNREC });
+  ev.forEach((e, i) => { const a = clamp(e.t, r.a, E), b = i + 1 < ev.length ? clamp(ev[i + 1].t, a, E) : E; o.push({ i, a, b, e, r: e.r === 'run' ? RUN : ix.r.get(e.r) || UNREC, j: ix.j.get(e.j) }); });
+  for (const s of o) s.d = s.b - s.a; return o.filter(s => s.i >= 0 || s.d > 0);
+}
+const ZERO = () => ({ shift: 0, planned: 0, plan: 0, setup: 0, stop: 0, small: 0, speed: 0, waste: 0, good: 0, run: 0, G: 0, RW: 0, SW: 0, nset: 0, nstop: 0, nsmall: 0, cRate: 0, cPaper: 0, cSW: 0, cRW: 0, c: { setup: 0, stop: 0, small: 0, speed: 0, waste: 0 }, L: {} });
+/* good、waste、speed 皆換算成「理論速度下的分鐘」，因此
+   計畫生產 = setup + stop + small + speed + waste + good（恆等） */
+function calcRec(r, S, ix) {
+  const m = ix.m.get(r.m) || S.mc[0], t = ZERO(), sg = segs(r, ix), P = m.rate / 60; t.shift = sum(sg, s => s.d); t.sets = []; t.runs = []; t.sg = sg; t.m = m; t.rec = r; let cur = null;
+  const add = (k, cat, min, n, c) => { const q = t.L[k] ||= { k, cat, min: 0, n: 0, c: 0 }; q.min += min; q.n += n; q.c += c; };
+  for (const s of sg) {
+    const k = s.r.k, e = s.e, pr = s.j ? s.j.price : 0, g = e && +e.g || 0, w = e && +e.w || 0;
+    if (k === 'plan') { t.plan += s.d; continue; }
+    if (k === 'run') {
+      const gi = g / m.sp * 60, wi = w / m.sp * 60, sp = s.d - gi - wi; t.run += s.d; t.good += gi; t.waste += wi; t.speed += sp; t.G += g; t.RW += w; t.cRW += w * pr; add('speed', 'speed', sp, 0, sp * P); add('rw', 'waste', wi, w ? 1 : 0, wi * P + w * pr);
+      t.runs.push({ rec: r, m, j: s.j, d: s.d, g, w, v: s.d > 0 ? (g + w) / s.d * 60 : 0, set: cur }); if (cur) { cur.g += g; cur.w += w; cur.done = 1; } continue;
+    }
+    if (k === 'setup') {
+      if (!cur || cur.done || cur.j !== s.j) { cur = { rec: r, m, j: s.j, min: 0, sw: 0, g: 0, w: 0, mk: false }; t.sets.push(cur); } cur.min += s.d; cur.sw += w; cur.mk ||= e.r === 'mk'; s.set = cur;
+      t.setup += s.d; t.SW += w; t.cSW += w * pr; add(e.r, 'setup', s.d, 1, s.d * P); if (w) add('sw', 'waste', 0, 1, w * pr); continue;
+    }
+    if (s.i >= 0 && s.d < S.cfg.small) { t.small += s.d; t.nsmall++; s.small = 1; add('small', 'small', s.d, 1, s.d * P); } else { t.stop += s.d; t.nstop++; add(s.r.id, 'stop', s.d, 1, s.d * P); }
+  }
+  t.sets = t.sets.filter(q => q.mk); t.nset = t.sets.length; t.planned = t.shift - t.plan; t.cRate = t.planned * P; t.cPaper = t.cSW + t.cRW; for (const q of LK) t.c[q] = sum(Object.values(t.L).filter(x => x.cat === q), x => x.c);
+  return rates(t);
+}
+/* 合併多筆：以時間加權，OEE = A × P × Q 恆成立 */
+const rates = t => { t.net = t.run + t.small; t.A = t.planned > 0 ? t.net / t.planned : 0; t.P = t.net > 0 ? (t.good + t.waste) / t.net : 0; t.Q = t.good + t.waste > 0 ? t.good / (t.good + t.waste) : 0; t.oee = t.planned > 0 ? t.good / t.planned : 0; t.W = t.G + t.RW + t.SW > 0 ? (t.RW + t.SW) / (t.G + t.RW + t.SW) : 0; t.cost = sum(LK, k => t.c[k]); return t; };
+function merge(T) {
+  const o = ZERO(); o.sets = []; o.runs = []; o.n = T.length;
+  for (const t of T) { for (const k in o) if (typeof o[k] === 'number' && k !== 'n') o[k] += t[k] || 0; for (const k of LK) o.c[k] += t.c[k]; for (const q of Object.values(t.L)) { const p = o.L[q.k] ||= { k: q.k, cat: q.cat, min: 0, n: 0, c: 0 }; p.min += q.min; p.n += q.n; p.c += q.c; } o.sets.push(...t.sets); o.runs.push(...t.runs); }
+  return rates(o);
+}
+const LN = { speed: '速度低於理論值', rw: '印刷中損紙', sw: '校機損紙', small: '小停頓', '?': '未記錄的時間' };
+const nameOf = (k, S) => LN[k] || (S.rs.find(r => r.id === k) || { zh: '已移除的原因' }).zh;
+
+/* ---------- 自己的前四分之一水準：各機台分開比，樣本 4 筆以上才列入 ---------- */
+const byM = (A, f) => { const o = new Map(); for (const x of A) { if (!o.has(x.m.id)) o.set(x.m.id, []); o.get(x.m.id).push(x); } return [...o.values()].filter(v => v.length >= 4).map(v => f(v)); };
+function potential(t) {
+  const P = m => m.rate / 60, runs = t.runs.filter(r => r.d >= 10 && r.g + r.w > 0);
+  const set = byM(t.sets, v => { const q = qt(v.map(x => x.min), .25), m = v[0].m, min = sum(v, x => Math.max(0, x.min - q)); return { m, n: v.length, q, med: qt(v.map(x => x.min), .5), max: Math.max(...v.map(x => x.min)), min, c: min * P(m) }; });
+  const sw = byM(t.sets, v => { const q = qt(v.map(x => x.sw), .25), m = v[0].m, n = sum(v, x => Math.max(0, x.sw - q)); return { m, q, med: qt(v.map(x => x.sw), .5), n, c: sum(v, x => Math.max(0, x.sw - q) * (x.j ? x.j.price : 0)) }; });
+  const spd = byM(runs, v => { const q = qt(v.map(x => x.v), .75), m = v[0].m, min = sum(v, x => Math.max(0, x.d - (x.g + x.w) / q * 60)); return { m, q, med: qt(v.map(x => x.v), .5), min, c: min * P(m) }; });
+  const rw = byM(runs, v => { const R = x => x.w / (x.g + x.w), q = qt(v.map(R), .25), m = v[0].m, f = x => Math.max(0, x.w - q * (x.g + x.w)); return { m, q, med: qt(v.map(R), .5), n: sum(v, f), c: sum(v, x => f(x) * ((x.j ? x.j.price : 0) + 60 / m.sp * P(m))) }; });
+  return { set, sw, spd, rw };
+}
+const N0 = v => Math.round(v).toLocaleString('en-US'), PC = (v, d = 1) => `${(v * 100).toFixed(d)}%`, HR = m => m >= 600 ? `${N0(m / 60)} 小時` : m >= 60 ? `${(m / 60).toFixed(1)} 小時` : `${Math.round(m)} 分`, NT = v => `${N0(v)} 元`;
+/* 改善重點：依可回收金額排序，每一項都寫出依據與步驟 */
+function findings(t, S) {
+  const p = potential(t), o = [], best = (a, k = 'c') => [...a].sort((x, y) => y[k] - x[k])[0], C = a => sum(a, x => x.c);
+  if (p.set.length) { const b = best(p.set); o.push({ k: 'set', cat: 'setup', t: '縮短校機時間', c: C(p.set), s: `${b.m.name}校機 ${b.n} 次，一般要 ${Math.round(b.med)} 分，最快的四分之一在 ${Math.round(b.q)} 分以內，最久 ${Math.round(b.max)} 分。每次都做到 ${Math.round(b.q)} 分${p.set.length > 1 ? '，其他機台也比照各自的水準' : ''}，這段期間可多出 ${HR(sum(p.set, x => x.min))}。`, a: ACT.mk }); }
+  if (p.spd.length) { const b = best(p.spd); o.push({ k: 'spd', cat: 'speed', t: '拉高並穩定印刷速度', c: C(p.spd), s: `${b.m.name}一般跑 ${N0(b.med)} 張/時，跑得好的時候有 ${N0(b.q)} 張/時，理論速度是 ${N0(b.m.sp)} 張/時。`, a: ['比對快與慢的工單，找出是紙張、墨量還是乾燥限制了速度', '把各紙張跑得順的速度寫成標準，下次直接設定', '噴粉、紙堆高度與吹風調好之後再逐步加速'] }); }
+  for (const q of Object.values(t.L).filter(x => x.cat === 'stop').sort((x, y) => y.c - x.c).slice(0, 3)) o.push({ k: 'r-' + q.k, cat: 'stop', t: q.k === '?' ? '補齊沒有記錄的時間' : `減少「${nameOf(q.k, S)}」`, c: q.c / 2, half: 1, s: `發生 ${q.n} 次，共 ${HR(q.min)}，平均每次 ${Math.round(q.min / q.n)} 分，占計畫生產時間 ${PC(q.min / t.planned)}。`, a: ACT[q.k] && ACT[q.k].length ? ACT[q.k] : q.k === '?' ? ['交班時一起看時間帶，把空白的時段補上原因'] : ['到現場看三次實際發生的過程，寫下共同條件', '針對共同條件試一項改善，兩週後比較次數與時間'] });
+  if (t.nsmall) o.push({ k: 'small', cat: 'small', t: '減少小停頓', c: t.c.small / 2, half: 1, s: `不到 ${S.cfg.small} 分鐘的停頓有 ${t.nsmall} 次，共 ${HR(t.small)}，平均每印 ${HR(t.run / t.nsmall)}就停一次。`, a: ACT.small });
+  if (p.sw.length) { const b = best(p.sw); o.push({ k: 'sw', cat: 'waste', t: '減少校機損紙', c: C(p.sw), s: `${b.m.name}每次校機一般用掉 ${N0(b.med)} 張，做得好的時候 ${N0(b.q)} 張。全部做到各機台的好水準，可少用 ${N0(sum(p.sw, x => x.n))} 張。`, a: ['校機先用已印過的廢紙，套準後才換正式紙', '墨鍵用預設值起步，減少追色的張數', '每次記下校機張數，低於標準的做法寫進 SOP'] }); }
+  if (p.rw.length) { const b = best(p.rw); o.push({ k: 'rw', cat: 'waste', t: '降低印刷中損紙', c: C(p.rw), s: `${b.m.name}印刷中損紙率一般為 ${PC(b.med)}，做得好的時候 ${PC(b.q)}。`, a: ['每 500 張抽一張比對簽樣，提早發現色偏與髒點', '停機再開時先跑廢紙，水墨平衡後才計數', '依損紙原因對照「印刷故障診斷」的處置'] }); }
+  return o.filter(x => x.c > 0).sort((x, y) => y.c - x.c);
+}
+/* ---------- 改善試算：產量不變，重算需要的時間與紙張 ---------- */
+function simBase(t) { const total = t.good + t.waste, net = t.run; return { set: t.nset ? t.setup / t.nset : 0, stop: 0, small: 0, v: net > 0 && t.good + t.waste > 0 ? (t.good + t.waste) / net : 0, w: total > 0 ? t.waste / total : 0, sw: t.nset ? t.SW / t.nset : 0 }; }
+function simulate(t, x) {
+  const b = simBase(t), setup = t.nset ? t.nset * x.set : t.setup, stop = t.stop * (1 - x.stop / 100), small = t.small * (1 - x.small / 100), q = x.w < 1 ? t.good / (1 - x.w) : 0, run = x.v > 0 ? q / x.v : 0, need = setup + stop + small + run;
+  const rate = t.planned > 0 ? t.cRate / t.planned : 0, avg = t.RW + t.SW > 0 ? t.cPaper / (t.RW + t.SW) : 0, od = w => w / (1 - w), W = (t.nset ? t.nset * x.sw : t.SW) + (b.w > 0 ? t.RW * od(x.w) / od(b.w) : t.G * od(x.w)), cut = t.RW + t.SW - W;
+  return { need, setup, stop, small, run, good: t.good, waste: q - t.good, speed: run - q, oee: need > 0 ? t.good / need : 0, saved: t.planned - need, cTime: (t.planned - need) * rate, cut, cPaper: cut * avg, base: b };
+}
+/* ---------- 放損建議：校機張數＋印刷中損紙率，取中位數與第 80 百分位 ---------- */
+const spoil = (t, m) => { const s = t.sets.filter(x => x.m.id === m), r = t.runs.filter(x => x.m.id === m && x.g + x.w > 500).map(x => x.w / (x.g + x.w)); if (s.length < 4 || r.length < 4) return null; const f = p => { const a = qt(s.map(x => x.sw), p), w = qt(r, p); return n => Math.ceil((n / (1 - w) - n + a) / 10) * 10; }; return { n: s.length, mid: f(.5), safe: f(.8), a: qt(s.map(x => x.sw), .5), w: qt(r, .5) }; };
+
+/* ---------- 紀錄檢查 ---------- */
+function issues(t, S) {
+  const o = [], m = t.m, sg = t.sg, at = s => hhmm(s.a), add = (e, i, x) => o.push({ e, i, t: x });
+  for (const s of sg) {
+    if (s.i < 0) { add(1, 0, `${hhmm(s.a)} 到 ${hhmm(s.b)} 沒有紀錄，已算成停機`); continue; } const g = +s.e.g || 0, w = +s.e.w || 0;
+    if (s.e.t < t.rec.a || s.e.t > endOf(t.rec) + .5) add(2, s.i, `${hhmm(s.e.t)} 在開工與收工時間之外`);
+    if (s.r.k === 'run') { if (!g && !w && !(t.rec.live && s === sg.at(-1))) add(2, s.i, `${at(s)} 印刷還沒填張數，目前全部算成速度損失`); else if (s.d > 0 && (g + w) / s.d * 60 > m.sp * 1.02) add(2, s.i, `${at(s)} 換算 ${N0((g + w) / s.d * 60)} 張/時，超過${m.name}的理論速度，請核對張數或時間`); else if (s.d <= 0 && g + w > 0) add(2, s.i, `${at(s)} 有張數但時間是 0 分，請核對開始時間`); if (g > 0 && w / (g + w) > .15) add(1, s.i, `${at(s)} 印刷中損紙 ${PC(w / (g + w))}，偏高`); }
+    if ((s.r.k === 'run' || s.r.k === 'setup' && s.e.r !== 'wash') && !s.j) add(0, s.i, `${at(s)} 沒有選工單，損紙金額無法計算`);
+    if (s.r === UNREC) add(2, s.i, `${at(s)} 的原因已被移除，請重新選擇`);
+  }
+  for (const q of t.sets) if (q.min > m.std * 2) add(1, sg.find(s => s.set === q).i, `${at(sg.find(s => s.set === q))} 校機共 ${Math.round(q.min)} 分，超過標準 ${m.std} 分的兩倍`);
+  return o.sort((x, y) => y.e - x.e || x.i - y.i);
+}
+
+/* ---------- CSV ---------- */
+function parseCSV(s) { s = String(s).replace(/^\ufeff/, ''); const d = s.split('\n')[0].includes('\t') ? '\t' : ',', R = []; let r = [], c = '', q = false; for (let i = 0; i < s.length; i++) { const h = s[i]; if (q) { if (h === '"') { if (s[i + 1] === '"') { c += '"'; i++; } else q = false; } else c += h; } else if (h === '"' && !c) q = true; else if (h === d) { r.push(c); c = ''; } else if (h === '\n' || h === '\r') { if (h === '\r' && s[i + 1] === '\n') i++; r.push(c); c = ''; if (r.some(x => x.trim())) R.push(r); r = []; } else c += h; } r.push(c); if (r.some(x => x.trim())) R.push(r); return R; }
+const csvQ = v => { let s = String(v ?? ''); if (/^[=+@\t\r]|^-(?![\d.])/.test(s)) s = "'" + s; return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }, toCSV = r => '\ufeff' + r.map(a => a.map(csvQ).join(',')).join('\r\n');
+const HD = ['日期', '機台', '班別', '開工', '收工', '開始', '結束', '分鐘', '類別', '狀態', '工單', '品名', '良品張數', '損紙張數', '備註'];
+function detailCSV(T) { return toCSV([HD, ...T.flatMap(t => t.sg.map(s => [t.rec.date, t.m.name, t.rec.sh, hhmm(t.rec.a), hhmm(endOf(t.rec)), hhmm(s.a), hhmm(s.b), Math.round(s.d), s.small ? '小停頓' : s.r.k === 'run' ? '印刷' : RK[s.r.k], s.r.zh, s.j ? s.j.no : '', s.j ? s.j.name : '', s.e ? s.e.g ?? '' : '', s.e ? s.e.w ?? '' : '', s.e ? s.e.n || '' : '']))]); }
+function dayCSV(T) { return toCSV([['日期', '機台', '班別', '計畫生產分', '校機分', '停機分', '小停頓分', '印刷分', '良品張數', '印刷損紙', '校機損紙', '校機次數', '時間稼動率', '性能稼動率', '良品率', 'OEE', '損紙率', '損失金額'], ...T.map(t => [t.rec.date, t.m.name, t.rec.sh, ...[t.planned, t.setup, t.stop, t.small, t.run].map(Math.round), t.G, t.RW, t.SW, t.nset, ...[t.A, t.P, t.Q, t.oee, t.W].map(v => v.toFixed(4)), Math.round(t.cost)])]); }
+/* 匯入明細：同日期、機台、班別的紀錄會更新；沒看過的機台、原因、工單自動建立 */
+function importCSV(text, S) {
+  const R = parseCSV(text), h = (R[0] || []).map(x => half(x).trim()), c = k => h.indexOf(k); if (c('單號') >= 0 && c('工序') >= 0) return importJobs(R, c, S);
+  if (['日期', '機台', '開始', '狀態'].some(k => c(k) < 0)) throw Error('這份 CSV 缺少必要欄位：日期、機台、開始、狀態'); const G = new Map(), v = (r, k) => c(k) < 0 ? '' : half(r[c(k)]).trim().replace(/^'(?=[=+@-])/, ''), num = s => { const n = parseFloat(s.replace(/,/g, '')); return Number.isFinite(n) && n >= 0 ? Math.min(1e7, Math.round(n)) : null; }; let skip = 0;
+  for (const r of R.slice(1)) {
+    const dm = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/.exec(v(r, '日期')), t = parseT(v(r, '開始')), mn = v(r, '機台').slice(0, 40), z = v(r, '狀態').slice(0, 24); if (!dm || t == null || !mn || !z) { skip++; continue; }
+    const date = ymd(new Date(+dm[1], dm[2] - 1, +dm[3])), sh = v(r, '班別').slice(0, 20) || '日班', key = [date, mn, sh].join('|'); if (!G.has(key)) G.set(key, { date, mn, sh, a: parseT(v(r, '開工')), b: parseT(v(r, '收工')), rows: [], e: null }); const g = G.get(key); g.rows.push({ t, z, no: v(r, '工單').slice(0, 40), name: v(r, '品名').slice(0, 60), g: num(v(r, '良品張數')), w: num(v(r, '損紙張數')), n: v(r, '備註').slice(0, 120), k: v(r, '類別') }); g.e = parseT(v(r, '結束')) ?? g.e;
+  }
+  if (!G.size) throw Error('這份 CSV 沒有可以讀取的紀錄'); let up = 0;
+  for (const g of G.values()) {
+    let m = S.mc.find(x => x.name === g.mn); if (!m) S.mc.push(m = { id: uid(), name: g.mn, sp: 12000, rate: 2000, std: 30, tg: 40 }); let p = g.a ?? g.rows[0].t; const a = p, ev = [];
+    for (const r of g.rows) { let t = r.t; while (t < p - 1e-6) t += 1440; if (t > a + 1440) { skip++; continue; } p = t; if (r.z === '未記錄') continue; let id = 'run'; if (r.z !== '印刷') { let q = S.rs.find(x => x.zh === r.z); if (!q) S.rs.push(q = { id: uid(), zh: r.z, k: Object.keys(RK).find(k => RK[k] === r.k) || 'stop' }); id = q.id; } let j = ''; if (r.no || r.name) { let q = S.jobs.find(x => r.no ? x.no === r.no : x.name === r.name); if (!q) S.jobs.push(q = { id: uid(), no: r.no, name: r.name || r.no, paper: '', price: 1 }); j = q.id; } ev.push({ t, r: id, j, g: r.g, w: r.w, n: r.n }); }
+    let b = g.b ?? g.e ?? p; while (b < p) b += 1440; if (b <= a) b += 1440; const o = S.recs.find(x => x.date === g.date && x.m === m.id && x.sh === g.sh), n = { id: o ? o.id : uid(), date: g.date, m: m.id, sh: g.sh, a, b: Math.min(b, a + 1440), live: false, who: o ? o.who : '', note: o ? o.note : '', ev }; if (o) { S.recs[S.recs.indexOf(o)] = n; up++; } else S.recs.push(n);
+  }
+  sortRecs(S); return `已匯入 ${G.size} 班${up ? `，其中 ${up} 班更新既有紀錄` : ''}${skip ? `，略過 ${skip} 列` : ''}`;
+}
+/* 「工單與排程」匯出的生產排程 CSV：取單號與品名建立工單 */
+function importJobs(R, c, S) { let n = 0; for (const r of R.slice(1)) { const no = String(r[c('單號')] || '').trim().slice(0, 40), name = String(r[c('品名')] || '').trim().slice(0, 60); if (!no || S.jobs.some(j => j.no === no)) continue; S.jobs.push({ id: uid(), no, name: name || no, paper: '', price: 1 }); n++; } if (!n) throw Error('這份排程裡的工單都已經在清單中'); return `已從生產排程加入 ${n} 張工單，請到「設定」填入紙張單價`; }
+const sortRecs = S => S.recs.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : S.mc.findIndex(m => m.id === a.m) - S.mc.findIndex(m => m.id === b.m) || a.a - b.a);
+
+/* ===== 示範資料：12 月 18 個工作天、三台機、日夜班，數值由固定亂數種子產生，全部虛構 ===== */
+const MC0 = () => [{ id: 'P1', name: '對開四色機', sp: 15000, rate: 3200, std: 30, tg: 40 }, { id: 'P2', name: '對開八色雙面機', sp: 13000, rate: 5200, std: 45, tg: 40 }, { id: 'P3', name: '四開四色機', sp: 13000, rate: 1800, std: 22, tg: 35 }];
+const SH0 = () => [{ n: '日班', a: 480, b: 1020 }, { n: '夜班', a: 1050, b: 1530 }];
+const JB0 = () => [['W20261201-01', '印刷週導覽手冊', '雪銅 128 g', 1.9], ['W20261201-02', '文創市集傳單', '雙銅 150 g', 1.1], ['W20261202-01', '校友通訊 冬季號', '雪銅 150 g', 1.2], ['W20261203-02', '手工皂彩盒', '銅西卡 350 g', 5.6], ['W20261204-01', '版畫與油墨講義', '道林 100 g', 1.4], ['W20261207-01', '春季展覽海報', '雪銅 150 g', 2.2], ['W20261208-03', '招生三折頁', '雙銅 150 g', 2.2], ['W20261209-01', '茶葉禮盒', '銅西卡 350 g', 2.8], ['W20261210-02', '詩集 網點之間', '道林 80 g', 1.2], ['W20261214-01', '活動明信片', '銅西卡 300 g', 2.6], ['W20261216-01', '耳機彩盒', '銅西卡 350 g', 5.6], ['W20261218-02', '音樂會節目單', '雪銅 150 g', 1.2]].map((j, i) => ({ id: 'j' + i, no: j[0], name: j[1], paper: j[2], price: j[3] }));
+const empty = () => ({ demo: false, cfg: { small: 5, shifts: SH0() }, mc: MC0(), rs: reasons0(), jobs: [], recs: [], cur: '', f: { d: 'all', a: '', b: '', m: 'all', s: 'all' }, sim: null });
+function demo() {
+  let s = 20261224; const R = () => { s = s + 0x6d2b79f5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }, G = () => Math.sqrt(-2 * Math.log(1 - R())) * Math.cos(6.283185 * R()), pick = a => { let x = R() * sum(a, q => q[1]); for (const q of a) if ((x -= q[1]) <= 0) return q; return a.at(-1); };
+  const S = empty(); S.demo = true; S.jobs = JB0(); const J = { P1: [[1, 3, 9000], [3, 1, 5200], [5, 2, 3400], [6, 2, 6500], [8, 3, 8200], [10, 1, 7600], [4, 2, 5400]], P2: [[0, 4, 12500], [4, 3, 9000], [8, 4, 11000], [6, 1, 7000]], P3: [[1, 2, 4300], [2, 3, 2900], [7, 2, 1700], [9, 1, 1100], [11, 2, 1500], [3, 1, 2400]] };
+  const ST = { P1: [['wok', 3.2, 24], ['jam', 2, 11], ['blk', 2, 9], ['plate', 1, 32], ['wplate', 1.2, 27], ['wet', .7, 15]], P2: [['mech', 1.2, 44], ['blk', 2, 10], ['wet', 1.4, 18], ['jam', 1.4, 12], ['wok', 1.2, 20], ['elec', .6, 26]], P3: [['jam', 3.2, 10], ['wpaper', 1.6, 21], ['blk', 1.2, 8], ['wman', 1, 18], ['wok', 1, 16]] }, V = { P1: .62, P2: .6, P3: .52 }, HV = new Set(['j3', 'j7', 'j10']);
+  const days = []; for (let d = 1; d <= 24; d++) { const w = new Date(2026, 11, d).getDay(); if (w && w < 6) days.push(d); }
+  days.forEach((d, di) => { for (const m of S.mc) for (const sh of S.cfg.shifts) {
+    if (sh.n === '夜班' && (m.id === 'P3' || m.id === 'P2' && di % 3 || new Date(2026, 11, d).getDay() === 5)) continue;
+    const r = { id: `d${d}${m.id}${sh.n === '日班' ? 'D' : 'N'}`, date: `2026-12-${Z2(d)}`, m: m.id, sh: sh.n, a: sh.a, b: sh.b, live: false, who: '', note: '', ev: [] }, meal = sh.a < 720 ? 720 : 1260, ml = sh.a < 720 ? 60 : 30; let t = sh.a, ate = false; const stop = sh.b - 12, nite = sh.n === '夜班', gain = 1 - di * .007;
+    const put = (o, min) => { min = Math.max(1, Math.round(min)); if (!ate && t < meal && t + min > meal) { const p = meal - t, q = min - p; if (p >= 3) r.ev.push({ t, j: '', g: null, w: null, n: '', ...o, ...(o.r === 'run' ? { g: Math.round(o.g * p / min), w: Math.round(o.w * p / min) } : { w: null }) }); r.ev.push({ t: meal, r: 'meal', j: '', g: null, w: null, n: '' }); t = meal + ml; ate = true; const f = p >= 3 ? q / min : 1; if (q >= 1) { r.ev.push({ t, j: '', g: null, w: null, n: '', ...o, ...(o.r === 'run' ? { g: Math.round(o.g * f), w: Math.round(o.w * f) } : {}) }); t += Math.max(1, q); } } else { if (!ate && t === meal) { r.ev.push({ t, r: 'meal', j: '', g: null, w: null, n: '' }); t += ml; ate = true; } r.ev.push({ t, j: '', g: null, w: null, n: '', ...o }); t += min; } };
+    if (d === 14 && !nite) put({ r: 'pm', n: '月保養' }, 90); else if (d % 7 === 1 && !nite) put({ r: 'meet' }, 15);
+    while (t < stop - 25) { const jb = pick(J[m.id].map(q => [q, 1]))[0], id = 'j' + jb[0], heavy = HV.has(id);
+      for (let k = 0; k < jb[1] && t < stop - 25; k++) {
+        const wait = pick(ST[m.id]); if (/^w/.test(wait[0]) && wait[0] !== 'wet' && R() < (nite ? .2 : .3)) put({ r: wait[0], j: id }, wait[2] * Math.exp(G() * .4));
+        const std = m.std * 1.3 * (k ? .72 : 1) * gain * (nite ? 1.12 : 1), mk = clamp(std * Math.exp(G() * .3), m.std * .5, m.std * 3); put({ r: 'mk', j: id, w: Math.round(clamp((k ? 170 : 240) * Math.exp(G() * .34) * (heavy ? 1.15 : 1), 70, 800) / 5) * 5 }, mk); if (R() < .16) put({ r: 'ink', j: id, w: Math.round(clamp(80 * Math.exp(G() * .4), 20, 260) / 5) * 5 }, 9 * Math.exp(G() * .4)); if (t >= stop - 10) break;
+        let left = jb[2] * (.85 + R() * .35); const v0 = m.sp * clamp(V[m.id] * (heavy ? .74 : 1) * (1 + di * .003) * (1 + G() * .11), .25, .93), wr = clamp((heavy ? .017 : .011) * Math.exp(G() * .5) * (nite ? 1.15 : 1), .002, .09); let seg = 0;
+        while (left > 150 && t < stop - 4 && seg++ < 9) { const room = (stop - t - (ate || t >= meal ? 0 : ml)) / 60 * v0, bl = Math.min(left, room, v0 * (18 + R() * 55) / 60); if (bl < 100) break; const w = Math.round(bl * wr * (.5 + R())); put({ r: 'run', j: id, g: Math.round(bl - w), w }, bl / v0 * 60); left -= bl; if (left > 150 && t < stop - 8) { const small = R() < .6, q = pick(ST[m.id].filter(x => !/^w[^e]/.test(x[0]))); put(small ? { r: 'small', j: id } : { r: q[0], j: id }, small ? 2 + R() * 2.4 : q[2] * Math.exp(G() * .45)); } }
+      } if (!ate && t >= meal) { r.ev.push({ t, r: 'meal', j: '', g: null, w: null, n: '' }); t += ml; ate = true; } }
+    if (t < sh.b) { r.ev.push({ t, r: 'wash', j: '', g: null, w: null, n: '收班清機' }); } S.recs.push(r);
+  } });
+  sortRecs(S); S.cur = 'd23P1D'; return S;
+}
+
+/* ===== 輸出：日報、改善報告、現場紀錄表 PDF 與 CSV。字形內嵌（Type 3），免裝字型且可搜尋、複製 ===== */
+const MM = 72 / 25.4, F3 = v => String(+(+v).toFixed(3)), esc = v => String(v ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+let FONT = null; const MISS = new Set(); const GC = new Map();
+const pdfS = s => String(s).replace(/−/g, '-').replace(/≈/g, '約').replace(/σ/g, ' 標準差').replace(/Δ/g, 'd');
+const glyphs = s => [...String(s)].map(c => /\s/.test(c) ? [c === '\u3000' ? 250 : 56, ''] : (FONT && (FONT[c] || (MISS.add(c), FONT['□']))) || [140, '']), textW = (s, z) => glyphs(s).reduce((a, g) => a + g[0], 0) * z / 250;
+function parseGlyph(d) {
+  if (GC.has(d)) return GC.get(d); const out = []; let x = 0, y = 0;
+  for (const m of d.matchAll(/([mlqcz])([^mlqcz]*)/g)) {
+    const v = m[2] ? m[2].trim().split(/[ ,]+/).map(Number) : [], q = [], a = x, b = y; for (let i = 0; i < v.length; i += 2) { x += v[i]; y += v[i + 1]; q.push(x, y); }
+    if (m[1] === 'z') out.push(['Z']); else if (m[1] === 'q') out.push(['C', a + (q[0] - a) * 2 / 3, b + (q[1] - b) * 2 / 3, q[2] + (q[0] - q[2]) * 2 / 3, q[3] + (q[1] - q[3]) * 2 / 3, q[2], q[3]]); else out.push([m[1].toUpperCase(), ...q]);
+  } GC.set(d, out); return out;
+}
+const ZH_INK = { k: '0 0 0 1', g: '0 0 0 0.6', w: '0 0 0 0', r: '0 0.85 0.95 0', b: '0.95 0.8 0 0.05' };
+async function sheetDoc(title, PW, PH) {
+  const { PDFDocument, PDFName } = PDFLib, doc = await PDFDocument.create(), cx = doc.context, N = s => PDFName.of(s); doc.setTitle(title); doc.setCreator('圖文系稼動率與損耗分析');
+  const code = new Map(), pages = []; let ops = []; const n = (...v) => v.map(a => F3(a * MM)).join(' '), codeOf = c => { if (!code.has(c)) code.set(c, code.size); const i = code.get(c); return [Math.floor(i / 220), i % 220 + 32]; };
+  const D = {
+    y: 0, PW, PH, T(s, x, z, a = 0, c = 'k', yy = D.y) { s = pdfS(s ?? ''); if (!s) return; const x0 = x - textW(s, z) * a; let o = '', f = -1; for (const ch of s) { const [k, q] = codeOf(ch); if (k !== f) { o += `${f < 0 ? '' : '> Tj '}/T${k} ${F3(z * MM)} Tf <`; f = k; } o += q.toString(16).padStart(2, '0'); } ops.push(`${ZH_INK[c]} k BT ${n(x0, yy)} Td ${o}> Tj ET`); },
+    fit(s, x, z, w, a = 0, c = 'k', yy = D.y) { s = pdfS(s ?? ''); let q = z; while (q > z * .68 && textW(s, q) > w) q -= .1; if (textW(s, q) > w) { while (s && textW(s + '…', q) > w) s = [...s].slice(0, -1).join(''); s += '…'; } D.T(s, x, q, a, c, yy); },
+wrap(s, z, w) { const o = []; for (const l of String(s).split('\n')) { let b = ''; for (const c of l.match(/[\w.,%:\/-]+|[^]/gu) || ['']) { if (textW(b + c, z) > w && b && !'，。、；：）」'.includes(c)) { o.push(b.trimEnd()); b = ''; } b += c; } o.push(b); } return o; },
+    line(x, y, X, Y, w = .2, c = 'k') { ops.push(`${ZH_INK[c]} K ${F3(w * MM)} w ${n(x, y)} m ${n(X, Y)} l S`); }, box(x, y, w, h, t = .2) { ops.push(`0 0 0 1 K ${F3(t * MM)} w ${n(x, y, w, h)} re S`); }, raw(s) { ops.push(s); }, dot(x, y, r, c, fill = true) { const k = r * .5523; ops.push(`${c} ${fill ? 'k' : 'K 0.9 w'} ${n(x + r, y)} m ${n(x + r, y + k, x + k, y + r, x, y + r)} c ${n(x - k, y + r, x - r, y + k, x - r, y)} c ${n(x - r, y - k, x - k, y - r, x, y - r)} c ${n(x + k, y - r, x + r, y - k, x + r, y)} c ${fill ? 'f' : 's'}`); }, path(p, w, c, dash = '') { ops.push(`q ${dash ? `[${dash}] 0 d ` : ''}${c} K ${F3(w * MM)} w 1 j ${p.map(([x, y], i) => `${n(x, y)} ${i ? 'l' : 'm'}`).join(' ')} S Q`); }, rect(x, y, w, h, c) { ops.push(`${c} k ${n(x, y, w, h)} re f`); },
+    flush() { pages.push(ops); ops = []; }, get n() { return pages.length; },
+    async save(foot) {
+      for (const c of '0123456789 /') codeOf(c); const tail = pages.map((_, i) => { ops = []; D.T(foot, 12, 2.9, 0, 'g', 7); D.T(`${i + 1} / ${pages.length}`, PW - 12, 2.9, 1, 'g', 7); return ops; });
+      const all = [...code.keys()], F = {}, h2 = v => v.toString(16).padStart(2, '0'), u16 = c => [...Array(c.length).keys()].map(i => c.charCodeAt(i).toString(16).padStart(4, '0')).join('');
+      for (let f = 0; f * 220 < all.length; f++) {
+        const set = all.slice(f * 220, f * 220 + 220), pr = {}, wid = []; set.forEach((c, i) => { const g = glyphs(c)[0], d = parseGlyph(g[1]).map(o => o[0] === 'Z' ? 'h' : o.slice(1).map(v => +v.toFixed(2)).join(' ') + ' ' + { M: 'm', L: 'l', C: 'c' }[o[0]]).join(' '); wid.push(g[0]); pr['g' + i] = cx.register(cx.flateStream(`${g[0]} 0 -60 -80 320 260 d1 ${d}${d ? ' f' : ''}`)); });
+        const cm = `/CIDInit /ProcSet findresource begin 12 dict begin begincmap /CMapName /U def /CMapType 2 def 1 begincodespacerange <00> <FF> endcodespacerange\n` + Array.from({ length: Math.ceil(set.length / 100) }, (_, k) => { const p = set.slice(k * 100, k * 100 + 100); return `${p.length} beginbfchar\n${p.map((c, i) => `<${h2(k * 100 + i + 32)}> <${u16(c)}>`).join('\n')}\nendbfchar\n`; }).join('') + 'endcmap CMapName currentdict /CMap defineresource pop end end';
+        F['T' + f] = cx.register(cx.obj({ Type: 'Font', Subtype: 'Type3', FontBBox: [-60, -80, 320, 260], FontMatrix: [.004, 0, 0, .004, 0, 0], CharProcs: pr, Encoding: { Type: 'Encoding', Differences: [32, ...set.map((_, i) => N('g' + i))] }, FirstChar: 32, LastChar: 31 + set.length, Widths: wid, Resources: {}, ToUnicode: cx.register(cx.flateStream(cm)) }));
+      }
+      pages.forEach((o, i) => { const p = doc.addPage([PW * MM, PH * MM]); p.node.set(N('Resources'), cx.obj({ Font: F })); p.node.set(N('Contents'), cx.register(cx.flateStream([...o, ...tail[i]].join('\n')))); }); return doc.save();
+    },
+  }; return D;
+}
+
+/* ===== 版面：日報、改善報告、現場紀錄表 ===== */
+const CK = { setup: '0 0.32 1 0.08', stop: '0 0.82 0.85 0.05', small: '0.78 0.18 0.2 0', speed: '0.62 0.62 0 0', waste: '0.12 0.72 0 0', good: '0.92 0.35 0.7 0.4', plan: '0 0 0 0.18' }, DEPT = '國立臺灣藝術大學 圖文傳播藝術學系';
+const segC = s => s.r.k === 'run' ? 'good' : s.r.k === 'setup' ? 'setup' : s.r.k === 'plan' ? 'plan' : s.small ? 'small' : 'stop';
+function headP(D, title, sub, L, R, top) { D.T(title, L, 8, 0, 'k', top); D.T(DEPT, L, 3.2, 0, 'g', top - 6.6); D.T(sub, R, 3.4, 1, 'k', top - 6.6); D.line(L, top - 11, R, top - 11, .7); }
+/* 損失階梯：每一階比上一階短，短掉的部分就是損失 */
+const ladder = t => { const p = t.planned || 1, f = v => Math.max(0, v) / p; return [
+  { zh: '計畫生產時間', v: t.planned, w: 1, L: [] }, { zh: '扣掉校機與停機', name: '時間稼動率', r: t.A, w: f(t.net), v: t.net, L: [['stop', f(t.stop), t.stop], ['setup', f(t.setup), t.setup]] },
+  { zh: '換算成理論速度', name: '性能稼動率', r: t.P, w: f(t.good + t.waste), v: t.good + t.waste, L: [['speed', f(t.speed), t.speed], ['small', f(t.small), t.small]] }, { zh: '只算良品', name: '良品率', r: t.Q, w: f(t.good), v: t.good, L: [['waste', f(t.waste), t.waste]] }]; };
+function ladderP(D, t, L, W, y) { for (const q of ladder(t)) { D.T(q.zh, L, 3.4, 0, 'k', y + 1.8); if (q.name) { D.T(q.name, L + W, 3.2, 1, 'g', y + 4.2); D.T(PC(q.r), L + W, 4.4, 1, 'k', y - .8); } const x = L + 34, w = W - 64; let a = x + q.w * w; D.rect(x, y - 1, q.w * w, 7, CK.good); if (q.w > .16) D.T(HR(q.v), x + 2, 3.4, 0, 'w', y + 1.3); for (const [k, f] of [...q.L].reverse()) { D.rect(a + .3, y - 1, Math.max(0, f * w - .3), 7, CK[k]); a += f * w; } y -= 10.5; } return y; }
+const legendP = (D, L, y, ks) => { let x = L; for (const [k, z] of ks) { D.rect(x, y - .3, 3, 3, CK[k]); D.T(z, x + 4.2, 3.1, 0, 'k', y); x += 8 + textW(z, 3.1); } };
+async function dayPDF(t, S) {
+  const r = t.rec, D = await sheetDoc(`${r.date} ${t.m.name} ${r.sh} 生產日報`, 210, 297), L = 15, R = 195, W = R - L; headP(D, '生產日報', `${r.date}　${r.sh}`, L, R, 276);
+  D.fit(`${t.m.name}　${hhmm(r.a)} 到 ${hhmm(endOf(r))}`, L, 5.6, 120, 0, 'k', 256); if (r.who) D.fit(`人員 ${r.who}`, R, 3.6, 55, 1, 'k', 256);
+  [['設備綜合效率 OEE', PC(t.oee)], ['時間稼動率', PC(t.A)], ['性能稼動率', PC(t.P)], ['良品率', PC(t.Q)]].forEach(([z, v], i) => { const x = L + i * 46; D.T(v, x, i ? 7.4 : 10, 0, 'k', 242); D.T(z, x, 3.1, 0, 'g', 236.5); });
+  D.T(`良品 ${N0(t.G)} 張　印刷中損紙 ${N0(t.RW)} 張　校機損紙 ${N0(t.SW)} 張（總損紙率 ${PC(t.W)}）　校機 ${t.nset} 次`, L, 3.6, 0, 'k', 228);
+  const A = r.a, B = endOf(r), X = v => L + (v - A) / Math.max(1, B - A) * W; for (const s of t.sg) D.rect(X(s.a), 208, Math.max(.2, X(s.b) - X(s.a) - .15), 13, CK[segC(s)]); for (let h = Math.ceil(A / 60); h * 60 <= B; h++) { D.line(X(h * 60), 206.4, X(h * 60), 207.6, .2); D.T(Z2(h % 24), X(h * 60), 2.8, .5, 'g', 203); }
+  legendP(D, L, 196.5, [['good', '印刷'], ['setup', '校機與準備'], ['stop', '停機'], ['small', '小停頓'], ['plan', '計畫停機']]); let y = 187;
+  const C = [['開始', L, 0], ['分鐘', 38, 1], ['狀態', 42, 0], ['工單', 84, 0], ['良品', 146, 1], ['損紙', 160, 1], ['張/時', R, 1]], hd = () => { C.forEach(([z, x, a]) => D.T(z, x, 3.1, a, 'g', y)); y -= 2.2; D.line(L, y, R, y, .3); y -= 4.8; }, page = z => { D.flush(); D.T(z, L, 5, 0, 'k', 281); D.line(L, 277, R, 277, .5); y = 270; }; hd();
+  const I = issues(t, S).filter(i => i.e).slice(0, 5), top = Object.values(t.L).filter(q => q.min > .5 || q.c > 1).sort((a, b) => b.c - a.c).slice(0, 4), note = r.note ? D.wrap(`交班事項：${r.note}`, 3.5, W) : [], need = 27 + top.length * 5.4 + (I.length ? 8 + I.length * 5 : 0) + note.length * 5.4, rh = clamp((y - need - sum(t.sg, s => s.e && s.e.n ? 3.8 : 0)) / Math.max(1, t.sg.length), 4.5, 6);   // 能排進一頁就縮小列高
+  for (const s of t.sg) { if (y < 20) { page('時段明細（續）'); hd(); } const e = s.e || {}, n = (+e.g || 0) + (+e.w || 0); D.T(hhmm(s.a), L, 3.4, 0, 'k', y); D.T(Math.round(s.d), 38, 3.4, 1, 'k', y); D.fit(s.r.zh, 42, 3.4, 39, 0, 'k', y); if (s.j) D.fit(s.j.name, 84, 3.4, 46, 0, 'k', y); if (e.g != null) D.T(N0(e.g), 146, 3.4, 1, 'k', y); if (e.w != null) D.T(N0(e.w), 160, 3.4, 1, 'k', y); if (s.r.k === 'run' && s.d > 0 && n) D.T(N0(n / s.d * 60), R, 3.4, 1, 'k', y); y -= 1.7; if (e.n) { D.fit(`備註：${e.n}`, 42, 2.9, 150, 0, 'g', y - 2); y -= 3.8; } D.line(L, y, R, y, .08); y -= rh - 1.7; }
+  if (y < need - .1) page('損失與確認'); y -= 3; D.T('今日損失', L, 4.4, 0, 'k', y); y -= 6; for (const q of top) { D.rect(L, y - .3, 3, 3, CK[q.cat]); D.T(nameOf(q.k, S), L + 5, 3.4, 0, 'k', y); D.T(q.min > .5 ? HR(q.min) : '', 88, 3.4, 1, 'k', y); D.T(NT(q.c), 116, 3.4, 1, 'k', y); y -= 5.4; }
+  if (I.length) { y -= 2; D.T('請核對', L, 4.4, 0, 'k', y); y -= 6; for (const i of I) { D.fit(i.t, L, 3.3, W, 0, 'r', y); y -= 5; } } for (const l of note) { if (y < 26) page('交班事項'); D.T(l, L, 3.5, 0, 'k', y); y -= 5.4; }
+  ['填表', '領班', '主管'].forEach((z, i) => { D.T(z, L + i * 62, 3.3, 0, 'g', 15); D.line(L + 10 + i * 62, 14, L + 52 + i * 62, 14, .25); }); D.flush(); return D.save('計算方式：OEE = 時間稼動率 × 性能稼動率 × 良品率');
+}
+async function reportPDF(t, T, S, zone, x) {
+  const D = await sheetDoc('稼動率與損耗改善報告', 210, 297), L = 15, R = 195, W = R - L; let y; headP(D, '稼動率與損耗改善報告', zone, L, R, 276); const F = findings(t, S), one = 480 * t.oee;
+  D.T(PC(t.oee), L, 17, 0, 'k', 249); D.T('設備綜合效率 OEE', L, 3.4, 0, 'g', 243); for (const [i, l] of D.wrap(`每 8 小時的計畫生產時間，換算下來有 ${HR(one)}在以理論速度印良品。這段期間的損失合計 ${NT(t.cost)}，其中紙張 ${NT(t.cPaper)}。`, 4, 104).entries()) D.T(l, 82, 4, 0, 'k', 255 - i * 6.4);
+  y = ladderP(D, t, L, W, 226); legendP(D, L, y + 1, LK.map(k => [k, LOSS[k]])); y -= 12;
+  const tbl = (H, rows) => { H.forEach(([z, x, a]) => D.T(z, x, 3.1, a, 'g', y)); y -= 2.2; D.line(L, y, R, y, .3); y -= 5; for (const r of rows) { r.forEach((v, i) => i ? D.T(v, H[i][1], 3.5, H[i][2], 'k', y) : D.fit(v, L, 3.5, H[1][1] - L - 12, 0, 'k', y)); y -= 1.8; D.line(L, y, R, y, .08); y -= 4.6; } y -= 4; };
+  D.T('各機台', L, 5, 0, 'k', y); y -= 7; tbl([['機台', L, 0], ['OEE', 82, 1], ['時間', 100, 1], ['性能', 118, 1], ['良品', 136, 1], ['總損紙率', 157, 1], ['損失金額', R, 1]], S.mc.map(m => [m, T.filter(q => q.rec.m === m.id)]).filter(q => q[1].length).map(([m, A]) => { const q = merge(A); return [m.name, PC(q.oee), PC(q.A), PC(q.P), PC(q.Q), PC(q.W), NT(q.cost)]; }));
+  const top = Object.values(t.L).filter(q => q.c > 0).sort((a, b) => b.c - a.c).slice(0, 10), mx = top[0] ? top[0].c : 1; if (y < 40 + top.length * 6.4) { D.flush(); y = 278; } D.T('損失排行', L, 5, 0, 'k', y); y -= 7.5; for (const q of top) { D.T(nameOf(q.k, S), L, 3.5, 0, 'k', y); D.rect(62, y - .8, q.c / mx * 80, 4.2, CK[q.cat]); D.T(q.min > 1 ? HR(q.min) : '', 168, 3.4, 1, 'g', y); D.T(NT(q.c), R, 3.5, 1, 'k', y); y -= 6.4; }
+  D.flush(); y = 278; D.T('先做這幾件事', L, 7, 0, 'k', y); D.T('依可回收金額排序', R, 3.3, 1, 'g', y); y -= 4; D.line(L, y, R, y, .7); y -= 8;
+  for (const [i, f] of F.slice(0, 6).entries()) { const s = D.wrap(f.s, 3.5, W - 8), h = 14 + s.length * 5.4 + f.a.length * 5.2; if (y - h < 18) { D.flush(); y = 278; } D.rect(L, y - 1, 5, 5, CK[f.cat]); D.T(f.t, L + 8, 4.8, 0, 'k', y); D.T(`約可省 ${NT(f.c)}`, R, 4.2, 1, 'k', y); y -= 6.6; for (const l of s) { D.T(l, L + 8, 3.5, 0, 'k', y); y -= 5.4; } for (const [k, a] of f.a.entries()) { D.fit(`${k + 1}. ${a}`, L + 8, 3.4, W - 8, 0, 'g', y); y -= 5.2; } y -= 5; }
+  if (!F.length) { D.T('資料還不夠，每台機累積 4 次以上校機與印刷紀錄後會列出建議。', L, 3.6, 0, 'k', y); y -= 10; }
+  const s = simulate(t, x), b = s.base; if (Math.abs(s.saved) > 1 || Math.abs(s.cut) > 1) { if (y < 96) { D.flush(); y = 278; } D.line(L, y + 3, R, y + 3, .3); y -= 5; D.T('改善試算（產量不變）', L, 5, 0, 'k', y); y -= 8; tbl([['項目', L, 0], ['目前', 110, 1], ['改善後', 150, 1]], [['每次校機', `${Math.round(b.set)} 分`, `${Math.round(x.set)} 分`], ['停機減少', '', `${Math.round(x.stop)}%`], ['小停頓減少', '', `${Math.round(x.small)}%`], ['性能（運轉速度占理論速度）', PC(b.v), PC(x.v)], ['印刷中損紙率', PC(b.w), PC(x.w)], ['每次校機損紙', `${N0(b.sw)} 張`, `${N0(x.sw)} 張`], ['OEE', PC(t.oee), PC(s.oee)]]); D.T(`可釋出 ${HR(Math.max(0, s.saved))}、少用 ${N0(Math.max(0, s.cut))} 張紙，合計約 ${NT(s.cTime + s.cPaper)}。`, L, 4, 0, 'k', y); y -= 9; }
+  D.T('金額依設定的每小時機台成本與工單紙價估算，各項改善分開計算，合併時請用改善試算。', L, 3.1, 0, 'g', 12.5); D.flush(); return D.save('計算方式：OEE = 時間稼動率 × 性能稼動率 × 良品率');
+}
+/* 現場手寫用紀錄表：A4 橫式，左側填寫、右側為原因代碼 */
+async function blankPDF(S) {
+  const D = await sheetDoc('機台生產紀錄表', 297, 210), L = 12, R = 285; D.T('機台生產紀錄表', L, 7.4, 0, 'k', 194); D.T('日期', 100, 3.6, 0, 'k', 194); D.line(109, 193, 140, 193, .25); D.T('機台', 144, 3.6, 0, 'k', 194); D.line(153, 193, 184, 193, .25); D.T('班別', 188, 3.6, 0, 'k', 194); D.line(197, 193, 218, 193, .25); D.T('人員', 222, 3.6, 0, 'k', 194); D.line(231, 193, R, 193, .25);
+  D.T('換一個狀態就寫一列，只填開始時間。印刷填良品與損紙張數，校機填損紙張數。', L, 3.4, 0, 'g', 186); const X = [12, 30, 52, 116, 142, 166, 212], H = ['開始', '代碼', '工單號或品名', '良品張數', '損紙張數', '備註'], y0 = 181, h = 7.6, n = 20; H.forEach((z, i) => D.T(z, X[i] + 1.5, 3.4, 0, 'k', y0 - 5)); for (let i = 0; i <= n + 1; i++) D.line(L, y0 - i * h, 212, y0 - i * h, i < 2 ? .4 : .15); for (const x of X) D.line(x, y0, x, y0 - (n + 1) * h, .15);
+  let y = 178; const rows = [['印', '印刷', 'good']]; const cnt = { setup: 0, stop: 0, plan: 0 }, P = { setup: '校', stop: '停', plan: '休' }; for (const k of ['setup', 'stop', 'plan']) for (const r of S.rs.filter(r => r.k === k)) rows.push([P[k] + ++cnt[k], r.zh, k]); const st = Math.min(7.4, 150 / rows.length); D.T('代碼', 218, 4.2, 0, 'k', y); y -= st; for (const [c, z, k] of rows) { D.rect(218, y - .5, 2.4, Math.min(4, st - 1), CK[k]); D.T(c, 223, Math.min(3.7, st - .8), 0, 'k', y); D.fit(z, 234, Math.min(3.7, st - .8), 50, 0, 'k', y); y -= st; }
+  D.T('開工', L, 3.6, 0, 'k', 14); D.line(21, 13, 48, 13, .25); D.T('收工', 52, 3.6, 0, 'k', 14); D.line(61, 13, 88, 13, .25); D.T('領班確認', 150, 3.6, 0, 'k', 14); D.line(166, 13, 212, 13, .25); D.flush(); return D.save('');
+}
+
+/* ===== 工單袋：各工具共用的工單資料（母檔在「圖文系印刷工具總入口/原始碼/共用/job.js」，各工具 src/job.js 為同一份） =====
+   一張工單 = 拼版與報價的 gca-job v1（規格與印量，不含成本與售價）＋ uid ＋ log（各站紀錄）。
+   離線版放在同一個資料夾並用 Chrome 或 Edge 開啟時，各工具共用同一份 localStorage；網頁版各自獨立，改用複製貼上。 */
+const JobBag = (() => {
+  const KEY = 'gca-jobbag-v1', MAX = 80, E = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), N = v => Math.round(v).toLocaleString('en-US');
+  /* k 站名、z 名稱、d 資料夾、p 分類、u 網頁版、f 適用的工單種類 */
+  const ST = [['quote', '報價', '拼版與報價系統', 1, 'YZwaBYxGVcTaXN9Lo4J7ax'], ['cover', '封面', '書背與封面展開', 0, 'XnApfxdj23wQZzaVytWZtR', 'book'], ['die', '刀模', '刀模產生器', 0, 'T6GwzyJBmwU8o2C4p1GqTm', 'box'], ['order', '工單', '工單與排程', 1, 'BKSKxuM6b7gbS46VkqMzM5'], ['paper', '領紙', '紙張換算與庫存', 1, 'TFyKW5QHSPf4DevYMkqoa5'], ['press', '上機', '稼動率與損耗分析', 1, 'R2KDQTS2wSwUN3njkBRphE'], ['qc', '檢驗', '印刷品質檢驗', 2, 'LqN2TXDxYHyTR9AzwwC3yy'], ['pack', '裝箱', '裝箱與棧板', 1, 'V5SKRX197dGk1j5nDQdMtC'], ['co2', '碳排', '碳足跡估算', 1, 'FUhvvh9h2remxqp83dBgYb']].map(([k, z, d, p, u, f]) => ({ k, z, d, p, u, f }));
+  const DIR = ['1_印前與設計', '2_接單與生產', '3_色彩與網版', '4_教學'], str = (v, n) => String(v ?? '').replace(/[\u0000-\u0008\u000b-\u001f]/g, '').slice(0, n), pos = (v, d = 0) => { const n = Number(v); return Number.isFinite(n) && n >= 0 ? Math.min(n, 1e8) : d; }, arr = v => Array.isArray(v) ? v : [], obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : null;
+  const hash = s => { let a = 5381, b = 52711; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a, 33) ^ c; b = Math.imul(b, 31) ^ c; } return (a >>> 0).toString(36) + (b >>> 0).toString(36); };
+
+  /* 只取用已知欄位 */
+  const POS = new Set(['at', 'good', 'waste', 'n', 'boxes', 'pallets', 'per', 'kg', 'g', 'spine', 'w', 'h', 'done', 'total', 'price']);
+  function logOf(l) { const o = {}; for (const s of ST) { const q = obj(l) && obj(l[s.k]); if (!q) continue; const r = { s: +q.s === 2 ? 2 : 1, at: pos(q.at), src: str(q.src, 20), t: str(q.t, 40) }; for (const k in q) if (!(k in r) && Object.keys(r).length < 16 && /^[a-z]\w{0,11}$/i.test(k)) { if (POS.has(k)) r[k] = pos(q[k]); else if (typeof q[k] === 'string') r[k] = str(q[k], 60); } if (s.k === 'paper' && Array.isArray(q.ps)) r.ps = q.ps.slice(0, 20).map(x => ({ zh: str(x && x.zh, 20), price: pos(x && x.price) })); o[s.k] = r; } return o; }
+  function norm(j) {
+    if (!obj(j) || j.app !== 'gca-job' || !arr(j.parts).length || !(+j.qty > 0)) return null; const z = obj(j.size), b = obj(j.box), k = obj(j.book);
+    const o = { app: 'gca-job', v: 1, kind: ['flat', 'book', 'box', 'gang'].includes(j.kind) ? j.kind : 'flat', no: str(j.no, 24), name: str(j.name, 60) || '印件', client: str(j.client, 60), qty: Math.round(pos(j.qty, 1)), unit: str(j.unit, 4) || '張', days: pos(j.days, 7), spec: arr(j.spec).slice(0, 60).map(s => str(s, 300)), binding: ['saddle', 'perfect'].includes(j.binding) ? j.binding : '', folds: pos(j.folds), glued: !!j.glued, glueParts: pos(j.glueParts, 1), extras: arr(j.extras).slice(0, 12).map(s => str(s, 30)),
+      parts: j.parts.slice(0, 20).map(p => obj(p) || {}).map(p => ({ zh: str(p.zh, 20) || '印件', sets: pos(p.sets, 1) || 1, plates: pos(p.plates), passes: pos(p.passes, 1) || 1, sheets: pos(p.sheets), good: pos(p.good), ups: pos(p.ups, 1), press: str(p.press, 20), pressName: str(p.pressName, 30), style: str(p.style, 20), paper: str(p.paper, 40), coated: !!p.coated, caliper: pos(p.caliper, .15), parent: str(p.parent, 30), split: pos(p.split, 1) || 1, sheet: str(p.sheet, 30), parents: pos(p.parents), laminate: pos(p.laminate), coat: str(p.coat, 20), diecut: !!p.diecut, pages: pos(p.pages) })) };
+    if (z && +z.w > 0 && +z.h > 0) o.size = { w: pos(z.w), h: pos(z.h) }; if (b && [b.L, b.W, b.H].every(v => +v > 0)) o.box = { type: str(b.type, 12), L: pos(b.L), W: pos(b.W), H: pos(b.H), basis: b.basis === 'out' ? 'out' : 'in', t: pos(b.t) }; if (k && +k.pages > 0) o.book = { pages: Math.round(pos(k.pages)), paper: str(k.paper, 40), t: pos(k.t), cover: str(k.cover, 40), ct: pos(k.ct) };
+    const h = hash(JSON.stringify(o)); return { ...o, uid: typeof j.uid === 'string' && /^[a-z0-9]{6,20}$/.test(j.uid) ? j.uid : hash([o.kind, o.no, o.name, o.client].join('|')), h, at: pos(j.at), log: logOf(j.log) };
+  }
+  const parse = t => { const m = /\{[\s\S]*\}/.exec(t || ''); try { return norm(JSON.parse(m ? m[0] : t)); } catch (e) { return null; } };
+  /* 讀寫：每次都重讀再寫，多個分頁同時使用時各站紀錄都會保留 */
+  let mem = [], ls = true; const read = () => { try { const s = localStorage.getItem(KEY); if (s) mem = arr(JSON.parse(s).jobs).map(norm).filter(Boolean); else if (ls) mem = []; } catch (e) { ls = false; } return mem; }, write = L => { mem = L.sort((a, b) => b.at - a.at).slice(0, MAX); try { localStorage.setItem(KEY, JSON.stringify({ v: 1, jobs: mem })); ls = true; } catch (e) { ls = false; } paint(); };
+  const get = uid => uid ? read().find(j => j.uid === uid) || null : null;
+  function put(j, noQuote) { const n = norm(j); if (!n) return null; const L = read(), old = L.find(q => q.uid === n.uid), now = Date.now(); if (old) for (const k in old.log) if (!n.log[k] || old.log[k].at > n.log[k].at) n.log[k] = old.log[k]; if (noQuote) ; else if (!n.log.quote) n.log.quote = { s: 2, at: now, src: n.h, t: n.no }; else if (n.log.quote.src !== n.h) n.log.quote = { ...n.log.quote, at: now, src: n.h, t: n.no }; n.at = now; write([n, ...L.filter(q => q.uid !== n.uid)]); return n; }
+  /* 把本工具目前的狀態寫回工單袋。m：{ uid: { src, s, t, … } }；上次有、這次沒有的（刪除或復原）會一併清掉 */
+  let was = {}, wasS = '';
+  function sync(k, m) {
+    const s = JSON.stringify(m); if (s === wasS) return; const L = read(), old_ = was; let ch = false; was = m; wasS = s;
+    for (const u in m) { const j = L.find(q => q.uid === u); if (!j) continue; const n = logOf({ [k]: { ...m[u], at: 0 } })[k], o = j.log[k] ? { ...j.log[k], at: 0 } : null; if (JSON.stringify(n) === JSON.stringify(o)) continue; j.log[k] = { ...n, at: Date.now() }; j.at = Date.now(); ch = true; }
+    for (const u in old_) if (!m[u]) { const j = L.find(q => q.uid === u); if (j && j.log[k]) { delete j.log[k]; ch = true; } } if (ch) write(L);
+  }
+  const ref = j => ({ u: j.uid, h: j.h }), tag = b => obj(b) && /^[a-z0-9]{6,20}$/.test(b.u) ? { u: b.u, h: str(b.h, 20), ...(b.ok ? { ok: 1 } : {}) } : undefined;
+  const drop = uid => write(read().filter(j => j.uid !== uid)), old = (j, k) => k !== 'quote' && j.log[k] && j.log[k].src !== j.h, stages = j => ST.filter(s => !s.f || s.f === j.kind);
+  const text = j => JSON.stringify(j), noOf = j => (j.log.order && j.log.order.no) || (j.no ? 'W' + j.no : ''), dueOf = j => (j.log.order && j.log.order.due) || '';
+
+  /* ---------- 連結：在「印刷工具」資料夾內用相對路徑，其他情況開網頁版 ---------- */
+  const here = () => { let p = ''; try { p = decodeURIComponent(location.pathname); } catch (e) {} if (false) return null; if (DIR.some(d => p.includes(`/${d}/`))) return '../../'; return /\/tools\/(index\.html)?$/.test(p) ? '' : null; };
+  const href = (s, uid) => { const r = here(); return r === null ? `https://claude.ai/artifact/${s.u}` : encodeURI(`${r}${DIR[s.p]}/${s.d}/`) + (uid ? '#job=' + uid : ''); };
+
+  /* ---------- 畫面 ---------- */
+  const CSS = `:host{--p:light-dark(#fff,#1d1d1c);--i:light-dark(#161616,#f3f3ef);--m:light-dark(#595955,#b4b4ad);--l:light-dark(#cfcfc9,#4a4a46);--f:light-dark(#efefeb,#2c2c2a);--h:light-dark(#ffe45c,#7a6700);--r:light-dark(#b3123a,#ff9fb4);color:var(--i);font:500 16px/1.5 "GCA TC","Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif}
+*{box-sizing:border-box;min-width:0}h2,h3,p,ul{margin:0;padding:0}ul{list-style:none}button,textarea{font:inherit;color:inherit}button{cursor:pointer}a{color:inherit;text-decoration:none}[hidden]{display:none!important}:focus-visible{outline:3px solid var(--i);outline-offset:2px}
+dialog{border:0;padding:0;width:min(900px,95vw);max-height:92vh;background:var(--f);color:var(--i);overscroll-behavior:contain}dialog::backdrop{background:#000a}
+.top{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:12px;background:var(--f);padding:16px 22px 12px}.top h2{font-size:24px;font-weight:900;line-height:1.2;flex:1}
+.b{min-height:44px;padding:0 14px;border:1.5px solid currentColor;border-radius:3px;background:none;font-size:15px;font-weight:700;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center}.go{background:var(--i);border-color:var(--i);color:var(--p)}
+.L{padding:0 22px;display:grid;gap:14px}.L.home{padding:0}
+.t{background:var(--p);padding:16px 18px 16px 42px;position:relative;display:grid;gap:12px}.t::before{content:"";position:absolute;left:14px;top:18px;width:14px;height:14px;border-radius:50%;background:var(--hole,var(--f))}.t.on{box-shadow:inset 6px 0 0 var(--i)}
+.hd{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 18px;align-items:start}.hd h3{font-size:20px;font-weight:900;line-height:1.3;overflow-wrap:anywhere}.hd p{font-size:14px;color:var(--m);overflow-wrap:anywhere}.q{text-align:right;font-size:20px;font-weight:900;line-height:1.3;white-space:nowrap}.q small{display:block;font-size:14px;font-weight:500;color:var(--m)}
+.s{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));border:1.5px solid var(--i)}.s li+li{border-left:1.5px solid var(--i)}.s a{display:block;height:100%;padding:6px 8px 7px;font-size:13px;line-height:1.35}.s b{display:block;font-size:15px;font-weight:900}.s span{display:block;overflow-wrap:anywhere}.s .d2 a{background:var(--i);color:var(--p)}.s .d1 a{background:var(--h)}.s .d2+.d2{border-left-color:var(--p)}.s .d0{color:var(--m)}.s a:hover b{text-decoration:underline;text-underline-offset:3px}.s em{font-style:normal;font-weight:700;display:block}
+.a{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.w{font-size:14px;color:var(--m)}.old{font-size:14px;color:var(--r);font-weight:700}
+.in{padding:18px 22px 24px;display:grid;gap:8px}.in label{font-size:15px;font-weight:700}textarea{width:100%;min-height:76px;resize:vertical;border:1.5px solid var(--i);border-radius:0;background:var(--p);padding:8px 10px;font-size:14px}.e{padding:22px;background:var(--p);display:grid;gap:6px;font-size:15px}.e b{font-size:18px;font-weight:900}input[type=file]{position:absolute;opacity:0;width:1px;height:1px}label.b:focus-within{outline:3px solid var(--i);outline-offset:2px}
+.x{border:0;background:none;min-height:44px;padding:0 8px;font-size:15px;text-decoration:underline;text-underline-offset:4px}.x.arm{color:var(--r);font-weight:700}
+@media(max-width:640px){.top,.L,.in{padding-left:14px;padding-right:14px}.L.home{padding:0}.t{padding:14px 14px 14px 34px}.t::before{left:10px;width:12px;height:12px}.s{grid-template-columns:repeat(4,minmax(0,1fr));border-width:1.5px 0 0 1.5px}.s li,.s li+li,.s .d2+.d2{border:0;border-right:1.5px solid var(--i);border-bottom:1.5px solid var(--i)}.hd{grid-template-columns:minmax(0,1fr)}.q{text-align:left}.q small{display:inline;margin-left:8px}}`;
+  const cells = (j, me) => `<ul class="s" style="--n:${stages(j).length}">${stages(j).map(s => { const l = j.log[s.k], o = l && old(j, s.k); return `<li class="d${l ? l.s : 0}"><a href="${href(s, j.uid)}" ${s.k === me ? 'aria-current="step"' : 'target="_blank" rel="noopener"'} data-s="${s.k}" data-u="${j.uid}" title="${l ? '' : '尚未處理，'}開啟「${s.d}」"><b>${s.z}</b><span>${l ? E(l.t || (l.s === 2 ? '完成' : '進行中')) : ''}</span>${o ? '<em>報價已改</em>' : ''}</a></li>`; }).join('')}</ul>`;
+  const head = j => `<div class="hd"><div><h3>${E(j.name)}</h3><p>${E([noOf(j), j.client].filter(Boolean).join('，'))}</p></div><p class="q">${N(j.qty)} ${E(j.unit)}<small>${dueOf(j) ? '交期 ' + E(dueOf(j)) : j.days + ' 個工作天'}</small></p></div>`;
+  let O = null, R = null, D = null, hot = '', msg = '', arm = '', HM = null;
+  function host(el) { const h = el || document.createElement('div'), r = h.attachShadow({ mode: 'open' }); if (!el) { h.id = 'jobbag'; document.body.append(h); } for (const e of ['click', 'keydown', 'keyup', 'input', 'change', 'paste', 'drop', 'dragover', 'pointerdown', 'pointerup', 'focusin', 'focusout']) h.addEventListener(e, v => v.stopPropagation()); return r; }
+  function list() {
+    const L = read().filter(j => !O.kind || O.kind === j.kind); if (hot) L.sort((a, b) => (b.uid === hot) - (a.uid === hot));
+    return L.length ? L.map(j => { const l = j.log[O.me], again = l, no = O.can ? O.can(j) : ''; return `<li class="t${j.uid === hot ? ' on' : ''}">${head(j)}${cells(j, O.me)}<div class="a">${!O.take ? '' : no ? `<span class="w">${E(no)}</span>` : `<button class="b go" type="button" data-take="${j.uid}">${again ? (old(j, O.me) ? '依新報價重新帶入' : '再帶入一次') : O.act}</button>`}<button class="b" type="button" data-copy="${j.uid}">複製工單資料</button><button class="x${arm === j.uid ? ' arm' : ''}" type="button" data-drop="${j.uid}">${arm === j.uid ? '再按一次移除' : '移除'}</button></div></li>`; }).join('') : `<li class="e"><b>工單袋是空的</b><p>${O.me === 'quote' ? '確認報價後按「轉成工單」，這張工單就會放進來。' : `在「<a href="${href(ST[0])}" target="_blank" rel="noopener" style="text-decoration:underline">拼版與報價系統</a>」按「轉成工單」，${here() === null ? '再把複製的內容貼到下方。' : '這裡就會出現。'}`}${O.kind ? `這項工具只列出${{ book: '書刊', box: '盒型' }[O.kind]}類的工單。` : ''}</p></li>`;
+  }
+  function paint() { if (HM) home(HM.el, HM.o); const b = document.getElementById('jbag'); if (b) { const n = mem.length; b.lastChild.textContent = n ? ` ${n}` : ''; } if (!D || !D.open) return; const v = R.querySelector('textarea').value; R.querySelector('.L').innerHTML = list(); R.querySelector('textarea').value = v; R.querySelector('#m').textContent = msg; }
+  async function copy(j) { try { await navigator.clipboard.writeText(text(j)); return true; } catch (e) { const t = document.createElement('textarea'); t.value = text(j); (D && D.open ? D : document.body).append(t); t.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (x) {} t.remove(); return ok; } }
+  const say = m => { msg = m; if (R) R.querySelector('#m').textContent = m; };
+  function ingest(t) { if (!t.trim()) return say(''); const j = parse(t); if (!j) return say('讀不到工單資料，請確認貼上的是「轉成工單」或「複製工單資料」的完整內容。'); put(j); hot = j.uid; msg = `已放進工單袋：${j.name}`; const a = R.querySelector('textarea'); a.value = ''; paint(); D.scrollTop = 0; const g = O.kind && O.kind !== j.kind; if (g) say('這張工單不是這項工具適用的種類，已放進工單袋供其他工具使用。'); }
+  function build() {
+    R = host(); R.innerHTML = `<style>${CSS}</style><dialog aria-label="工單袋"><div class="top"><h2>工單袋</h2><button class="b" type="button" id="c">關閉</button></div><ul class="L"></ul><div class="in"><label for="i">貼上工單資料</label><textarea id="i" spellcheck="false"></textarea><div class="a"><label class="b">選擇工單資料檔<input type="file" accept=".json,.txt,application/json,text/plain"></label><span id="m" role="status" class="w"></span></div><p class="w">${here() === null ? '網頁版的各項工具資料分開存放，請用「複製工單資料」帶到下一項工具。' : '這個網站的各項工具共用同一個工單袋，資料只存在您的瀏覽器裡。'}最多保留 ${MAX} 張，移除後，各工具裡已建立的資料仍會保留。</p></div></dialog>`;
+    D = R.querySelector('dialog'); R.querySelector('#c').onclick = () => D.close(); D.addEventListener('close', () => { hot = msg = arm = ''; });
+    R.querySelector('textarea').addEventListener('input', e => ingest(e.target.value)); R.querySelector('input').addEventListener('change', async e => { const f = e.target.files[0]; if (f) ingest(await f.text()); e.target.value = ''; });
+    R.addEventListener('click', async e => {
+      const c = e.target.closest('a[data-s]'); if (c) { if (c.dataset.s === O.me) e.preventDefault(); else if (here() === null) { const j = get(c.dataset.u); if (j && await copy(j)) say('工單資料已複製，到下一項工具打開「工單袋」貼上。'); } return; }
+      const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+      if (d.take) { const j = get(d.take); if (!j) return paint(); let r; try { r = await O.take(j); } catch (x) { console.error(x); r = '這張工單帶入時發生問題，請核對報價資料後再試一次。'; } if (typeof r === 'string') say(r); else D.close(); }
+      if (d.copy) { const j = get(d.copy); say(j && await copy(j) ? `已複製「${j.name}」的工單資料` : '瀏覽器擋下了複製，請改用 Chrome 或 Edge 再試一次。'); }
+      if (d.drop) { if (arm === d.drop) { arm = ''; drop(d.drop); say('已移除'); } else { arm = d.drop; paint(); } }
+    });
+  }
+  function open(uid, note) { if (!D) build(); hot = uid || ''; arm = msg = ''; if (!D.open) D.showModal(); paint(); D.scrollTop = 0; if (uid && !get(uid)) say('工單袋裡找不到這張工單，可能已移除。'); if (note) say(note); const f = R.querySelector('.go'); if (f) f.focus({ preventScroll: true }); }
+  /* o：me 站名、act 帶入按鈕文字、take(工單) 帶入（回傳字串代表未成功的原因）、kind 只列出的種類、can(工單) 回傳不能帶入的原因 */
+  function init(o) {
+    O = o; const h = document.querySelector('header'); if (h && !document.getElementById('jbag')) { const b = document.createElement('button'); b.type = 'button'; b.id = 'jbag'; b.setAttribute('aria-haspopup', 'dialog'); b.style.cssText = 'flex:none;align-self:center;background:none;border:1px solid currentColor;color:inherit;border-radius:4px;min-height:44px;padding:0 14px;font-weight:700;font-size:15px;cursor:pointer;white-space:pre'; if (getComputedStyle(h).alignItems === 'end') b.style.marginBottom = '8px'; b.append('工單袋', ''); b.addEventListener('click', e => { e.stopPropagation(); open(); }); const at = h.querySelector(':scope>#undo,:scope>button,:scope>a,:scope>nav'); at ? at.before(b) : h.append(b); }
+    read(); paint(); addEventListener('storage', e => { if (e.key === KEY || e.key === null) { read(); paint(); if (O.changed) O.changed(); } });
+    const go = () => { const m = /^#job=([a-z0-9]{6,20})$/.exec(location.hash); if (!m) return; try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} open(m[1]); }; go(); addEventListener('hashchange', go);
+  }
+  /* 首頁：列出進行中的工單 */
+  function home(el, o = {}) {
+    const first = !HM; if (first) { HM = { el, o, r: host(el), all: false }; read(); HM.r.addEventListener('click', e => { if (e.target.closest('#all')) { HM.all = !HM.all; home(el, o); } }); addEventListener('storage', e => { if (e.key === KEY || e.key === null) { read(); home(el, o); } }); addEventListener('focus', () => { read(); home(el, o); }); }
+    const L = mem, S = HM.all ? L : L.slice(0, 3); el.hidden = !L.length; HM.r.innerHTML = L.length ? `<style>${CSS}:host{display:block;--hole:var(--bg)}[hidden]{display:none}.top{position:static;padding:0 0 14px;background:none}</style><div class="top"><h2>進行中的工單</h2>${L.length > 3 ? `<button class="b" type="button" id="all">${HM.all ? '只看最近 3 張' : `全部 ${L.length} 張`}</button>` : ''}</div><ul class="L home">${S.map(j => `<li class="t">${head(j)}${cells(j)}</li>`).join('')}</ul>` : '';
+  }
+  return { init, open, put, get, sync, ref, tag, parse, norm, copy, home, noOf, dueOf, all: read, KEY, ST };
+})();
+
+/* ===== 共用基本資料：各工具共用的單位、機台、紙材、單價、人員與課程（母檔在「圖文系共用基本資料中心/原始碼/共用/base.js」，各工具 src/base.js 為同一份） =====
+   中心是唯一的填寫處，工具只讀取，按下「帶入」才寫進工具自己的資料；中心留白的欄位一律沿用工具原值。
+   離線版放在同一個資料夾並用 Chrome 或 Edge 開啟時共用同一份 localStorage；網頁版各自獨立，改用複製貼上。 */
+const BaseData = (() => {
+  const KEY = 'gca-base-v1', KIN = 'gca-base-in-v1', KL = 'gca-base-link-v1', E = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), N = v => (+v).toLocaleString('en-US', { maximumFractionDigits: 4 });
+  const arr = v => Array.isArray(v) ? v : [], obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {}, str = (v, n = 60) => typeof v === 'string' || typeof v === 'number' ? String(v).replace(/[\u0000-\u0008\u000b-\u001f]/g, '').trim().slice(0, n) : '', num = (v, a, b) => { if (v == null || v === '' || typeof v === 'boolean') return null; const x = Number(v); return Number.isFinite(x) ? Math.min(b, Math.max(a, x)) : null; }, one = (v, L, d) => L.includes(v) ? v : d;
+  const half = s => String(s ?? '').replace(/[！-～]/g, c => String.fromCharCode(c.charCodeAt(0) - 65248)).replace(/　/g, ' '), key = s => half(s).toLowerCase().replace(/[\s,，、．.・（）()\-－]/g, ''), okD = s => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(s); if (!m) return false; const d = new Date(Date.UTC(+m[1], m[2] - 1, +m[3])); return d.getUTCMonth() === m[2] - 1 && d.getUTCDate() === +m[3]; };
+  const hash = s => { let a = 5381, b = 52711; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a, 33) ^ c; b = Math.imul(b, 31) ^ c; } return (a >>> 0).toString(36) + (b >>> 0).toString(36); }, uid = () => 'b' + Math.random().toString(36).slice(2, 10);
+
+  /* ---------- 資料格式 ---------- */
+  const MK = { off: '平版印刷機', dig: '數位印刷機', scr: '網版印刷機', uvp: 'UV 平台印表機', flx: '柔版印刷機', let: '凸版印刷機', lrg: '大圖輸出機', exp: '曬版機', ctp: '製版機', cut: '裁紙機', fold: '摺紙機', bind: '膠裝機', sad: '騎馬釘機', die: '軋型機', lam: '上光覆膜機', glu: '糊盒機', uvd: 'UV 乾燥機', cmp: '空壓機', col: '量測與對色設備', pack: '品檢包裝組', etc: '其他設備' };
+  const PK = ['雙銅', '雪銅', '特銅', '道林', '模造', '米道林', '銅西卡', '象牙卡', '灰銅卡', '牛皮卡'], RC = ['紙材', '油墨', '版材', '溶劑與藥水', '防護具', '耗材'], RO = ['教師', '助教', '技術人員', '行政人員', '工讀生'], WD = '日一二三四五六';
+  const tiers = v => { const L = arr(v).slice(0, 8).map(q => Array.isArray(q) ? [q[0] == null ? null : num(q[0], .001, 1e6), num(q[1], 0, 1e7)] : null).filter(q => q && q[1] != null); return L.length ? L : null; };
+  const stuNo = v => half(v).trim().toUpperCase().slice(0, 20), roster = L => { const u = new Set(); return arr(L).slice(0, 600).map(obj).map(x => ({ no: stuNo(x.no), name: str(x.name, 30).replace(/[,，\t\n]/g, ' '), g: str(x.g, 10).replace(/[,，\t\n]/g, ' '), mail: /^[^\s@,;<>"']+@[^\s@,;<>"']+\.[^\s@,;<>"']+$/.test(x.mail) ? x.mail.slice(0, 80) : '' })).filter(x => x.no && x.name && !u.has(x.no) && u.add(x.no)); };
+  const ROW = {
+    mc: r => ({ n: str(r.n, 30), k: Object.hasOwn(MK, r.k) ? r.k : 'etc', on: r.on === 0 ? 0 : 1, qty: Math.round(num(r.qty, 1, 30) ?? 1), loc: str(r.loc, 30), md: str(r.md, 60), sn: str(r.sn, 30), keep: str(r.keep, 30), w: num(r.w, 1, 1e4), h: num(r.h, 1, 1e4), w0: num(r.w0, 1, 1e4), h0: num(r.h0, 1, 1e4), units: num(r.units, 1, 16), perf: r.perf === 1 ? 1 : r.perf === 0 ? 0 : null, sp: num(r.sp, 1, 2e5), sps: num(r.sps, .01, 2e5), set: num(r.set, 0, 600), swap: num(r.swap, 0, 600), hpd: num(r.hpd, 0, 24), rate: num(r.rate, 0, 1e6), plate: num(r.plate, 0, 1e6), mk: num(r.mk, 0, 1e6), run: tiers(r.run), note: str(r.note, 200) }),
+    pp: r => ({ n: str(r.n, 40), k: one(r.k, PK, '雙銅'), on: r.on === 0 ? 0 : 1, gsm: num(r.gsm, 10, 2000), cal: num(r.cal, .01, 10), w: num(r.w, 50, 5000), h: num(r.h, 50, 5000), g: r.g === 'short' ? 'short' : 'long', pk: num(r.pk, 0, 1e5), sup: str(r.sup, 40), lead: num(r.lead, 0, 365), code: str(r.code, 20), loc: str(r.loc, 30) }),
+    pr: r => ({ n: str(r.n, 40), c: one(r.c, RC, '耗材'), on: r.on === 0 ? 0 : 1, t: r.t === 'e' ? 'e' : 'c', u: str(r.u, 6) || '個', p: num(r.p, 0, 1e6), sup: str(r.sup, 40), lead: num(r.lead, 0, 365), code: str(r.code, 20), loc: str(r.loc, 30) }),
+    pe: r => ({ n: str(r.n, 30), r: one(r.r, RO, '教師'), on: r.on === 0 ? 0 : 1, tt: str(r.tt, 30), tel: str(r.tel, 40), mail: str(r.mail, 80) }),
+    cl: r => ({ n: str(r.n, 40), on: r.on === 0 ? 0 : 1, code: str(r.code, 20), term: str(r.term, 30), tea: str(r.tea, 30), cr: num(r.cr, 0, 12), per: num(r.per, 1, 12), day: num(r.day, 0, 6), time: /^([01]\d|2[0-3]):[0-5]\d$/.test(r.time) ? r.time : '', room: str(r.room, 40), start: okD(r.start) ? r.start : '', weeks: num(r.weeks, 1, 30), grp: num(r.grp, 1, 60), stu: roster(r.stu) }),
+  };
+  const ORG = { sch: 40, dept: 40, shop: 30, term: 30, who: 30, addr: 100, zip: 8, tel: 40, mail: 80, bank: 300, pi: 30 }, blank = () => ({ demo: 0, at: 0, org: Object.fromEntries(Object.keys(ORG).map(k => [k, ''])), mc: [], pp: [], pr: [], pe: [], cl: [] });
+  function norm(s) {
+    if (!s || typeof s !== 'object' || !s.org || !Array.isArray(s.mc)) return null; const o = blank(); o.demo = s.demo ? 1 : 0; o.at = num(s.at, 0, 1e14) || 0;
+    for (const k in ORG) o.org[k] = k === 'bank' ? String(s.org[k] ?? '').slice(0, ORG[k]) : str(s.org[k], ORG[k]); const ids = new Set(); for (const k in ROW) o[k] = arr(s[k]).slice(0, 1000).filter(r => r && typeof r === 'object').map(r => { let id = /^[\w-]{1,24}$/.test(r.id) && !/^__/.test(r.id) ? String(r.id) : uid(); if (ids.has(id)) id = uid(); ids.add(id); return { id, ...ROW[k](r) }; }); return o;
+  }
+  const get = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }, put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
+  let mem = null; const isDemo = () => !!obj(obj(get(KEY)).S).demo;
+  /* 中心在這台電腦的資料，或貼上的資料，取較新的一份；示範資料一律不提供給工具 */
+  const data = () => { const a = norm(obj(get(KEY)).S), b = norm(obj(get(KIN)).S) || mem, L = [a, b].filter(x => x && !x.demo).sort((x, y) => y.at - x.at); return L[0] || null; };
+
+  /* ---------- 對照：中心資料 → 各工具的欄位。items 回傳 { id, n, f 欄位, kk 比對時需相同的條件, x 只在新增時使用, need 缺少的必要資料 } ---------- */
+  const full = o => [o.sch, o.dept].filter(Boolean).join(' '), size = (a, b) => a > 0 && b > 0 ? [Math.max(a, b), Math.min(a, b)] : null, sz = r => [Math.min(r.w, r.h), Math.max(r.w, r.h)].map(Math.round).join('x'), miss = (...L) => L.filter(q => q[0] == null || q[0] === '').map(q => q[1]).join('、');
+  const org = f => b => { const v = f(b.org, b); return Object.values(v).some(Boolean) ? [{ id: 'org', n: '單位資料', f: v }] : []; }, mcs = (K, f) => b => b.mc.filter(m => m.n && (Array.isArray(K) ? K.includes(m.k) : m.k in K)).map(m => ({ id: m.id, n: m.n, off: !m.on, ...f(m, Array.isArray(K) ? m.k : K[m.k]) }));
+  const COAT = ['雙銅', '雪銅', '特銅', '銅西卡', '灰銅卡'], live = k => b => b[k].filter(r => r.on && r.n).map(r => ({ id: r.id, n: r.n, f: {} })), klass = f => b => b.cl.filter(c => c.on && c.n).map(c => ({ id: c.id, n: [c.n, c.term].filter(Boolean).join('　'), f: f(c) }));
+  const MAP = {
+    quote: { mc: { z: '機台', on: 1, items: mcs(['off'], m => ({ f: { name: m.n, units: m.units, perf: m.perf, max: size(m.w, m.h), min: size(m.w0, m.h0), plate_fee: m.plate, makeready: m.mk, run: m.run, on: m.on }, need: miss([size(m.w, m.h), '最大紙張'], [m.units, '色座數']) })), F: { name: '名稱', units: '色座', perf: '雙面機', max: '最大紙張', min: '最小紙張', plate_fee: '每版版費', makeready: '上機費', run: '印工', on: '狀態' } },
+      pp: { z: '紙張', items: b => { const G = new Map(); for (const p of b.pp) if (p.on && p.n) { const k = key(p.n); G.has(k) ? G.get(k).push(p) : G.set(k, [p]); } return [...G.values()].map(L => { const p = L[0], v = k => (L.find(q => q[k] != null) || p)[k], S = L.filter(q => q.w && q.h).map(q => ({ long: Math.round(Math.max(q.w, q.h)), short: Math.round(Math.min(q.w, q.h)), grain: q.g })); return { id: p.id, n: p.n, f: { name: p.n, kind: COAT.includes(p.k) ? 'coated' : 'uncoated', gsm: v('gsm'), caliper: v('cal'), price_per_kg: v('pk'), parents: S.length ? S : null }, need: miss([v('gsm'), '基重'], [v('cal'), '紙厚'], [v('pk'), '每公斤單價'], [S[0], '全紙尺寸']) }; }); }, F: { name: '名稱', kind: '紙面', gsm: '基重', caliper: '紙厚 mm', price_per_kg: '每公斤單價', parents: '全紙' } },
+      org: { z: '報價單抬頭', items: org(o => ({ name: full(o), addr: o.addr, tel: o.tel })), F: { name: '單位名稱', addr: '地址', tel: '電話' } } },
+    order: { mc: { z: '機台與產能', on: 1, items: mcs({ off: 'print', ctp: 'plate', cut: 'cut', lam: 'lam', die: 'die', fold: 'fold', sad: 'saddle', bind: 'perfect', glu: 'glue', pack: 'pack' }, (m, t) => ({ kk: t, x: { t }, f: { name: m.n, speed: m.sps, setup: m.set, swap: m.swap, ...(t === 'print' ? { units: m.units, max: size(m.w, m.h) } : {}), on: m.on }, need: miss([m.sps, '排程速度'], ...(t === 'print' ? [[size(m.w, m.h), '最大紙張'], [m.units, '色座數']] : [])) })), F: { name: '名稱', speed: '每小時產能', setup: '校機分鐘', swap: '換版分鐘', units: '色座', max: '最大紙張', on: '狀態' } }, org: { z: '單據抬頭', items: org(o => ({ company: full(o) })), F: { company: '單位名稱' } } },
+    paper: { pp: { z: '紙材', items: b => b.pp.filter(p => p.on && p.n).map(p => ({ id: p.id, n: p.n, kk: p.w && p.h ? sz(p) : '', f: { name: p.n, kind: p.k, gsm: p.gsm, cal: p.cal, w: p.w, h: p.h, grain: p.g, pk: p.pk, sup: p.sup, lead: p.lead, code: p.code, loc: p.loc }, need: miss([p.gsm, '基重'], [p.cal, '紙厚'], [p.w && p.h, '全紙尺寸'], [p.pk, '每公斤單價']) })), F: { name: '品名', kind: '紙類', gsm: '基重', cal: '紙厚 mm', w: '寬 mm', h: '長 mm', grain: '絲向', pk: '每公斤單價', sup: '供應商', lead: '交期天數', code: '編號', loc: '儲位' } }, org: { z: '單據抬頭', items: org(o => ({ company: full(o) })), F: { company: '單位名稱' } } },
+    press: { mc: { z: '機台', items: mcs(['off', 'dig', 'scr', 'uvp', 'flx', 'let', 'lrg'], m => ({ f: { name: m.n, sp: m.sp, rate: m.rate, std: m.set }, need: miss([m.sp, '理論速度']) })), F: { name: '名稱', sp: '理論速度 張/時', rate: '每小時成本', std: '標準校機分鐘' } } },
+    maint: { mc: { z: '機台', items: mcs({ off: 'offset', scr: 'screen', uvd: 'uvdry', uvp: 'uvjet', cut: 'cutter', fold: 'folder', bind: 'binder', dig: 'digital', flx: 'flexo', cmp: 'comp', let: 'other', lrg: 'other', exp: 'other', ctp: 'other', sad: 'other', die: 'other', lam: 'other', glu: 'other', col: 'other', etc: 'other' }, (m, k) => ({ x: { kind: k }, f: { name: m.n, hpd: m.hpd } })), F: { name: '名稱', hpd: '每日運轉時數' } }, pe: { z: '檢查人員', items: b => b.pe.filter(p => p.on && p.n && p.r !== '行政人員').map(p => ({ id: p.id, n: p.n, f: { name: p.n } })), F: { name: '姓名' } } },
+    book: { mc: { z: '設備', on: 1, items: mcs({ off: 'off', scr: 'scr', exp: 'exp', uvp: 'uvp', cut: 'cut', fold: 'bnd', bind: 'bnd', sad: 'bnd', glu: 'bnd', let: 'let', flx: 'let', die: 'let', dig: 'dig', col: 'col', ctp: 'etc', lam: 'etc', lrg: 'etc', uvd: 'etc', etc: 'etc' }, (m, k) => ({ x: { k }, f: { n: m.n, cap: m.qty, loc: m.loc, on: m.on } })), F: { n: '名稱', cap: '台數', loc: '位置', on: '狀態' } },
+      pr: { z: '耗材', items: b => b.pr.filter(p => p.on && p.n && p.t === 'c').map(p => ({ id: p.id, n: p.n, f: { n: p.n, k: p.c, u: p.u, cost: p.p, c: p.code, loc: p.loc } })), F: { n: '品名', k: '分類', u: '單位', cost: '單價', c: '品號', loc: '位置' } },
+      cl: { z: '學生名單', items: b => klass(c => ({ stu: c.stu }))(b).filter(i => i.f.stu.length), F: { stu: '學生' } }, org: { z: '工場名稱與學期', items: org(o => ({ name: o.shop, term: o.term })), F: { name: '工場名稱', term: '學期' } } },
+    cover: { pp: { z: '紙厚', live: '選紙時會直接列出中心的紙材與紙厚', items: b => b.pp.filter(p => p.on && p.n && p.cal).map(p => ({ id: p.id, n: p.n, f: { t: p.cal, card: /卡/.test(p.k) } })), F: {} } },
+    course: { cl: { z: '課程', items: klass(c => ({ name: c.n, code: c.code, term: c.term, teacher: c.tea, cr: c.cr, per: c.per, day: c.day, time: c.time, room: c.room, start: c.start, weeks: c.weeks, stu: c.stu.length || null, grp: c.grp })), F: { name: '課程名稱', code: '代碼', term: '學期', teacher: '授課教師', cr: '學分', per: '每週節數', day: '星期', time: '上課時間', room: '教室', start: '第一週日期', weeks: '週數', stu: '人數', grp: '組數' } },
+      pr: { z: '材料單價', items: b => b.pr.filter(p => p.on && p.n).map(p => ({ id: p.id, n: p.n, f: { u: p.u, p: p.p, d: p.lead, k: p.t } })), F: { u: '單位', p: '單價', d: '備料天數', k: '計算方式' } } },
+    lab: { cl: { z: '課程與名單', pick: 1, items: klass(c => ({ name: c.n, term: c.term, tea: c.tea, stu: c.stu.length ? c.stu.map(({ mail, ...x }) => x) : null })), F: { name: '課程名稱', term: '學期', tea: '授課教師', stu: '學生' } } },
+    safe: { cl: { z: '課程與名單', pick: 1, items: klass(c => ({ name: c.n, term: c.term, tea: c.tea, stu: c.stu.length ? c.stu.map(({ mail, ...x }) => x) : null })), F: { name: '課程名稱', term: '學期', tea: '授課教師', stu: '學生' } } },
+    wi: { mc: { z: '機台名稱', live: '填寫機台時會直接列出中心的機台', items: live('mc'), F: {} }, pe: { z: '製作、審核與核准人員', live: '發行時會直接列出中心的人員', items: live('pe'), F: {} }, org: { z: '單位名稱', items: org(o => ({ org: full(o) })), F: { org: '單位名稱' } } },
+    crm: { org: { z: '單據抬頭', items: org(o => ({ firm: full(o), addr: o.addr, zip: o.zip, tel: o.tel, mail: o.mail, bank: o.bank })), F: { firm: '單位名稱', addr: '地址', zip: '郵遞區號', tel: '電話', mail: '信箱', bank: '匯款資訊' } } },
+    evalu: { cl: { z: '課程', pick: 1, items: klass(c => ({ crs: c.n, term: c.term, tea: c.tea })), F: { crs: '課程名稱', term: '學期', tea: '授課教師' } } },
+    guide: { org: { z: '收件單位', items: org(o => ({ name: full(o), who: o.who, tel: o.tel, mail: o.mail })), F: { name: '單位名稱', who: '窗口', tel: '電話', mail: '信箱' } } },
+    prop: { org: { z: '主持人與單位', items: org((o, b) => { const p = b.pe.find(q => q.n === o.pi) || { n: o.pi, tt: '', tel: '', mail: '' }; return { n: o.sch, dept: o.dept, pi: o.pi, tt: p.tt, tel: p.tel || o.tel, mail: p.mail || o.mail }; }), F: { n: '學校', dept: '系所', pi: '主持人', tt: '職稱', tel: '電話', mail: '信箱' } } },
+  };
+  /* 串接的工具：k 代號、z 短名、d 資料夾、p 分類、u 網頁版 */
+  const TL = [['quote', '拼版報價', '拼版與報價系統', 1, 'YZwaBYxGVcTaXN9Lo4J7ax'], ['order', '工單排程', '工單與排程', 1, 'BKSKxuM6b7gbS46VkqMzM5'], ['paper', '紙倉', '紙張換算與庫存', 1, 'TFyKW5QHSPf4DevYMkqoa5'], ['press', '稼動率', '稼動率與損耗分析', 1, 'R2KDQTS2wSwUN3njkBRphE'], ['maint', '保養點檢', '機台保養點檢', 1, 'XvtKxAqSegQ5dXDyB8J4C4'], ['wi', '作業指導書', '作業指導書產生器', 1, '5MkrWsBhz1T62mDhmyv6CF'], ['crm', '客戶外包', '客戶與外包管理', 1, '6aqC5u3F2njtxptPLW6deg'], ['prop', '產學提案', '產學合作提案產生器', 1, 'TDi4AepAahxQwNQymereyQ'], ['cover', '書背封面', '書背與封面展開', 0, 'XnApfxdj23wQZzaVytWZtR'], ['guide', '完稿須知', '完稿須知產生器', 0, 'SCkuJZjeci1nuWPiR5JSAW'], ['course', '課程教案', '課程教案與進度規劃', 3, '55AQvht2rp2ZFb6ZnYX7Hy'], ['lab', '實習紀錄', '實習紀錄與評量', 3, 'ArHzUVuU8oSbquSw1hVK7r'], ['safe', '工安訓練', '印刷工安與化學品訓練', 3, 'RjxT5CZpMPMZEBTZEUFE8f'], ['book', '設備預約', '設備預約與耗材領用', 3, 'DWWYsQs7pzrFQuatEgEpia'], ['evalu', '課程成效', '課程成效與問卷分析', 3, 'WUkCGD37dbJs8cXvZAEiAG']].map(([k, z, d, p, u]) => ({ k, z, d, p, u }));
+  const HUB = { d: '共用基本資料中心', p: 1, u: 'WkvtAFSQkwGFvyzqPudny1' }, DIR = ['1_印前與設計', '2_接單與生產', '3_色彩與網版', '4_教學'];
+  const here = () => { let p = ''; try { p = decodeURIComponent(location.pathname); } catch (e) {} return true && DIR.some(d => p.includes(`/${d}/`)) ? '../../' : null; };
+  const href = (t, h) => { const r = here(); return r === null ? `https://claude.ai/artifact/${t.u}` : encodeURI(`${r}${DIR[t.p]}/${t.d}/`) + (h ? '#' + h : ''); };
+
+  /* ---------- 比對 ---------- */
+  const links = () => obj(get(KL)), r6 = v => typeof v === 'number' ? Math.round(v * 1e6) / 1e6 : Array.isArray(v) ? v.map(r6) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map(k => [k, r6(v[k])])) : typeof v === 'string' ? v.trim() : v, js = v => JSON.stringify(r6(v)), none = v => v == null || v === '' || Array.isArray(v) && !v.length, fh = f => hash(js(f));
+  const stuV = L => arr(L).map(x => [stuNo(x.no), x.name, x.g || '', x.mail || '']), fmt = (k, v) => { if (none(v)) return '未填'; if (k === 'on') return v ? '使用中' : '停用'; if (k === 'perf') return v ? '是' : '否'; if (k === 'day') return '週' + WD[v]; if (k === 'grain') return v === 'short' ? '短紋' : '長紋'; if (k === 'kind' && /coated$/.test(v)) return v === 'coated' ? '塗布' : '非塗布'; if (k === 'k' && (v === 'c' || v === 'e')) return v === 'c' ? '消耗品' : '器材'; if (k === 'max' || k === 'min') return v.join(' × ') + ' mm'; if (k === 'run') return v.map(q => `${q[0] == null ? '以上' : q[0] + ' 千'} ${N(q[1])} 元`).join('、'); if (k === 'parents') return v.map(q => `${q.long} × ${q.short} ${q.grain === 'short' ? '短紋' : '長紋'}`).join('、'); if (Array.isArray(v)) return v.length + ' 位'; return typeof v === 'number' ? k === 'gsm' || k === 'w' || k === 'h' || k === 'caliper' || k === 'cal' ? String(+v.toFixed(3)) : N(v) : String(v); };
+  function stuDiff(a, b) { const A = new Map(stuV(a).map(x => [x[0], x])), B = new Map(stuV(b).map(x => [x[0], x])); let n = 0, c = 0, d = 0; for (const [k, x] of B) if (!A.has(k)) n++; else if (js(A.get(k)) !== js(x)) c++; for (const k of A.keys()) if (!B.has(k)) d++; return [n && `新增 ${n} 位`, c && `更新 ${c} 位`, d && `移除 ${d} 位`].filter(Boolean).join('、') || '順序不同'; }
+  /* 每一項的狀態：new 新增、upd 更新、same 一致、need 中心還缺資料 */
+  function diff(k, b, C, L) {
+    const M = MAP[O.me][k], I = M.items(b), m = obj(obj(L.m)[k]), sk = obj(obj(L.sk)[k]), used = new Set(), by = new Map(C.map(c => [String(c.id), c])), out = []; if (M.pick) { const c = C[0]; return I.map(i => { const d = c ? cmp(i, c, M) : []; return { i, c, d, h: fh(i.f), st: c && !d.length ? 'same' : 'upd', on: !!c && obj(L.pk)[k] === i.id && String(obj(L.pc)[k]) === String(c.id) }; }); }
+    for (const i of I) { const c = by.get(String(m[i.id])); if (c && !used.has(c)) { used.add(c); i.c = c; } } for (const i of I) if (!i.c) { const c = C.find(c => !used.has(c) && key(c.n) === key(i.n) && (!i.kk || !c.kk || i.kk === c.kk)); if (c) { used.add(c); i.c = c; } }
+    for (const i of I) { const c = i.c, h = fh(i.f); if (i.off && (!c || !M.on)) continue; if (!c) { out.push({ i, h, d: [], st: i.need ? 'need' : 'new', skip: sk[i.id] === h }); continue; } const d = cmp(i, c, M); out.push({ i, c, d, h, st: d.length ? 'upd' : 'same', skip: sk[i.id] === h }); } return out;
+  }
+  /* 名單：中心留白的組別與信箱沿用工具原值 */
+  const fill = (a, b) => { const A = new Map(arr(a).map(x => [stuNo(x.no), x])); return b.map(x => { const o = A.get(x.no); return o ? { ...x, g: x.g || o.g || '', ...('mail' in x ? { mail: x.mail || o.mail || '' } : {}) } : x; }); }, near = (a, b) => a > 0 && b > 0 && Math.abs(a - b) < 2;
+  function cmp(i, c, M) { const o = [], A = c.f, B = i.f, wh = B.w && B.h && (near(A.w, B.w) && near(A.h, B.h) || near(A.w, B.h) && near(A.h, B.w)); for (const k of Object.keys(M.F)) { let b = B[k], a = A[k]; if (none(b) || wh && (k === 'w' || k === 'h')) continue; if (typeof a === 'function') a = a(i); if (k === 'stu' && Array.isArray(b)) { b = fill(a, b); if (js(stuV(a)) === js(stuV(b))) continue; } else if (js(a) === js(b)) continue; o.push({ k, a, b }); } return o; }
+  /* 中心頁用：依上次帶入的內容，推算各工具還有幾項待更新 */
+  function pend(t, b, L) { L = L || links()[t]; const M = MAP[t], o = { n: 0, at: L ? L.at : 0, k: {} }; for (const k in M) { if (M[k].live) continue; const v = obj(obj(L && L.v)[k]), sk = obj(obj(L && L.sk)[k]), pk = L && obj(L.pk)[k]; let n = 0; for (const i of M[k].items(b)) { if (M[k].pick ? i.id !== pk : i.off && !(i.id in v) || i.need && !(i.id in v)) continue; const h = fh(i.f); if (v[i.id] !== h && sk[i.id] !== h) n++; } o.k[k] = n; o.n += n; } return o; }
+
+  /* ---------- 工具端 ---------- */
+  let back = null, O = null, D = null, R = null, P = {}, msg = '', B = null;
+  const kinds = () => Object.keys(MAP[O.me]), curOf = k => { try { return arr(O.cur[k](B)); } catch (e) { console.error(e); return []; } };
+  function scan() { B = data(); const L = obj(links()[O.me]), r = {}; if (B) for (const k of kinds()) r[k] = MAP[O.me][k].live ? MAP[O.me][k].items(B).map(i => ({ i, d: [], st: 'live' })) : diff(k, B, curOf(k), L); return r; }
+  const todo = r => Object.keys(r).reduce((n, k) => n + r[k].filter(q => (q.st === 'new' || q.st === 'upd') && !q.skip && (!MAP[O.me][k].pick || q.on)).length, 0);
+  /* 工具內的內容與中心一致時，更新「已帶入」紀錄，讓中心頁顯示的進度正確 */
+  function seen(r) { const all = links(), L = all[O.me]; if (!L) return; const j = JSON.stringify(L); L.v = obj(L.v); for (const k in r) if (!MAP[O.me][k].live) { const v = L.v[k] = {}; for (const q of r[k]) if (q.st === 'same') v[q.i.id] = q.h; } if (JSON.stringify(L) !== j) put(KL, all); }
+  function badge() { const b = document.getElementById('gbase'); if (!b) return; let n = 0; try { const r = scan(); n = todo(r); seen(r); } catch (e) { console.error(e); } b.lastChild.textContent = n ? ` ${n}` : ''; b.title = n ? `共用基本資料有 ${n} 項尚未帶入` : '帶入共用基本資料中心的內容'; }
+  const CSS = `:host{--p:light-dark(#fff,#1d1d1c);--i:light-dark(#1c1610,#f5f1ea);--m:light-dark(#5c554c,#bdb5a9);--l:light-dark(#d5cfc5,#4b453c);--b:light-dark(#d9ab45,#c3983a);color:var(--i);font:500 16px/1.5 "GCA TC","Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif}
+*{box-sizing:border-box;min-width:0}h2,h3,p,ul{margin:0;padding:0}ul{list-style:none}button,textarea{font:inherit;color:inherit}button{cursor:pointer}a{color:inherit}[hidden]{display:none!important}:focus-visible{outline:3px solid var(--i);outline-offset:2px}
+dialog{border:0;padding:0;width:min(820px,95vw);max-height:92vh;background:var(--p);color:var(--i);overscroll-behavior:contain}dialog::backdrop{background:#000a}
+.top{position:sticky;top:0;z-index:1;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;background:var(--b);color:#1c1610;padding:14px 22px}.top h2{font-size:24px;font-weight:900;line-height:1.2;flex:1 1 200px}.top p{flex-basis:100%;order:3;font-size:15px}
+.b{min-height:44px;padding:0 14px;border:1.5px solid currentColor;border-radius:3px;background:none;font-size:15px;font-weight:700;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}.go{background:var(--i);border-color:var(--i);color:var(--p)}.go:disabled{opacity:.4;cursor:default}
+.in{padding:6px 22px 20px}section{padding-top:18px}h3{font-size:19px;font-weight:900;display:flex;flex-wrap:wrap;gap:0 14px;align-items:baseline}h3 small{font-size:14px;font-weight:500;color:var(--m)}
+li{border-top:1px solid var(--l)}ul{margin-top:8px;border-bottom:1px solid var(--l)}li label{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:2px 10px;padding:9px 0;align-items:start;min-height:44px;cursor:pointer}li input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--i)}li b{font-weight:700;overflow-wrap:anywhere}li span{font-size:14px;font-weight:700;white-space:nowrap}li p{grid-column:2/4;font-size:14px;color:var(--m);overflow-wrap:anywhere}li s{text-decoration-thickness:1px}li.no label{cursor:default}
+.new span{color:light-dark(#0b6b3a,#7fdca9)}.upd span{color:light-dark(#a8330c,#ffb08f)}
+.ft{position:sticky;bottom:0;background:var(--p);border-top:2px solid var(--i);padding:12px 22px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}.ft .w{flex:1 1 200px}.w{font-size:14px;color:var(--m)}.ck{display:flex;gap:10px;align-items:center;min-height:44px;font-size:15px}.ck input{width:20px;height:20px;accent-color:var(--i)}
+.ps{display:grid;gap:8px;padding-top:18px}.ps label{font-size:15px;font-weight:700}textarea{width:100%;min-height:76px;border:1.5px solid var(--i);border-radius:0;background:var(--p);padding:8px 10px;font-size:14px;resize:vertical}.a{display:flex;flex-wrap:wrap;gap:8px;align-items:center}input[type=file]{position:absolute;opacity:0;width:1px;height:1px}label.b:focus-within{outline:3px solid var(--i);outline-offset:2px}
+@media(max-width:600px){.top,.in,.ft{padding-left:14px;padding-right:14px}}`;
+  const TAG = { new: '新增', upd: '更新', need: '尚缺資料', same: '一致' };
+  function sect(k, L) {
+    const M = MAP[O.me][k], z = `<h3>${M.z}`; if (M.live) return `<section>${z}<small>${L.length ? `${L.length} 筆，${M.live}` : '中心尚未填寫'}</small></h3></section>`; if (!L.length) return `<section>${z}<small>中心尚未填寫</small></h3></section>`;
+    const S = L.filter(q => q.st === 'same').length, V = M.pick ? L : L.filter(q => q.st !== 'same'); return `<section>${z}<small>${M.pick ? '選一門課帶入' : S ? `${S} 筆已一致` : ''}</small></h3>${V.length ? `<ul>${V.map(q => { const no = q.st === 'need', on = P[k + '|' + q.i.id], id = `c-${k}-${q.i.id}`, C = q.st === 'new' ? Object.keys(M.F).filter(f => !none(q.i.f[f]) && f !== 'name' && f !== 'n' && f !== 'on').map(f => `${M.F[f]} ${E(fmt(f, q.i.f[f]))}`).join('，') : no ? `請到中心補上${E(q.i.need)}` : q.d.map(d => d.k === 'stu' && Array.isArray(d.b) ? `學生${E(stuDiff(d.a, d.b))}` : `${M.F[d.k]} ${none(d.a) ? '' : `<s>${E(fmt(d.k, d.a))}</s> `}${E(fmt(d.k, d.b))}`).join('，'); return `<li class="${no ? 'no' : q.st}"><label for="${id}"><input id="${id}" data-c="${k}|${E(q.i.id)}" type="${M.pick ? 'radio' : 'checkbox'}"${M.pick ? ` name="r-${k}"` : ''}${on ? ' checked' : ''}${no ? ' disabled' : ''}><b>${E(q.i.n)}</b><span>${M.pick && q.st === 'upd' ? '' : TAG[q.st]}${q.skip ? '，先前略過' : ''}</span>${C ? `<p>${C}</p>` : ''}</label></li>`; }).join('')}</ul>` : ''}</section>`;
+  }
+  let RS = {};
+  function paint(keep) {
+    const v = R.querySelector('textarea') ? R.querySelector('textarea').value : ''; RS = scan(); if (!keep) { P = {}; for (const k in RS) for (const q of RS[k]) P[k + '|' + q.i.id] = MAP[O.me][k].pick ? q.on && q.st === 'upd' : (q.st === 'new' || q.st === 'upd') && !q.skip; }
+    const n = Object.keys(P).filter(k => k.includes('|') && P[k]).length, web = here() === null, dm = O.demo ? O.demo() : 0, dz = typeof O.demoZ === 'function' ? O.demoZ() : O.demoZ, y = B && B.at ? new Date(B.at) : null, hub = `<a class="b" href="${href(HUB)}" target="_blank" rel="noopener">開啟基本資料中心</a>`;
+    R.querySelector('.bd').innerHTML = `<div class="in">${B ? Object.keys(RS).map(k => sect(k, RS[k])).join('') : `<section><h3>${isDemo() ? '中心目前是示範資料' : '還沒有共用基本資料'}</h3><p style="margin:6px 0 12px">${isDemo() ? '請在中心按「開始填自己的資料」，填好後這裡就會列出可以帶入的內容。' : web ? '在中心填好後按「複製給工具」，再貼到下方。' : '在中心填一次單位、機台、紙材、單價、人員與課程，這裡就會列出可以帶入的內容。'}</p></section>`}${web || !B ? `<div class="ps"><label for="gi">貼上中心複製的資料</label><textarea id="gi" spellcheck="false"></textarea><div class="a"><label class="b">選擇中心的存檔<input type="file" accept=".json,application/json"></label></div></div>` : ''}</div><div class="ft">${B && dm && O.clear && n ? `<label class="ck" for="gd"><input type="checkbox" id="gd"${(P.demo ?? dm === 1) ? ' checked' : ''}>${dz}</label>` : ''}<span class="w" id="gm" role="status">${E(msg)}</span>${back ? '<button class="b" type="button" id="gu">還原剛才的帶入</button>' : ''}${hub}${B && kinds().some(k => !MAP[O.me][k].live) ? `<button class="b go" type="button" id="gt"${n ? '' : ' disabled'}>${n ? `帶入 ${n} 項` : '選取要帶入的項目'}</button>` : ''}</div>`;
+    R.querySelector('.top p').textContent = B ? `中心資料更新於 ${y.getMonth() + 1} 月 ${y.getDate()} 日 ${String(y.getHours()).padStart(2, '0')}:${String(y.getMinutes()).padStart(2, '0')}。中心留白的欄位會沿用這裡原本的內容。` : ''; const t = R.querySelector('textarea'); if (t) t.value = v;
+  }
+  function apply() {
+    const gd = R.querySelector('#gd'), wipe = !!(gd && gd.checked), dm = wipe ? O.demo() : 0, T = [], num0 = {}; back = O.keep ? [O.keep(), localStorage.getItem(KL)] : null; for (const k in RS) for (const q of RS[k]) if (P[k + '|' + q.i.id] && (q.st === 'new' || q.st === 'upd')) { T.push([k, q.i.id]); num0[k] = (num0[k] || 0) + 1; } else if (wipe && q.st === 'same' && !MAP[O.me][k].pick) { T.push([k, q.i.id, 1]); num0[k] = (num0[k] || 0) + 1; } const all = links(), L0 = obj(all[O.me]), L = { at: Date.now(), m: { ...obj(L0.m) }, v: { ...obj(L0.v) }, sk: { ...obj(L0.sk) }, pk: { ...obj(L0.pk) }, pc: { ...obj(L0.pc) } }; let n = 0; const bad = [], lackL = [], skip = []; for (const k in RS) if (!MAP[O.me][k].pick) for (const q of RS[k]) if ((q.st === 'new' || q.st === 'upd') && !P[k + '|' + q.i.id]) skip.push([k, q.i.id, q.h]);
+    O.edit(() => {
+      if (wipe) O.clear(num0, dm); for (const k of kinds()) { const M = MAP[O.me][k], ids = T.filter(t => t[0] === k).map(t => t[1]), quiet = new Set(T.filter(t => t[2]).map(t => t[1])); L.m[k] = { ...obj(L.m[k]) }; L.v[k] = { ...obj(L.v[k]) }; L.sk[k] = {}; if (M.live) continue; if (ids.length) for (const q of diff(k, B, curOf(k), L)) if (ids.includes(q.i.id) && (q.st === 'new' || q.st === 'upd')) { const f = {}; for (const x in M.F) if (!none(q.i.f[x])) f[x] = q.i.f[x]; for (const d of q.d) f[d.k] = d.b; try { const id = O.set[k](q.c ? q.c.id : null, f, q.i); if (id == null) throw Error('未寫入'); if (M.pick) { L.pk[k] = q.i.id; L.pc[k] = String(id); } else L.m[k][q.i.id] = String(id); if (!quiet.has(q.i.id)) n++; } catch (e) { console.error(e); bad.push(q.i.n); } }
+        for (const q of diff(k, B, curOf(k), L)) if (q.st === 'need' && ids.includes(q.i.id)) lackL.push(`${q.i.n}尚缺${q.i.need}`); else if (q.st === 'same') { L.v[k][q.i.id] = q.h; if (q.c && !M.pick) L.m[k][q.i.id] = String(q.c.id); } }
+      for (const [k, i, h] of skip) L.sk[k][i] = h;
+    });
+    all[O.me] = L; put(KL, all); msg = `已帶入 ${n} 項${bad.length ? `，${bad.slice(0, 3).join('、')}請在工具內手動設定` : ''}${lackL.length ? `，${lackL.slice(0, 3).join('、')}` : ''}。${O.after ? O.after() : ''}`; if (O.done) O.done(msg); paint(); badge();
+  }
+  function ingest(t) { if (!t.trim()) return; let j = null; try { const m = /\{[\s\S]*\}/.exec(t); j = JSON.parse(m ? m[0] : t); } catch (e) {} const s = j && j.app === 'gca-base' && norm(j.S); if (!s) { msg = '讀不到共用基本資料，請貼上中心「複製給工具」的完整內容。'; return paint(1); } if (s.demo) { msg = '這份是中心的示範資料，請先在中心填入自己的資料。'; return paint(1); } mem = s; put(KIN, { S: s }); const a = R.querySelector('textarea'); if (a) a.value = ''; msg = '已讀入中心資料。'; if (O.live) O.live(); paint(); badge(); }
+  function build() {
+    const h = document.createElement('div'); h.id = 'gbase-dlg'; R = h.attachShadow({ mode: 'open' }); document.body.append(h); for (const e of ['click', 'keydown', 'keyup', 'input', 'change', 'paste', 'drop', 'dragover', 'pointerdown', 'pointerup', 'focusin', 'focusout']) h.addEventListener(e, v => v.stopPropagation());
+    R.innerHTML = `<style>${CSS}</style><dialog aria-label="共用基本資料"><div class="top"><h2>帶入共用基本資料</h2><button class="b" type="button" id="gc">關閉</button><p></p></div><div class="bd"></div></dialog>`; D = R.querySelector('dialog');
+    R.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'gc') D.close(); if (b.id === 'gt') apply(); if (b.id === 'gu' && back) { O.back(back[0]); try { back[1] ? localStorage.setItem(KL, back[1]) : localStorage.removeItem(KL); } catch (x) {} back = null; msg = '已還原成帶入前的內容。'; paint(); badge(); } });
+    R.addEventListener('input', e => { if (e.target.id === 'gi') ingest(e.target.value); }); R.addEventListener('change', async e => { const t = e.target; if (t.type === 'file') { const f = t.files[0]; t.value = ''; if (f) ingest(await f.text()); } else if (t.id === 'gd') P.demo = t.checked; else if (t.dataset.c) { if (t.type === 'radio') for (const k in P) if (k.split('|')[0] === t.dataset.c.split('|')[0]) P[k] = false; P[t.dataset.c] = t.checked; const dm = P.demo, s = D.scrollTop; msg = ''; paint(1); P.demo = dm; D.scrollTop = s; const n = [...R.querySelectorAll('[data-c]')].find(q => q.dataset.c === t.dataset.c); if (n) n.focus({ preventScroll: true }); } });
+  }
+  function open() { if (!D) build(); msg = ''; back = null; if (!D.open) D.showModal(); paint(); D.scrollTop = 0; }
+  /* o：me 代號；cur[種類](中心資料) 回傳工具目前的 [{ id, n, f, kk }]；set[種類](id 或 null, 欄位, 項目) 寫入並回傳識別碼；edit(f) 包成一次可復原的修改；demo()、clear() 示範資料；after() 補充說明；live() 中心更新時重新整理清單 */
+  function init(o) {
+    O = o; const h = document.querySelector('header'); if (h && !document.getElementById('gbase')) { const b = document.createElement('button'); b.type = 'button'; b.id = 'gbase'; b.setAttribute('aria-haspopup', 'dialog'); b.style.cssText = 'flex:none;align-self:center;justify-self:start;background:none;border:1px solid currentColor;color:inherit;border-radius:4px;min-height:44px;padding:0 14px;font-weight:700;font-size:15px;cursor:pointer;white-space:pre'; if (getComputedStyle(h).alignItems === 'end') b.style.marginBottom = '8px'; b.append('基本資料', ''); b.addEventListener('click', e => { e.stopPropagation(); open(); }); const slot = h.querySelector('[data-base]'), at = !slot && h.querySelector(':scope>#jbag,:scope>#undo,:scope>button,:scope>a,:scope>nav,:scope>#role'); at ? at.before(b) : (slot || h).append(b); }
+    badge(); addEventListener('storage', e => { if (e.key === KEY || e.key === KIN || e.key === null) { if (O.live) O.live(); badge(); if (D && D.open) paint(); } }); addEventListener('focus', badge);
+    const go = () => { if (location.hash !== '#base') return; try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} open(); }; go(); addEventListener('hashchange', go);
+  }
+  /* 只有老師頁使用的工具：切到學生頁時收起按鈕 */
+  const show = v => { const b = document.getElementById('gbase'); if (b) b.hidden = !v; };
+  const names = k => { const b = data(); return b ? b[k].filter(r => r.on && r.n).map(r => r.n) : []; };
+  return { init, open, show, badge: () => O && badge(), data, names, norm, blank, uid, MK, PK, RC, RO, MAP, TL, HUB, KEY, KL, links, pend, href, here, hash, key, half, okD, stuNo, roster, fmt, full, ROW, ORG };
+})();
+
+/* ===== 接上「共用基本資料中心」：讀出與寫入這個工具的欄位；規則在 base.js ===== */
+const baseInit = () => { const D0 = new Set(MC0().map(m => m.id)), old = () => { const b = BaseData.data(); if (!b) return []; const N = new Set(BaseData.MAP.press.mc.items(b).map(i => BaseData.key(i.n))); return S.mc.filter(m => D0.has(m.id) && !N.has(BaseData.key(m.name)) && !S.recs.some(r => r.m === m.id)); };
+  BaseData.init({
+    me: 'press', demoZ: () => S.demo ? '收起示範紀錄與示範機台' : '移除還沒有紀錄的預設機台', demo: () => S.demo ? 1 : old().length ? 2 : 0,
+    clear: (s, dm) => { if (dm === 1) S = { ...empty(), rs: S.rs, cfg: S.cfg }; if (s.mc) { const o = old(); S.mc = S.mc.filter(m => !o.includes(m)); } },
+    cur: { mc: () => S.mc.map(m => ({ id: m.id, n: m.name, f: { name: m.name, sp: m.sp, rate: m.rate, std: m.std } })) },
+    set: { mc: (id, f) => { let m = S.mc.find(q => q.id === id); if (!m) { m = { id: 'b' + Math.random().toString(36).slice(2, 10), name: '', sp: 12000, rate: 2000, std: 30, tg: 40 }; S.mc.push(m); } Object.assign(m, f); if (f.std != null) m.std = clamp(f.std, 1, 600); return m.id; } },
+    edit: f => { mark(); f(); if (!S.mc.length) S.mc = MC0(); render(); },
+  }); };
+
+/* ===== 介面 ===== */
+const $ = i => document.getElementById(i), KEY = 'gca-oee-v1';
+const VIEWS = [['oee', '稼動率'], ['fix', '改善重點'], ['pap', '損紙'], ['log', '紀錄'], ['set', '設定']];
+let S = demo(), view = 'oee', hist = [], fut = [], IX, T, A, M, par = 'c', sel = -1, arm = '', spM = '', down = false, pend = false, sayT, saveT;
+const say = s => { $('say').textContent = s; clearTimeout(sayT); sayT = setTimeout(() => { $('say').textContent = ''; }, 5200); };
+/* 工單袋：各工單的良品與損紙張次；每個部件的良品都達到需求就視為完成 */
+function bagSync() {
+  const q = new Map(S.jobs.map(j => [j.id, { g: 0, w: 0 }])), m = {}; for (const r of S.recs) for (const e of r.ev) { const x = e.j && q.get(e.j); if (x) { x.g += +e.g || 0; x.w += +e.w || 0; } }
+  for (const j of S.jobs) if (j.bag) { const x = q.get(j.id), o = m[j.bag.u] ||= { src: j.bag.h, ok: true, good: 0, waste: 0 }; o.good += x.g; o.waste += x.w; if (!(x.g > 0 && x.g >= (j.need || 1))) o.ok = false; }
+  JobBag.sync('press', Object.fromEntries(Object.entries(m).map(([u, o]) => [u, { src: o.src, s: o.ok ? 2 : 1, t: o.good + o.waste ? `良品 ${Math.round(o.good).toLocaleString('en-US')}` : '待上機', good: o.good, waste: o.waste }])));
+}
+/* 由工單建立上機工單：每個部件一筆，紙價取自紙張庫存的預留紀錄 */
+function takeBag(j) {
+  const wo = JobBag.noOf(j), ps = j.log.paper && j.log.paper.ps || [], many = j.parts.length > 1; let miss = 0, n = 0; mark(); const old = S.jobs.filter(q => q.bag && q.bag.u === j.uid);
+  for (const [i, p] of j.parts.entries()) { const zh = many ? p.zh : '', w = ps.find(q => q.zh === p.zh), o = { no: `${wo}${zh ? ' ' + zh : ''}`.slice(0, 40), name: `${j.name}${zh ? ' ' + zh : ''}`.slice(0, 60), paper: p.paper.slice(0, 40), need: Math.round(p.good * p.passes), bag: JobBag.ref(j) }; if (w && w.price > 0) o.price = w.price; else miss++; const c = old[i]; if (c) Object.assign(c, o); else S.jobs.push({ id: uid(), price: 1, ...o }); n++; }
+  for (const c of old.slice(j.parts.length)) delete c.bag; view = 'set'; later(); render(1); say(`已${old.length ? '更新' : '加入'} ${n} 筆工單，到「紀錄」就能選用${miss ? '；紙價請在下方工單表填入' : '，紙價取自紙張庫存'}`); const e = $(`f-jobs.${S.jobs.length - 1}.no`); if (e) e.scrollIntoView({ block: 'center' });
+}
+const later = () => { clearTimeout(saveT); saveT = setTimeout(() => { bagSync(); try { localStorage.setItem(KEY, JSON.stringify({ S, view })); } catch (e) { say('瀏覽器的儲存空間無法使用，請用「存檔」留下備份'); } }, 300); };
+const mark = () => { hist.push(JSON.stringify(S)); if (hist.length > 40) hist.shift(); fut = []; later(); };
+const undo = (a, b) => { if (!a.length) return; b.push(JSON.stringify(S)); S = JSON.parse(a.pop()); sel = -1; later(); render(); };
+const rec = () => S.recs.find(r => r.id === S.cur) || S.recs.at(-1), root = p => p.startsWith('R.') ? [rec(), p.slice(2)] : [S, p];
+const get = p => { const [o, q] = root(p); return q.split('.').reduce((a, k) => a == null ? a : a[k], o); }, put = (p, v) => { const [o, q] = root(p), k = q.split('.'), l = k.pop(); k.reduce((a, x) => a[x], o)[l] = v; };
+const opt = (L, v) => L.map(([k, n]) => `<option value="${esc(k)}"${String(k) === String(v) ? ' selected' : ''}>${esc(n)}</option>`).join('');
+const inp = (p, al, o = {}) => `<input id="f-${p}" data-f="${p}" type="${o.type || 'text'}" autocomplete="off" maxlength="${o.max || 60}"${al ? ` aria-label="${esc(al)}"` : ''}${o.ph ? ` placeholder="${esc(o.ph)}"` : ''}${o.c ? ` class="${o.c}"` : ''} value="${esc(get(p))}">`;
+const nin = (p, al, lo, hi, o = {}) => `<input id="f-${p}" data-f="${p}" data-lo="${lo}" data-hi="${hi}"${o.int === 0 ? '' : ' data-int="1"'}${o.nul ? ' data-nul="1"' : ''} data-n="1" inputmode="decimal" autocomplete="off" class="r"${al ? ` aria-label="${esc(al)}"` : ''}${o.ph ? ` placeholder="${o.ph}"` : ''} value="${get(p) ?? ''}">`;
+const tim = (p, al) => `<input id="f-${p}" data-f="${p}" data-t="1" inputmode="numeric" autocomplete="off" maxlength="5" class="num" aria-label="${al}" value="${hhmm(get(p))}">`, sl = (p, L, al) => `<select id="f-${p}" data-f="${p}"${al ? ` aria-label="${esc(al)}"` : ''}>${opt(L, get(p))}</select>`;
+const mdz = s => { const d = dayOf(s); return `${d.getMonth() + 1} 月 ${d.getDate()} 日（${'日一二三四五六'[d.getDay()]}）`; }, tip = s => ` data-tip="${esc(s)}"`;
+
+/* ---------- 篩選與計算 ---------- */
+function scope() { const f = S.f, L = S.recs, z = L.length ? L.at(-1).date : ymd(new Date()); let a = '0', b = '9'; if (f.d === '7' || f.d === '14') { const d = dayOf(z); a = ymd(new Date(d.getFullYear(), d.getMonth(), d.getDate() - f.d + 1)); } else if (f.d === 'mon') a = z.slice(0, 8) + '01'; else if (f.d === 'own') { a = f.a || '0'; b = f.b || '9'; } return r => r.date >= a && r.date <= b && (f.m === 'all' || r.m === f.m) && (f.s === 'all' || r.sh === f.s); }
+function calc() { IX = index(S); T = S.recs.map(r => calcRec(r, S, IX)); A = T.filter(t => scope()(t.rec) && t.shift > 0); M = merge(A); }
+const zoneZ = () => { const d = A.map(t => t.rec.date), f = S.f; return `${d.length ? `${d[0]} 到 ${d.at(-1)}` : '沒有資料'}　${f.m === 'all' ? '全部機台' : (IX.m.get(f.m) || {}).name || ''}${f.s === 'all' ? '' : '　' + f.s}`; };
+const simX = () => { const b = simBase(M); return S.sim ? { ...b, ...S.sim } : b; };
+
+/* ---------- 工具列 ---------- */
+const UR = () => `<button class="b" id="undo"${hist.length ? '' : ' disabled'}>復原</button><button class="b" id="redo"${fut.length ? '' : ' disabled'}>重做</button>`;
+function bar() {
+  const e = $('bar'); if (view === 'log') { const r = rec(), i = S.recs.indexOf(r); e.innerHTML = `<div class="n2" style="flex:1 1 330px;max-width:520px"><button class="b" id="prev" aria-label="前一班"${i > 0 ? '' : ' disabled'}>‹</button><label style="flex:1" for="pick">班次<select id="pick">${r ? opt([...S.recs].reverse().map(q => [q.id, `${q.date}　${(IX.m.get(q.m) || {}).name || ''}　${q.sh}${q.live ? '　記錄中' : ''}`]), r.id) : ''}</select></label><button class="b" id="next" aria-label="後一班"${i >= 0 && i < S.recs.length - 1 ? '' : ' disabled'}>›</button></div><span class="sp"></span><div class="acts"><button class="b" id="newrec">補登一班</button><button class="b" id="startlive">開始即時記錄</button>${UR()}<button class="b go" id="o-day"${r ? '' : ' disabled'}>日報 PDF</button></div>`; return; }
+  if (view === 'set') { e.innerHTML = `<p class="mut">${S.demo ? '目前是示範資料，內容為虛構。清空後就能記錄自己的機台。' : `已記錄 ${S.recs.length} 班`}</p><span class="sp"></span><div class="acts">${UR()}</div>`; return; }
+  const f = S.f; e.innerHTML = `<label for="f-f.d">期間${sl('f.d', [['all', '全部'], ['7', '最近 7 天'], ['14', '最近 14 天'], ['mon', '最近一個月份'], ['own', '自訂日期']])}</label>${f.d === 'own' ? `<label for="f-f.a">從${inp('f.a', '', { type: 'date' })}</label><label for="f-f.b">到${inp('f.b', '', { type: 'date' })}</label>` : ''}<label for="f-f.m">機台${sl('f.m', [['all', '全部機台'], ...S.mc.map(m => [m.id, m.name])])}</label><label for="f-f.s">班別${sl('f.s', [['all', '全部班別'], ...[...new Set(S.recs.map(r => r.sh))].map(s => [s, s])])}</label><span class="sp"></span><div class="acts">${S.demo ? '<span class="mut">示範資料，內容為虛構</span>' : ''}${UR()}<button class="b" id="o-daycsv"${A.length ? '' : ' disabled'}>彙總 CSV</button><button class="b go" id="o-rep"${A.length ? '' : ' disabled'}>改善報告 PDF</button></div>`;
+}
+const none = () => `<div class="wait"><h2>${S.recs.length ? '這個範圍沒有紀錄' : '從第一班開始記錄'}</h2><p>${S.recs.length ? '請換一個期間、機台或班別。' : '每換一個狀態記一次時間，收工後就能看到時間流失在哪裡。'}</p><div class="acts">${S.recs.length ? '<button class="b go" id="allf">看全部紀錄</button>' : '<button class="b go" id="startlive">開始即時記錄</button><button class="b" id="newrec">補登一班</button><label class="b" for="u-csv">匯入 CSV</label><button class="b" id="demo">看示範資料</button>'}</div></div>`;
+
+/* ---------- 稼動率 ---------- */
+const nl = (k, f) => f * innerWidth * (innerWidth < 760 ? .9 : .74) < LOSS[k].length * 15 + 16, lost = (k, f, min) => f > .0005 ? `<i data-k="${k}" class="${nl(k, f) ? 'nl' : ''}" style="width:calc(${(f * 100).toFixed(2)}% - 2px)"${tip(`${LOSS[k]}\n${HR(min)}，占計畫生產 ${PC(f)}`)}>${nl(k, f) ? '' : LOSS[k]}</i>` : '';
+const lad = t => `<div class="lad">${ladder(t).map(q => `<div><span class="t">${q.zh}</span><div class="st"><i class="g${q.w < .09 ? ' nl' : ''}" style="width:${(q.w * 100).toFixed(2)}%">${q.w < .09 ? '' : `<span class="num">${HR(q.v)}</span>`}</i>${[...q.L].reverse().map(l => lost(...l)).join('')}</div><span class="v num">${q.name ? `<small>${q.name}</small>${PC(q.r)}` : `<small>班次 ${A.length} 班</small>100%`}</span></div>`).join('')}</div>`;
+const legend = (t, ks = LK) => `<div class="lg">${ks.map(k => `<span><i style="background:var(--${k})"></i>${LOSS[k]} <b class="num">${PC(t.planned ? Math.max(0, t[k]) / t.planned : 0)}</b></span>`).join('')}</div>`;
+const strip = (t, tg) => { const f = v => Math.max(0, v) / (t.planned || 1); return `<div class="st"><i class="g${t.oee < .08 ? ' nl' : ''}" style="width:${t.oee * 100}%">${t.oee < .08 ? '' : '<span>良品</span>'}</i>${['waste', 'speed', 'small', 'stop', 'setup'].map(k => lost(k, f(t[k]), t[k])).join('')}${tg ? `<span class="tg" style="left:${tg}%"${tip(`目標 ${tg}%`)}></span>` : ''}</div>`; };
+function vOEE() {
+  const top = LK.map(k => [k, Math.max(0, M[k])]).sort((a, b) => b[1] - a[1]), g = 480 * M.oee, hz = `${Math.floor(g / 60)} 小時 ${Math.round(g % 60)} 分`, days = [...new Set(A.map(t => t.rec.date))], tot24 = days.length * 1440 * new Set(A.map(t => t.rec.m)).size, H = Math.floor(days.length / 2), h1 = merge(A.filter(t => days.indexOf(t.rec.date) < H)), h2 = merge(A.filter(t => days.indexOf(t.rec.date) >= H)), df = (h2.oee - h1.oee) * 100;
+  $('view').innerHTML = `<div class="fd hero"><div class="ttl"><b class="num">${(M.oee * 100).toFixed(1)}<small>%</small></b><div><h2>每排 8 小時生產，換算只有 ${hz}在全速印良品</h2><p>流失最多的是${LOSS[top[0][0]]}（${PC(top[0][1] / M.planned)}），其次是${LOSS[top[1][0]]}（${PC(top[1][1] / M.planned)}）。</p></div></div>${lad(M)}${legend(M)}</div>
+  <div class="sec"><div class="hd"><h2>${days.length < 4 ? '每日 OEE' : Math.abs(df) < 1 ? '每日 OEE 大致持平' : `後半段比前半段${df > 0 ? '進步' : '退步'} ${Math.abs(df).toFixed(1)} 個百分點`}</h2><p class="mut">點選日期可查看當天紀錄</p></div><svg class="ch" id="trend" height="250" role="img" aria-label="每日 OEE 折線圖"></svg></div>
+  <div class="sec"><div class="hd"><h2>各機台與班別</h2><div class="lg">${LK.map(k => `<span><i style="background:var(--${k})"></i>${LOSS[k]}</span>`).join('')}</div></div><ul class="mach">${[...S.mc.map(m => [m.name, A.filter(t => t.m === m), m.tg]), ...[...new Set(A.map(t => t.rec.sh))].map((s, _, a) => [s, a.length > 1 ? A.filter(t => t.rec.sh === s) : [], 0])].filter(q => q[1].length).map(([n, L, tg]) => { const q = merge(L); return `<li><div><strong>${esc(n)}</strong><small>${L.length} 班，校機 ${q.nset} 次</small></div>${strip(q, tg)}<span class="o num">${PC(q.oee)}</span></li>`; }).join('')}</ul><p class="hint">直線是各機台的目標，可在設定修改。班別之間的印件不同，適合用來找出需要支援的地方。</p></div>
+  <div class="sec"><h2>放大來看</h2><dl class="big"><div><dd class="num">${PC(tot24 ? M.good / tot24 : 0)}</dd><dt>以全天 24 小時計的設備利用</dt></div><div><dd class="num">${M.nstop ? HR(M.run / M.nstop) : '無停機'}</dd><dt>平均印多久停一次</dt></div><div><dd class="num">${M.nstop ? Math.round(M.stop / M.nstop) : 0}<small>分</small></dd><dt>每次停機平均時間</dt></div><div><dd class="num">${M.nset ? N0((M.G + M.RW) / M.nset) : 0}<small>張</small></dd><dt>每次校機後平均印量</dt></div><div><dd class="num">${N0(M.cost)}<small>元</small></dd><dt>這段期間的損失合計</dt></div></dl></div>`; trend();
+}
+function trend() {
+  const e = $('trend'); if (!e) return; const days = [...new Set(A.map(t => t.rec.date))], V = days.map(d => merge(A.filter(t => t.rec.date === d))), W = e.clientWidth || 800, H = 250, l = 44, r = 70, b = 34, mx = Math.min(1, Math.max(.2, Math.ceil(Math.max(...V.map(v => v.oee)) * 10 + .3) / 10)), X = i => l + (days.length < 2 ? .5 : i / (days.length - 1)) * (W - l - r), Y = v => 14 + (1 - v / mx) * (H - b - 14), st = mx > .5 ? .2 : .1, sk = Math.ceil(days.length / Math.max(2, (W - l - r) / 58)); let o = '';
+  for (let v = 0; v <= mx + 1e-9; v += st) o += `<line x1="${l}" x2="${W - r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text class="ax" x="${l - 8}" y="${Y(v) + 4}" text-anchor="end">${Math.round(v * 100)}%</text>`; o += `<line x1="${l}" x2="${W - r}" y1="${Y(M.oee)}" y2="${Y(M.oee)}" stroke="var(--mut)" stroke-dasharray="5 5"/><text x="${W - r + 8}" y="${Y(M.oee) + 5}">平均 ${Math.round(M.oee * 100)}%</text>`;
+  if (V.length > 1) o += `<path d="${V.map((v, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)} ${Y(v.oee).toFixed(1)}`).join('')}" fill="none" stroke="var(--good)" stroke-width="2.5"/>`;
+  days.forEach((d, i) => { const w = days.length < 2 ? 80 : (W - l - r) / (days.length - 1); o += `<circle cx="${X(i)}" cy="${Y(V[i].oee)}" r="5" fill="var(--good)" stroke="var(--bg)" stroke-width="2"/>${i % sk ? '' : `<text class="ax" x="${X(i)}" y="${H - 8}" text-anchor="middle">${+d.slice(5, 7)}/${+d.slice(8)}</text>`}<rect class="hit" data-day="${d}" x="${X(i) - w / 2}" y="0" width="${w}" height="${H}"${tip(`${mdz(d)}\nOEE ${PC(V[i].oee)}\n時間 ${PC(V[i].A, 0)}　性能 ${PC(V[i].P, 0)}　良品 ${PC(V[i].Q)}\n總損紙率 ${PC(V[i].W)}`)}/>`; }); e.setAttribute('viewBox', `0 0 ${W} ${H}`); e.innerHTML = o;
+}
+
+/* ---------- 改善重點 ---------- */
+const seg = (id, L, v) => `<div class="seg" role="group">${L.map(([k, n]) => `<button type="button" id="${id}-${k}" data-${id}="${k}" aria-pressed="${k === v}">${n}</button>`).join('')}</div>`;
+function vFix() {
+  const f = { c: q => q.c, min: q => q.min, n: q => q.n }[par], L = Object.values(M.L).filter(q => f(q) > 0).sort((a, b) => f(b) - f(a)), tot = sum(L, f), top = L.slice(0, 10), mx = top[0] ? f(top[0]) : 1, F = findings(M, S), fm = v => par === 'c' ? NT(v) : par === 'min' ? HR(v) : `${N0(v)} 次`; let cu = 0; const few = top.findIndex(q => (cu += f(q)) >= tot * .8) + 1; cu = 0;
+  $('view').innerHTML = `<div class="fd sec"><div class="hd"><h2 style="font-size:clamp(24px,2.7vw,34px)">${few ? `前 ${few} 項就占了八成${par === 'c' ? '的損失金額' : par === 'min' ? '的損失時間' : '的發生次數'}` : '損失排行'}</h2>${seg('par', [['c', '金額'], ['min', '時間'], ['n', '次數']], par)}</div><ul class="par">${top.map(q => { cu += f(q); return `<li><span>${esc(nameOf(q.k, S))}</span><i style="width:${f(q) / mx * 100}%;background:var(--${q.cat})"${tip(`${LOSS[q.cat]}：${nameOf(q.k, S)}\n${NT(q.c)}${q.min > .5 ? `，${HR(q.min)}` : ''}${q.n ? `，${q.n} 次` : ''}`)}></i><span class="num">${fm(f(q))}</span><span class="num c">${PC(cu / tot, 0)}</span></li>`; }).join('')}</ul><div class="hd">${`<div class="lg">${LK.map(k => `<span><i style="background:var(--${k})"></i>${LOSS[k]}</span>`).join('')}</div>`}<p class="mut">右側百分比為累計占比</p></div></div>
+  <div class="sec"><h2 style="font-size:28px">先做這幾件事</h2>${F.length ? `<ul class="fi">${F.map(x => `<li><div><h3><i style="background:var(--${x.cat})"></i>${esc(x.t)}</h3><p class="m num"><small>${x.half ? '減少一半約可省' : '約可省'}</small>${NT(x.c)}</p><p>${esc(x.s)}</p></div><ol>${x.a.map(a => `<li>${esc(a)}</li>`).join('')}</ol></li>`).join('')}</ul><p class="hint">依可回收金額排序，標準取自你們自己做得最好的四分之一。各項分開估算，合併效果請看下面的試算。</p>` : '<p>每台機累積 4 次以上的校機與印刷紀錄後，這裡會列出建議。</p>'}</div>
+  <div class="fd sec" style="margin-top:26px"><div class="hd"><div><h2 style="font-size:28px">改善試算</h2><p class="mut">產量不變，拉動條件看可以省下多少時間與紙</p></div><div class="acts"><button class="b" id="simbest">套用自己的好水準</button><button class="b" id="simzero">回到目前</button></div></div><div class="sim" id="sims"></div><div id="simo" style="display:grid;gap:20px"></div></div>
+  <div class="sec"><h2>每一次校機花了多久</h2><svg class="ch" id="sets" role="img" aria-label="各機台每次校機時間分布"></svg><p class="hint">每一點是一次校機，含同一次的調色、洗車與換規格。左側粗線是做得最好的四分之一，黑線是中間值。</p></div>`; sims(); setDots();
+}
+const SIMS = () => { const b = simBase(M); return [['set', '每次校機', '分', Math.max(1, Math.floor(b.set * .3)), Math.ceil(b.set * 1.2), 1, v => Math.round(v), b.set], ['stop', '停機減少', '%', 0, 100, 5, v => Math.round(v), 0], ['small', '小停頓減少', '%', 0, 100, 5, v => Math.round(v), 0], ['v', '運轉速度占理論', '%', Math.floor(b.v * 70) / 100, 1, .01, v => Math.round(v * 100), b.v], ['w', '印刷中損紙率', '%', 0, Math.max(.02, Math.ceil(b.w * 200) / 100), .001, v => (v * 100).toFixed(1), b.w], ['sw', '每次校機損紙', '張', 0, Math.max(50, Math.ceil(b.sw * 1.2 / 10) * 10), 5, v => N0(v), b.sw]]; };
+function sims() { const x = simX(); $('sims').innerHTML = SIMS().map(([k, z, u, lo, hi, st, f, b]) => `<label for="s-${k}">${z}<output class="num" id="so-${k}">${f(x[k])} ${u}</output><input type="range" id="s-${k}" data-sim="${k}" min="${lo}" max="${hi}" step="${st}" value="${x[k]}"><small>目前 ${f(b)} ${u}</small></label>`).join(''); simOut(); }
+function simOut() {
+  const x = simX(), s = simulate(M, x), k = 1 / Math.max(M.planned, s.need || 1), bar = (g, w, sp, sm, st, se) => `<div class="st"><i class="g" style="width:${g * k * 100}%"><span>良品</span></i>${[['waste', w], ['speed', sp], ['small', sm], ['stop', st], ['setup', se]].map(([c, v]) => lost(c, Math.max(0, v) * k, v)).join('')}</div>`; for (const [q, , u, , , , f] of SIMS()) $('so-' + q).textContent = `${f(x[q])} ${u}`;
+  const dn = s.saved >= 0; $('simo').innerHTML = `<div class="cmp"><div><span>目前</span>${bar(M.good, M.waste, M.speed, M.small, M.stop, M.setup)}</div><div><span>改善後</span>${bar(s.good, s.waste, s.speed, s.small, s.stop, s.setup)}</div></div><dl class="big"><div><dd class="num">${PC(s.oee)}</dd><dt>OEE（目前 ${PC(M.oee)}）</dt></div><div><dd class="num">${HR(Math.abs(s.saved))}</dd><dt>${dn ? '可釋出的機台時間' : '需要增加的機台時間'}</dt></div><div><dd class="num">${N0(Math.abs(s.cut))}<small>張</small></dd><dt>${s.cut >= -.5 ? '可少用的紙' : '會多用的紙'}</dt></div><div><dd class="num">${N0(s.cTime + s.cPaper)}<small>元</small></dd><dt>這段期間可省金額</dt></div></dl>`;
+}
+function setDots() {
+  const e = $('sets'); if (!e) return; const G = S.mc.map(m => [m, M.sets.filter(s => s.m === m)]).filter(q => q[1].length), W = e.clientWidth || 800, sm = W < 600, l = sm ? 4 : 150, r = 24, rh = sm ? 92 : 78, H = G.length * rh + 34, mx = Math.max(30, Math.ceil(Math.max(...M.sets.map(s => s.min), 1) / 15) * 15), X = v => l + v / mx * (W - l - r); let o = ''; for (let v = 0; v <= mx; v += mx > 90 ? 30 : 15) o += `<line x1="${X(v)}" x2="${X(v)}" y1="0" y2="${H - 28}" stroke="var(--line)"/><text class="ax" x="${X(v)}" y="${H - 8}" text-anchor="${v ? 'middle' : 'start'}">${v} 分</text>`;
+  G.forEach(([m, L], i) => { const y = i * rh + (sm ? 56 : 40), v = L.map(s => s.min), q = qt(v, .25), md = qt(v, .5), bins = {}; o += `<text x="${sm ? l : 0}" y="${sm ? y - 38 : y - 4}" font-weight="700">${esc(m.name)}</text><text class="ax" x="${sm ? 130 : 0}" y="${sm ? y - 38 : y + 16}">中間 ${Math.round(md)} 分，好 ${Math.round(q)} 分</text><line x1="${X(Math.min(...v))}" x2="${X(q)}" y1="${y + 27}" y2="${y + 27}" stroke="var(--setup)" stroke-width="7"/>`; for (const s of L) { const b = Math.round(X(s.min) / 7), k = bins[b] = (bins[b] || 0) + 1, dy = (k % 2 ? -1 : 1) * Math.floor(k / 2) * 6; o += `<circle cx="${X(s.min).toFixed(1)}" cy="${y + clamp(dy, -24, 20)}" r="5" fill="var(--setup)" fill-opacity=".62" stroke="var(--bg)" class="hit" style="fill:var(--setup)" data-rec="${s.rec.id}"${tip(`${s.rec.date} ${m.name}\n${s.j ? s.j.name : '未選工單'}\n校機 ${Math.round(s.min)} 分，損紙 ${N0(s.sw)} 張`)}/>`; } o += `<line x1="${X(md)}" x2="${X(md)}" y1="${y - 30}" y2="${y + 30}" stroke="var(--ink)" stroke-width="2.5"/>`; }); e.setAttribute('viewBox', `0 0 ${W} ${H}`); e.style.height = H + 'px'; e.innerHTML = o;
+}
+
+/* ---------- 損紙 ---------- */
+const jobRows = () => { const o = new Map(); for (const s of M.sets) { const k = s.j || null; if (!o.has(k)) o.set(k, { j: k, n: 0, sw: 0, g: 0, w: 0 }); const q = o.get(k); q.n++; q.sw += s.sw; } for (const s of M.runs) { const k = s.j || null; if (!o.has(k)) o.set(k, { j: k, n: 0, sw: 0, g: 0, w: 0 }); const q = o.get(k); q.g += s.g; q.w += s.w; } return [...o.values()].map(q => ({ ...q, c: (q.sw + q.w) * (q.j ? q.j.price : 0), r: q.g + q.w + q.sw ? (q.w + q.sw) / (q.g + q.w + q.sw) : 0 })).sort((a, b) => b.c - a.c); };
+function vPap() {
+  const all = M.RW + M.SW, sh = all ? M.SW / all : 0, big = jobRows(), P = S.mc.map(m => [m, spoil(M, m.id)]).filter(q => q[1]); if (!P.some(q => q[0].id === spM)) spM = P.length ? P[0][0].id : ''; const sp = P.find(q => q[0].id === spM);
+  $('view').innerHTML = `<div class="fd sec" style="padding-top:22px"><div class="ttl"><b class="num">${(M.W * 100).toFixed(1)}<small>%</small></b><div><h2>${all ? `每 100 張損紙，有 ${Math.round(sh * 100)} 張是校機用掉的` : '目前沒有損紙紀錄'}</h2><p>總損紙 ${N0(all)} 張，紙張成本 ${NT(M.cPaper)}</p></div></div><svg class="ch" id="scat" role="img" aria-label="印量與損紙率散布圖"></svg><div class="hd"><p>印量越短，校機紙攤得越重。曲線是以平均校機損紙加印刷損紙率推算的損紙率。</p><div class="lg">${S.mc.filter(m => M.sets.some(s => s.m === m)).map(m => `<span><svg width="18" height="18" aria-hidden="true">${shape(S.mc.indexOf(m), 9, 9)}</svg>${esc(m.name)}</span>`).join('')}</div></div></div>
+  <div class="sec"><div class="hd"><h2>報價放損建議</h2>${P.length ? seg('spm', P.map(([m]) => [m.id, esc(m.name)]), spM) : ''}</div>${sp ? `<table><thead><tr><th>要交的良品張數</th><th class="r">一般放損</th><th class="r">保守放損</th><th class="r">保守放損率</th></tr></thead><tbody>${[500, 1000, 2000, 3000, 5000, 10000, 20000].map(n => `<tr><td class="num">${N0(n)}</td><td class="r num">${N0(sp[1].mid(n))}</td><td class="r num">${N0(sp[1].safe(n))}</td><td class="r num">${PC(sp[1].safe(n) / n)}</td></tr>`).join('')}</tbody></table><p class="hint">單位為張，每次上機計算一次，多版印件請乘以版數。取自${esc(sp[0].name)} ${sp[1].n} 次校機：一般放損用中間值，保守放損可涵蓋約八成的校機與印刷情況，後加工放損另計。</p>` : '<p>每台機累積 4 次以上校機與長度超過 500 張的印刷紀錄後，會列出建議。</p>'}</div>
+  <div class="sec"><h2>${big[0] && big[0].c ? `損紙金額最高的是「${esc(big[0].j ? big[0].j.name : '未選工單')}」` : '各工單損紙'}</h2><table class="stack"><thead><tr><th>工單</th><th>紙張</th><th class="r">校機次數</th><th class="r">良品張數</th><th class="r">校機損紙</th><th class="r">印刷損紙</th><th class="r">總損紙率</th><th class="r">紙張成本</th></tr></thead><tbody>${big.map(q => `<tr><td><b>${esc(q.j ? q.j.name : '未選工單')}</b></td><td>${esc(q.j ? q.j.paper || '未填' : '')}</td>${[N0(q.n), N0(q.g), N0(q.sw), N0(q.w), PC(q.r), N0(q.c)].map(v => `<td class="r num">${v}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`; scat(); lab();
+}
+const shape = (i, x, y, x2 = '') => { const f = ['#fff', '#ffd35c', '#7fe0ff'][i % 3]; return i % 3 === 0 ? `<circle cx="${x}" cy="${y}" r="5" fill="${f}"${x2}/>` : i % 3 === 1 ? `<rect x="${x - 4.5}" y="${y - 4.5}" width="9" height="9" fill="${f}"${x2}/>` : `<path d="M${x} ${y - 6}l6 10.5h-12z" fill="${f}"${x2}/>`; };
+function scat() {
+  const e = $('scat'); if (!e) return; const D = M.sets.filter(s => s.g > 100 && s.sw + s.w > 0), W = e.clientWidth || 800, H = clamp(innerHeight * .42, 280, 400), l = 46, r = 14, b = 48, lo = Math.log10(clamp(Math.min(1e3, ...D.map(s => s.g)) * .75, 100, 1e3)), xm = Math.max(4.2, Math.log10(Math.max(1e4, ...D.map(s => s.g)))), R = s => (s.sw + s.w) / (s.g + s.sw + s.w), mx = clamp(Math.ceil(qt(D.map(R), .99) * 10 + .3) / 10, .1, .6), X = n => l + (Math.log10(Math.max(n, 100)) - lo) / (xm - lo) * (W - l - r), Y = v => 12 + (1 - Math.min(v, mx) / mx) * (H - b - 12), st = mx > .3 ? .1 : .05; let o = '';
+  for (let v = 0; v <= mx + 1e-9; v += st) o += `<line x1="${l}" x2="${W - r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text class="ax" x="${l - 8}" y="${Y(v) + 4}" text-anchor="end">${Math.round(v * 100)}%</text>`; for (const n of [100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000]) if (Math.log10(n) <= xm && Math.log10(n) >= lo) o += `<text class="ax" x="${X(n)}" y="${H - 27}" text-anchor="middle">${N0(n)}</text>`; o += `<text class="ax" x="${(l + W - r) / 2}" y="${H - 5}" text-anchor="middle">每次校機後的良品張數（對數刻度）</text>`;
+  const bs = simBase(M), C = []; for (let k = lo; k <= xm; k += .04) { const n = 10 ** k, w = bs.sw + n * bs.w / (1 - bs.w), v = w / (n + w); if (v <= mx) C.push([X(n), Y(v)]); } if (C.length && bs.sw) o += `<path d="${C.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join('')}" fill="none" stroke="#fff" stroke-width="2"/>`;
+  for (const s of D) o += shape(S.mc.indexOf(s.m), +X(s.g).toFixed(1), +Y(R(s)).toFixed(1), ` fill-opacity=".72" stroke="var(--f)" data-rec="${s.rec.id}" style="cursor:pointer"${tip(`${s.rec.date} ${s.m.name}\n${s.j ? s.j.name : '未選工單'}\n良品 ${N0(s.g)} 張，損紙率 ${PC(R(s))}\n校機 ${N0(s.sw)} 張，印刷 ${N0(s.w)} 張`)}`); e.setAttribute('viewBox', `0 0 ${W} ${H}`); e.style.height = H + 'px'; e.innerHTML = o;
+}
+
+/* ---------- 紀錄 ---------- */
+const stOpts = v => `<option value="run"${v === 'run' ? ' selected' : ''}>印刷</option>${Object.keys(RK).map(k => `<optgroup label="${RK[k]}">${opt(S.rs.filter(r => r.k === k).map(r => [r.id, r.zh]), v)}</optgroup>`).join('')}`, jOpts = v => opt([['', '未選工單'], ...S.jobs.map(j => [j.id, `${j.no} ${j.name}`.trim()]), ['+', '新增工單…']], v);
+const CV = s => s.r.k === 'run' ? 'good' : s.r.k === 'setup' ? 'setup' : s.r.k === 'plan' ? 'plan' : s.small ? 'small' : 'stop';
+function vLog() {
+  const r = rec(); if (!r) { $('view').innerHTML = none(); return; } const t = T.find(q => q.rec === r), I = issues(t, S), D = Object.fromEntries(t.sg.map(s => [s.i, s])), top = Object.values(t.L).filter(q => q.c > 1).sort((a, b) => b.c - a.c).slice(0, 5);
+  $('view').innerHTML = `<div class="fd hero" style="gap:16px"><div class="hd"><h2 style="font-size:clamp(23px,2.6vw,32px)">${mdz(r.date)} ${esc(t.m.name)} ${esc(r.sh)}</h2><dl class="big" style="column-gap:32px">${[['OEE', t.oee], ['時間', t.A], ['性能', t.P], ['良品', t.Q]].map(([z, v], i) => `<div><dd class="num" style="font-size:${i ? 27 : 44}px;line-height:1">${PC(v)}</dd><dt>${z}</dt></div>`).join('')}</dl></div>${tape(t)}${r.live ? `<div class="live"><button class="b" data-live="mk">校機</button><button class="b" data-live="run">印刷</button><button class="b" data-live="stop">停機</button><button class="b" data-live="meal">休息</button><button class="b" id="endlive">收工</button></div><p>現在 <b class="num">${hhmm(endOf(r))}</b>，按下按鈕就從這一刻起換成新的狀態，張數在下方補上。</p>` : ''}<div class="lg"><span><i style="background:#fff"></i>印刷</span>${['setup', 'stop', 'small'].map(k => `<span><i style="background:var(--${k})"></i>${LOSS[k]}</span>`).join('')}<span><i style="background:var(--plan)"></i>計畫停機</span></div></div>
+  <div class="logw"><div class="rp"><div class="ev"><div class="er eh"><i></i><span>開始</span><span>狀態</span><span>工單</span><span class="r">良品</span><span class="r">損紙</span><span class="r">分鐘</span><span></span></div>${r.ev.map((e, i) => { const s = D[i] || { d: 0, r: RUN }, k = s.r.k, w = k === 'run' || k === 'setup'; return `<div class="er${i === sel ? ' on' : ''}" id="ev-${i}"><i style="background:var(--${CV(s)})"></i><span class="tt">${tim(`R.ev.${i}.t`, '開始時間')}</span><select class="rs" id="f-R.ev.${i}.r" data-f="R.ev.${i}.r" aria-label="狀態">${stOpts(e.r)}</select>${k === 'plan' ? '<span></span>' : `<select class="jb" id="f-R.ev.${i}.j" data-f="R.ev.${i}.j" aria-label="工單">${jOpts(e.j)}</select>`}<span class="gd">${k === 'run' ? nin(`R.ev.${i}.g`, '良品張數', 0, 1e7, { nul: 1, ph: '良品' }) : ''}</span><span class="ws">${w ? nin(`R.ev.${i}.w`, '損紙張數', 0, 1e7, { nul: 1, ph: '損紙' }) : ''}</span><span class="d num">${Math.round(s.d)}</span><button class="x" data-del="${i}" aria-label="刪除這一筆">×</button>${i === sel || e.n ? `<span class="nt">${inp(`R.ev.${i}.n`, '備註', { max: 120, ph: '備註' })}</span>` : ''}</div>`; }).join('')}</div><div class="acts"><button class="b" id="addev">新增一筆</button><span class="mut">時間可直接輸入四位數，例如 0835。結束時間就是下一筆的開始。</span></div></div>
+  <div class="rp"><section class="g"><h2 style="grid-column:1/-1">這一班</h2><label for="f-R.date">日期${inp('R.date', '', { type: 'date' })}</label><label for="f-R.sh">班別${sl('R.sh', [...new Set([...S.cfg.shifts.map(s => s.n), r.sh])].map(s => [s, s]))}</label><label class="w" for="f-R.m">機台${sl('R.m', S.mc.map(m => [m.id, m.name]))}</label><label for="f-R.a">開工${tim('R.a', '開工')}</label>${r.live ? '' : `<label for="f-R.b">收工${tim('R.b', '收工')}</label>`}<label class="w" for="f-R.who">人員${inp('R.who', '')}</label><label style="grid-column:1/-1" for="f-R.note">交班事項<textarea id="f-R.note" data-f="R.note" maxlength="400">${esc(r.note)}</textarea></label></section>
+  <section style="display:grid;gap:8px"><h2>檢查</h2>${I.length ? `<ul class="iss">${I.map(x => `<li><button class="e${x.e}" data-go="${x.i}">${esc(x.t)}</button></li>`).join('')}</ul>` : '<p>時間與張數都對得上。</p>'}</section>
+  <section style="display:grid;gap:8px"><h2>這一班的損失 <span class="num">${N0(t.cost)}</span> 元</h2><table><tbody>${top.map(q => `<tr><td><i class="sw" style="background:var(--${q.cat});vertical-align:-2px;margin-right:8px"></i>${esc(nameOf(q.k, S))}</td><td class="r num">${q.min > .5 ? HR(q.min) : ''}</td><td class="r num">${N0(q.c)}</td></tr>`).join('')}</tbody></table></section><div class="acts"><button class="b${arm === 'delrec' ? ' arm' : ''}" id="delrec">${arm === 'delrec' ? '再按一次刪除' : '刪除這一班'}</button></div></div></div>`;
+}
+function tape(t) {
+  const W = Math.max(300, $('view').clientWidth - ($('view').clientWidth < 760 ? 32 : 48)), H = 128, a = t.rec.a, b = Math.max(a + 1, endOf(t.rec)), X = v => (v - a) / (b - a) * W, st = W / ((b - a) / 60) < 34 ? 2 : 1; let o = ''; for (const s of t.sg) { const x = X(s.a), w = Math.max(1, X(s.b) - x - 1.5), k = CV(s); o += `<rect x="${x}" y="0" width="${w}" height="92" fill="var(--${k})" data-seg="${s.i}"${tip(`${hhmm(s.a)} 到 ${hhmm(s.b)}，${Math.round(s.d)} 分\n${s.r.zh}${s.j ? `\n${s.j.name}` : ''}${s.e && s.e.g ? `\n良品 ${N0(s.e.g)}，損紙 ${N0(s.e.w || 0)}` : ''}`)}/>`; const z = s.r.k === 'run' ? s.j ? s.j.name : '印刷' : s.r.zh, n = Math.floor((w - 10) / 14); if (n >= 2) o += `<text class="in" x="${x + 6}" y="${s.r.k === 'run' ? 82 : 22}"${k === 'plan' ? ' style="fill:#fff"' : ''}>${esc(z.length > n ? z.slice(0, n) : z)}</text>`; if (s.i === sel && s.i >= 0) o += `<rect class="on" x="${x + 2}" y="2" width="${Math.max(2, w - 4)}" height="88"/>`; }
+  for (let h = Math.ceil(a / 60); h * 60 <= b; h++) o += `<line x1="${X(h * 60)}" x2="${X(h * 60)}" y1="95" y2="103" stroke="#fff"/>${(h - Math.ceil(a / 60)) % st ? '' : `<text x="${X(h * 60)}" y="121" text-anchor="${X(h * 60) < 10 ? 'start' : X(h * 60) > W - 10 ? 'end' : 'middle'}">${Z2(h % 24)}</text>`}`; return `<svg class="tape" viewBox="0 0 ${W} ${H}" role="img" aria-label="這一班的時間帶">${o}</svg>`;
+}
+
+/* ---------- 設定 ---------- */
+const xb = (k, i, z) => `<button class="x" data-rm="${k}" data-i="${i}" aria-label="移除${esc(z)}">×</button>`;
+function vSet() {
+  const RS = k => `<section style="display:grid;gap:8px;align-content:start"><h3>${RK[k]}</h3><table class="ed"><tbody>${S.rs.map((r, i) => r.k !== k ? '' : `<tr><td>${inp(`rs.${i}.zh`, '原因名稱', { max: 24 })}</td><td style="width:8.5em">${r.id === 'mk' || r.id === 'meal' ? '<span class="mut">固定類別</span>' : sl(`rs.${i}.k`, Object.entries(RK), '類別')}</td><td>${r.id === 'mk' || r.id === 'meal' ? '' : xb('rs', i, r.zh)}</td></tr>`).join('')}</tbody></table><div class="acts"><button class="b" data-addrs="${k}">新增${RK[k]}原因</button></div></section>`;
+  $('view').innerHTML = `<div class="sec"><h2>機台</h2><table class="ed stack"><thead><tr><th>名稱</th><th>理論速度 張/時</th><th>每小時成本 元</th><th>標準校機 分</th><th>目標 OEE %</th><th></th></tr></thead><tbody>${S.mc.map((m, i) => `<tr><td>${inp(`mc.${i}.name`, '機台名稱', { max: 40 })}</td><td>${nin(`mc.${i}.sp`, '理論速度', 10, 200000)}</td><td>${nin(`mc.${i}.rate`, '每小時成本', 0, 1e6)}</td><td>${nin(`mc.${i}.std`, '標準校機', 1, 600)}</td><td>${nin(`mc.${i}.tg`, '目標 OEE', 0, 100)}</td><td>${xb('mc', i, m.name)}</td></tr>`).join('')}</tbody></table><div class="acts"><button class="b" id="addmc">新增機台</button></div><p class="hint">理論速度請填機台型錄的最高速。每小時成本包含折舊、人工、電力與廠房分攤。</p></div>
+  <div class="sec"><h2>狀態與原因</h2><div class="two" style="gap:28px 44px"><div style="display:grid;gap:28px;align-content:start">${RS('setup')}${RS('plan')}<section style="display:grid;gap:12px;align-content:start"><h3>計算與班別</h3><label for="f-cfg.small">短於幾分鐘算小停頓${nin('cfg.small', '', 0, 60)}</label><table class="ed"><tbody>${S.cfg.shifts.map((s, i) => `<tr><td>${inp(`cfg.shifts.${i}.n`, '班別名稱', { max: 20 })}</td><td>${tim(`cfg.shifts.${i}.a`, '開工')}</td><td>${tim(`cfg.shifts.${i}.b`, '收工')}</td><td>${xb('sh', i, s.n)}</td></tr>`).join('')}</tbody></table><div class="acts"><button class="b" id="addsh">新增班別</button></div></section></div>${RS('stop')}</div></div>
+  <div class="sec"><div class="hd"><h2>工單</h2><p class="mut">紙價是上機尺寸每張的價格，用來計算損紙金額</p></div><table class="ed stack"><thead><tr><th>工單號</th><th>品名</th><th>紙張</th><th>紙價 元/張</th><th></th></tr></thead><tbody>${S.jobs.map((j, i) => `<tr><td>${inp(`jobs.${i}.no`, '工單號', { max: 40 })}</td><td>${inp(`jobs.${i}.name`, '品名')}</td><td>${inp(`jobs.${i}.paper`, '紙張', { max: 40 })}</td><td>${nin(`jobs.${i}.price`, '紙價', 0, 1e4, { int: 0 })}</td><td>${xb('jobs', i, j.name)}</td></tr>`).join('')}</tbody></table><div class="acts"><button class="b" id="addjob">新增工單</button><label class="b" for="u-csv">從排程 CSV 匯入</label></div></div>
+  <div class="sec"><h2>資料</h2><div class="acts"><label class="b" for="u-csv">匯入紀錄 CSV</label><button class="b" id="o-csv">匯出紀錄 CSV</button><button class="b" id="o-blank">現場紀錄表 PDF</button><button class="b" id="o-json">存檔</button><label class="b" for="u-json">開啟存檔</label>${S.demo ? '' : '<button class="b" id="demo">載入示範資料</button>'}<button class="b${arm === 'wipe' ? ' arm' : ''}" id="wipe">${arm === 'wipe' ? '再按一次清空' : '清空紀錄與工單'}</button></div><p class="hint">匯出的紀錄 CSV 可用試算表修改後再匯入，同一天、同機台、同班別會更新原本的紀錄。「工單與排程」匯出的生產排程 CSV 也能直接匯入成工單。</p></div>`; lab();
+}
+const lab = () => { for (const c of document.querySelectorAll('.stack td')) c.dataset.l = c.closest('table').rows[0].cells[c.cellIndex]?.textContent || ''; };
+
+/* ---------- 繪製 ---------- */
+function render(top) {
+  pend = false; const f = document.activeElement, id = f && f.id, ss = f && f.selectionStart; calc(); $('tip').hidden = true; $('tabs').innerHTML = VIEWS.map(([k, n]) => `<button role="tab" id="t-${k}" data-v="${k}" aria-selected="${k === view}">${n}</button>`).join(''); bar();
+  if (view === 'set') vSet(); else if (view === 'log') vLog(); else if (!A.length) $('view').innerHTML = none(); else ({ oee: vOEE, fix: vFix, pap: vPap })[view]();
+  if (top) scrollTo(0, 0); const e = id && $(id); if (e && e !== document.activeElement) { e.focus({ preventScroll: true }); if (ss != null && e.type === 'text') try { e.setSelectionRange(ss, f.selectionEnd); } catch (x) {} }
+}
+const soon = () => { if (down) pend = true; else setTimeout(() => render(), 0); };   // 滑鼠按下期間先不重畫，讓按鈕收得到點擊
+const safe = s => String(s).replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 80); let dl; const inHost = !!(window.claude && window.claude.use); if (inHost) window.claude.use('downloads').then(v => { dl = v; }, () => { dl = null; });
+async function give(name, data, type) {
+  const blob = new Blob([data], { type }), filename = safe(name); if (inHost) { if (!dl) return say(dl === null ? '目前檢視方式無法存檔，請改用離線版 HTML' : '存檔功能載入中，請再按一次'); try { await dl.save({ filename, data: blob }); say(`已存檔 ${filename}`); } catch (e) { say('這次沒有存檔，再按一次即可重新下載'); } }
+  else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 8000); say(`已下載 ${filename}`); }
+}
+const pdf = async (f, n) => { if (!FONT) return say('字型載入中，請再按一次'); try { await give(n, await f(), 'application/pdf'); } catch (e) { console.error(e); say('PDF 製作失敗，請調整內容後再試一次'); } };
+/* 讀回存檔時，把不合規則的值整理成可用的值 */
+function tidy(s) {
+  if (!s || !Array.isArray(s.recs) || !Array.isArray(s.mc) || !s.mc.length) return null; const n = (v, d, a, b) => v != null && v !== '' && Number.isFinite(+v) ? clamp(+v, a, b) : d, st = (v, m = 60) => String(v ?? '').slice(0, m), ids = () => { const u = new Set(); return v => { let i = /^[\w-]{1,24}$/.test(v) && v !== 'run' && v !== '__proto__' ? String(v) : uid(); if (u.has(i)) i = uid(); u.add(i); return i; }; }, arr = v => Array.isArray(v) ? v.filter(x => x && typeof x === 'object') : [], dt = v => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(v); return m && ymd(new Date(+m[1], m[2] - 1, +m[3])) === v; };
+  let d = ids(); const mc = arr(s.mc).map(m => ({ id: d(m.id), name: st(m.name, 40) || '未命名機台', sp: n(m.sp, 12000, 10, 2e5), rate: n(m.rate, 2000, 0, 1e6), std: n(m.std, 30, 1, 600), tg: n(m.tg, 40, 0, 100) })); if (!mc.length) return null; d = ids(); const rs = arr(s.rs).map(r => ({ id: d(r.id), zh: st(r.zh, 24) || '未命名原因', k: r.id === 'mk' ? 'setup' : r.id === 'meal' ? 'plan' : ['setup', 'stop', 'plan'].includes(r.k) ? r.k : 'stop' })); for (const q of reasons0().filter(r => ['mk', 'meal'].includes(r.id))) if (!rs.some(r => r.id === q.id)) rs.unshift(q);
+  d = ids(); const jobs = arr(s.jobs).map(j => ({ id: d(j.id), no: st(j.no, 40), name: st(j.name), paper: st(j.paper, 40), price: n(j.price, 1, 0, 1e4), ...(JobBag.tag(j.bag) ? { bag: JobBag.tag(j.bag), need: n(j.need, 0, 0, 1e8) } : {}) })); d = ids(); const cs = arr(s.cfg && s.cfg.shifts).map(x => { const a = Math.round(n(x.a, 480, 0, 1439)); return { n: st(x.n, 20) || '班別', a, b: Math.round(n(x.b, a + 540, a + 1, a + 1440)) }; });
+  const recs = arr(s.recs).filter(r => dt(r.date)).map(r => { const a = Math.round(n(r.a, 480, 0, 1439)), ev = arr(r.ev).slice(0, 500).map(e => ({ t: Math.round(n(e.t, a, 0, 2880)), r: e.r === 'run' || rs.some(q => q.id === e.r) ? e.r : rs.find(q => q.k === 'stop')?.id || 'mk', j: jobs.some(j => j.id === e.j) ? e.j : '', g: e.g == null ? null : Math.round(n(e.g, 0, 0, 1e7)), w: e.w == null ? null : Math.round(n(e.w, 0, 0, 1e7)), n: st(e.n, 120) })).sort((x, y) => x.t - y.t); return { id: d(r.id), date: r.date, m: mc.some(m => m.id === r.m) ? r.m : mc[0].id, sh: st(r.sh, 20) || '日班', a, b: Math.round(n(r.b, a + 540, a + 1, a + 1440)), live: !!r.live, who: st(r.who), note: st(r.note, 400), ev }; });
+  const f = s.f || {}, o = { demo: !!s.demo, cfg: { small: n(s.cfg && s.cfg.small, 5, 0, 60), shifts: cs.length ? cs : SH0() }, mc, rs, jobs, recs, cur: st(s.cur, 24), f: { d: ['all', '7', '14', 'mon', 'own'].includes(f.d) ? f.d : 'all', a: dt(f.a) ? f.a : '', b: dt(f.b) ? f.b : '', m: mc.some(m => m.id === f.m) ? f.m : 'all', s: recs.some(r => r.sh === f.s) ? f.s : 'all' }, sim: null }; sortRecs(o); return o;
+}
+
+/* ---------- 操作 ---------- */
+const newRec = (live) => { if (S.demo && live) { S = { ...empty(), mc: S.mc, rs: S.rs, cfg: S.cfg }; say('已收起示範資料，開始記錄自己的機台。按「復原」可以找回'); } const d = ymd(new Date()), last = rec(), m = last ? last.m : S.mc[0].id, now = Math.floor(nowOf(d)), sh = S.cfg.shifts.find(s => now >= s.a - 60 && now < s.b) || S.cfg.shifts[0]; const r = { id: uid(), date: d, m, sh: sh.n, a: live ? now : sh.a, b: live ? now + 1 : sh.b, live, who: '', note: '', ev: live ? [] : [{ t: sh.a, r: 'mk', j: '', g: null, w: null, n: '' }] }; S.recs.push(r); sortRecs(S); S.cur = r.id; view = 'log'; sel = -1; };
+const pushEv = (r, t, k) => { const l = r.ev.at(-1), j = [...r.ev].reverse().find(e => e.j); const e = { t, r: k, j: (S.rs.find(q => q.id === k) || {}).k === 'plan' || !j ? '' : j.j, g: null, w: null, n: '' }; if (l && l.t === t && l.g == null && l.w == null) r.ev[r.ev.length - 1] = e; else r.ev.push(e); sel = r.ev.length - 1; };
+const DO = {
+  undo: () => undo(hist, fut), redo: () => undo(fut, hist), prev: () => { S.cur = S.recs[S.recs.indexOf(rec()) - 1].id; sel = -1; later(); render(); }, next: () => { S.cur = S.recs[S.recs.indexOf(rec()) + 1].id; sel = -1; later(); render(); },
+  newrec: () => { mark(); newRec(false); render(1); }, startlive: () => { mark(); newRec(true); render(1); }, endlive: () => { mark(); const r = rec(); r.b = Math.max(r.a + 1, Math.round(endOf(r))); r.live = false; render(); say('已收工，請核對張數'); }, allf: () => { S.f = { d: 'all', a: '', b: '', m: 'all', s: 'all' }; later(); render(); },
+  addev: () => { mark(); const r = rec(), l = r.ev.at(-1), E = Math.round(endOf(r)); pushEv(r, l ? Math.min(E, r.live ? E : l.t + 30) : r.a, l && l.r === 'run' ? 'mk' : 'run'); render(); $(`f-R.ev.${sel}.t`).focus(); $(`f-R.ev.${sel}.t`).select(); }, delrec: () => { mark(); const i = S.recs.indexOf(rec()); S.recs.splice(i, 1); S.cur = (S.recs[Math.max(0, i - 1)] || { id: '' }).id; sel = -1; render(); say('已刪除，按「復原」可以找回'); },
+  wipe: () => { mark(); S = { ...empty(), mc: S.mc, rs: S.rs, cfg: S.cfg }; render(); say('已清空紀錄與工單，機台與原因保留'); }, demo: () => { mark(); S = demo(); render(1); }, simzero: () => { S.sim = null; sims(); }, simbest: () => { const p = potential(M), b = simBase(M), n = Math.max(1, M.nset), tr = sum(M.runs, r => r.g + r.w) || 1; S.sim = { ...b, set: b.set - sum(p.set, x => x.min) / n, sw: b.sw - sum(p.sw, x => x.n) / n, w: Math.max(0, b.w - sum(p.rw, x => x.n) / tr), v: Math.min(1, b.v * M.run / Math.max(1, M.run - sum(p.spd, x => x.min))) }; sims(); later(); },
+  addmc: () => { mark(); S.mc.push({ id: uid(), name: `機台 ${S.mc.length + 1}`, sp: 12000, rate: 2000, std: 30, tg: 40 }); render(); foc(`mc.${S.mc.length - 1}.name`); }, addsh: () => { mark(); S.cfg.shifts.push({ n: `班別 ${S.cfg.shifts.length + 1}`, a: 480, b: 1020 }); render(); foc(`cfg.shifts.${S.cfg.shifts.length - 1}.n`); }, addjob: () => { mark(); S.jobs.push({ id: uid(), no: '', name: '新工單', paper: '', price: 1 }); render(); foc(`jobs.${S.jobs.length - 1}.no`); },
+  'o-day': () => { const r = rec(), t = T.find(q => q.rec === r); return pdf(() => dayPDF(t, S), `生產日報_${r.date}_${t.m.name}_${r.sh}.pdf`); }, 'o-rep': () => pdf(() => reportPDF(M, A, S, zoneZ(), simX()), `稼動率與損耗改善報告_${A[0].rec.date}_${A.at(-1).rec.date}.pdf`), 'o-blank': () => pdf(() => blankPDF(S), '機台生產紀錄表.pdf'), 'o-csv': () => give('機台紀錄明細.csv', detailCSV(T), 'text/csv'), 'o-daycsv': () => give('稼動率彙總.csv', dayCSV(A), 'text/csv'), 'o-json': () => give(`稼動率紀錄_${ymd(new Date())}.json`, JSON.stringify({ app: 'gca-oee', v: 1, S }), 'application/json')
+}, ARM = ['wipe', 'delrec'], foc = p => { const e = $('f-' + p); if (e) { e.focus(); e.select && e.select(); } };
+const openRec = (id, i = -1) => { S.cur = id; view = 'log'; sel = i; later(); render(1); };
+document.addEventListener('pointerdown', () => { down = true; }, true); for (const k of ['pointerup', 'pointercancel']) document.addEventListener(k, () => { down = false; if (pend) setTimeout(() => { if (pend) render(); }, 30); }, true);
+document.addEventListener('click', e => {
+  const h = e.target.closest('[data-day],[data-rec],[data-seg]'); if (h) { const d = h.dataset; if (d.day) { const q = A.filter(t => t.rec.date === d.day)[0]; return openRec(q.rec.id); } if (d.rec) return openRec(d.rec); return go(+d.seg); }
+  const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset, was = arm; arm = '';
+  if (ARM.includes(b.id) && was !== b.id) { arm = b.id; b.classList.add('arm'); b.textContent = b.id === 'wipe' ? '再按一次清空' : '再按一次刪除'; return; }
+  if (d.v) { view = d.v; sel = -1; later(); render(1); } else if (d.par) { par = d.par; render(); } else if (d.spm) { spM = d.spm; render(); } else if (d.go != null) go(+d.go);
+  else if (d.del != null) { mark(); rec().ev.splice(+d.del, 1); sel = -1; render(); } else if (d.live) { mark(); const r = rec(), k = d.live === 'stop' ? (S.rs.find(q => q.k === 'stop') || { id: 'mk' }).id : d.live; pushEv(r, Math.round(endOf(r)), k); render(); if (d.live === 'stop') $(`f-R.ev.${sel}.r`).focus(); }
+  else if (d.addrs) { mark(); S.rs.push({ id: uid(), zh: '新原因', k: d.addrs }); render(); foc(`rs.${S.rs.length - 1}.zh`); }
+  else if (d.rm) { const i = +d.i, k = d.rm, L = k === 'sh' ? S.cfg.shifts : S[k], x = L[i], used = k === 'mc' ? S.recs.some(r => r.m === x.id) : k === 'rs' ? S.recs.some(r => r.ev.some(v => v.r === x.id)) : k === 'jobs' ? S.recs.some(r => r.ev.some(v => v.j === x.id)) : false; if (used) return say(`「${x.name || x.zh}」已有紀錄使用，保留才能維持過去的計算`); if (L.length < 2 && k !== 'jobs') return say('至少保留一項'); mark(); L.splice(i, 1); render(); } else if (DO[b.id]) DO[b.id]();
+  if (was && !arm && $(was)) { $(was).classList.remove('arm'); $(was).textContent = was === 'wipe' ? '清空紀錄與工單' : '刪除這一班'; }
+});
+const go = i => { sel = i; render(); const e = $('ev-' + Math.max(0, i)); if (e) e.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); };
+document.addEventListener('focusin', e => { const m = /^f-R\.ev\.(\d+)\./.exec(e.target.id || ''); if (m && +m[1] !== sel && !pend) { sel = +m[1]; for (const q of document.querySelectorAll('.er.on')) q.classList.remove('on'); $('ev-' + sel)?.classList.add('on'); } });
+document.addEventListener('change', async e => {
+  const t = e.target, p = t.dataset.f, r = rec(); if (t.id === 'pick') { S.cur = t.value; sel = -1; later(); return render(); }
+  if (t.id === 'u-csv' || t.id === 'u-json') { const f = t.files[0]; t.value = ''; if (f) await load(f); return; } if (!p) return; let v = t.value;
+  if (t.dataset.t) { let m = parseT(v); if (m == null) { t.value = hhmm(get(p)); return say('時間請輸入四位數，例如 0835'); } m %= 1440; if (p.startsWith('R.ev.') && m < r.a) m += 1440; if ((p === 'R.b' || /shifts\.\d+\.b$/.test(p)) && m <= get(p.slice(0, -1) + 'a')) m += 1440; if (m === get(p)) { t.value = hhmm(m); return; } v = m; }
+  else if (t.dataset.n) { const s = half(v).replace(/[,\s]/g, ''); if (s === '' && t.dataset.nul) v = null; else { v = +s; if (s === '' || !Number.isFinite(v)) { t.value = get(p) ?? ''; return say('請輸入數字'); } const w = clamp(t.dataset.int ? Math.round(v) : v, +t.dataset.lo, +t.dataset.hi); if (Math.abs(w - v) >= 1) say(`已調整為可用範圍內的 ${w}`); v = w; } }
+  else if (p === 'R.date' && !v) { t.value = r.date; return; } else if (/\.(name|zh|n)$/.test(p) && !p.startsWith('R.') && !v.trim()) { t.value = get(p); return say('名稱需要填寫'); }
+  if (/^R\.ev\.\d+\.j$/.test(p) && v === '+') { mark(); const j = { id: uid(), no: '', name: '新工單', paper: '', price: 1 }; S.jobs.push(j); put(p, j.id); view = 'set'; render(); foc(`jobs.${S.jobs.length - 1}.no`); return say('填好工單後，回到「紀錄」繼續'); }
+  mark(); put(p, v);
+  if (p === 'R.a' || p === 'R.b' || /^cfg\.shifts\.\d+\.a$/.test(p)) { const o = p[0] === 'R' ? r : S.cfg.shifts[+p.split('.')[2]]; while (o.b <= o.a) o.b += 1440; while (o.b > o.a + 1440) o.b -= 1440; if (p === 'R.a') for (const x of r.ev) { x.t %= 1440; if (x.t < o.a && o.b > 1440 && x.t + 1440 <= o.b) x.t += 1440; } }
+  if (/^R\.ev\.\d+\.t$/.test(p)) { const x = r.ev[sel = +p.split('.')[2]]; r.ev.sort((a, b) => a.t - b.t); sel = r.ev.indexOf(x); } if (/^R\.ev\.\d+\.r$/.test(p)) { const x = r.ev[+p.split('.')[2]], k = v === 'run' ? 'run' : (S.rs.find(q => q.id === v) || {}).k; if (k !== 'run') x.g = null; if (k !== 'run' && k !== 'setup') x.w = null; if (k === 'plan') x.j = ''; }
+  if (p === 'R.sh' && !r.live && r.ev.length < 2) { const h = S.cfg.shifts.find(s => s.n === v); if (h) { r.a = h.a; r.b = h.b; if (r.ev[0]) r.ev[0].t = h.a; } } if (p === 'R.date' || p === 'R.m' || p === 'R.a') sortRecs(S); if (/^f\./.test(p)) { S.sim = null; hist.pop(); } soon();
+});
+document.addEventListener('input', e => { const k = e.target.dataset.sim; if (k) { S.sim = { ...simX(), [k]: +e.target.value }; simOut(); later(); } });
+document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && /^[zy]$/i.test(e.key) && !/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) { e.preventDefault(); /y/i.test(e.key) || e.shiftKey ? DO.redo() : DO.undo(); } if (e.key === 'Enter' && e.target.matches('input[data-f]')) { const L = [...document.querySelectorAll('#view input:not([type=range]),#view select')], n = L[L.indexOf(e.target) + 1]; e.preventDefault(); if (n) n.focus(); else e.target.blur(); } });
+async function load(f) {
+  try {
+    if (/\.json$/i.test(f.name)) { const j = JSON.parse(await f.text()), s = j && j.app === 'gca-oee' && tidy(j.S); if (!s) throw Error('這不是稼動率與損耗分析的存檔'); mark(); S = s; say(`已開啟 ${f.name}`); }
+    else { const b = await f.arrayBuffer(); let t = new TextDecoder('utf-8').decode(b); if (t.includes('\ufffd')) t = new TextDecoder('big5').decode(b); const c = S.demo && !t.includes('工序') ? { ...empty(), mc: S.mc, rs: S.rs, cfg: S.cfg } : JSON.parse(JSON.stringify(S)), z = importCSV(t, c); mark(); c.demo = false; if (S.demo && t.includes('工序')) c.demo = true; S = c; if (!S.recs.some(r => r.id === S.cur) && S.recs.length) S.cur = S.recs.at(-1).id; say(z); } sel = -1; later(); render();
+  } catch (x) { say(x instanceof SyntaxError ? '檔案內容無法讀取' : x.message); }
+}
+addEventListener('dragover', e => e.preventDefault()); addEventListener('drop', e => { e.preventDefault(); if (e.dataTransfer.files[0]) load(e.dataTransfer.files[0]); });
+document.addEventListener('pointermove', e => { const h = e.target.closest && e.target.closest('[data-tip]'), t = $('tip'); if (!h) { t.hidden = true; return; } t.textContent = h.dataset.tip; t.hidden = false; const w = t.offsetWidth, q = t.offsetHeight; t.style.left = clamp(e.clientX + 14, 6, innerWidth - w - 6) + 'px'; t.style.top = (e.clientY - q - 12 < 6 ? e.clientY + 18 : e.clientY - q - 12) + 'px'; });
+let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { trend(); setDots(); scat(); const s = document.querySelector('.tape'); if (s) s.outerHTML = tape(T.find(q => q.rec === rec())); }, 120); });
+setInterval(() => { const r = rec(); if (view === 'log' && r && r.live && !down && !/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName)) render(); }, 20000);
+try { const j = JSON.parse(localStorage.getItem(KEY)), s = j && tidy(j.S); if (s) { S = s; if (j.S.sim && typeof j.S.sim === 'object' && Object.values(j.S.sim).every(Number.isFinite)) S.sim = j.S.sim; if (VIEWS.some(v => v[0] === j.view)) view = j.view; } } catch (e) {}
+render(); bagSync(); JobBag.init({ me: 'press', act: '加入上機工單', take: takeBag }); baseInit(); if (document.fonts) document.fonts.ready.then(() => { trend(); setDots(); scat(); });
+(async () => { FONT = await GCA.font('glyphs'); document.documentElement.dataset.ready = 1; })();
+}</script>
+</body>
+</html>

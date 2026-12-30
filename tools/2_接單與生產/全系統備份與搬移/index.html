@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<title>圖文系全系統備份與搬移</title>
+<meta name="claude:search" content="印刷工具的全系統備份與搬移：把整套工具存在瀏覽器裡的資料收成一個加密檔，逐項核對後還原，也能整套搬到另一台電腦。畫面是一面磚紅色的紙型架，每項工具一塊壓凹的字模，標出上次備份後有變動的工具。Backup, restore and migration for a suite of print shop tools, encrypted single-file archive.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<link rel="preload" href="../../lib/font-b40dc699.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-display:swap;font-family:"GCA Serif";font-weight:900;src:url(../../lib/font-b40dc699.woff2)}
+
+:root{color-scheme:light dark;--bg:light-dark(#fff,#181616);--ink:light-dark(#211614,#f6efec);--mut:light-dark(#665653,#bfb0ab);--line:light-dark(#dfd6d3,#403734);--fld:light-dark(#f5f0ee,#262120);--red:#a93a28;--dk:#2a100b;--ok:light-dark(#0c6a48,#7fdab4);--hot:light-dark(#a8260f,#ffa38d);--act:#1f4e5f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+h1,h2,h3,p,ul,ol{margin:0;padding:0}ul,ol{list-style:none}button,input,select{font:inherit;color:inherit}button{cursor:pointer}button:disabled{opacity:.5;cursor:default}a{color:inherit}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}header :focus-visible{outline-color:#fff}
+.w{padding-inline:max(24px,calc((100vw - 1360px)/2))}
+/* 抬頭：一整張紙型 */
+header{background:var(--red);color:#fff;padding-top:22px;position:relative;isolation:isolate;overflow:hidden}
+header::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(circle at 1.5px 1.5px,#0002 1px,transparent 1.6px) 0 0/7px 7px,linear-gradient(100deg,#0000 40%,#7d2414 120%)}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px 40px;align-items:end}
+h1{font:900 clamp(32px,4.6vw,62px)/1.12 "GCA Serif","Noto Serif TC",serif;color:#3b0b04;text-shadow:0 1.5px 0 #e08c78,0 -1px 0 #1f0401;letter-spacing:.02em}
+h1 span{color:#fff;text-shadow:none;display:block;font:500 17px/1.6 "Noto Sans TC","Microsoft JhengHei",sans-serif;letter-spacing:0;margin-top:8px}
+.stat{text-align:right}.stat b{display:block;font:900 clamp(24px,2.6vw,34px)/1.25 "Noto Sans TC","Microsoft JhengHei",sans-serif}.stat span{font-size:16px}
+nav{display:flex;flex-wrap:wrap;gap:4px;margin-top:22px}nav button{border:0;background:#7f2616;color:#fff;min-height:50px;padding:0 22px;font-weight:700;font-size:17px;border-radius:4px 4px 0 0}nav [aria-selected=true]{background:var(--bg);color:var(--ink)}
+main{padding-block:28px 64px}h2{font-size:26px;font-weight:900;line-height:1.3}h3{font-size:18px;font-weight:900}.sub{color:var(--mut);font-size:16px;max-width:68ch}
+.b{border:1.5px solid currentColor;background:none;min-height:44px;padding:0 16px;font-weight:700;font-size:16px;display:inline-flex;align-items:center;justify-content:center;border-radius:4px;text-decoration:none;cursor:pointer;text-align:center}.go{background:var(--act);border-color:var(--act);color:#fff}.big{min-height:58px;font-size:19px;width:100%}.arm{background:var(--red);border-color:var(--red);color:#fff}
+input[type=file]{position:absolute;width:1px;height:1px;opacity:0}label.b:focus-within{outline:3px solid currentColor;outline-offset:2px}
+/* 紙型架 */
+.two{display:grid;grid-template-columns:minmax(0,1fr) 372px;gap:44px;align-items:start}
+.cat{margin-top:22px}.cat>h3{display:flex;gap:12px;align-items:baseline;margin-bottom:10px}.cat>h3 small{font-weight:400;font-size:15px;color:var(--mut)}
+.wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px;padding-bottom:12px;border-bottom:9px solid light-dark(#3a2a26,#5a4640)}
+.t{border:0;padding:0;text-align:left;background:light-dark(#d9806a,#b4583f);color:var(--dk);border-radius:3px;display:grid;grid-template-rows:74px 1fr;position:relative;box-shadow:inset 0 0 0 1px #0000001f}
+.t i{font:900 50px/1 "GCA Serif","Noto Serif TC",serif;display:grid;place-items:center;color:light-dark(#b75a44,#8c3c27);text-shadow:0 1.5px 0 light-dark(#f3b3a2,#d98a73),0 -1.5px 0 #6b2212;background:radial-gradient(circle at 1.5px 1.5px,#00000014 1px,transparent 1.5px) 0 0/6px 6px}
+.t>span{padding:7px 9px 9px;background:light-dark(#fff,#2b2422);color:var(--ink);border:1px solid var(--line);border-top:0;border-radius:0 0 3px 3px;display:block;font-size:14px;line-height:1.35}.t b{display:block;font-weight:700;word-break:keep-all;overflow-wrap:anywhere}.t small{display:block;font-size:13px;margin-top:3px;color:var(--mut)}.t small.hot{color:var(--hot);font-weight:700}.t small.ok{color:var(--ok);font-weight:700}
+.t em{position:absolute;top:7px;right:7px;width:24px;height:24px;border-radius:3px;background:#fff;color:var(--act);font:900 17px/24px sans-serif;text-align:center}.t[aria-pressed=false] em{background:#ffffff70}.t[aria-pressed=false] i{opacity:.45}
+.none{margin-top:20px;font-size:15px;color:var(--mut)}.none summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700}
+/* 右側 */
+.side{position:sticky;top:16px;display:grid;gap:18px;background:var(--fld);padding:22px;border-radius:4px}.side h2{font-size:22px}.side h2 small{display:block;font-size:16px;font-weight:500;color:var(--mut)}.row{display:flex;flex-wrap:wrap;gap:8px}.side .row .b{flex:1 1 auto;padding:0 10px;font-size:15px}
+.f{display:grid;gap:5px;font-weight:700;font-size:15px}.f small,.hint{font-weight:400;font-size:14px;color:var(--mut)}.in{width:100%;min-height:46px;border:1.5px solid var(--mut);border-radius:4px;background:var(--bg);padding:6px 12px;font-size:16px;font-weight:400}.pw{font-family:Consolas,Menlo,monospace}.in[aria-invalid=true]{border-color:var(--hot)}
+.ck{display:flex;gap:12px;align-items:flex-start;min-height:44px;padding-block:9px;font-weight:700;cursor:pointer}.ck input{width:22px;height:22px;margin-top:2px;accent-color:var(--act);flex:none}.ck small{display:block;font-weight:400;font-size:14px;color:var(--mut)}
+.msg{padding:13px 16px;border-radius:4px;background:light-dark(#fbe3dc,#4b231a);color:light-dark(#4b160b,#ffe3da);font-size:16px}.msg.ok{background:light-dark(#d9f0e6,#123c2d);color:light-dark(#063b28,#d7f7e9)}.msg b{font-weight:900}.msg a{font-weight:700}.msg .row{margin-top:10px}#done{margin-bottom:26px;overflow-wrap:anywhere}
+.bar{height:12px;border-radius:6px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--act)}
+/* 清單 */
+.lst{border-top:2px solid var(--ink)}.lst>li{border-bottom:1px solid var(--line);display:grid;gap:4px 18px;align-items:center;padding:8px 0}.lst.res>li{grid-template-columns:28px minmax(0,1.5fr) minmax(0,1.3fr) minmax(0,1.1fr) auto}.lst.res label{display:contents;cursor:pointer}.lst input{width:22px;height:22px;accent-color:var(--act)}.lst b{font-weight:700}.lst span,.lst small{font-size:15px;color:var(--mut)}.lst .st{font-weight:700;color:var(--ink)}.lst .st.hot{color:var(--hot)}.lst .st.ok{color:var(--ok)}.lst.sp>li{grid-template-columns:minmax(0,220px) 84px minmax(60px,1fr) auto}.lst.sn>li{grid-template-columns:minmax(0,1fr) auto}
+.drop{border:2.5px dashed var(--mut);border-radius:6px;padding:44px 20px;display:grid;gap:14px;justify-items:center;text-align:center}.drop.on{border-color:var(--act);background:var(--fld)}.drop b{font-size:20px}
+.sec{margin-top:34px;display:grid;gap:14px}.hd{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between}
+.g3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:24px 30px}.kf b{display:block;font-size:30px;font-weight:900;line-height:1.25}.kf span{font-size:15px;color:var(--mut)}
+.steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 56px;margin-top:20px}.steps h3{padding:10px 0;font-size:21px;border-bottom:3px solid var(--red)}.steps li{padding:16px 0;border-bottom:1px solid var(--line);display:grid;gap:6px}.steps li>b{font-size:17px;display:flex;gap:10px;justify-content:space-between}.steps li>b em{font-style:normal;font-size:15px;color:var(--ok);flex:none}.steps li>b em.hot{color:var(--hot)}.steps p{font-size:16px;color:var(--mut)}.code{font:900 28px/1.3 Consolas,Menlo,monospace;letter-spacing:.04em;color:var(--ink)}
+#say{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:11px 18px;font-weight:700;z-index:9;width:max-content;max-width:calc(100vw - 32px);border-radius:4px}#say:empty{display:none}
+#sheet{display:none}
+@media(max-width:1060px){.two{grid-template-columns:minmax(0,1fr) 320px;gap:28px}}
+@media(max-width:860px){.two,.steps{grid-template-columns:minmax(0,1fr)}.side{position:static;order:-1}.steps>div+div{margin-top:26px}}
+@media(max-width:640px){.w{padding-inline:16px}.hero{grid-template-columns:minmax(0,1fr)}.stat{text-align:left}nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}nav button{padding:4px;font-size:15px;line-height:1.3}.wall{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.lst.res>li{grid-template-columns:28px minmax(0,1fr) auto}.lst.res>li>:nth-child(n+2){grid-column:2/-1}.lst.res label>input{grid-row:1}.lst.res label>b{grid-column:2/-1}.lst.res label>span{grid-column:2/-1}.lst.sp>li{grid-template-columns:minmax(0,1fr) 78px auto}.lst.sp .bar{grid-column:1/-1;grid-row:2}}
+@media print{body>*:not(#sheet){display:none!important}#sheet{display:block;color:#000;font-size:10.5pt;line-height:1.4}#sheet h1{font:900 20pt/1.3 "GCA Serif",serif;color:#000;text-shadow:none;margin-bottom:4mm}#sheet p{margin-bottom:2mm}#sheet table{width:100%;border-collapse:collapse;margin-top:4mm}#sheet :is(th,td){border-bottom:.3pt solid #000;padding:1.3mm 1mm;text-align:left;font-size:9.5pt}#sheet tr{break-inside:avoid}@page{size:A4;margin:14mm}}
+</style>
+<style id="gca-mobile">#gca-load{position:fixed;z-index:99999;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));margin:auto;max-width:460px;padding:12px 16px;border-radius:10px;background:#17191c;color:#fff;font:15px/1.6 system-ui,"Noto Sans TC",sans-serif;box-shadow:0 6px 24px #0005;text-align:center}#gca-load button{margin-left:12px;min-height:40px;padding:0 14px;border:0;border-radius:7px;background:#fff;color:#17191c;font:inherit;font-weight:700}@media print{#gca-load{display:none}}
+@media (max-width:820px),(pointer:coarse){
+button.lk,button.lnk,.seg>button,.tg>button,ul.pl button.b,.pick>button{min-height:44px!important}
+button.lk,button.lnk{min-width:40px!important}
+label.chk{min-height:44px!important}
+input[type=range]{min-height:44px!important;touch-action:pan-y}
+td>input[type=checkbox],li>input[type=checkbox],.rw>input[type=checkbox]{width:28px!important;height:28px!important;margin:7px!important;flex:none}
+details>summary{padding-block:10px!important}
+ul.src>li>a,ul.ck>li>a,.chk>a{display:inline-block!important;padding-block:10px!important}
+}</style>
+</head>
+<body>
+<header class="w"><div class="hero"><h1>全系統備份與搬移<span id="lead"></span></h1><div class="stat" id="stat" role="status"></div></div><nav role="tablist" aria-label="功能" id="nav"></nav></header>
+<main class="w" id="main"></main>
+<div id="sheet"></div><div id="say" role="status"></div>
+<script>{
+/* ===== 各工具的資料放在哪裡 =====
+   新增工具時在 RAW 加一列：[資料夾, 名稱, 斷行, 分類, 字模, 儲存位置（空白分隔，* 代表前綴）, 個資（stu 學生／biz 客戶與廠商）, 計數（欄位:單位）, 網頁版代碼]
+   沒有登記的 gca- 資料仍會備份，畫面上歸在「其他」 */
+const RAW = [
+  ["印前檢查", "印前檢查", "印前檢查", 0, "前", "gca-preflight-1", "", "", "ATCo14cUu9gKaR4FjoxQaQ"],
+  ["AI圖稿印刷適性檢查", "AI 圖稿印刷適性檢查", "AI 圖稿|印刷適性檢查", 0, "適", "gca-aifit", "", "", "7iPRHBJUjUn9WU7H3c26Ki"],
+  ["刀模產生器", "刀模產生器", "刀模|產生器", 0, "刀", "gca-dieline-v1", "", "", "T6GwzyJBmwU8o2C4p1GqTm"],
+  ["永續包裝設計評估", "永續包裝設計評估", "永續包裝|設計評估", 0, "永", "gca-eco-v1", "", "", "8Pd91tdLcdbhjhP6VUaW9Y"],
+  ["AR互動印刷品製作", "AR 互動印刷品製作", "AR 互動|印刷品製作", 3, "動", "gca-ar", "", "", "83XhpXTukHKjEZuZYz5621"],
+  ["書背與封面展開", "書背與封面展開", "書背與|封面展開", 0, "背", "gca-cover-v1", "", "", "XnApfxdj23wQZzaVytWZtR"],
+  ["變動資料與條碼", "變動資料與條碼", "變動資料|與條碼", 0, "碼", "gca-vdp", "stu", "", "LJVoRa5dtZfYoh8BPnqQ95"],
+  ["特殊加工製稿", "特殊加工製稿", "特殊|加工製稿", 0, "燙", "gca-finish", "", "", "HVe6ei7EJshSnDptuJir8N"],
+  ["防偽印刷設計", "防偽印刷設計", "防偽|印刷設計", 0, "紋", "gca-secure-v1", "stu", "els:個元件", "549m5Dv4WcJmJLzQt7MqgT"],
+  ["點字與觸覺圖製稿", "點字與觸覺圖製稿", "點字與|觸覺圖製稿", 0, "凸", "gca-braille-v1", "", "", "BH4jYt35mZygZtUXxH37cU"],
+  ["織品印花與連續圖樣", "織品印花與連續圖樣", "織品印花與|連續圖樣", 0, "花", "gca-textile-v1", "", "els:個元件", "JKvsexGpigHpEEedZC4yBL"],
+  ["光柵立體印刷製稿", "光柵立體印刷製稿", "光柵立體|印刷製稿", 0, "柵", "gca-lenticular-v1 gca-lenticular-cal-v1 gca-lenticular", "", "els:個圖層", "JJiNaQGWkCUKNd8bLxegtP"],
+  ["活版與凸版製稿", "活版與凸版製稿", "活版與|凸版製稿", 0, "活", "gca-letterpress-v1 gca-letterpress-cal-v1", "", "els:個物件", "X5cAUnBCZH5dFBQkrAequd"],
+  ["標籤與貼紙排版", "標籤與貼紙排版", "標籤與|貼紙排版", 0, "標", "gca-label", "", "", "TFUqYWBPhYot5A9188ook1"],
+  ["大圖輸出拼接", "大圖輸出拼接", "大圖|輸出拼接", 0, "圖", "gca-tiling", "", "", "WELk4wpQMHo8P9sekCEvvf"],
+  ["改版比對", "改版比對", "改版比對", 0, "比", "gca-compare-1", "", "", "VeECwryTUpK4Mqrz3JcTga"],
+  ["UV列印治具排版", "UV 列印治具排版", "UV 列印|治具排版", 0, "治", "gca-uvjig", "", "", "GRqXnTS9ZGUnwiYvGdhkHZ"],
+  ["摺紙與書帖模擬", "摺紙與書帖模擬", "摺紙與|書帖模擬", 0, "摺", "gca-fold", "", "", "SzqjiNcuTzpRYk1tJ2bmLU"],
+  ["完稿須知產生器", "完稿須知產生器", "完稿須知|產生器", 0, "稿", "gca-guide-v1", "", "", "SCkuJZjeci1nuWPiR5JSAW"],
+  ["共用基本資料中心", "共用基本資料中心", "共用基本|資料中心", 1, "基", "gca-base-v1 gca-base-in-v1 gca-base-link-v1", "stu", "mc:台機台,pp:種紙材", "WkvtAFSQkwGFvyzqPudny1"],
+  ["拼版與報價系統", "拼版與報價系統", "拼版與|報價系統", 1, "拼", "gca-impose-v1 gca-impose-cfg-v1 gca-impose-log-v1", "biz", "", "YZwaBYxGVcTaXN9Lo4J7ax"],
+  ["客戶與外包管理", "客戶與外包管理", "客戶與|外包管理", 1, "客", "gca-crm-v1", "biz", "cs:個案件,ps:家往來對象", "6aqC5u3F2njtxptPLW6deg"],
+  ["印刷採購規格書產生器", "印刷採購規格書產生器", "印刷採購|規格書產生器", 1, "採", "gca-procure-v1", "biz", "cs:筆採購", "NXW5doCHGEXFbyTUaj3Vt1"],
+  ["產學合作提案產生器", "產學合作提案產生器", "產學合作|提案產生器", 1, "產", "gca-proposal-v1", "biz", "cs:件提案", "TDi4AepAahxQwNQymereyQ"],
+  ["工單與排程", "工單與排程", "工單|與排程", 1, "單", "gca-sched-v1", "biz", "orders:張工單", "BKSKxuM6b7gbS46VkqMzM5"],
+  ["紙張換算與庫存", "紙張換算與庫存", "紙張換算|與庫存", 1, "紙", "gca-paper-v1", "", "items:種紙材,moves:筆進出", "TFyKW5QHSPf4DevYMkqoa5"],
+  ["稼動率與損耗分析", "稼動率與損耗分析", "稼動率與|損耗分析", 1, "稼", "gca-oee-v1", "", "recs:筆班次", "R2KDQTS2wSwUN3njkBRphE"],
+  ["機台保養點檢", "機台保養點檢", "機台|保養點檢", 1, "養", "gca-maint-v1", "", "mc:台機台,logs:筆點檢", "XvtKxAqSegQ5dXDyB8J4C4"],
+  ["作業指導書產生器", "作業指導書產生器", "作業指導書|產生器", 1, "導", "gca-wi-v1 gca-wi", "", "docs:份指導書", "5MkrWsBhz1T62mDhmyv6CF"],
+  ["裝箱與棧板", "裝箱與棧板", "裝箱|與棧板", 1, "箱", "gca-pack", "", "", "V5SKRX197dGk1j5nDQdMtC"],
+  ["碳足跡估算", "碳足跡估算", "碳足跡|估算", 1, "碳", "gca-carbon-v1", "", "jobs:件印品", "FUhvvh9h2remxqp83dBgYb"],
+  ["GAS自動化腳本產生器", "GAS 自動化腳本產生器", "GAS 自動化|腳本產生器", 1, "腳", "gca-gas-v1", "", "", "QKMnjYXG6CTVc1zQzvMebV"],
+  ["色彩轉換與軟打樣", "色彩轉換與軟打樣", "色彩轉換|與軟打樣", 2, "色", "gca-softproof", "", "", "WCbJyycXe26go3Gm2rTvhs"],
+  ["導表與色票產生器", "導表與色票產生器", "導表與|色票|產生器", 2, "階", "gca-chart-1", "", "", "47HfTitKE16jTUmwQ83fww"],
+  ["ICC特性檔製作", "ICC 特性檔製作", "ICC 特性檔|製作", 2, "特", "gca-iccmaker", "", "", "GtVCxkgtb3Lwcvhn6szgzT"],
+  ["色差與網點擴大分析", "色差與網點擴大分析", "色差與|網點擴大|分析", 2, "差", "gca-color-v1", "", "sets:組量測", "BMvBS9J9BBcRRrf7uWkdcJ"],
+  ["網版參數計算", "網版參數計算", "網版|參數計算", 2, "網", "gca-screen-v1", "", "screens:張網版", "CJEunUqjev79dnZ39ruZ9G"],
+  ["功能性與導電印刷", "功能性與導電印刷", "功能性與|導電印刷", 2, "電", "gca-conductive-v1 gca-conductive-cal-v1", "", "cust:個自加元件", "1mmHUQMcfE4yB8LTK8ubkR"],
+  ["油墨配色", "油墨配色", "油墨配色", 2, "墨", "gca-inkmix-v1", "", "inks:種基墨", "R5ptp8WJ1cgQKpBPbVCu8D"],
+  ["專色色票庫", "專色色票庫", "專色|色票庫", 2, "專", "gca-spot-v1", "", "C:種專色,B:個批次", "4vrw6cw9TYP1KFjUQsqLJe"],
+  ["附著力與耐性測試", "附著力與耐性測試", "附著力與|耐性測試", 2, "附", "gca-adh-v1", "", "L:筆測試", "K2UhVDFvBcet6Dg9NERsj1"],
+  ["印刷品質檢驗", "印刷品質檢驗", "印刷|品質檢驗", 2, "驗", "gca-inspect-v1", "", "batches:批檢驗", "LqN2TXDxYHyTR9AzwwC3yy"],
+  ["印刷故障診斷", "印刷故障診斷", "印刷|故障診斷", 2, "障", "gca-fault-v1", "", "cases:則案例", "AUoQoApFUGC21ByvatBwdw"],
+  ["柔版與凹版參數", "柔版與凹版參數", "柔版與|凹版參數", 2, "凹", "gca-flexograv-v1", "", "", "3NJ3C6vTipg7rJr8xuPKoJ"],
+  ["印刷機3D剖面動畫", "印刷機 3D 剖面動畫", "印刷機 3D |剖面動畫", 3, "剖", "gca-press3d-v1", "", "", "Vzmkwqm8kBq55vrdpRrMyt"],
+  ["課程教案與進度規劃", "課程教案與進度規劃", "課程教案與|進度規劃", 3, "課", "gca-course-v1", "", "cs:門課", "55AQvht2rp2ZFb6ZnYX7Hy"],
+  ["畢業專題與畢展管理", "畢業專題與畢展管理", "畢業專題與|畢展管理", 3, "展", "gca-gradshow-v1", "stu", "gs:組專題", "JsUaF5wctG5dDEnSyydiy7"],
+  ["印刷工安與化學品訓練", "印刷工安與化學品訓練", "印刷工安與|化學品訓練", 3, "安", "gca-safety-v1 gca-safety-v1:t", "stu", "stu:位學生", "RjxT5CZpMPMZEBTZEUFE8f"],
+  ["設備預約與耗材領用", "設備預約與耗材領用", "設備預約|與耗材領用", 3, "約", "gca-booking-v1 gca-book-me", "stu", "bk:筆預約", "DWWYsQs7pzrFQuatEgEpia"],
+  ["課程成效與問卷分析", "課程成效與問卷分析", "課程成效|與問卷分析", 3, "效", "gca-course-eval-v1", "stu", "", "WUkCGD37dbJs8cXvZAEiAG"],
+  ["評鑑與計畫成果彙整", "評鑑與計畫成果彙整", "評鑑與計畫|成果彙整", 3, "評", "gca-report-v1", "stu", "recs:筆成果", "9tVKnukGGXVhEbZ1rNHjE8"],
+  ["中文字體與排版練習", "中文字體與排版練習", "中文字體與|排版練習", 3, "字", "gca-typo-v1", "", "", "Y6q2Ku29bx2L7ym3G2uEZF"],
+  ["印刷競賽評分系統", "印刷競賽評分系統", "印刷競賽|評分系統", 3, "獎", "gca-contest-v1 gca-contest-j-* gca-contest", "stu", "works:件作品", "9U1iZc41hrXoSAfqYwsQRx"],
+  ["校外實習與就業媒合", "校外實習與就業媒合", "校外實習|與就業媒合", 3, "媒", "gca-intern-v1 gca-intern-stu-v1", "stu", "stus:位學生,firms:家機構", "UhKhHd6khPUMRy87zDXWgD"],
+  ["臺灣印刷史互動時間軸", "臺灣印刷史互動時間軸", "臺灣印刷史|互動時間軸", 3, "史", "gca-tl-v1", "", "", "BawnfDXAu8TZ8DmDFTVXfa"],
+  ["印刷文物數位典藏", "印刷文物數位典藏", "印刷文物|數位典藏", 3, "藏", "gca-archive-v1 gca-archive", "biz", "items:件文物", "FhvMqKVgm7XpWxFeXtMqFB"],
+  ["高中生印刷體驗關卡", "高中生印刷體驗關卡", "高中生印刷|體驗關卡", 3, "玩", "gca-hsquest-host gca-hsquest-play", "stu", "", "GiAfJktF5MHiHmpKMEJMYi"],
+  ["學生作品集產生器", "學生作品集產生器", "學生作品集|產生器", 3, "集", "gca-portfolio-v1 gca-portfolio", "stu", "works:件作品", "S2hZQmNRq5FVYVHYfCbU1k"],
+  ["技能檢定練習", "技能檢定練習", "技能檢定|練習", 3, "檢", "gca-cert-v1", "stu", "", "5Ya9AmzvQbMxKE5oh2rBDZ"],
+  ["印刷廠經營模擬", "印刷廠經營模擬", "印刷廠|經營模擬", 3, "營", "gca-shopsim-v1", "", "", "5ZK9ADMv1wRBy3YkbySNUr"],
+  ["實習紀錄與評量", "實習紀錄與評量", "實習紀錄|與評量", 3, "習", "gca-lab", "stu", "", "ArHzUVuU8oSbquSw1hVK7r"],
+  ["印刷AI提示詞工坊", "印刷 AI 提示詞工坊", "印刷 AI |提示詞工坊", 3, "詞", "gca-prompt-v1", "", "", "EUc46U6XH2PDee3SifG2ck"],
+  ["印刷實驗設計與統計", "印刷實驗設計與統計", "印刷實驗|設計與統計", 3, "因", "gca-doe-v1", "", "st:項實驗", "M7NRAh6L19tDXSK1mwNtXT"],
+  ["研究生論文指導管理", "研究生論文指導管理", "研究生論文|指導管理", 3, "論", "gca-thesis-v1", "stu", "st:位研究生", "5uTfiRSCgJJY7FYgqcnRZU"],
+  ["印刷知識問答助教", "印刷知識問答助教", "印刷知識|問答助教", 3, "問", "gca-qa-v1 gca-qa-stu-* gca-qa", "", "", "6GCVQHhu7C3rdbaHwqxATe"],
+  ["印刷術語與測驗", "印刷術語與測驗", "印刷術語|與測驗", 3, "語", "gca-glossary-v1", "stu", "", "SiXB712Q6fu6YTmZe5F9YB"],
+  ["製程選擇顧問", "製程選擇顧問", "製程選擇|顧問", 3, "製", "gca-process-v1", "", "", "FZAkZejgMWeYBo5ZPuNYx1"],
+  ["網點與錯網模擬", "網點與錯網模擬", "網點與|錯網模擬", 3, "點", "gca-halftone-v1", "", "", "QNTe819CSWiH3MbhAWqpxj"],
+  ["校稿練習題庫", "校稿練習題庫", "校稿練習|題庫", 3, "校", "gca-proof-v1", "stu", "", "GvCgXfCPCMLKoBPgWwDi9D"],
+  ["", "工單袋", "工單袋", 4, "袋", "gca-jobbag-v1", "biz", "jobs:張工單", ""],
+  ["", "首頁最近開啟", "首頁|最近開啟", 4, "首", "gca-tools-recent", "", "", ""]
+];
+const CAT = ['印前與設計', '接單與生產', '色彩與網版', '教學', '共用'], DIR = ['1_印前與設計', '2_接單與生產', '3_色彩與網版', '4_教學'];
+const TL = RAW.map(([d, n, b, c, g, k, pi, ct, u]) => ({ id: d || n, d, n, b, c, g, k: k.split(' '), pi, u, ct: ct ? ct.split(',').map(x => x.split(':')) : [] })).sort((a, b) => a.c - b.c);
+const OTHER = { id: '其他', d: '', n: '其他資料', b: '其他資料', c: 4, g: '他', k: [], pi: '', ct: [], u: '' };
+/* 資料位置 → 工具 */
+const ownerOf = k => TL.find(t => t.k.some(q => q.endsWith('*') ? k.startsWith(q.slice(0, -1)) : q === k)) || OTHER;
+const MINE = /^gca-backup(?:-|$)/, isTool = k => typeof k === 'string' && /^gca-./.test(k) && k.length < 200 && !MINE.test(k);
+
+/* ===== 備份檔格式 =====
+   未加密：標準 ZIP，內容見「讀我.txt」。
+   加密（.gcabak）：'GCABAK1\n' ＋ 4 位元組標頭長度（大端）＋ 標頭 JSON ＋ AES-256-GCM 密文（解開後就是同一種 ZIP）。
+   金鑰：PBKDF2-HMAC-SHA256。標頭全段列為附加驗證資料，改動任何一個位元組都會解不開。 */
+const te = new TextEncoder(), td = new TextDecoder('utf-8', { fatal: true }), ITER = 600000, MAGIC = te.encode('GCABAK1\n'), MAXB = 2 ** 31 - 1;
+class Bad extends Error {}
+const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''), sha = async d => hex(await crypto.subtle.digest('SHA-256', typeof d === 'string' ? te.encode(d) : d));
+const b64 = u => { let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(s); }, unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const join = L => { let n = 0; for (const x of L) n += x.length; if (n > MAXB) throw new Bad('資料超過 2 GB，請分成幾份備份'); const o = new Uint8Array(n); n = 0; for (const x of L) { o.set(x, n); n += x.length; } return o; };
+const pipe = async (u, s) => new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(s)).arrayBuffer());
+/* 解壓縮時逐段計數，超過標示大小就停止 */
+async function inflate(u, n) { const r = new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader(), o = new Uint8Array(n); let at = 0; for (;;) { const { done, value } = await r.read(); if (done) break; if (at + value.length > n) { r.cancel().catch(() => {}); throw new Bad('備份檔內容與標示大小不符'); } o.set(value, at); at += value.length; } if (at !== n) throw new Bad('備份檔內容不完整'); return o; }
+const CRC = (() => { const T = new Uint32Array(256); for (let i = 0; i < 256; i++) { let c = i; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ c >>> 1 : c >>> 1; T[i] = c; } return u => { let c = -1; for (let i = 0; i < u.length; i++) c = T[(c ^ u[i]) & 255] ^ c >>> 8; return (c ^ -1) >>> 0; }; })();
+
+/* ---------- ZIP ---------- */
+async function zip(files, at = new Date()) {
+  const L = [], C = []; let off = 0; const dt = (at.getHours() << 11 | at.getMinutes() << 5 | at.getSeconds() >> 1) >>> 0, dd = (at.getFullYear() - 1980 << 9 | at.getMonth() + 1 << 5 | at.getDate()) >>> 0;
+  for (const [name, d] of files) {
+    const u = typeof d === 'string' ? te.encode(d) : d, nm = te.encode(name), z = u.length > 60 ? await pipe(u, new CompressionStream('deflate-raw')) : u, m = z.length < u.length ? 8 : 0, b = m ? z : u, crc = CRC(u);
+    const h = new DataView(new ArrayBuffer(30)); [[0, 0x04034b50, 4], [4, 20, 2], [6, 0x800, 2], [8, m, 2], [10, dt, 2], [12, dd, 2], [14, crc, 4], [18, b.length, 4], [22, u.length, 4], [26, nm.length, 2]].forEach(([o, v, n]) => n === 4 ? h.setUint32(o, v, true) : h.setUint16(o, v, true));
+    const c = new DataView(new ArrayBuffer(46)); [[0, 0x02014b50, 4], [4, 20, 2], [6, 20, 2], [8, 0x800, 2], [10, m, 2], [12, dt, 2], [14, dd, 2], [16, crc, 4], [20, b.length, 4], [24, u.length, 4], [28, nm.length, 2], [42, off, 4]].forEach(([o, v, n]) => n === 4 ? c.setUint32(o, v, true) : c.setUint16(o, v, true));
+    L.push(new Uint8Array(h.buffer), nm, b); C.push(new Uint8Array(c.buffer), nm); off += 30 + nm.length + b.length; if (off > MAXB) throw new Bad('資料超過 2 GB，請分成幾份備份');
+  }
+  const cl = C.reduce((a, x) => a + x.length, 0), e = new DataView(new ArrayBuffer(22)); e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, cl, true); e.setUint32(16, off, true); return join([...L, ...C, new Uint8Array(e.buffer)]);
+}
+function unzip(u) {
+  const v = new DataView(u.buffer, u.byteOffset, u.length), M = new Map(), no = () => { throw new Bad('備份檔不完整，可能下載或複製時中斷，請改用另一份'); }; let e = u.length - 22; while (e >= 0 && e > u.length - 65558 && v.getUint32(e, true) !== 0x06054b50) e--; if (e < 0 || v.getUint32(e, true) !== 0x06054b50) no();
+  let p = v.getUint32(e + 16, true), sum = 0; const n = v.getUint16(e + 10, true);
+  for (let i = 0; i < n; i++) { if (p + 46 > u.length || v.getUint32(p, true) !== 0x02014b50) no(); const m = v.getUint16(p + 10, true), crc = v.getUint32(p + 16, true), z = v.getUint32(p + 20, true), s = v.getUint32(p + 24, true), nl = v.getUint16(p + 28, true), o = v.getUint32(p + 42, true); if (o + 30 > u.length || m !== 0 && m !== 8) no(); let name; try { name = td.decode(u.subarray(p + 46, p + 46 + nl)); } catch (x) { no(); } const a = o + 30 + v.getUint16(o + 26, true) + v.getUint16(o + 28, true); if (a + z > u.length) no(); if ((sum += s) > MAXB) throw new Bad('備份檔解開後超過 2 GB'); M.set(name, { m, crc, s, d: u.subarray(a, a + z) }); p += 46 + nl + v.getUint16(p + 30, true) + v.getUint16(p + 32, true); }
+  return { names: [...M.keys()], async get(f) { const q = M.get(f); if (!q) throw new Bad(`備份檔缺少 ${f}`); let d; try { d = q.m ? await inflate(q.d, q.s) : q.d; } catch (x) { if (x instanceof Bad) throw x; no(); } if (CRC(d) !== q.crc) throw new Bad('備份檔內容損壞，請改用另一份'); return d; } };
+}
+
+/* ---------- 加密 ---------- */
+const keyOf = async (pw, salt, it, use) => crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: it }, await crypto.subtle.importKey('raw', te.encode(pw.normalize('NFKC')), 'PBKDF2', false, ['deriveKey']), { name: 'AES-GCM', length: 256 }, false, [use]);
+async function seal(u, pw, hint = '', at = Date.now()) {
+  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12)), h = te.encode(JSON.stringify({ v: 1, by: '圖文系全系統備份與搬移', at, kdf: 'PBKDF2-SHA256', it: ITER, enc: 'AES-256-GCM', salt: b64(salt), iv: b64(iv), hint })), n = new Uint8Array(4); new DataView(n.buffer).setUint32(0, h.length); const head = join([MAGIC, n, h]);
+  return join([head, new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: head }, await keyOf(pw, salt, ITER, 'encrypt'), u))]);
+}
+/* 只看外觀：回傳 zip、lock（含標頭）或 null */
+function peek(u) {
+  if (u.length > 22 && u[0] === 0x50 && u[1] === 0x4b && u[2] === 3 && u[3] === 4) return { k: 'zip' }; if (u.length < 13 || !MAGIC.every((b, i) => u[i] === b)) return null;
+  const n = new DataView(u.buffer, u.byteOffset).getUint32(8); if (n > 65536 || 12 + n > u.length) return null; try { const h = JSON.parse(td.decode(u.subarray(12, 12 + n))); if (h.v !== 1 || h.kdf !== 'PBKDF2-SHA256' || !(h.it >= 1e5 && h.it <= 1e7)) return null; const salt = unb64(h.salt), iv = unb64(h.iv); return { k: 'lock', h, salt, iv, n: 12 + n, hint: String(h.hint || '').slice(0, 100), at: Number.isFinite(h.at) ? h.at : 0 }; } catch (e) { return null; }
+}
+async function unseal(u, q, pw) { try { return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: q.iv, additionalData: u.subarray(0, q.n) }, await keyOf(pw, q.salt, q.h.it, 'decrypt'), u.subarray(q.n))); } catch (e) { throw new Bad('密碼不符，或檔案已損壞。請核對大小寫與連字號'); } }
+
+/* ---------- 資料庫內容 ↔ JSON：影像等二進位另存，JSON 只記它的 SHA-256 ---------- */
+const TA = { Int8Array, Uint8Array, Uint8ClampedArray, Int16Array, Uint16Array, Int32Array, Uint32Array, Float32Array, Float64Array, BigInt64Array, BigUint64Array };
+async function enc(v, bin, d = 0) {
+  if (v === null || typeof v === 'string' || typeof v === 'boolean') return v; const put = async a => { const u = new Uint8Array(a), h = await sha(u); bin.set(h, u); return h; }, T = (t, o = {}) => ({ $t: t, ...o });
+  if (typeof v === 'number') return Number.isFinite(v) && !Object.is(v, -0) ? v : T('num', { v: Object.is(v, -0) ? '-0' : String(v) }); if (v === undefined) return T('undef'); if (typeof v === 'bigint') return T('big', { v: String(v) }); if (d > 80 || typeof v !== 'object') throw new Bad('含有無法備份的資料型別');
+  if (v instanceof Date) return T('date', { v: +v }); if (v instanceof Blob) { const f = await put(await v.arrayBuffer()); return v instanceof File ? T('file', { f, type: v.type, name: v.name, lm: v.lastModified }) : T('blob', { f, type: v.type }); } if (v instanceof ArrayBuffer) return T('buf', { f: await put(v) });
+  if (ArrayBuffer.isView(v)) { const n = v.constructor.name; if (!Object.hasOwn(TA, n)) throw new Bad('含有無法備份的資料型別'); return T('ta', { n, f: await put(v.buffer.slice(v.byteOffset, v.byteOffset + v.byteLength)) }); }
+  const all = async L => { const o = []; for (const x of L) o.push(await enc(x, bin, d + 1)); return o; }; if (Array.isArray(v)) return all(Array.from(v)); if (v instanceof Map) return T('map', { v: await all([...v].map(e => [...e])) }); if (v instanceof Set) return T('set', { v: await all([...v]) });
+  const p = Object.getPrototypeOf(v); if (p !== Object.prototype && p !== null) throw new Bad('含有無法備份的資料型別'); const K = Object.keys(v), o = Object.fromEntries(await all(Object.entries(v).map(e => [...e]))); return K.includes('$t') ? T('obj', { v: Object.entries(o) }) : o;
+}
+async function dec(v, get, d = 0) {
+  if (v === null || typeof v !== 'object') return v; if (d > 100) throw new Bad('備份檔內容層數過多'); const all = async L => { const o = []; for (const x of L) o.push(await dec(x, get, d + 1)); return o; }, cp = async h => (await get(h)).slice().buffer; if (Array.isArray(v)) return all(v);
+  if (!Object.hasOwn(v, '$t')) return Object.fromEntries(await all(Object.entries(v)));
+  switch (v.$t) { case 'num': return Number(v.v); case 'undef': return undefined; case 'big': return BigInt(v.v); case 'date': return new Date(v.v); case 'blob': return new Blob([await cp(v.f)], { type: v.type }); case 'file': return new File([await cp(v.f)], v.name, { type: v.type, lastModified: v.lm }); case 'buf': return cp(v.f); case 'ta': if (Object.hasOwn(TA, v.n)) return new TA[v.n](await cp(v.f)); break; case 'map': return new Map(await all(v.v)); case 'set': return new Set(await all(v.v)); case 'obj': return Object.fromEntries(await all(v.v)); }
+  throw new Bad('備份檔含有這個版本不認得的資料型別');
+}
+
+/* ---------- 備份內容 ---------- */
+const fpOf = async I => { const h = (await sha(I.map(i => `${i.t} ${i.k} ${i.h}`).sort().join('\n'))).slice(0, 12).toUpperCase(); return h.match(/.{4}/g).join('-'); };
+const README = m => `圖文系全系統備份
+
+製作時間：${new Date(m.at).toLocaleString('zh-TW')}
+電腦名稱：${m.pc || '未填'}
+核對碼：${m.fp}
+
+還原方式
+1. 用 Chrome 或 Edge 開啟「圖文系全系統備份與搬移_離線版.html」。
+2. 到「還原」分頁選擇這個檔案。
+
+檔案內容（沒有工具時也能讀出資料）
+manifest.json  清單。每一項有 t（ls 或 db）、k（儲存位置）、f（檔案）、h（SHA-256）。
+ls/            瀏覽器 localStorage 的原始文字，多數是 JSON。
+db/            瀏覽器 IndexedDB 的內容。影像等二進位以 SHA-256 指到 bin/。
+bin/           影像、描述檔等原始位元組，檔名就是 SHA-256。
+files/         另外收進來的檔案。
+`;
+async function build(items, files, meta) {
+  const F = [], B = new Map(), I = []; let i = 0;
+  for (const q of items) { const f = `${q.t}/${String(++i).padStart(3, '0')}_${q.k.replace(/[^\w-]/g, '_')}.json`; F.push([f, q.s]); q.bin && q.bin.forEach((v, h) => B.set(h, v)); I.push({ t: q.t, k: q.k, f, n: q.n, h: q.h }); }
+  const X = []; for (const q of files) { const f = `files/${String(X.length + 1).padStart(3, '0')}_${q.name.replace(/[\\/:*?"<>|\x00-\x1f]/g, '_').slice(-80)}`; F.push([f, q.u]); X.push({ f, name: q.name, type: q.type || '', n: q.u.length, h: await sha(q.u) }); }
+  const m = { app: 'gca-backup', v: 1, at: meta.at, pc: meta.pc || '', fp: await fpOf(I), items: I, files: X, bins: [...B].map(([h, u]) => ({ h, n: u.length })) };
+  return { m, u: await zip([['讀我.txt', README(m)], ['manifest.json', JSON.stringify(m, null, 1)], ...F, ...[...B].map(([h, u]) => ['bin/' + h, u])], new Date(meta.at)) };
+}
+/* 讀回並逐項核對雜湊。回傳 { m, items:[{t,k,s,h,n}], files, bin(h) } */
+async function open(u, tick = () => {}) {
+  const Z = unzip(u); let m; try { m = JSON.parse(td.decode(await Z.get('manifest.json'))); } catch (e) { throw new Bad('這個 ZIP 不是全系統備份檔'); }
+  if (!m || m.app !== 'gca-backup' || !Array.isArray(m.items) || !Array.isArray(m.files) || !Array.isArray(m.bins)) throw new Bad('這個 ZIP 不是全系統備份檔'); if (m.v !== 1) throw new Bad('這份備份由較新的版本製作，請先更新這個工具');
+  const H = s => typeof s === 'string' && /^[0-9a-f]{64}$/.test(s), items = [], seen = new Set(), N = m.items.length + m.bins.length + m.files.length; let c = 0; const bad = n => { throw new Bad(`「${n}」核對不符，檔案可能損壞，請改用另一份備份`); };
+  for (const q of m.items) { if (!q || q.t !== 'ls' && q.t !== 'db' || !isTool(q.k) || !H(q.h) || seen.has(q.t + q.k)) bad(String(q && q.k).slice(0, 60)); seen.add(q.t + q.k); const d = await Z.get(q.f); if (await sha(d) !== q.h) bad(ownerOf(q.k).n); items.push({ t: q.t, k: q.k, s: td.decode(d), h: q.h, n: Number.isFinite(q.n) ? q.n : d.length }); tick(++c / N); }
+  const bins = new Set(); for (const b of m.bins) { if (!H(b && b.h) || await sha(await Z.get('bin/' + b.h)) !== b.h) bad('影像'); bins.add(b.h); tick(++c / N); }
+  const files = []; for (const q of m.files) { const d = await Z.get(q.f); if (!H(q.h) || await sha(d) !== q.h) bad(String(q.name).slice(0, 80)); files.push({ name: String(q.name).slice(0, 200), type: String(q.type || '').slice(0, 100), u: d }); tick(++c / N); }
+  if (await fpOf(items) !== m.fp) bad('核對碼'); m.at = Number.isFinite(m.at) ? m.at : 0; m.pc = String(m.pc || '').slice(0, 40); return { m, items, files, bin: h => { if (!bins.has(h)) throw new Bad('備份檔缺少影像'); return Z.get('bin/' + h); } };
+}
+
+/* ===== 讀寫瀏覽器資料 ===== */
+const LIM = 10 * 1024 * 1024, req = q => new Promise((r, x) => { q.onsuccess = () => r(q.result); q.onerror = () => x(q.error); q.onblocked = () => x(new Bad('blocked')); });
+const lsKeys = () => { const L = []; try { for (let i = 0; i < localStorage.length; i++) L.push(localStorage.key(i)); } catch (e) {} return L; };
+/* localStorage 用量：Chromium 以每字 2 位元組計，上限 10 MB，所有離線工具合用 */
+const usage = () => { let a = 0, b = 0; for (const k of lsKeys()) { const n = 2 * (k.length + localStorage.getItem(k).length); isTool(k) ? a += n : b += n; } return { a, b, all: a + b }; };
+const dbNames = async () => { try { return indexedDB.databases ? (await indexedDB.databases()).map(d => d.name).filter(isTool).sort() : []; } catch (e) { return []; } };
+async function readDb(k) {
+  const d = await req(indexedDB.open(k)); let raw; try { const N = [...d.objectStoreNames]; if (!N.length) return null; const t = d.transaction(N); raw = { v: d.version, st: await Promise.all(N.map(async n => { const s = t.objectStore(n), [K, V] = await Promise.all([req(s.getAllKeys()), req(s.getAll())]); return { n, kp: s.keyPath, ai: s.autoIncrement, ix: [...s.indexNames].map(i => { const x = s.index(i); return { n: x.name, kp: x.keyPath, u: x.unique, m: x.multiEntry }; }), K, V }; })) }; } finally { d.close(); }
+  const rows = raw.st.reduce((a, s) => a + s.K.length, 0); if (!rows) return null; const bin = new Map(), st = []; for (const s of raw.st) { const { K, V, ...o } = s; o.rows = []; for (let i = 0; i < K.length; i++) o.rows.push([await enc(K[i], bin), await enc(V[i], bin)]); st.push(o); }
+  const s = JSON.stringify({ v: raw.v, st }); let n = te.encode(s).length; bin.forEach(u => { n += u.length; }); return { t: 'db', k, s, bin, n, rows, h: await sha(s) };
+}
+const readLs = async k => { const s = localStorage.getItem(k); return s === null ? null : { t: 'ls', k, s, n: te.encode(s).length, h: await sha(s) }; };
+/* 全部掃描。讀不到的項目列在 bad，不影響其他項目 */
+async function scan() {
+  const I = [], bad = []; for (const k of lsKeys().filter(isTool).sort()) { const q = await readLs(k); q && I.push(q); }
+  for (const k of await dbNames()) try { const q = await readDb(k); q && I.push(q); } catch (e) { bad.push(k); } return { I, bad };
+}
+/* 寫回一個資料庫：先全部解碼，再於單一交易內清空並寫入，中途出錯時維持原狀 */
+async function writeDb(q, bin) {
+  let j; try { j = JSON.parse(q.s); } catch (e) { throw new Bad('資料庫內容無法讀取'); } if (!Array.isArray(j.st) || !(j.v >= 1)) throw new Bad('資料庫內容無法讀取'); const st = []; for (const s of j.st) { const R = []; for (const [k, v] of s.rows) R.push([await dec(k, bin), await dec(v, bin)]); st.push({ ...s, R }); }
+  const make = () => { const o = indexedDB.open(q.k, j.v); o.onupgradeneeded = () => { for (const s of st) if (!o.result.objectStoreNames.contains(s.n)) { const x = o.result.createObjectStore(s.n, { keyPath: s.kp, autoIncrement: s.ai }); for (const i of s.ix || []) x.createIndex(i.n, i.kp, { unique: i.u, multiEntry: i.m }); } }; return req(o); };
+  let d = (await dbNames()).includes(q.k) ? await req(indexedDB.open(q.k)) : await make(); const fits = () => st.every(s => d.objectStoreNames.contains(s.n) && JSON.stringify(d.transaction(s.n).objectStore(s.n).keyPath) === JSON.stringify(s.kp)) && d.objectStoreNames.length > 0;
+  try { if (!d.objectStoreNames.length) { d.close(); await req(indexedDB.deleteDatabase(q.k)); d = await make(); } if (!fits()) throw new Bad(`「${ownerOf(q.k).n}」的資料庫結構與備份不同，請先更新這項工具`);
+    await new Promise((r, x) => { const N = [...d.objectStoreNames], t = d.transaction(N, 'readwrite'); t.oncomplete = r; t.onabort = t.onerror = () => x(t.error || new Bad('寫入失敗')); try { for (const n of N) t.objectStore(n).clear(); for (const s of st) { const o = t.objectStore(s.n); for (const [k, v] of s.R) s.kp === null ? o.put(v, k) : o.put(v); } } catch (e) { t.abort(); x(e); } }); } finally { d.close(); }
+}
+/* 清除一項。平時只清空資料庫內容，工具開著也不受影響；full 為真時連資料庫一併刪除 */
+async function drop(t, k, full) {
+  if (t === 'ls') return localStorage.removeItem(k); if (!(await dbNames()).includes(k)) return; const d = await req(indexedDB.open(k));
+  try { const N = [...d.objectStoreNames]; if (N.length) await new Promise((r, x) => { const q = d.transaction(N, 'readwrite'); N.forEach(n => q.objectStore(n).clear()); q.oncomplete = r; q.onerror = q.onabort = () => x(q.error); }); } finally { d.close(); } if (full) await Promise.race([req(indexedDB.deleteDatabase(k)).catch(() => {}), new Promise(r => setTimeout(r, 1500))]);
+}
+/* 套用一組項目。put：要寫入的項目；del：要清除的位置。任何一項失敗就把動過的全部放回 */
+async function apply(put, del, bin) {
+  const T = [...put, ...del], was = []; for (const q of T) was.push({ t: q.t, k: q.k, q: q.t === 'ls' ? await readLs(q.k) : (await dbNames()).includes(q.k) ? await readDb(q.k) : null });
+  const L = put.filter(q => q.t === 'ls'), D = put.filter(q => q.t === 'db'); let left = usage().all; for (const q of T) if (q.t === 'ls') { const o = localStorage.getItem(q.k); if (o !== null) left -= 2 * (q.k.length + o.length); } const need = left + L.reduce((a, q) => a + 2 * (q.k.length + q.s.length), 0); if (need > LIM) throw new Bad(`瀏覽器空間不足：還原後需要 ${sz(need)}，上限 ${sz(LIM)}。請減少勾選的工具，或先到「空間與清除」清出位置`);
+  try { for (const q of D) await writeDb(q, bin); for (const q of del) await drop(q.t, q.k); for (const q of L) localStorage.removeItem(q.k); for (const q of L) localStorage.setItem(q.k, q.s); }
+  catch (e) { const f = []; for (const w of was) if (w.t === 'ls') localStorage.removeItem(w.k); for (const w of was) try { if (w.q) w.t === 'ls' ? localStorage.setItem(w.k, w.q.s) : await writeDb(w.q, h => w.q.bin.get(h)); else await drop(w.t, w.k); } catch (x) { f.push(ownerOf(w.k).n); } throw new Bad(`${e instanceof Bad ? e.message : e && e.name === 'QuotaExceededError' ? '瀏覽器空間不足' : '寫入時發生問題'}。${f.length ? `請重新還原：${f.join('、')}` : '已把這台電腦的資料恢復成還原前的樣子'}`); }
+  /* 讀回核對 */
+  const no = []; for (const q of put) { const r = q.t === 'ls' ? await readLs(q.k) : await readDb(q.k); if (!r || r.h !== q.h) no.push(q); } return no;
+}
+
+/* ---------- 這個工具自己的資料：復原點與資料夾代號 ---------- */
+const KEY = 'gca-backup-v1', own = async (m, f) => { const o = indexedDB.open('gca-backup', 1); o.onupgradeneeded = () => { o.result.createObjectStore('snap', { keyPath: 'at' }); o.result.createObjectStore('kv'); }; const d = await req(o); try { return await f(d.transaction(['snap', 'kv'], m)); } finally { d.close(); } };
+const snaps = async () => { try { return (await own('readonly', t => req(t.objectStore('snap').getAll()))).sort((a, b) => b.at - a.at); } catch (e) { return []; } }, kvGet = k => own('readonly', t => req(t.objectStore('kv').get(k))).catch(() => null), kvSet = (k, v) => own('readwrite', t => req(t.objectStore('kv').put(v, k)));
+/* 復原點：保留動到的項目原本的內容，以及原本沒有資料的位置；最多三個 */
+async function keep(why, T) {
+  const at = Date.now(), I = [], gone = []; for (const q of T) { const r = q.t === 'ls' ? await readLs(q.k) : (await dbNames()).includes(q.k) ? await readDb(q.k) : null; r ? I.push(r) : gone.push({ t: q.t, k: q.k }); } const { u } = await build(I, [], { at }); await own('readwrite', async t => { const s = t.objectStore('snap'); await req(s.put({ at, why, n: new Set(T.map(q => ownerOf(q.k).id)).size, gone, z: new Blob([u]), size: u.length })); const K = await req(s.getAllKeys()); K.sort((a, b) => b - a).slice(3).forEach(k => s.delete(k)); }); return at;
+}
+async function rewind(at) { const s = await own('readonly', t => req(t.objectStore('snap').get(at))); if (!s) throw new Bad('找不到這個復原點'); const P = await open(new Uint8Array(await s.z.arrayBuffer())); const no = await apply(P.items, s.gone, P.bin); await own('readwrite', t => req(t.objectStore('snap').delete(at))); return no; }
+const wipeOwn = async () => { try { await own('readwrite', t => Promise.all([req(t.objectStore('snap').clear()), req(t.objectStore('kv').clear())])); } catch (e) {} try { localStorage.removeItem(KEY); } catch (e) {} };
+const sz = n => n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(n < 10240 ? 1 : 0)} KB` : `${(n / 1048576).toFixed(1)} MB`;
+
+/* ===== 介面 ===== */
+const $ = i => document.getElementById(i), esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), WEB = !!(window.claude && window.claude.use);
+const TABS = [['save', '備份'], ['load', '還原'], ['move', '搬到新電腦'], ['room', '空間與清除']].filter(t => !WEB || t[0] !== 'room'), DAY = 864e5;
+const V = { t: 'save', off: new Set(), enc: true, pw: '', hint: '', pc: '', show: 0, att: [], done: null, dir: null, wipe: null }; let A = { I: [], bad: [], T: new Map(), fp: '' }, M = {}, P = null, SN = [], FL = null, busy = '', arm = '', armT, sayT, ready = 0, last = 0;
+const say = s => { $('say').textContent = s; clearTimeout(sayT); sayT = setTimeout(() => { $('say').textContent = ''; }, 5200); };
+const loadM = () => { let j = null; try { j = JSON.parse(localStorage.getItem(KEY)); } catch (e) {} j = j && typeof j === 'object' ? j : {}; M = { v: 1, at: Number.isFinite(j.at) ? j.at : 0, file: String(j.file || '').slice(0, 200), pc: String(j.pc || '').slice(0, 30), hint: String(j.hint || '').slice(0, 60), days: [0, 7, 14, 30].includes(j.days) ? j.days : 7, map: j.map && typeof j.map === 'object' ? j.map : {} }; }, saveM = () => { try { localStorage.setItem(KEY, JSON.stringify(M)); } catch (e) { say('瀏覽器空間已滿，這次的備份紀錄沒有記下'); } };
+const p2 = n => String(n).padStart(2, '0'), when = t => { const d = new Date(t); return `${d.getFullYear()} 年 ${d.getMonth() + 1} 月 ${d.getDate()} 日 ${p2(d.getHours())}:${p2(d.getMinutes())}`; }, fstamp = t => { const d = new Date(t); return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}_${p2(d.getHours())}${p2(d.getMinutes())}`; };
+const href = t => { let p = ''; try { p = decodeURIComponent(location.pathname); } catch (e) {} return DIR.some(d => p.includes(`/${d}/`)) ? t.d ? encodeURI(`../../${DIR[t.c]}/${t.d}/`) : encodeURI('../../') : t.u ? `https://claude.ai/artifact/${t.u}` : ''; };
+const ID = q => `${q.t} ${q.k}`;
+
+/* ---------- 依工具彙整 ---------- */
+function group(I) { const G = new Map(); for (const q of I) { const t = ownerOf(q.k), g = G.get(t.id) || { t, I: [], n: 0 }; g.I.push(q); g.n += q.n; G.set(t.id, g); } return new Map([...TL, OTHER].filter(t => G.has(t.id)).map(t => [t.id, G.get(t.id)])); }
+/* 看一眼內容：筆數、是否仍是示範資料。讀不懂時只顯示大小 */
+function gist(g) {
+  let c = [], demo = false; const o = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {}; for (const q of g.I) if (q.t === 'ls') try { const j = o(JSON.parse(q.s)), S = Object.keys(o(j.S)).length ? j.S : j; if ((S.demo || j.demo) && !S.touched) demo = true; if (!c.length) c = g.t.ct.filter(([f]) => Array.isArray(S[f]) && S[f].length).map(([f, z]) => `${S[f].length} ${z}`); } catch (e) {}
+  if (g.t.id === '實習紀錄與評量') try { const S = o(JSON.parse(JSON.parse(g.I[0].s).st[0].rows[0][1])), T = o(S.tea); demo = !!(T.demo ?? S.demo); if (Array.isArray(T.stu) && T.stu.length) c = [`${T.stu.length} 位學生`]; } catch (e) {} return { demo, c: c.slice(0, 1).join('、') };
+}
+const state = g => g.I.some(q => !Object.hasOwn(M.map, ID(q))) ? 'new' : g.I.some(q => M.map[ID(q)] !== q.h) ? 'hot' : 'ok';
+async function rescan() { const r = await scan(), T = group(r.I); for (const g of T.values()) Object.assign(g, gist(g), { st: state(g) }); A = { ...r, T, fp: r.I.length ? await fpOf(r.I) : '' }; last = Date.now(); }
+const picked = () => [...A.T.values()].filter(g => !V.off.has(g.t.id)), PI = { stu: '學生資料', biz: '客戶資料' };
+
+/* ---------- 存檔 ---------- */
+const DL = WEB ? window.claude.use('downloads').catch(() => null) : null;
+async function give(name, u, type = 'application/octet-stream') {
+  const filename = name.replace(/[\\/:*?"<>|\s]+/g, '_'), blob = new Blob([u], { type });
+  if (DL) { const d = await DL; if (!d) throw new Bad('這個畫面無法存檔，請改用離線版'); try { await d.save({ filename, data: blob }); } catch (e) { throw new Bad(e && e.code === 'declined' ? '已取消存檔' : '這次沒有存檔，請稍候再按一次'); } }
+  else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); } return filename;
+}
+/* 固定存放的資料夾（Chrome、Edge） */
+const canDir = !WEB && typeof window.showDirectoryPicker === 'function', allow = async () => { const o = { mode: 'readwrite' }; return await V.dir.queryPermission(o) === 'granted' || await V.dir.requestPermission(o) === 'granted'; };
+async function listDir() { FL = []; if (!V.dir) return; for await (const [n, h] of V.dir.entries()) if (h.kind === 'file' && (/\.gcabak$/i.test(n) || /^圖文系備份_.*\.zip$/i.test(n))) { const f = await h.getFile(); FL.push({ n, at: f.lastModified, size: f.size, h }); } FL.sort((a, b) => b.at - a.at); }
+async function toDir(name, u) { const h = await V.dir.getFileHandle(name, { create: true }), w = await h.createWritable(); await w.write(u); await w.close(); if (await sha(await (await h.getFile()).arrayBuffer()) !== await sha(u)) throw new Bad('寫入資料夾後核對不符，請換一個存放位置'); }
+
+/* ---------- 工作：忙碌時鎖住畫面 ---------- */
+async function work(label, f) { if (busy) return; busy = label; draw(); await new Promise(r => setTimeout(r, 30)); try { return await f(); } catch (e) { if (!(e instanceof Bad)) console.error(e); say(e instanceof Bad ? e.message : '處理時發生問題，資料維持原狀，請再試一次'); V.err = e instanceof Bad ? e.message : ''; } finally { busy = ''; draw(); } }
+async function backup() {
+  if (V.enc && [...V.pw].length < 8) { V.bad = 1; draw(); $('pw').focus(); return say('請設定至少 8 個字的密碼，或按「產生密碼」'); } V.bad = 0; V.done = null; if (V.dir) try { if (!await allow()) return say('資料夾尚未取得允許，請再按一次並選擇允許，或改用下載'); } catch (e) { return say('找不到固定的資料夾，請重新選擇，或改用下載'); }
+  await work('正在製作備份', async () => {
+    await rescan(); const G = picked(), I = G.flatMap(g => g.I); if (!I.length && !V.att.length) throw new Bad(WEB ? '請先放入要收存的檔案' : '請至少勾選一項工具'); const at = Date.now(), b = await build(I, V.att, { at, pc: V.pc }), u = V.enc ? await seal(b.u, V.pw, V.hint, at) : b.u;
+    const q = peek(u), R = await open(q.k === 'lock' ? await unseal(u, q, V.pw) : u); if (R.m.fp !== b.m.fp) throw new Bad('備份核對不符，請再製作一次');
+    const name = `圖文系備份_${fstamp(at)}${V.pc ? '_' + V.pc.replace(/[\\/:*?"<>|\s]+/g, '_') : ''}.${V.enc ? 'gcabak' : 'zip'}`; if (V.dir) await toDir(name, u); else await give(name, u);
+    for (const x of I) M.map[ID(x)] = x.h; if (I.length) Object.assign(M, { at, file: name }); M.pc = V.pc; M.hint = V.hint; saveM(); for (const g of A.T.values()) g.st = state(g); V.done = { name, n: G.length, x: V.att.length, size: u.length, fp: b.m.fp, enc: V.enc, dir: V.dir && V.dir.name }; if (V.dir) await listDir();
+  }); if (V.done) innerWidth > 860 ? scrollTo({ top: 0 }) : $('done').scrollIntoView({ block: 'center' });
+}
+/* ---------- 開啟備份檔 ---------- */
+async function pick(name, u) { P = null; V.res = null; V.t = 'load'; const q = peek(u); if (!q) { draw(); return say('這不是全系統備份檔，請選擇 .gcabak 或「圖文系備份」開頭的 .zip'); } P = { name, u, q, size: u.length }; if (q.k === 'zip') await unlock(); else { draw(); $('opw') && $('opw').focus(); } }
+async function unlock() { const X = P; await work(X.q.k === 'lock' ? '正在解鎖並逐項核對' : '正在逐項核對', async () => { try { const R = await open(X.q.k === 'lock' ? await unseal(X.u, X.q, V.opw || '') : X.u); await rescan(); X.R = R; X.G = group(R.items); for (const g of X.G.values()) { Object.assign(g, gist(g)); } cmp(); X.sel = new Set([...X.G.values()].filter(g => g.now !== 'same').map(g => g.t.id)); X.u = null; V.opw = ''; X.err = ''; } catch (e) { X.err = e instanceof Bad ? e.message : '檔案無法讀取，請改用另一份'; if (!(e instanceof Bad)) console.error(e); } }); $('opw') && $('opw').focus(); }
+/* 備份與這台電腦逐項比較 */
+function cmp() { if (!P || !P.G) return; const H = new Map(A.I.map(q => [ID(q), q.h])); for (const g of P.G.values()) { const s = g.I.map(q => H.has(ID(q)) ? H.get(ID(q)) === q.h ? 'same' : 'diff' : 'none'); const extra = A.I.some(q => ownerOf(q.k).id === g.t.id && !g.I.some(x => ID(x) === ID(q))); g.now = s.every(x => x === 'same') && !extra ? 'same' : s.every(x => x === 'none') && !extra ? 'none' : 'diff'; } }
+/* 還原：以工具為單位整項取代；備份裡沒有、但屬於同一工具的位置一併清空，避免新舊混用 */
+const plan = () => { const put = [], del = []; for (const id of P.sel) { const g = P.G.get(id); put.push(...g.I); if (g.t.id !== OTHER.id) for (const q of A.I) if (ownerOf(q.k).id === id && !g.I.some(x => ID(x) === ID(q))) del.push({ t: q.t, k: q.k }); } return { put, del }; };
+async function restore() {
+  await work('正在還原並讀回核對', async () => { await rescan(); const { put, del } = plan(), n = P.sel.size; let at = 0; if (A.I.length) try { at = await keep('還原前', [...put, ...del]); } catch (e) { throw new Bad('無法建立復原點，已停止還原，資料維持原狀。請先到「空間與清除」清出空間'); }
+    const no = await apply(put, del, P.R.bin); for (const q of put) M.map[ID(q)] = q.h; if (!M.at || P.R.m.at > M.at) { M.at = P.R.m.at; M.file = P.name; } saveM(); await rescan(); cmp(); SN = await snaps(); V.res = { n, at, no: no.map(q => ownerOf(q.k).n), ids: [...P.sel], put: put.map(q => q.k), re: new Set() }; P.sel = new Set([...P.G.values()].filter(g => g.now !== 'same').map(g => g.t.id)); });
+  if (V.res) scrollTo({ top: 0 });
+}
+async function undo(at) { await work('正在復原', async () => { const no = await rewind(at); await rescan(); cmp(); if (P && P.G) P.sel = new Set([...P.G.values()].filter(g => g.now !== 'same').map(g => g.t.id)); SN = await snaps(); V.res = null; say(no.length ? `有 ${no.length} 項核對不符，請改用備份檔還原` : '已恢復成先前的資料'); }); }
+/* 還原後，其他分頁若把舊資料寫回來就提醒 */
+addEventListener('storage', e => { if (V.res && !busy && isTool(e.key) && V.res.put.includes(e.key)) { V.res.re.add(ownerOf(e.key).n); draw(); } });
+
+/* ---------- 畫面 ---------- */
+const btn = (a, z, c = '', x = '') => `<button class="b ${c}${arm === a ? ' arm' : ''}" data-a="${esc(a)}" id="b-${esc(a.replace(/[^\w-]/g, '_'))}"${busy ? ' disabled' : ''} ${x}>${z}</button>`, warm = (a, z, y, c = '') => btn(a, arm === a ? y : z, c), wait = () => busy ? `<p class="msg" role="status">${busy}，請保持這個分頁開啟</p>` : '';
+const brk = b => b.split('|').map(esc).join('<wbr>'), ST = { new: ['尚未備份', 'hot'], hot: ['備份後有變動', 'hot'], ok: ['已備份', 'ok'] };
+const tile = g => { const on = !V.off.has(g.t.id), [z, c] = ST[g.st]; return `<button class="t" data-a="tg:${esc(g.t.id)}" id="t-${esc(g.t.k[0] || 'other')}" aria-pressed="${on}" title="${esc(g.t.n)}：${sz(g.n)}${g.t.pi ? '，含' + PI[g.t.pi] : ''}"><i aria-hidden="true">${g.t.g}</i><em aria-hidden="true">${on ? '✓' : ''}</em><span><b>${brk(g.t.b)}</b><small>${g.demo ? '示範資料' : esc(g.c || sz(g.n))}</small><small class="${c}">${z}</small></span></button>`; };
+function wall() {
+  if (WEB) return `<label class="drop" data-drop="att"><b>把各工具下載的存檔拖到這裡</b><span class="sub">網頁版的每項工具各自保存資料，這裡讀不到。請先在工具按「存檔」，再把檔案一起放進來，收成一個加密檔。</span><span class="b">選擇檔案</span><input type="file" id="att" multiple></label>`;
+  if (!A.I.length) return `<div class="drop"><b>這個瀏覽器還沒有工具資料</b><p class="sub">請用平常使用印刷工具的同一個瀏覽器（Chrome 或 Edge）開啟這一頁。剛換到這台電腦時，請到「還原」選擇備份檔。</p>${btn('go:load', '前往還原', 'go')}</div>`;
+  const no = TL.filter(t => t.d && !A.T.has(t.id)); return CAT.map((z, c) => { const L = [...A.T.values()].filter(g => g.t.c === c); return L.length ? `<section class="cat"><h3>${z}<small>${L.length} 項，${sz(L.reduce((a, g) => a + g.n, 0))}</small></h3><div class="wall">${L.map(tile).join('')}</div></section>` : ''; }).join('') + (no.length ? `<details class="none"><summary>另有 ${no.length} 項工具在這個瀏覽器還沒有資料</summary><p>${no.map(t => esc(t.n)).join('、')}</p></details>` : '');
+}
+function vSave() {
+  const G = picked(), n = G.reduce((a, g) => a + g.n, 0) + V.att.reduce((a, f) => a + f.u.length, 0), pi = G.filter(g => g.t.pi).length, d = V.done;
+  return `<div class="two"><div>${d ? `<div class="msg ok" id="done"><b>備份完成，已讀回逐項核對。</b>${d.n ? `${d.n} 項工具` : ''}${d.x ? `${d.n ? '、' : ''}${d.x} 個檔案` : ''}，共 ${sz(d.size)}，${d.dir ? `存進「${esc(d.dir)}」資料夾` : WEB ? '已交給瀏覽器存檔' : '存在瀏覽器的「下載」資料夾'}：${esc(d.name)}。${d.n ? `核對碼 ${d.fp}。` : ''}<br>${d.enc ? '請把密碼抄在檔案以外的地方，密碼遺失後無法解開。' : '這份檔案沒有加密，請放在只有您能開啟的位置。'}另外複製一份到隨身碟或雲端硬碟，電腦故障時才有得還原。</div>` : ''}${A.bad.length ? `<p class="msg">有 ${A.bad.length} 個位置讀不到，這次不會備份：${A.bad.map(k => esc(ownerOf(k).n)).join('、')}。請先在該工具存檔。</p>` : ''}${WEB || !A.I.length ? '' : '<h2>選擇要備份的工具</h2><p class="sub">點字模可取消或加入。</p>'}${wall()}</div>
+<form class="side" id="fs" autocomplete="off"><h2>這次備份<small>${WEB ? `${V.att.length} 個檔案` : `${G.length} 項工具${V.att.length ? `、${V.att.length} 個檔案` : ''}`}，${sz(n)}</small></h2>${WEB || !A.I.length ? '' : `<div class="row">${btn('all', '全選', '', 'type="button"')}${btn('chg', '有變動的', '', 'type="button"')}${btn('nopi', '不含個資', '', 'type="button"')}</div>`}
+<div><label class="ck" for="enc"><input type="checkbox" id="enc"${V.enc ? ' checked' : ''}><span>用密碼加密<small>${pi ? `${pi} 項含學生或客戶資料，${V.enc ? '加密後才放雲端或隨身碟' : '建議加密'}` : 'AES-256，沒有密碼無法讀取'}</small></span></label>${V.enc ? `<div class="f"><label for="pw">密碼（至少 8 個字）</label><input class="in pw" id="pw" type="${V.show ? 'text' : 'password'}" autocomplete="new-password" value="${esc(V.pw)}"${V.bad ? ' aria-invalid="true"' : ''}><div class="row">${btn('gen', '產生密碼', '', 'type="button"')}${btn('show', V.show ? '隱藏' : '顯示', '', 'type="button"')}${btn('cp', '複製', '', 'type="button"')}</div></div>` : ''}</div>
+${V.enc ? `<label class="f" for="hint">密碼提示（選填）<input class="in" id="hint" maxlength="60" value="${esc(V.hint)}"><small>任何人打開檔案都看得到提示，請勿寫密碼本身</small></label>` : ''}<label class="f" for="pc">電腦名稱（選填）<input class="in" id="pc" maxlength="30" value="${esc(V.pc)}" placeholder="例：研究室"></label>
+${WEB ? '' : `<div class="f">其他檔案（選填）<small>例如講義、各工具下載的存檔</small><label class="b" data-drop="att">加入檔案<input type="file" id="att" multiple></label></div>`}${V.att.length ? `<ul class="lst">${V.att.map((f, i) => `<li style="grid-template-columns:minmax(0,1fr) auto"><span style="overflow-wrap:anywhere">${esc(f.name)}　${sz(f.u.length)}</span>${btn('ra:' + i, '移除', '', 'type="button"')}</li>`).join('')}</ul>` : ''}
+${canDir ? `<div class="f">存放位置<span class="hint">${V.dir ? `固定存進「${esc(V.dir.name)}」資料夾` : '下載資料夾。也可以固定存到雲端硬碟同步的資料夾'}</span><div class="row">${btn('dir', V.dir ? '換資料夾' : '選擇固定資料夾', '', 'type="button"')}${V.dir ? btn('nodir', '改用下載', '', 'type="button"') : ''}</div></div>` : ''}${wait() || `<button class="b go big" id="mk"${G.length || V.att.length ? '' : ' disabled'}>製作備份</button>`}</form></div>`;
+}
+const NOW = { same: ['與備份相同', 'ok'], diff: ['內容不同，將被取代', 'hot'], none: ['這台還沒有', ''] };
+function vLoad() {
+  const r = V.res, top = r ? `<div class="msg ${r.no.length || r.re.size ? '' : 'ok'}" id="res"><b>${r.no.length ? `已寫入，但有 ${r.no.length} 項核對不符：${r.no.map(esc).join('、')}。` : `已還原 ${r.n} 項工具，讀回核對全部相符。`}</b>${r.re.size ? `「${[...r.re].map(esc).join('、')}」還開在其他分頁，剛剛把舊資料寫了回來。請關閉那個分頁，再還原一次。` : '請重新整理已開啟的工具分頁，才會看到還原後的資料。'}<div class="row">${WEB ? '' : `<a class="b" href="${esc(href(TL.find(t => t.n === '首頁最近開啟')))}" target="_blank" rel="noopener">開啟印刷工具首頁</a>`}${r.at ? warm('un:' + r.at, '取消這次還原', '再按一次，恢復還原前的資料') : ''}</div></div>` : '';
+  if (!P) return `${top}<h2>選擇備份檔</h2><p class="sub">還原前會先核對檔案，再讓您選擇要還原哪些工具。${WEB ? '網頁版可以查看內容並取出檔案；要還原到工具，請用離線版。' : '請先關閉其他開著的印刷工具分頁。'}</p><div class="sec"><label class="drop" data-drop="bk"><b>把備份檔拖到這裡</b><span class="sub">.gcabak 或「圖文系備份」開頭的 .zip</span><span class="b go">選擇備份檔</span><input type="file" id="bk" accept=".gcabak,.zip"></label></div>${wait()}${V.dir ? `<section class="sec"><div class="hd"><h3>「${esc(V.dir.name)}」資料夾裡的備份</h3>${btn('ls', FL ? '重新列出' : '列出備份')}</div>${FL ? FL.length ? `<ul class="lst sn">${FL.map((f, i) => `<li><div><b>${esc(f.n)}</b><br><span>${when(f.at)}，${sz(f.size)}</span></div>${btn('of:' + i, '開啟')}</li>`).join('')}</ul>` : '<p class="sub">這個資料夾還沒有備份檔。</p>' : ''}</section>` : ''}`;
+  if (!P.R) return `${top}<div class="hd"><h2>${esc(P.name)}</h2>${btn('shut', '換一個檔案')}</div>${P.q.k === 'lock' ? `<form id="fo" class="sec" style="max-width:460px"><p class="sub">這份備份已加密${P.q.at ? `，製作於 ${when(P.q.at)}` : ''}。${P.q.hint ? `<br>密碼提示：${esc(P.q.hint)}` : ''}</p><label class="f" for="opw">密碼<input class="in pw" type="password" id="opw" autocomplete="off" value="${esc(V.opw || '')}"${P.err ? ' aria-invalid="true"' : ''}></label>${P.err ? `<p class="msg" role="alert">${esc(P.err)}</p>` : ''}${wait() || '<button class="b go big">解鎖並核對</button>'}</form>` : `<div class="sec">${wait() || `<p class="msg" role="alert">${esc(P.err)}</p>`}</div>`}`;
+  const m = P.R.m, G = [...P.G.values()], over = G.filter(g => P.sel.has(g.t.id) && g.now === 'diff').length, only = [...A.T.values()].filter(g => !P.G.has(g.t.id));
+  return `${top}<div class="hd"${top ? ' style="margin-top:26px"' : ''}><div><h2>${m.at ? when(m.at) : '日期不明'}的備份${m.pc ? `，${esc(m.pc)}` : ''}</h2><p class="sub">${G.length ? `${G.length} 項工具，` : ''}檔案完整，逐項核對相符${G.length ? `。核對碼 ${esc(m.fp)}` : ''}</p></div>${btn('shut', '換一個檔案')}</div>
+${G.length ? `<div class="sec">${WEB ? '<p class="msg">網頁版無法寫入其他工具。請在 D 槽的離線版開啟這份備份來還原。</p>' : `<div class="hd"><div class="row">${btn('r1', '全選')}${btn('r2', '只選不同的')}${btn('r0', '全部取消')}</div>${busy ? '' : P.sel.size ? warm('rs', `還原勾選的 ${P.sel.size} 項工具`, over ? `再按一次，取代這台電腦的 ${over} 項資料` : '再按一次，開始還原', 'go') : '<p class="sub">目前沒有勾選工具。與備份相同的工具不需要還原。</p>'}</div><p class="hint">還原前會自動留下復原點，可以取消這次還原。請先關閉其他開著的印刷工具分頁。</p>${wait()}`}<ul class="lst res">${G.map(g => { const [z, c] = NOW[g.now], id = 'r-' + (g.t.k[0] || 'other'); return `<li><label for="${esc(id)}">${WEB ? '<span></span>' : `<input type="checkbox" id="${esc(id)}" data-r="${esc(g.t.id)}"${P.sel.has(g.t.id) ? ' checked' : ''}${busy ? ' disabled' : ''}>`}<b>${esc(g.t.n)}</b><span>${g.demo ? '示範資料' : g.c ? esc(g.c) + '，' + sz(g.n) : sz(g.n)}</span>${WEB ? '<span></span>' : `<span class="st ${c}">${P.sel.has(g.t.id) || g.now !== 'diff' ? z : '內容不同，保留現有'}</span>`}</label>${btn('ex:' + g.t.id, '取出原始檔')}</li>`; }).join('')}</ul>${WEB ? '' : `${only.length ? `<p class="sub">備份裡沒有、會原樣保留：${only.map(g => esc(g.t.n)).join('、')}</p>` : ''}`}</div>` : ''}
+${P.R.files.length ? `<section class="sec"><h3>一起收存的檔案</h3><ul class="lst sn">${P.R.files.map((f, i) => `<li><div><b style="overflow-wrap:anywhere">${esc(f.name)}</b><br><span>${sz(f.u.length)}</span></div>${btn('gf:' + i, '取出')}</li>`).join('')}</ul></section>` : ''}`;
+}
+function vMove() {
+  const hot = [...A.T.values()].filter(g => g.st !== 'ok').length, em = (ok, z) => `<em class="${ok ? '' : 'hot'}">${z}</em>`;
+  return `<h2>把整套印刷工具搬到另一台電腦</h2><p class="sub">工具檔案在「印刷工具」資料夾，填寫的資料在瀏覽器裡，兩邊都要搬。</p><div class="steps"><div><h3>在舊電腦</h3><ol>
+<li><b>製作備份${WEB || !A.I.length ? '' : em(!hot, hot ? `還有 ${hot} 項要備份` : '全部已備份')}</b><p>關閉其他印刷工具分頁後，全選工具並設定密碼。</p>${WEB ? '' : `<div class="row">${btn('go:save', '前往備份', hot ? 'go' : '')}</div>`}</li>
+<li><b>複製兩樣東西到隨身碟或雲端硬碟</b><p>剛做好的備份檔；使用離線版的話，連同整個「印刷工具」資料夾。密碼請另外帶著。</p></li>
+${WEB ? '' : `<li><b>記下核對碼</b>${A.fp ? `<span class="code">${A.fp}</span><p>這是這台電腦目前全部資料的核對碼，資料改變就會跟著變。</p><div class="row">${btn('pr', '列印核對單')}</div>` : '<p>這個瀏覽器還沒有資料。</p>'}</li>`}</ol></div>
+<div><h3>在新電腦</h3><ol><li><b>放好「印刷工具」資料夾</b><p>放在任何位置都可以，資料夾裡的分類與檔名保持原樣，工具之間才找得到彼此。</p></li>
+<li><b>用 Chrome 或 Edge 還原</b><p>開啟新電腦上的「全系統備份與搬移」，選擇備份檔並輸入密碼。之後固定用這個瀏覽器，兩個瀏覽器的資料互不相通。</p>${WEB ? '' : `<div class="row">${btn('go:load', '前往還原')}</div>`}</li>
+<li><b>比對核對碼</b><p>還原後、開啟其他工具之前，核對碼應與舊電腦相同。</p></li><li><b>試開兩三項常用工具，再回舊電腦清除</b><p>舊電腦要報廢或轉給別人時，到「空間與清除」清掉學生與客戶資料。</p></li></ol></div></div>
+<section class="sec"><h3>不在備份檔裡，需要另外處理</h3><div class="g3"><p><b>放在 Google 的線上版</b><br><span class="sub">設備預約與競賽評分的線上版資料在您的 Google 試算表，換電腦後照常使用。</span></p><p><b>網頁版裡的資料</b><br><span class="sub">claude.ai 上的工具各自保存。請在該工具存檔，再用「加入檔案」一起收進備份。</span></p><p><b>已輸出的檔案</b><br><span class="sub">PDF、CSV、講義等存在一般資料夾，請連同資料夾複製。</span></p></div></section>`;
+}
+function vRoom() {
+  const u = usage(), G = [...A.T.values()].sort((a, b) => b.n - a.n), mx = Math.max(1, ...G.map(g => g.n)), pc = Math.min(100, u.all / LIM * 100), w = V.wipe;
+  return `<h2>${pc >= 80 ? '文字資料的空間快滿了' : '空間充足'}</h2><div class="sec g3"><div class="kf"><b>${sz(u.all)}</b><span>文字資料，所有工具合用 ${sz(LIM)}</span><div class="bar" style="margin-top:8px"><i style="width:${Math.max(pc, .6)}%${pc >= 80 ? ';background:var(--red)' : ''}"></i></div></div><div class="kf"><b>${sz(A.I.filter(q => q.t === 'db').reduce((a, q) => a + q.n, 0))}</b><span>影像與圖稿，另外存放，不占上面的額度</span></div>${u.b ? `<div class="kf"><b>${sz(u.b)}</b><span>這個瀏覽器裡其他離線網頁的資料，也占用額度</span></div>` : ''}</div>
+<section class="sec"><h3>各工具占用</h3>${G.length ? `<ul class="lst sp">${G.map(g => `<li><b>${esc(g.t.n)}</b><span>${sz(g.n)}</span><div class="bar"><i style="width:${Math.max(g.n / mx * 100, .6)}%"></i></div>${warm('cl:' + g.t.id, '清除', '再按一次清除')}</li>`).join('')}</ul><p class="hint">清除單項前會留下復原點，可在下方取回。</p>` : '<p class="sub">這個瀏覽器沒有工具資料。</p>'}</section>
+<section class="sec"><div class="hd"><h3>復原點</h3>${SN.length ? warm('sx', '刪除全部復原點', '再按一次刪除') : ''}</div>${SN.length ? `<ul class="lst sn">${SN.map(s => `<li><div><b>${when(s.at)}</b><br><span>${esc(s.why)}的 ${s.n} 項工具，${sz(s.size)}</span></div>${warm('un:' + s.at, '回到這個時候', '再按一次，取代現有資料')}</li>`).join('')}</ul>` : '<p class="sub">還原或清除之前會自動留下，最多保留三個。</p>'}</section>
+<section class="sec"><h3>多久提醒備份一次</h3><p class="sub">超過天數沒有備份時，印刷工具首頁會提醒。</p><div class="row" role="group" aria-label="提醒天數">${[[7, '每週'], [14, '每兩週'], [30, '每月'], [0, '不提醒']].map(([d, z]) => btn('dy:' + d, z, M.days === d ? 'go' : '', `aria-pressed="${M.days === d}"`)).join('')}</div></section>
+<section class="sec"><h3>清除這台電腦的全部工具資料</h3><p class="sub">電腦要報廢、歸還或轉給別人時使用。清除後連復原點也會刪除，所以要先選一份備份檔，確認目前的資料都在裡面。</p>${!G.length ? `<p class="sub">目前沒有可清除的資料。</p>` : w && w.ok ? `<div class="msg ok">${esc(w.name)} 包含這台電腦目前的全部 ${G.length} 項資料。</div><div>${warm('wp', '清除全部資料', `再按一次，清除 ${G.length} 項工具與復原點`)}</div>` : `${w && w.miss ? `<p class="msg" role="alert">這份備份缺少或不同於目前的資料：${w.miss.map(esc).join('、')}。請重新製作備份。</p>` : w && w.err ? `<p class="msg" role="alert">${esc(w.err)}</p>` : ''}${w && w.q && w.q.k === 'lock' ? `<form id="fw" class="row"><label class="f" for="wpw">「${esc(w.name)}」的密碼<input class="in pw" type="password" id="wpw" autocomplete="off"></label><button class="b" style="align-self:end">核對</button></form>` : ''}<div><label class="b" data-drop="wb">選擇備份檔核對<input type="file" id="wb" accept=".gcabak,.zip"></label></div>`}${wait()}</section>`;
+}
+const VW = { save: vSave, load: vLoad, move: vMove, room: vRoom };
+function draw() {
+  const G = [...A.T.values()], hot = G.filter(g => g.st !== 'ok').length, d = M.at ? Math.floor((Date.now() - M.at) / DAY) : 0; $('lead').textContent = WEB ? '把各工具的存檔收成一個加密檔，也能查看備份內容' : `把 ${TL.filter(t => t.d).length} 項印刷工具填過的資料，收成一個可以帶走的檔案`;
+  $('stat').innerHTML = WEB || !ready ? '' : !G.length ? '<b>這台還沒有資料</b><span>換到新電腦時請用「還原」</span>' : !M.at ? `<b>尚未備份</b><span>${G.length} 項工具有資料</span>` : `<b>${hot ? `${hot} 項有變動` : '全部已備份'}</b><span>上次備份：${d < 1 ? '' : `${d} 天前，`}${when(M.at)}</span>`;
+  $('nav').innerHTML = TABS.map(([k, z]) => `<button role="tab" id="n-${k}" data-a="go:${k}" aria-selected="${V.t === k}">${z}</button>`).join(''); const f = document.activeElement, id = f && f.id, s = f && f.selectionStart; $('main').innerHTML = ready ? VW[V.t]() : '<p class="sub">正在讀取各工具的資料</p>'; const n = id && $(id); if (n && n !== document.activeElement) { n.focus({ preventScroll: true }); try { s != null && n.setSelectionRange(s, s); } catch (e) {} }
+}
+const go = t => { V.t = t; arm = ''; if (t !== 'load') V.res = null; draw(); try { history.replaceState(null, '', '#' + t); } catch (e) {} scrollTo({ top: 0 }); };
+/* 核對單：A4 列印 */
+function sheet() { const G = [...A.T.values()]; $('sheet').innerHTML = `<h1>印刷工具搬移核對單</h1><p>列印時間：${when(Date.now())}　電腦名稱：${esc(V.pc || M.pc) || '＿＿＿＿＿＿'}　最近備份：${M.at ? when(M.at) : '尚未備份'}</p><p>備份檔：${esc(M.file) || '＿＿＿＿＿＿'}</p><p style="font-size:15pt;font-weight:700">核對碼　${A.fp}</p><table><thead><tr><th>工具</th><th>內容</th><th>大小</th><th>單項核對碼</th><th>新電腦已確認</th></tr></thead><tbody>${G.map(g => `<tr><td>${esc(g.t.n)}</td><td>${g.demo ? '示範資料' : esc(g.c)}</td><td>${sz(g.n)}</td><td>${g.fp}</td><td>□</td></tr>`).join('')}</tbody></table><p style="margin-top:4mm">還原後，在新電腦的「搬到新電腦」分頁比對核對碼。經手人：＿＿＿＿＿＿　日期：＿＿＿＿＿＿</p>`; }
+
+/* ---------- 事件 ---------- */
+const bytes = async f => new Uint8Array(await f.arrayBuffer());
+async function take(k, L) {
+  L = [...L]; if (!L.length || busy) return; if (k === 'att') { const big = L.filter(f => f.size > 5e8); for (const f of L) if (f.size <= 5e8 && !V.att.some(q => q.name === f.name && q.u.length === f.size)) V.att.push({ name: f.name, type: f.type, u: await bytes(f) }); draw(); return say(big.length ? `超過 500 MB 的檔案請另外複製：${big.map(f => f.name).join('、')}` : `已加入，共 ${V.att.length} 個檔案`); }
+  const f = L[0]; let u; try { u = await bytes(f); } catch (e) { return say('檔案無法讀取，請先複製到這台電腦再選擇'); } if (k === 'bk') return pick(f.name, u); V.wipe = { name: f.name, u, q: peek(u) }; if (!V.wipe.q) { V.wipe = { err: '這不是全系統備份檔' }; return draw(); } if (V.wipe.q.k === 'zip') return check(''); draw(); $('wpw').focus();
+}
+async function check(pw) { const w = V.wipe; await work('正在核對', async () => { try { const R = await open(w.q.k === 'lock' ? await unseal(w.u, w.q, pw) : w.u); await rescan(); const H = new Map(R.items.map(q => [ID(q), q.h])), miss = [...A.T.values()].filter(g => g.I.some(q => H.get(ID(q)) !== q.h)).map(g => g.t.n), bad = A.bad.map(k => ownerOf(k).n); V.wipe = miss.length + bad.length ? { miss: [...miss, ...bad] } : { ok: 1, name: w.name, fp: A.fp }; } catch (e) { w.err = e instanceof Bad ? e.message : '檔案無法讀取'; w.miss = null; } }); }
+const ACT = {
+  go: t => go(t), tg: id => { V.off.has(id) ? V.off.delete(id) : V.off.add(id); draw(); }, all: () => { V.off.clear(); draw(); }, chg: () => { V.off = new Set([...A.T.values()].filter(g => g.st === 'ok').map(g => g.t.id)); draw(); say(`已選 ${picked().length} 項`); }, nopi: () => { V.off = new Set([...A.T.values()].filter(g => g.t.pi || g.t === OTHER).map(g => g.t.id)); draw(); say('已取消含學生或客戶資料的工具'); },
+  gen: () => { const C = 'abcdefghjkmnpqrstuvwxyz23456789', L = []; while (L.length < 16) { const b = crypto.getRandomValues(new Uint8Array(1))[0]; if (b < 248) L.push(C[b % 31]); } V.pw = L.join('').match(/.{4}/g).join('-'); V.show = 1; V.bad = 0; draw(); say('已產生密碼，請抄下來'); }, show: () => { V.show ^= 1; draw(); }, cp: async () => { if (!V.pw) return say('請先設定密碼'); try { await navigator.clipboard.writeText(V.pw); say('已複製密碼'); } catch (e) { V.show = 1; draw(); $('pw').select(); say('請按 Ctrl＋C 複製'); } },
+  ra: i => { V.att.splice(i, 1); draw(); }, dir: async () => { try { const d = await window.showDirectoryPicker({ id: 'gca-backup', mode: 'readwrite' }); V.dir = d; FL = null; try { await kvSet('dir', d); } catch (e) {} draw(); say(`之後的備份會存進「${d.name}」`); } catch (e) { if (e && e.name !== 'AbortError') say('這個資料夾無法使用，請改選其他資料夾，或使用下載'); } }, nodir: async () => { V.dir = null; FL = null; try { await kvSet('dir', null); } catch (e) {} draw(); },
+  ls: async () => { try { if (!await allow()) return say('需要允許讀取資料夾'); await listDir(); draw(); } catch (e) { say('資料夾讀不到，請確認隨身碟或雲端硬碟已連上'); } }, of: async i => { try { await pick(FL[i].n, await bytes(await FL[i].h.getFile())); } catch (e) { say('檔案讀不到，請按「重新列出」'); } },
+  shut: () => { P = null; V.res = null; V.opw = ''; draw(); }, r1: () => { P.sel = new Set(P.G.keys()); draw(); }, r2: () => { P.sel = new Set([...P.G.values()].filter(g => g.now !== 'same').map(g => g.t.id)); draw(); }, r0: () => { P.sel.clear(); draw(); },
+  ex: async id => { const g = P.G.get(id); await work('正在取出', async () => { const F = g.I.map(q => [`${q.t}/${q.k.replace(/[^\w-]/g, '_')}.json`, q.s]), S = new Set(); for (const q of g.I) for (const m of q.s.matchAll(/"f":"([0-9a-f]{64})"/g)) if (!S.has(m[1])) { S.add(m[1]); F.push(['bin/' + m[1], await P.R.bin(m[1])]); } say(`已取出 ${await give(`${g.t.n}_原始資料.zip`, await zip(F), 'application/zip')}`); }); }, gf: async i => { try { say(`已取出 ${await give(P.R.files[i].name, P.R.files[i].u, P.R.files[i].type)}`); } catch (e) { say(e.message); } },
+  pr: async () => { for (const g of A.T.values()) g.fp = await fpOf(g.I); sheet(); window.print(); }, dy: d => { M.days = +d; saveM(); draw(); },
+};
+const HOT = { rs: restore, un: at => undo(+at), sx: async () => { await own('readwrite', t => req(t.objectStore('snap').clear())); SN = []; draw(); say('已刪除復原點'); }, cl: async id => { const g = A.T.get(id); await work('正在清除', async () => { const L = g.I.map(q => ({ t: q.t, k: q.k })); await keep('清除前', L); await apply([], L); await rescan(); cmp(); SN = await snaps(); V.wipe = null; say(`已清除「${g.t.n}」，可從復原點取回`); }); }, wp: async () => { await work('正在清除', async () => { await rescan(); if (A.fp !== V.wipe.fp || A.bad.length) { V.wipe = null; throw new Bad('核對之後資料又有變動，請關閉其他工具分頁，重新核對'); } for (const q of A.I) await drop(q.t, q.k, 1); await wipeOwn(); loadM(); SN = []; V.dir = null; V.wipe = null; V.done = null; P = null; V.pw = ''; await rescan(); if (A.I.length) throw new Bad('部分資料仍在，請關閉其他工具分頁後再清除一次'); say('已清除這台電腦的全部工具資料'); }); } };
+document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const s = b.dataset.a, i = s.indexOf(':'), k = i < 0 ? s : s.slice(0, i), v = i < 0 ? undefined : s.slice(i + 1); if (HOT[k]) { if (arm !== s) { arm = s; clearTimeout(armT); armT = setTimeout(() => { arm = ''; draw(); }, 6000); return draw(); } clearTimeout(armT); arm = ''; return HOT[k](v); } ACT[k] && ACT[k](v); });
+document.addEventListener('submit', e => { e.preventDefault(); if (busy) return; if (e.target.id === 'fs') backup(); if (e.target.id === 'fo') unlock(); if (e.target.id === 'fw') check($('wpw').value); });
+document.addEventListener('input', e => { const t = e.target; if (['pw', 'hint', 'pc', 'opw'].includes(t.id)) V[t.id] = t.value; });
+document.addEventListener('change', e => { const t = e.target; if (t.type === 'file') { take(t.id, t.files); t.value = ''; } else if (t.id === 'enc') { V.enc = t.checked; draw(); } else if (t.dataset.r) { t.checked ? P.sel.add(t.dataset.r) : P.sel.delete(t.dataset.r); arm = ''; draw(); } });
+for (const n of ['dragover', 'dragleave', 'drop']) document.addEventListener(n, e => { e.preventDefault(); const z = e.target.closest && e.target.closest('[data-drop]'); document.querySelectorAll('.drop.on').forEach(x => x.classList.remove('on')); if (n === 'dragover' && z) z.classList.add('on'); if (n === 'drop' && e.dataTransfer.files.length) take(z ? z.dataset.drop : V.t === 'load' ? 'bk' : V.t === 'room' ? 'wb' : 'att', e.dataTransfer.files); });
+document.addEventListener('visibilitychange', async () => { if (document.hidden || busy || !ready || Date.now() - last < 3000) return; const fp = A.fp; await rescan(); if (busy || A.fp === fp) return; if (V.wipe && V.wipe.ok) V.wipe = null; cmp(); draw(); });
+addEventListener('hashchange', () => { const h = location.hash.slice(1); if (h !== V.t && TABS.some(t => t[0] === h)) go(h); });
+(async () => { loadM(); V.pc = M.pc; V.hint = M.hint; const h = location.hash.slice(1); if (TABS.some(t => t[0] === h)) V.t = h; draw(); if (!window.crypto || !crypto.subtle || typeof CompressionStream !== 'function') { $('main').innerHTML = '<p class="msg">這個瀏覽器版本無法製作備份，請更新 Chrome 或 Edge 後再開啟。</p>'; return; } await rescan(); SN = await snaps(); if (canDir) V.dir = await kvGet('dir') || null; ready = 1; draw(); })();
+}</script>
+</body>
+</html>
